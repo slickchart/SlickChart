@@ -705,9 +705,14 @@ listing anything for Etsy:
    with `?utm_source=pinterest&utm_medium=pin&utm_campaign=build`. Every claim on a Build pin must
    already be on that landing page. **No income claims, ever** (same FTC rule as the Build blog).
    No AI-generated people; images are real screenshots of the pages and the app.
-3. **Cadence (her choice 2026-11-15):** 4 forms pins + 2 Build pins a day. Pinterest allows 100
-   scheduled pins at a time, so weekly top-ups fill the free slots. Boards: one per profession for
-   forms ("<Profession> Forms & Templates"), "Build Your Own Booking App" and "Build an App With AI".
+3. **Cadence and split (her rule, 2026-11-28):** *"an equal split between forms, slickchart app,
+   build system, beauty biz build system."* 6 pins a day, rotating the four in order so each gets
+   the same share (3 every 2 days): forms (Etsy), SlickChart app (`slickchart.app`, campaign `app`,
+   board "Esthetician App & Client Charting"), the any-business Build roadmap (`/build-any-business`
+   or `/free`, board "Build an App With AI") and the beauty Build roadmap (`/build`, board "Build Your
+   Own Booking App"). Pinterest allows 100 scheduled pins at a time, so a top-up every 3 days backfills
+   the slots as pins post (Dec 1-14 2026 went in before this rule at 4 forms + 2 Build a day).
+   App pins claim only what `index.html` says, use real app screenshots, and never show income.
 4. **When a product's photos or page count change, rebuild its pin images and reschedule** so no pin
    shows an outdated cover (done for the Suite Kits 2026-11-15).
 5. Wording: made by "a licensed esthetician and salon owner" (tattoo: "licensed business owner").
