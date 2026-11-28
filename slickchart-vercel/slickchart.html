@@ -399,7 +399,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-11-28b';
+const APP_BUILD='2026-11-28c';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -35514,10 +35514,14 @@ async function _autoSyncCatalog(opts){
     // services/products often carry per-variation pricing (e.g. a facial with 30/60-min tiers), and
     // a change there must still count as a change so the checkout menu rebuilds with the new price.
     const _vp=p=>[(p.variations||[]).map(v=>[v.id,v.name,v.price])];
-    const fp=JSON.stringify([
-      retail.map(p=>[p.id,p.name,p.price,p.priceMax,p.category,_vp(p)]),
-      services.map(p=>[p.id,p.name,p.price,p.priceMax,_vp(p)])
+    const _fpOf=(r,s)=>JSON.stringify([
+      (r||[]).map(p=>[p.id,p.name,p.price,p.priceMax,p.category,_vp(p)]),
+      (s||[]).map(p=>[p.id,p.name,p.price,p.priceMax,_vp(p)])
     ]);
+    const fp=_fpOf(retail,services);
+    // First refresh after a launch: compare with the catalog already saved, so an unchanged Square
+    // catalog is not re-saved (and re-uploaded with a new syncedAt) on every open (2026-11-28 sweep).
+    if(!_autoSyncCatalog._lastFp&&squareCatalog)_autoSyncCatalog._lastFp=_fpOf(squareCatalog.retail,squareCatalog.services);
     if(fp===_autoSyncCatalog._lastFp){_catalogSyncing=false;return;}
     // Don't let a transient empty response overwrite a real catalog on every device (see _sqLoadCatalog).
     const _hadCat=!!(squareCatalog&&((squareCatalog.retail&&squareCatalog.retail.length)||(squareCatalog.services&&squareCatalog.services.length)));
