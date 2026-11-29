@@ -3494,6 +3494,141 @@ function renderJourney(){
 
 
 // ── HOMECARE ──
+// ── Products the client uses (2026-11-29, Cara's request) ─────────────────────────────────────────
+// The client lists what they actually use at home, any time, right under their routine. The whole
+// list goes to the provider each time it changes (newest wins); she comments on each product and can
+// put it into the routine, whose order is hers. Kept on the device too, so an edit made offline is
+// sent the next time the app opens. sc_my_products: {at, items:[{id,name,when,note}], pending}.
+let _mp={at:0,items:[],pending:false};
+let _mpFbMap={};        // her comments by product id, from her app's copy
+let _mpEdit=null;       // the row being added or edited: {id|'' , name, when, note}
+let _mpUndo=null;
+const _MP_WHENS=['Morning','Night','Both','Now and then'];
+function _mpLoad(){try{const o=JSON.parse(localStorage.getItem('sc_my_products')||'null');if(o&&Array.isArray(o.items))_mp={at:Number(o.at)||0,items:o.items.slice(0,40),pending:!!o.pending};}catch(e){}}
+function _mpPersist(){try{localStorage.setItem('sc_my_products',JSON.stringify(_mp));}catch(e){}}
+_mpLoad();
+// Server copies: myProductsLive is the client's own latest list straight from the event log;
+// myProducts is her app's copy, which also carries her comment on each product.
+function _mpApplyServer(d){
+  const live=(d&&d.myProductsLive&&Array.isArray(d.myProductsLive.items))?d.myProductsLive:null;
+  const pub=(d&&d.myProducts&&Array.isArray(d.myProducts.items))?d.myProducts:null;
+  _mpFbMap={};
+  if(pub)pub.items.forEach(function(x){if(x&&x.id&&(x.verdict||x.feedback))_mpFbMap[x.id]={verdict:String(x.verdict||''),feedback:String(x.feedback||'')};});
+  let best=null;[live,pub].forEach(function(o){if(o&&(!best||(Number(o.at)||0)>(Number(best.at)||0)))best=o;});
+  // An unsent edit on this device stays until it is sent; otherwise the newest copy anywhere wins.
+  if(best&&!(_mp.pending&&_mp.at>=(Number(best.at)||0))&&(Number(best.at)||0)>=_mp.at){
+    _mp={at:Number(best.at)||0,items:best.items.map(function(x){return {id:String(x.id||''),name:String(x.name||''),when:String(x.when||'Both'),note:String(x.note||'')};}).filter(function(x){return x.id&&x.name;}),pending:false};
+    _mpPersist();
+  }
+  if(_mp.pending)setTimeout(_mpSend,800);
+}
+let _mpSending=false,_mpAgain=false;
+function _mpSend(){
+  if(!client||!client._real||!client._token){_mp.pending=false;_mpPersist();return;}
+  if(_mpSending){_mpAgain=true;return;}
+  _mpSending=true;_mpAgain=false;
+  const at=_mp.at;
+  const payload={at:at,items:_mp.items.map(function(x){return {id:x.id,name:x.name,when:x.when,note:x.note};}),_lock:'mp'+at};
+  Promise.resolve(_clientSubmit('my_products',payload)).then(function(r){
+    _mpSending=false;
+    if(r&&r.ok&&_mp.at===at){_mp.pending=false;_mpPersist();}
+    if(_mpAgain||(_mp.pending&&_mp.at!==at))setTimeout(_mpSend,300);
+  },function(){_mpSending=false;});
+}
+function _mpChanged(){_mp.at=Math.max(Date.now(),_mp.at+1);_mp.pending=true;_mpPersist();_mpSend();}
+function _mpNewId(){return 'mp'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function _mpStartAdd(){_mpEdit={id:'',name:'',when:'Both',note:''};renderHomecare();setTimeout(function(){const el=document.getElementById('mp-name');if(el)el.focus();},30);}
+function _mpStartEdit(id){const x=_mp.items.find(function(y){return y.id===id;});if(!x)return;_mpEdit={id:x.id,name:x.name,when:x.when||'Both',note:x.note||''};renderHomecare();setTimeout(function(){const el=document.getElementById('mp-name');if(el)el.focus();},30);}
+function _mpCancel(){_mpEdit=null;renderHomecare();}
+function _mpSave(){
+  if(!_mpEdit)return;
+  const nm=String((document.getElementById('mp-name')||{}).value||'').trim().slice(0,120);
+  const wh=String((document.getElementById('mp-when')||{}).value||'Both');
+  const nt=String((document.getElementById('mp-note')||{}).value||'').trim().slice(0,300);
+  if(!nm){if(typeof showToast==='function')showToast('Type the product name first',false);const el=document.getElementById('mp-name');if(el)el.focus();return;}
+  if(_mpEdit.id){const x=_mp.items.find(function(y){return y.id===_mpEdit.id;});if(x){x.name=nm;x.when=_MP_WHENS.indexOf(wh)>=0?wh:'Both';x.note=nt;}}
+  else{
+    if(_mp.items.length>=40){if(typeof showToast==='function')showToast('That is the most you can list here',false);return;}
+    _mp.items.push({id:_mpNewId(),name:nm,when:_MP_WHENS.indexOf(wh)>=0?wh:'Both',note:nt});
+  }
+  _mpEdit=null;_mpChanged();renderHomecare();
+  if(typeof showToast==='function')showToast('Saved. '+(client.providerFirst||'Your provider')+' can see it now.');
+}
+function _mpRemove(id){
+  const i=_mp.items.findIndex(function(y){return y.id===id;});if(i<0)return;
+  _mpUndo={item:_mp.items[i],at:i};
+  _mp.items.splice(i,1);_mpChanged();renderHomecare();
+  _mpUndoToast();
+}
+function _mpUndoRemove(){
+  if(!_mpUndo)return;const u=_mpUndo;_mpUndo=null;
+  if(!_mp.items.some(function(y){return y.id===u.item.id;}))_mp.items.splice(Math.min(u.at,_mp.items.length),0,u.item);
+  _mpChanged();renderHomecare();
+  const t=document.getElementById('mp-undo');if(t)t.remove();
+}
+function _mpUndoToast(){
+  const old=document.getElementById('mp-undo');if(old)old.remove();
+  const t=document.createElement('div');t.id='mp-undo';t.setAttribute('role','status');t.setAttribute('aria-live','polite');
+  t.style.cssText='position:absolute;bottom:90px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;border-radius:10px;padding:9px 12px 9px 16px;font-size:13px;display:flex;align-items:center;gap:12px;z-index:100002;max-width:86%;box-shadow:0 4px 20px rgba(0,0,0,.2);white-space:nowrap;';
+  t.innerHTML='<span>Product removed</span><button onclick="_mpUndoRemove()" style="background:none;border:none;color:#9be3c2;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;padding:0;">Undo</button>';
+  (document.querySelector('.shell')||document.body).appendChild(t);
+  setTimeout(function(){if(t.parentNode)t.remove();},6000);
+}
+// Where a product sits in the routine she set, if she put it there.
+function _mpRoutineStep(x){
+  const nm=String((x&&x.name)||'').trim().toLowerCase();if(!nm)return -1;
+  const steps=activeProvider().homecare||[];
+  for(let i=0;i<steps.length;i++){if(String(steps[i].label||steps[i].key||'').toLowerCase().indexOf(nm)>=0)return i;}
+  return -1;
+}
+function _mpFormHTML(){
+  const e=_mpEdit;
+  const opt=function(v){return '<option value="'+v+'"'+(e.when===v?' selected':'')+'>'+v+'</option>';};
+  return '<div id="mp-form" style="background:var(--c-card);border:1.5px solid var(--accent);border-radius:12px;padding:11px 12px;margin-bottom:8px;">'
+    +'<label for="mp-name" style="font-size:12px;font-weight:600;color:var(--c-mut);">Product</label>'
+    +'<input id="mp-name" value="'+_txt(e.name)+'" maxlength="120" placeholder="Name or brand, even if you are not sure" onkeydown="if(event.key===\'Enter\'){event.preventDefault();_mpSave();}" style="width:100%;box-sizing:border-box;background:var(--c-bg);border:1px solid var(--c-line-ctl);border-radius:8px;padding:9px 10px;font-size:16px;color:var(--c-ink);font-family:inherit;margin:3px 0 9px;">'
+    +'<div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:9px;">'
+    +'<div style="flex-shrink:0;"><label for="mp-when" style="font-size:12px;font-weight:600;color:var(--c-mut);display:block;">When</label>'
+    +'<select id="mp-when" style="background:var(--c-bg);border:1px solid var(--c-line-ctl);border-radius:8px;padding:8px 7px;font-size:16px;color:var(--c-ink);font-family:inherit;margin-top:3px;">'+_MP_WHENS.map(opt).join('')+'</select></div>'
+    +'<div style="flex:1;min-width:0;"><label for="mp-note" style="font-size:12px;font-weight:600;color:var(--c-mut);display:block;">Note (optional)</label>'
+    +'<input id="mp-note" value="'+_txt(e.note)+'" maxlength="300" placeholder="How does it feel?" style="width:100%;box-sizing:border-box;background:var(--c-bg);border:1px solid var(--c-line-ctl);border-radius:8px;padding:9px 10px;font-size:16px;color:var(--c-ink);font-family:inherit;margin-top:3px;"></div>'
+    +'</div>'
+    +'<div style="display:flex;gap:8px;">'
+    +'<button id="mp-save" onclick="_mpSave()" style="flex:1;background:var(--accent);color:var(--accent-ink,#fff);border:none;border-radius:10px;padding:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">Save</button>'
+    +'<button onclick="_mpCancel()" style="background:none;border:1px solid var(--c-line-ctl);border-radius:10px;padding:10px 14px;font-size:14px;color:var(--c-mut);cursor:pointer;font-family:inherit;">Cancel</button>'
+    +'</div></div>';
+}
+function _mpSectionHTML(){
+  try{
+    const who=_txt(client.providerFirst||'your provider');
+    const vmeta={keep:['Keep using','#2f7d5f'],change:['Worth changing','#9a6b2f'],stop:['Stop for now','#a33a3a']};
+    const rows=_mp.items.map(function(x){
+      if(_mpEdit&&_mpEdit.id===x.id)return _mpFormHTML();
+      const fb=_mpFbMap[x.id]||{};const st=_mpRoutineStep(x);
+      return '<div class="mp-item" style="background:var(--c-card);border:1.5px solid var(--c-line);border-radius:12px;padding:10px 12px;margin-bottom:8px;">'
+        +'<div style="display:flex;align-items:flex-start;gap:8px;">'
+        +'<div style="flex:1;min-width:0;">'
+        +'<div style="font-size:14px;font-weight:600;color:var(--c-ink);">'+_txt(x.name)+(x.when?' <span style="font-weight:500;color:var(--c-mut);font-size:12px;">· '+_txt(x.when)+'</span>':'')+'</div>'
+        +(x.note?'<div style="font-size:12px;color:var(--c-mut);line-height:1.5;margin-top:2px;">'+_txt(x.note)+'</div>':'')
+        +'</div>'
+        +'<button onclick="_mpStartEdit(\''+_jsAttr(x.id)+'\')" aria-label="Edit '+_txt(x.name)+'" style="background:none;border:none;color:var(--c-mut);cursor:pointer;padding:4px;flex-shrink:0;"><i class="ti ti-pencil" aria-hidden="true" style="font-size:15px;"></i></button>'
+        +'<button onclick="_mpRemove(\''+_jsAttr(x.id)+'\')" aria-label="Remove '+_txt(x.name)+'" style="background:none;border:none;color:var(--c-mut);cursor:pointer;padding:4px;flex-shrink:0;"><i class="ti ti-x" aria-hidden="true" style="font-size:15px;"></i></button>'
+        +'</div>'
+        +((vmeta[fb.verdict]||fb.feedback||st>=0)?'<div style="border-top:1px solid var(--c-line);margin-top:8px;padding-top:7px;">'
+          +(vmeta[fb.verdict]?'<span style="display:inline-block;font-size:11px;font-weight:700;color:'+vmeta[fb.verdict][1]+';border:1px solid '+vmeta[fb.verdict][1]+';border-radius:24px;padding:1px 8px;margin:0 6px 4px 0;">'+vmeta[fb.verdict][0]+'</span>':'')
+          +(st>=0?'<span style="display:inline-block;font-size:11px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:24px;padding:1px 8px;margin-bottom:4px;">Step '+(st+1)+' in your routine</span>':'')
+          +(fb.feedback?'<div style="font-size:12px;color:var(--c-ink);line-height:1.55;"><b>'+who+':</b> '+_txt(fb.feedback)+'</div>':'')
+          +'</div>':'')
+        +'</div>';
+    }).join('');
+    return '<div id="mp-section" style="margin:6px 16px 18px;">'
+      +'<div style="font-size:15px;font-weight:600;color:var(--c-ink);margin-bottom:2px;">Products you use</div>'
+      +'<div style="font-size:13px;color:var(--c-mut);line-height:1.5;margin-bottom:9px;">'+(_mp.items.length?who+' can see these and may add notes or put them in your routine.':'Add what you use at home. '+who+' can see it, add notes and put it in your routine.')+'</div>'
+      +rows
+      +((_mpEdit&&!_mpEdit.id)?_mpFormHTML():'<button id="mp-add" onclick="_mpStartAdd()" style="width:100%;background:var(--c-card);border:1.5px dashed var(--c-line-ctl);border-radius:12px;padding:11px;font-size:14px;font-weight:600;color:var(--accent);cursor:pointer;font-family:inherit;"><i class="ti ti-plus" aria-hidden="true" style="font-size:14px;"></i> Add a product you use</button>')
+      +'</div>';
+  }catch(e){return '';}
+}
 // What the provider wrote back after looking over the products the client listed. Sits at the top of
 // Your Routine because that is where someone goes to find out what to actually do.
 function _routineReviewHTML(){
@@ -3595,6 +3730,7 @@ function renderHomecare(){
       </div>
     </div>
   </div>`:''}
+  ${_mpSectionHTML()}
   ${steps.length?_hcRemindersHTML():''}
   ${(steps.length||activeProvider().homecareNote)?_askCareCardHTML({provider:client.providerFirst||'your provider',studio:client.studio||'',treatment:client.treatment||'',note:activeProvider().homecareNote||'',guides:[],homecare:(activeProvider().homecare||[]).map(s=>String(s.label||s.key||'')+(s.tip?(' — '+s.tip):'')).concat((activeProvider().avoid||[]).map(a=>'Avoid: '+a)),products:(typeof products!=='undefined'?products:[]).map(p=>p.name).filter(Boolean)}):''}`;
   try{_hcRemindHint();}catch(e){}
@@ -7259,6 +7395,7 @@ function _applyRealClientData(j){
   var _seenStep={};
   p.homecare=(Array.isArray(d.aftercare)?d.aftercare:[]).filter(function(s){return typeof s==='string'&&s.trim();}).map(function(s){var n=(_seenStep[s]=(_seenStep[s]||0)+1);return {key:n>1?s+'#'+n:s,label:s,icon:'',time:'',tip:'',done:false};});
   p.routineReview=(d.routineReview&&typeof d.routineReview==='object')?d.routineReview:null;
+  try{_mpApplyServer(d);}catch(e){}
   p.products=Array.isArray(d.products)?d.products:[];
   // Named routine + provider's "why" note (shown as the routine card on Shop). Real clients used to
   // miss this — only the demo client got it via SlickBridge. Explicitly set (null when none) so no
@@ -7279,7 +7416,7 @@ function _applyRealClientData(j){
   // an older provider build simply never sends it.
   p.nextRec=(d.nextRec&&typeof d.nextRec==='object'&&typeof d.nextRec.svc==='string'&&d.nextRec.svc.trim())?{svc:d.nextRec.svc.trim(),weeks:Number(d.nextRec.weeks)||0,at:Number(d.nextRec.at)||0}:null;
   // no fabricated data in real mode
-  p.avoid=[];p.aftercare=[];p.progress=[];p.observations=[];p.thread=[];p.homecareNote='';p.seriesLabel='';p.routineReview=null;
+  p.avoid=[];p.aftercare=[];p.progress=[];p.observations=[];p.thread=[];p.homecareNote='';p.seriesLabel='';
   // Drop the demo "Skin analysis · Jun 26" photo consult a real client must never see, then restore
   // any consults THEY actually submitted (persisted locally), so their own history still shows.
   p.virtualConsults=[];try{if(typeof loadVirtualConsults==='function')loadVirtualConsults();}catch(e){}
@@ -7416,7 +7553,7 @@ function _applyServerVcInvite(vi){
 var _CA_KEYS=['sc_appnudge_dismissed','sc_checkin_done','sc_checkin_pending','sc_client_avatar','sc_client_checkin_cfg','sc_client_contact','sc_client_engage',
   'sc_client_hidden_summaries','sc_client_invite','sc_client_messages','sc_client_saved','sc_client_token','sc_client_vc','sc_deleted_res',
   'sc_forms_done','sc_home_cleared_res','sc_home_intro_seen','sc_install_dismissed','sc_seen_msg_ids','sc_suggestion_handled','sc_vc_draft',
-  'sc_vc_notified','sc_vc_submitted','sc_vc_tips_seen','sc_welcome_dismissed','sc_a2hs_dismissed','sc_client_brand_colors','sc_client_owner','sc_client_prefs_dirty','notif_prefs'];
+  'sc_vc_notified','sc_vc_submitted','sc_vc_tips_seen','sc_welcome_dismissed','sc_a2hs_dismissed','sc_client_brand_colors','sc_client_owner','sc_client_prefs_dirty','notif_prefs','sc_my_products'];
 var _CA_PREFIX=['sc_course_prog_','sc_ffdraft_','sc_ffidem_','sc_ciidem_','sc_bkidem_','sc_checkin_draft_','sc_vcidem_'];
 function _isClientAppKey(k){k=String(k||'');return _CA_KEYS.indexOf(k)>=0||_CA_PREFIX.some(function(p){return k.indexOf(p)===0;});}
 function _clearClientAppKeys(keep){try{Object.keys(localStorage).forEach(function(k){if(_isClientAppKey(k)&&!(keep&&keep[k]))localStorage.removeItem(k);});}catch(e){}}

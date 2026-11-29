@@ -3,7 +3,22 @@
 import { dbEnabled } from '../lib/db.js';
 import { ensureClientTables, getClientByToken, logEvent } from '../lib/clients.js';
 
-const KINDS = ['form', 'booking', 'message', 'checkin', 'vc_submit', 'contact'];
+const KINDS = ['form', 'booking', 'message', 'checkin', 'vc_submit', 'contact', 'my_products'];
+
+// The products a client says they use at home (Homecare tab, 2026-11-29). The client sends the WHOLE
+// list each time (a snapshot, newest wins), so a stored event is only ever this small, bounded shape:
+// nothing else from the request body is kept.
+const MP_WHEN = ['Morning', 'Night', 'Both', 'Now and then'];
+export function cleanMyProducts(p) {
+  const items = (Array.isArray(p && p.items) ? p.items : []).slice(0, 40).map(x => ({
+    id: String((x && x.id) || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40),
+    name: String((x && x.name) || '').trim().slice(0, 120),
+    when: MP_WHEN.indexOf(String((x && x.when) || '')) >= 0 ? String(x.when) : 'Both',
+    note: String((x && x.note) || '').trim().slice(0, 300)
+  })).filter(x => x.id && x.name);
+  const at = Number(p && p.at);
+  return { items, at: (isFinite(at) && at > 0) ? Math.floor(at) : Date.now() };
+}
 
 // Reject a single oversized payload before it's stored. Legitimate submissions —
 // even a check-in with several downscaled (1000px) photos as data URLs — stay well
@@ -62,7 +77,8 @@ export default async function handler(req, res) {
     // retried submission that already committed doesn't create a second event.
     const idem = payload && payload._idem;
     if (payload && payload._idem) { delete payload._idem; }
-    const id = await logEvent(c.provider_id, c.id, kind, payload, idem);
+    const stored = kind === 'my_products' ? cleanMyProducts(payload) : payload;
+    const id = await logEvent(c.provider_id, c.id, kind, stored, idem);
     // Best-effort: tell the provider's devices that a client did something worth a look.
     // Never let a push failure affect the client's submit result.
     try {
@@ -86,14 +102,14 @@ export default async function handler(req, res) {
         // shared alert (lib/booking-alerts) so it reaches web push as well as the phone app, honours
         // her switches in Notification preferences, and buzzes once for a retried submission.
         const { alertProvider, clientActivityAlert } = await import('../lib/booking-alerts.js');
-        const a = clientActivityAlert(kind, payload);
+        const a = clientActivityAlert(kind, payload, c.id);
         if (a) {
           const who = (c.name && String(c.name).trim()) || 'A client';
           const deepUrl = '/slickchart?n=' + encodeURIComponent(kind) + '&c=' + encodeURIComponent(String(c.id)) + '&i=' + encodeURIComponent(String(id));
           await alertProvider(c.provider_id, {
             event: a.event, titleAs: a.titleAs, who, detail: a.detail,
             url: deepUrl, tag: 'client-' + c.id, kind, clientId: String(c.id), itemId: String(id),
-            key: id ? ('ev:' + String(id)) : ''
+            key: a.key || (id ? ('ev:' + String(id)) : '')
           });
         }
       }

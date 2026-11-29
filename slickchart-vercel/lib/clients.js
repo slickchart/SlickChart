@@ -555,6 +555,19 @@ export async function listClientMessages(clientId, providerId) {
   return rows.reverse();
 }
 
+// The newest "products I use" list this client sent (Homecare tab). Read straight from the event log so
+// the client's OTHER device sees an edit at once, without waiting for her app to publish the blob.
+// Scoped to the token's own client row and provider (CLAUDE.md §0.1, §0.3).
+export async function latestMyProducts(clientId, providerId) {
+  const q = sql();
+  const rows = await q`SELECT payload, created_at FROM client_events
+    WHERE client_id=${String(clientId)} AND provider_id=${String(providerId)} AND kind='my_products'
+    ORDER BY created_at DESC LIMIT 1`;
+  if (!rows.length) return null;
+  const p = rows[0].payload || {};
+  return { at: Number(p.at) || Number(rows[0].created_at) || 0, items: Array.isArray(p.items) ? p.items : [] };
+}
+
 // A client's own settings (notification prefs, homecare check-off state, streaks,
 // dismissed banners). Keyed by client id, stored server-side so they follow the
 // client across devices/browsers rather than living in one browser's localStorage.

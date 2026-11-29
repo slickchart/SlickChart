@@ -4,7 +4,7 @@
 // which doesn't scale as a client list grows (this used to cause outsized sync
 // payloads once a provider had more than a few clients).
 import { dbEnabled, getKVValue } from '../lib/db.js';
-import { ensureClientTables, getClientByToken, markOpened } from '../lib/clients.js';
+import { ensureClientTables, getClientByToken, markOpened, latestMyProducts } from '../lib/clients.js';
 import { getBookingConfig, listServices } from '../lib/booking.js';
 
 export default async function handler(req, res) {
@@ -73,6 +73,12 @@ export default async function handler(req, res) {
       // Her own Square booking page, when she chose it: the client's Book button opens it there.
       if (svcCfg.squareUrl) data.squareBookingUrl = svcCfg.squareUrl;
     } catch (e) { /* Square or the menu unreadable — the client app shows its empty state */ }
+    // The products this client said they use (their own latest list). Her comments ride in the blob
+    // (data.myProducts), written by her app; this is only the client's own list, by their own token.
+    try {
+      const mp = await latestMyProducts(c.id, c.provider_id);
+      if (mp) data.myProductsLive = mp;
+    } catch (e) { /* the blob's copy (if any) still shows */ }
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.setHeader('Pragma', 'no-cache');
     res.status(200).json({

@@ -163,6 +163,8 @@ ok(clientActivityAlert('message', { text: 'see you soon' }).event === 'message',
 ok(clientActivityAlert('contact', { avatar: 'data:x' }) === null, 'a new profile photo does not buzz');
 ok(clientActivityAlert('contact', { email: 'a@b.co', phone: '' }).event === 'contact', 'a new email/phone does');
 ok(clientActivityAlert('vc_submit', { kind: 'product' }).titleAs === 'vc_product', 'a product consult says product consult');
+ok(clientActivityAlert('my_products', { items: [] }, 'c1') === null, 'an emptied product list does not buzz');
+ok((clientActivityAlert('my_products', { items: [{ id: 'a', name: 'x' }] }, 'c1') || {}).key === 'mp:c1:' + new Date().toISOString().slice(0, 10), 'products they use buzz once per client per day');
 reset();
 await alertProvider('prov_k', { event: 'product', who: 'Sam', detail: 'Vitamin C Serum', key: 'ev:9' });
 ok(sends()[0] && sends()[0].p.title === 'Product request: Sam', 'product request title');

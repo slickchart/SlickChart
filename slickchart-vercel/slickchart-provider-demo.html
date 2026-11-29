@@ -665,7 +665,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-11-28c';
+const APP_BUILD='2026-11-29a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -3517,7 +3517,7 @@ const _CLIENT_APP_KEYS={sc_appnudge_dismissed:1,sc_checkin_done:1,sc_checkin_pen
   sc_client_saved:1,sc_client_theme:1,sc_client_token:1,sc_client_vc:1,sc_deleted_res:1,sc_forms_done:1,
   sc_home_cleared_res:1,sc_home_intro_seen:1,sc_install_dismissed:1,sc_seen_msg_ids:1,sc_suggestion_handled:1,
   sc_vc_draft:1,sc_vc_notified:1,sc_vc_submitted:1,sc_vc_tips_seen:1,sc_welcome_dismissed:1,
-  sc_a2hs_dismissed:1,sc_client_brand_colors:1,sc_client_owner:1,sc_client_prefs_dirty:1};
+  sc_a2hs_dismissed:1,sc_client_brand_colors:1,sc_client_owner:1,sc_client_prefs_dirty:1,sc_my_products:1};
 const _CLIENT_APP_PREFIX=['sc_course_prog_','sc_ffdraft_','sc_ffidem_','sc_ciidem_','sc_bkidem_','sc_checkin_draft_','sc_vcidem_'];
 function _syncPrefixSkipped(k){try{k=String(k);if(_CLIENT_APP_KEYS[k])return true;return _SYNC_SKIP_PREFIX.concat(_CLIENT_APP_PREFIX).some(function(p){return k.indexOf(p)===0;});}catch(e){return false;}}
 function _syncable(k){return typeof k==='string'&&k.indexOf('sc_')===0&&!_SYNC_SKIP[k]&&!_syncPrefixSkipped(k);}
@@ -3958,6 +3958,8 @@ function _unionClientForms(winner,other){
     var pAdd=op.filter(function(e){if(!e||!e.id||pSeen[e.id])return false;pSeen[e.id]=1;return true;});
     if(pAdd.length){winner.perks=wp.concat(pAdd);grew=true;}
   }
+  // myProducts / myProductFb: the client's own list (newest wins) and her comment on each product.
+  try{if(typeof _mergeMyProducts==='function'&&_mergeMyProducts(winner,other))grew=true;}catch(e){}
   // signedForms: union of titles.
   var wg=Array.isArray(winner.signedForms)?winner.signedForms:[];
   var og=Array.isArray(other.signedForms)?other.signedForms:[];
@@ -12365,6 +12367,7 @@ function renderClient(id){
       <button onclick="_addRoutineFromProfile('${id}','profile')" style="border:1px solid var(--btn-edge);background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:8px 14px;font-size:16px;font-weight:600;cursor:pointer;white-space:nowrap;">+ Add</button>
     </div>
   </div>
+  ${(typeof _myProductsHTML==='function')?_myProductsHTML(id):''}
   <div class="sh"><h2>Recommended products</h2></div>
   <div style="padding:0 16px 4px;display:flex;align-items:center;justify-content:space-between;">
     <span style="font-size:16px;color:var(--p-mut);">What ${_fileEsc(c.name.split(' ')[0])} sees in their shop.</span>
@@ -17851,6 +17854,7 @@ function _routeDeepLink(kind,cid,itemId){
     // A screen named in one of our emails (lib/nurture.js: /slickchart?n=go&i=import-clients). Allow-listed:
     // a link can only open one of these screens, never run anything.
     if(kind==='go'){const ok={'import-clients':1,'switch-app':1,'refer':1,'subscription-billing':1,'data-setup':1};if(ok[itemId]){nav(itemId);return true;}return false;}
+    if(kind==='my_products'&&cid&&CL[cid]){_clientTab='homecare';_clientTabFor=cid;nav('client',cid);return true;}   // products the client uses, on their Homecare tab
     if((kind==='vc_submit'||kind==='contact')&&cid&&CL[cid]){nav('client',cid);return true;}
     if(cid&&CL[cid]){nav('client',cid);return true;}   // unknown kind but we know the client
     return false;
@@ -25246,7 +25250,7 @@ function _assembleClientData(id){
   // photosShared travels with the list so the server lets an emptied list through (sharing turned off)
   // instead of protecting the old photos, which kept them visible to the client.
   const nextRec=(c.nextRec&&typeof c.nextRec==='object'&&c.nextRec.svc)?{svc:String(c.nextRec.svc),weeks:Number(c.nextRec.weeks)||0,at:Number(c.nextRec.at)||0}:null;
-  return {_uAt:(Number(c._uAt)||0),photosShared:_photosShared(c),nextRec,animals,studio,studioAddress,studioPhone,website,formStyle:_scfStyle(),providerName,profile:{skin:c.skin||'',concerns:c.concerns||'',allergies:c.allergies||'',fitz:c.fitz||'',treatment:(typeof _nextVisitSvc==='function'?_nextVisitSvc(id):(c.treatment||'')),lastVisit:c.lastVisit||'',nextVisit:c.nextVisit||'',email:c.email||'',phone:c.phone||''},summaries,aftercare,products,routine,forms,pendingForms,pendingGuides,pendingCourses,progressPhotos,booking:{canRequest:true},suggestedBooking,availability,vcInvite,routineReview,withdrawn:_withdrawnOut(c),checkinCfg:checkinCfgOut,checkinHide:(Array.isArray(c.checkinHide)&&c.checkinHide.length)?c.checkinHide.slice():undefined,checkinReqAt:c.checkinReqAt||0,loyalty:loyaltyOut,perks:_pkClientOut(id)};
+  return {_uAt:(Number(c._uAt)||0),photosShared:_photosShared(c),nextRec,animals,studio,studioAddress,studioPhone,website,formStyle:_scfStyle(),providerName,profile:{skin:c.skin||'',concerns:c.concerns||'',allergies:c.allergies||'',fitz:c.fitz||'',treatment:(typeof _nextVisitSvc==='function'?_nextVisitSvc(id):(c.treatment||'')),lastVisit:c.lastVisit||'',nextVisit:c.nextVisit||'',email:c.email||'',phone:c.phone||''},summaries,aftercare,products,routine,forms,pendingForms,pendingGuides,pendingCourses,progressPhotos,booking:{canRequest:true},suggestedBooking,availability,vcInvite,routineReview,myProducts:(typeof _myProductsOut==='function'?_myProductsOut(id):null),withdrawn:_withdrawnOut(c),checkinCfg:checkinCfgOut,checkinHide:(Array.isArray(c.checkinHide)&&c.checkinHide.length)?c.checkinHide.slice():undefined,checkinReqAt:c.checkinReqAt||0,loyalty:loyaltyOut,perks:_pkClientOut(id)};
 }
 let _syncingClients=false,_clientSyncTimer=null;
 // Sync bookkeeping: have we pushed the whole roster at least once this session, is the next flush
@@ -30808,13 +30812,13 @@ function renderNotifFeed(){
 function _notifClientId(n){
   if(!n)return null;
   if(n.clientId&&CL[n.clientId])return n.clientId;
-  if((n.action==='client'||n.action==='chat'||n.action==='form')&&n.data&&CL[n.data])return n.data;
+  if((n.action==='client'||n.action==='client-homecare'||n.action==='chat'||n.action==='form')&&n.data&&CL[n.data])return n.data;
   return null;
 }
 function notifCard(n,bare){
   const _cid=_notifClientId(n);
   const _viewFile=_cid?`<button onclick="event.stopPropagation();nav('client','${_cid}')" style="margin-top:7px;background:none;border:1px solid var(--p-line-ctl);color:var(--accent-strong);border-radius:8px;padding:4px 10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:4px;"><i class="ti ti-user" style="font-size:16px;"></i> View file</button>`:'';
-  return`<div onclick="markRead('${_jsAttr(n.id)}');${n.action==='client'?`nav('client','${_jsAttr(n.data)}')`:n.action==='form'?`openFormNotif('${_jsAttr(n.data)}','${_jsAttr(n.formEvId||'')}')`:n.action==='chat'?`nav('chat','${_jsAttr(n.data)}')`:n.action==='checkin'?`nav('checkin-detail','${_jsAttr(n.data)}')`:n.action==='vault'?`nav('vault')`:n.action==='inventory'?`nav('inventory')`:n.action==='requests'?`nav('requests')`:n.action==='home'?`nav('home')`:n.action==='whats-new'?`nav('whats-new')`:n.action==='square-guide'?`nav('square-guide')`:''}" style="background:var(--surf2);border:1px solid ${n.read?'var(--p-line-ctl)':'var(--accent-tint2)'};border-radius:12px;${bare?'':'margin:0 16px 8px;'}overflow:hidden;cursor:pointer;${n.read?'':'background:var(--p-amber-bg);'}">
+  return`<div onclick="markRead('${_jsAttr(n.id)}');${n.action==='client'?`nav('client','${_jsAttr(n.data)}')`:n.action==='client-homecare'?`_clientTab='homecare';_clientTabFor='${_jsAttr(n.data)}';nav('client','${_jsAttr(n.data)}')`:n.action==='form'?`openFormNotif('${_jsAttr(n.data)}','${_jsAttr(n.formEvId||'')}')`:n.action==='chat'?`nav('chat','${_jsAttr(n.data)}')`:n.action==='checkin'?`nav('checkin-detail','${_jsAttr(n.data)}')`:n.action==='vault'?`nav('vault')`:n.action==='inventory'?`nav('inventory')`:n.action==='requests'?`nav('requests')`:n.action==='home'?`nav('home')`:n.action==='whats-new'?`nav('whats-new')`:n.action==='square-guide'?`nav('square-guide')`:''}" style="background:var(--surf2);border:1px solid ${n.read?'var(--p-line-ctl)':'var(--accent-tint2)'};border-radius:12px;${bare?'':'margin:0 16px 8px;'}overflow:hidden;cursor:pointer;${n.read?'':'background:var(--p-amber-bg);'}">
     <div style="padding:12px 14px;display:flex;align-items:flex-start;gap:10px;">
       <div style="position:relative;flex-shrink:0;">
         <div style="width:40px;height:40px;border-radius:12px;background:${_fileEsc(n.col)};display:flex;align-items:center;justify-content:center;">
@@ -31415,7 +31419,7 @@ function renderNotifications(){
   ${[
     {section:'Bookings',items:[['bookingNew','New Booking','A client books a time, on your link or in Square'],['bookingRequest','Booking Request','A client asks for a time you approve'],['bookingChanged','Booking Moved','A client changes their time in Square'],['bookingCancelled','Booking Cancelled','A client cancels in Square'],['consultRequest','Consult Request','Someone fills in your consult link']]},
     {section:'Payments',items:[['paymentReceived','Payment Received','Any payment through your Square, deposits included'],['refundProcessed','Refund Processed','When a refund goes through in Square']]},
-    {section:'Client activity',items:[['newCheckin','New Check-In Submitted','Before appointments'],['formSigned','Consent Form Signed','When a client signs'],['photoUploaded','Photos Uploaded','Photo consult'],['productRequest','Product Request','A client asks you to set a product aside'],['clientDetails','Client Details Changed','A new email or phone, or a client removes their app account']]},
+    {section:'Client activity',items:[['newCheckin','New Check-In Submitted','Before appointments'],['formSigned','Consent Form Signed','When a client signs'],['photoUploaded','Photos Uploaded','Photo consult'],['productRequest','Product Request','A client asks you to set a product aside'],['clientDetails','Client Details Changed','A new email or phone, the products they use at home, or a client removes their app account']]},
     {section:'Business alerts',items:[['ownReminders','My reminders','Anything you set yourself'],['consultFollowUp','Consult follow-up due','On the date you set when you send a review'],['docExpiring','Document Expiring','90 & 30 days before'],['lowInventory','Low Inventory Alert','When items hit reorder threshold'],['newMessage','New Message Received','All client messages']]},
     {section:'Reports',items:[['rebookReminder','Rebook Reminders','When clients are overdue'],['weeklyReport','Weekly Summary','Every Monday morning']]},
   ].map(group=>`
@@ -36982,6 +36986,120 @@ function _eventDateLabel(ev,fallback){
 function _validImgSrc(u){return typeof u==='string'&&(/^data:image\//i.test(u)||/^https?:\/\//i.test(u)||/^blob:/i.test(u));}
 // What the client listed they are using at home. Free text they typed, so it is length-capped and
 // stripped the same way every other client-supplied value is before it goes anywhere near a screen.
+// ── Products the client uses at home (their Homecare tab, 2026-11-29, Cara's request) ─────────────
+// The CLIENT owns the list: each send is the whole list with the time it was made, and the newest one
+// wins (c.myProducts = {at, items}). HER comments live beside it, keyed by product id, newest _ts per
+// product (c.myProductFb). Neither grows on its own: merging a copy with itself changes nothing.
+const _MP_WHEN={'Morning':1,'Night':1,'Both':1,'Now and then':1};
+function _sanMyProducts(p){
+  const items=(Array.isArray(p&&p.items)?p.items:[]).slice(0,40).map(function(x){return {
+    id:String((x&&x.id)||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,40),
+    name:String((x&&x.name)||'').trim().slice(0,120),
+    when:_MP_WHEN[String((x&&x.when)||'')]?String(x.when):'Both',
+    note:String((x&&x.note)||'').trim().slice(0,300)};}).filter(function(x){return x.id&&x.name;});
+  return {at:Number(p&&p.at)||0,items:items};
+}
+// Union for _unionClientForms: true when `winner` changed.
+function _mergeMyProducts(winner,other){
+  let grew=false;
+  try{
+    const om=other&&other.myProducts,wm=winner&&winner.myProducts;
+    if(om&&typeof om==='object'&&Array.isArray(om.items)&&(Number(om.at)||0)>((wm&&Number(wm.at))||0)){winner.myProducts=om;grew=true;}
+    const of=other&&other.myProductFb;
+    if(of&&typeof of==='object'&&!Array.isArray(of)){
+      const wf=(winner.myProductFb&&typeof winner.myProductFb==='object'&&!Array.isArray(winner.myProductFb))?winner.myProductFb:{};
+      let ch=false;
+      Object.keys(of).forEach(function(k){const o=of[k];if(!o||typeof o!=='object')return;const w=wf[k];
+        if(!w||(Number(o._ts)||0)>(Number(w._ts)||0)){wf[k]=o;ch=true;}});
+      if(ch){winner.myProductFb=wf;grew=true;}
+    }
+  }catch(e){}
+  return grew;
+}
+function _mpItems(id){const c=CL[id];return (c&&c.myProducts&&Array.isArray(c.myProducts.items))?c.myProducts.items:[];}
+function _mpFb(id,pid){const c=CL[id];const f=c&&c.myProductFb&&c.myProductFb[pid];return (f&&typeof f==='object')?f:{};}
+// The routine line a product becomes when she puts it in the routine. A plain string, like every
+// homecare line, so an older client build reads it unchanged.
+function _mpStepText(x){const w=String((x&&x.when)||'');return String((x&&x.name)||'').trim()+((w&&w!=='Both')?' ('+w.toLowerCase()+')':'');}
+function _mpStepIndex(id,x){
+  const nm=String((x&&x.name)||'').trim().toLowerCase();if(!nm)return -1;
+  const steps=getClientHomecare(id)||[];
+  for(let i=0;i<steps.length;i++){if(String(steps[i]||'').toLowerCase().indexOf(nm)>=0)return i;}
+  return -1;
+}
+function _mpSetFb(id,pid,field,val){
+  const c=CL[id];if(!c)return;
+  if(!c.myProductFb||typeof c.myProductFb!=='object'||Array.isArray(c.myProductFb))c.myProductFb={};
+  const cur=Object.assign({},c.myProductFb[pid]||{});
+  if(field==='verdict')cur.verdict=(cur.verdict===val)?'':(({keep:1,change:1,stop:1})[val]?val:'');
+  else cur.feedback=String(val||'').slice(0,1200);
+  cur._ts=Date.now();
+  c.myProductFb[pid]=cur;
+  // Typing a comment saves once she pauses, not on every key (saveClients writes the whole list).
+  clearTimeout(_mpSaveT);
+  if(field==='feedback'){_mpSaveT=setTimeout(function(){try{saveClients();}catch(e){}},600);}
+  else{try{saveClients();}catch(e){}}
+}
+let _mpSaveT=null;
+function _mpVerdict(id,pid,v){_mpSetFb(id,pid,'verdict',v);try{renderClient(id);}catch(e){}}
+function _mpAddToRoutine(id,pid){
+  const x=_mpItems(id).find(function(y){return y&&y.id===pid;});if(!x)return;
+  if(_mpStepIndex(id,x)>=0){if(typeof proToast==='function')proToast('Already in the routine');return;}
+  addHomecareTag(id,_mpStepText(x),'profile');
+  try{if(typeof persistClientHomecare==='function')persistClientHomecare();}catch(e){}
+  if(typeof proToast==='function')proToast('Added to the routine. Use the arrows to put it in order.');
+}
+function _mpAddAllToRoutine(id){
+  const add=_mpItems(id).filter(function(x){return _mpStepIndex(id,x)<0&&_mpFb(id,x.id).verdict!=='stop';});
+  if(!add.length){if(typeof proToast==='function')proToast('They are all in the routine already');return;}
+  const tags=getClientHomecare(id);
+  add.forEach(function(x){const t=_mpStepText(x);if(t&&tags.indexOf(t)<0)tags.push(t);});
+  try{persistWorkspace();}catch(e){}
+  try{if(typeof persistClientHomecare==='function')persistClientHomecare();}catch(e){}
+  _pushRoutine(id);
+  try{renderClient(id);}catch(e){}
+  if(typeof proToast==='function')proToast(add.length===1?'Added to the routine. Use the arrows to put it in order.':add.length+' added to the routine. Use the arrows to put them in order.');
+}
+function _myProductsHTML(id){
+  try{
+    const c=CL[id]||{};const items=_mpItems(id);
+    const first=_fileEsc(String(c.name||'').split(' ')[0]||'They');
+    if(!items.length)return '';
+    const rows=items.map(function(x){
+      const fb=_mpFb(id,x.id);const at=_mpStepIndex(id,x);
+      const pills='<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">'+_VERDICTS.map(function(v){const on=fb.verdict===v[0];
+        return '<button onclick="_mpVerdict(\''+_jsAttr(id)+'\',\''+_jsAttr(x.id)+'\',\''+v[0]+'\')" aria-pressed="'+on+'" style="border:1px solid '+(on?v[2]:'var(--p-line-ctl)')+';background:'+(on?v[2]:'var(--surf1)')+';color:'+(on?'#fff':'var(--p-mut2)')+';border-radius:24px;padding:3px 11px;font-size:14px;font-weight:500;cursor:pointer;font-family:inherit;">'+v[1]+'</button>';}).join('')+'</div>';
+      return '<div class="mp-row" style="border-top:1px solid var(--p-line3);padding:11px 0 4px;">'
+        +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px;">'
+        +'<span style="font-size:16px;font-weight:500;color:var(--p-ink);">'+_fileEsc(x.name)+'</span>'
+        +(x.when?'<span style="font-size:14px;color:var(--p-mut);background:var(--surf1);border-radius:24px;padding:2px 9px;">'+_fileEsc(x.when)+'</span>':'')
+        +'</div>'
+        +(x.note?'<div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:6px;">“'+_fileEsc(x.note)+'”</div>':'')
+        +pills
+        +'<textarea oninput="_mpSetFb(\''+_jsAttr(id)+'\',\''+_jsAttr(x.id)+'\',\'feedback\',this.value)" onblur="clearTimeout(_mpSaveT);try{saveClients();}catch(e){}" placeholder="Your comment for '+first+' (optional)" rows="2" aria-label="Your comment on '+_fileEsc(x.name)+'" '
+        +'style="width:100%;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:8px;padding:8px 10px;font-size:16px;color:var(--p-ink);font-family:inherit;resize:vertical;">'+_fileEsc(fb.feedback||'')+'</textarea>'
+        +(at>=0
+          ?'<div style="font-size:14px;color:var(--p-green);margin:6px 0 2px;"><i class="ti ti-check" aria-hidden="true"></i> Step '+(at+1)+' in the routine above</div>'
+          :'<button onclick="_mpAddToRoutine(\''+_jsAttr(id)+'\',\''+_jsAttr(x.id)+'\')" style="margin:6px 0 2px;background:none;border:1px solid var(--p-line-ctl);border-radius:8px;padding:6px 11px;font-size:14px;color:var(--accent-strong);cursor:pointer;font-family:inherit;"><i class="ti ti-plus" aria-hidden="true"></i> Add to routine</button>')
+        +'</div>';
+    }).join('');
+    const notIn=items.filter(function(x){return _mpStepIndex(id,x)<0;}).length;
+    return '<div class="sh"><h2>What '+first+' uses at home</h2></div>'
+      +'<div id="mp-card-'+_fileEsc(id)+'" style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 10px;padding:12px 14px;">'
+      +'<div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:4px;">'+first+' added these in their app. Your comments and Keep, Change or Stop show next to each one in their app. Add one to the routine to put it in order.</div>'
+      +rows
+      +(notIn>1?'<button onclick="_mpAddAllToRoutine(\''+_jsAttr(id)+'\')" style="width:100%;margin-top:8px;background:none;border:1px dashed var(--p-line-ctl);border-radius:8px;padding:9px;font-size:16px;color:var(--accent-strong);cursor:pointer;font-family:inherit;"><i class="ti ti-list-check" aria-hidden="true"></i> Add all to the routine (except Stop)</button>':'')
+      +'</div>';
+  }catch(e){return '';}
+}
+// What the client app shows: their own list with her comment on each one.
+function _myProductsOut(id){
+  try{
+    const c=CL[id];if(!c||!c.myProducts||!Array.isArray(c.myProducts.items))return null;
+    return {at:Number(c.myProducts.at)||0,items:c.myProducts.items.map(function(x){const f=_mpFb(id,x.id);
+      return {id:x.id,name:x.name,when:x.when||'',note:x.note||'',verdict:f.verdict||'',feedback:String(f.feedback||'').trim()};})};
+  }catch(e){return null;}
+}
 function _sanRoutine(arr){
   if(!Array.isArray(arr))return [];
   return arr.slice(0,60).map(function(o){
@@ -37472,6 +37590,26 @@ async function syncClientEvents(){
               title:'Contact info updated',body:`${name} updated their ${parts.join(' and ')}.`,time:'Just now',ts:Date.now(),read:false,action:'client',data:cid});
             providerSystemNotify('Contact info updated',`${name} · ${parts.join(' and ')}`);
             touchedNotif=true;
+          }
+        }
+      }else if(ev.kind==='my_products'){
+        // The client's whole list, newest wins. Idempotent: an older or re-read event changes nothing.
+        if(c){
+          const mp=_sanMyProducts(payload);
+          if(!mp.at)mp.at=_eventAtMs(ev)||0;
+          const cur=(c.myProducts&&Number(c.myProducts.at))||0;
+          if(mp.at>cur){
+            const before=(c.myProducts&&Array.isArray(c.myProducts.items))?c.myProducts.items.length:0;
+            c.myProducts=mp;touchedClients=true;
+            try{saveClients();}catch(e){}
+            const _nfid='evmp'+cid;
+            for(let _i=notifFeed.length-1;_i>=0;_i--){if(notifFeed[_i]&&notifFeed[_i].id===_nfid&&!notifFeed[_i].read)notifFeed.splice(_i,1);}
+            if(mp.items.length){
+              notifFeed.unshift({id:_nfid,type:'my_products',icon:'ti-droplet',col:'var(--p-blue-bg)',ic:'var(--p-blue)',
+                title:'Products they use',body:`${name} ${mp.items.length>before?'added':'updated'} the products they use at home (${mp.items.length}).`,time:'Just now',ts:Date.now(),read:false,action:'client-homecare',data:cid});
+              if(_notifOn('clientDetails')&&_evSyncedOnce)providerSystemNotify('Products they use',`${name} · ${mp.items.length} product${mp.items.length===1?'':'s'}`);
+              touchedNotif=true;
+            }
           }
         }
       }else if(ev.kind==='delete-request'){

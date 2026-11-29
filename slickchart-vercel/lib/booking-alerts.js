@@ -42,6 +42,7 @@ export const ALERT_PREF = {
   form: 'formSigned',
   vc_submit: 'photoUploaded',
   contact: 'clientDetails',
+  my_products: 'clientDetails',
   account_deleted: 'clientDetails'
 };
 
@@ -61,6 +62,7 @@ const TITLE = {
   vc_submit: 'Photo consult submitted: ',
   vc_product: 'Product consult submitted: ',
   contact: 'Contact details updated: ',
+  my_products: 'Added products they use: ',
   account_deleted: 'Client deleted their app account: '
 };
 
@@ -307,8 +309,14 @@ export function productRequested(text) {
 
 // Everything a client does from their own app that she needs to know about (api/client-submit).
 // Returns null for a submission that is not worth a buzz (a new profile photo).
-export function clientActivityAlert(kind, payload) {
+export function clientActivityAlert(kind, payload, clientId) {
   const p = payload || {};
+  // A client adding the products they use one by one must not buzz her phone once per product:
+  // one alert per client per day (booking_alert_log dedupes on the key).
+  if (kind === 'my_products') {
+    if (!Array.isArray(p.items) || !p.items.length) return null;
+    return { event: 'my_products', detail: '', key: 'mp:' + String(clientId || '') + ':' + new Date().toISOString().slice(0, 10) };
+  }
   if (kind === 'message') {
     const prod = productRequested(p.text);
     return prod ? { event: 'product', detail: prod } : { event: 'message', detail: '' };

@@ -461,6 +461,11 @@ saved anywhere", not "does this always call that".
 | `_msgReset` | `/api/consult-slug` | via `_loadConsultLink` |
 | `_msgSave` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `_msgSave` | `/api/consult-slug` | via `_loadConsultLink` |
+| `_myProductsHTML` | `/api/square/charge-card` | via `_loadClientCards` |
+| `_myProductsHTML` | `/api/square/loyalty` | via `_loadClientLoyalty` |
+| `_myProductsHTML` | `/api/square/orders` | via `_autoHomecareFromPurchases` |
+| `_myProductsHTML` | `/api/square/pay-config` | via `_addCardOnFile` |
+| `_myProductsHTML` | `/api/square/save-card` | via `_addCardOnFile` |
 | `_nativePushPermRetry` | `/api/announcements` | via `_checkNews` |
 | `_nativePushPermRetry` | `/api/native-push` | via `_flushNativePushTok` |
 | `_ncNextContinue` | `/api/clients` | via `_syncSpecificClientsToServer` |
