@@ -10,7 +10,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'orph-'));
 for (const d of ['api/admin', 'lib']) fs.mkdirSync(path.join(dir, d), { recursive: true });
 fs.copyFileSync(path.join(SRC, 'api/admin/orphans.js'), path.join(dir, 'api/admin/orphans.js'));
 fs.copyFileSync(path.join(SRC, 'api/cron-orphan-checkout.js'), path.join(dir, 'api/cron-orphan-checkout.js'));
-for (const f of ['founder-settings.js', 'auth.js', 'app-launch-log.js', 'setup-email.js', 'signup-rescue.js', 'notify-log.js']) fs.copyFileSync(path.join(SRC, 'lib', f), path.join(dir, 'lib', f));
+for (const f of ['founder-settings.js', 'auth.js', 'app-launch-log.js', 'setup-email.js', 'signup-rescue.js', 'notify-log.js', 'account-setup.js']) fs.copyFileSync(path.join(SRC, 'lib', f), path.join(dir, 'lib', f));
 fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
 fs.writeFileSync(path.join(dir, 'api/feedback.js'), 'export async function monitorKeyOk(req){return String(req.headers.authorization||"")==="Monitor good";}');
 fs.writeFileSync(path.join(dir, 'lib/db.js'), `
@@ -21,11 +21,13 @@ fs.writeFileSync(path.join(dir, 'lib/nurture.js'), `export async function ensure
   await q\`CREATE TABLE IF NOT EXISTS nurture_optout (email text PRIMARY KEY, ts timestamptz DEFAULT now())\`; }`);
 fs.writeFileSync(path.join(dir, 'lib/email.js'), 'export async function sendEmail(m){(globalThis.__mail=globalThis.__mail||[]).push(m);} export function trustedOrigin(){return "https://slickchart.app";}');
 fs.writeFileSync(path.join(dir, 'lib/fcm.js'), 'export async function pushFounders(m){(globalThis.__push=globalThis.__push||[]).push(m);} export async function pushFoundersReport(m){(globalThis.__push=globalThis.__push||[]).push(m);return{};} export function founderPushConfigured(){return false;}');
+// cron-orphan-checkout asks Stripe whether the subscription is still live (2026-11-23); these accounts are.
+fs.writeFileSync(path.join(dir, 'lib/stripe-subs.js'), 'export async function liveSubForEmail(){return {id:"sub_test",customer:""};}');
 fs.writeFileSync(path.join(dir, 'lib/cron-runs.js'), 'export function withCronRun(n,h){return h;}');
 process.env.SESSION_SECRET = 'test-secret'; process.env.FOUNDER_EMAILS = 'boss@sc.com'; process.env.CRON_SECRET = 'cron'; process.env.OWNER_EMAIL = 'boss@sc.com';
 const { signToken } = await import(pathToFileURL(path.join(dir, 'lib/auth.js')));
 await db.exec(`
-CREATE TABLE providers (id text PRIMARY KEY, email text UNIQUE NOT NULL, created_at timestamptz DEFAULT now());
+CREATE TABLE providers (id text PRIMARY KEY, email text UNIQUE NOT NULL, needs_setup boolean DEFAULT false, created_at timestamptz DEFAULT now());
 CREATE TABLE sessions (id text PRIMARY KEY, provider_id text, revoked boolean DEFAULT false, last_seen_at timestamptz DEFAULT now());
 CREATE TABLE subscriptions (email text PRIMARY KEY, stripe_customer_id text, stripe_subscription_id text, status text, updated_at timestamptz DEFAULT now());
 CREATE TABLE login_attempts (id bigserial PRIMARY KEY, email text NOT NULL, ts timestamptz DEFAULT now());
