@@ -6,6 +6,31 @@ break quietly if nobody touches it.
 
 ---
 
+### 2026-11-29: clients list the products they use (Cara Valentine, Feedback Inbox 25), build 2026-11-29a
+
+**Her ask:** clients add the products they actually use under Homecare; the provider comments on
+them and changes the order they are used in.
+
+**Client app, Homecare tab:** "Products you use" under the routine. Add / edit / remove (Undo).
+Device copy `sc_my_products` {at, items:[{id,name,when,note}], pending} (in `_CA_KEYS`, so another
+client's link starts clean). Each change sends the WHOLE list as a `my_products` event (newest
+`at` wins); an unsent change survives a reopen and is sent then.
+**Server:** `api/client-submit` cleans the payload (`cleanMyProducts`, 40 items, bounded strings).
+`api/client-data` adds `myProductsLive` = the client's latest list from the event log
+(`latestMyProducts`, scoped to the token's own row), so their second device sees an edit at once.
+One push per client per day (`mp:<client>:<date>`, her Client Details Changed switch).
+**Provider app, client > Homecare:** "What <name> uses at home" (`_myProductsHTML`): Keep /
+Change / Stop, a comment per product, Add to routine / Add all (skips Stop). Adding makes a plain
+homecare line ("Vitamin C serum (morning)"), so the order is the routine's existing arrows and an
+older client build reads it unchanged. Her comments ride in the blob as `myProducts`
+(`_myProductsOut`). On the chart: `c.myProducts` (newest at wins) and `c.myProductFb`
+({pid:{verdict,feedback,_ts}}, newest per product), unioned in `_unionClientForms` via
+`_mergeMyProducts`; merge(X,X)=X.
+**Also fixed:** a real client never saw the photo consult routine review: `_applyRealClientData`
+read `d.routineReview` and then reset `p.routineReview=null` a few lines later.
+**Tests:** `scratchpad/test-my-products-client.mjs` (24 checks) and
+`test-my-products-provider.mjs` (24 checks), both pass in Chromium and WebKit (`ENGINE=webkit`).
+
 ### 2026-11-26: form answers under the wrong questions (Maddie, MNC Aesthetics), build 2026-11-26b
 
 **What she observed** (in-app feedback, 2026-11-26 10:28am PT, no screenshots): "My form answers are all
