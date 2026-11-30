@@ -123,12 +123,15 @@ saved anywhere", not "does this always call that".
 | `_calGo` | `/api/consult-slug` | via `_loadConsultLink` |
 | `_calGo` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_calGo` | `/api/square/booking-options` | via `openSquareBook` |
+| `_calGo` | `/api/square/connect` | via `_sqConnect` |
 | `_calPick` | `/api/consult-slug` | via `_loadConsultLink` |
 | `_calPick` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_calPick` | `/api/square/booking-options` | via `openSquareBook` |
+| `_calPick` | `/api/square/connect` | via `_sqConnect` |
 | `_calToday` | `/api/consult-slug` | via `_loadConsultLink` |
 | `_calToday` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_calToday` | `/api/square/booking-options` | via `openSquareBook` |
+| `_calToday` | `/api/square/connect` | via `_sqConnect` |
 | `_cancelAsk` | `/api/feedback` | via `_cancelAskSend` |
 | `_cancelAskSend` | `/api/feedback` | direct |
 | `_cbAutosaveFlush` | `/api/course-versions` | via `_cvSnapshot` |
@@ -391,11 +394,6 @@ saved anywhere", not "does this always call that".
 | `_loadBillingStatus` | `/api/create-portal-session` | via `_openBillingPortal` |
 | `_loadBillingStatus` | `/api/feedback` | via `_cancelAskSend` |
 | `_loadBillingStatus` | `/api/referral` | via `_refLoad` |
-| `_loadBookingSlug` | `/api/consult-requests` | via `_loadConsultRequests` |
-| `_loadBookingSlug` | `/api/consult-slug` | via `_loadConsultLink` |
-| `_loadBookingSlug` | `/api/square/appointments` | via `_loadSquareAppts` |
-| `_loadBookingSlug` | `/api/square/booking-options` | via `openSquareBook` |
-| `_loadBookingSlug` | `/api/square/connection` | via `_sqConnState` |
 | `_loadCalFeedUrl` | `/api/calendar-url` | direct |
 | `_loadClientCards` | `/api/square/charge-card` | direct |
 | `_loadClientLoyalty` | `/api/square/loyalty` | direct |
@@ -417,6 +415,7 @@ saved anywhere", not "does this always call that".
 | `_loadSquareHistory` | `/api/consult-slug` | via `_loadConsultLink` |
 | `_loadSquareHistory` | `/api/square/appointments` | direct |
 | `_loadSquareHistory` | `/api/square/booking-options` | via `openSquareBook` |
+| `_loadSquareHistory` | `/api/square/connect` | via `_sqConnect` |
 | `_loadTotpState` | `/api/totp-setup` | via `_beginTotpEnroll` |
 | `_loadTotpState` | `/api/totp-verify` | via `_confirmDisableTotp` |
 | `_logInPersonForm` | `/api/clients` | via `_syncSpecificClientsToServer` |
@@ -424,15 +423,11 @@ saved anywhere", not "does this always call that".
 | `_lsSetItem` | `/api/store` | via `_verifyFormSave` |
 | `_lvShowFile` | `/api/guide-file` | via `_getGuideFile` |
 | `_lvStep` | `/api/guide-file` | via `_getGuideFile` |
-| `_manualApptDelete` | `/api/clients` | via `_syncSpecificClientsToServer` |
-| `_manualApptDelete` | `/api/consult-slug` | via `_loadConsultLink` |
-| `_manualApptDelete` | `/api/google-cal` | via `_gcalPush` |
-| `_manualApptDelete` | `/api/square/appointments` | via `_loadSquareAppts` |
-| `_manualApptDelete` | `/api/square/booking-options` | via `openSquareBook` |
 | `_manualApptSave` | `/api/consult-slug` | via `_loadConsultLink` |
 | `_manualApptSave` | `/api/google-cal` | via `_gcalPush` |
 | `_manualApptSave` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_manualApptSave` | `/api/square/booking-options` | via `openSquareBook` |
+| `_manualApptSave` | `/api/square/connect` | via `_sqConnect` |
 | `_markClientDeleted` | `/api/clients` | via `_serverDeleteClients` |
 | `_markServiceComplete` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_maybeShowPulse` | `/api/beta-event` | via `_openPulse` |
@@ -654,9 +649,6 @@ saved anywhere", not "does this always call that".
 | `_reqSquareMissed` | `/api/square/availability` | via `_sqLoadSlots` |
 | `_reqSquareMissed` | `/api/square/book` | via `_sqDoBook` |
 | `_reqSquareMissed` | `/api/square/booking-options` | via `openSquareBook` |
-| `_reqSyncOut` | `/api/consult-slug` | via `_loadConsultLink` |
-| `_reqSyncOut` | `/api/square/appointments` | via `_loadSquareAppts` |
-| `_reqSyncOut` | `/api/square/availability` | via `_sqLoadSlots` |
 | `_reqSyncOut` | `/api/square/book` | direct |
 | `_reqSyncOut` | `/api/square/booking-options` | direct |
 | `_reqToLocalAppt` | `/api/google-cal` | via `_gcalPush` |
@@ -783,6 +775,7 @@ saved anywhere", not "does this always call that".
 | `_sqDoBook` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_sqDoBook` | `/api/square/book` | direct |
 | `_sqDoBook` | `/api/square/booking-options` | via `openSquareBook` |
+| `_sqDoBook` | `/api/square/connect` | via `_sqConnect` |
 | `_sqExpiredBannerHTML` | `/api/square/connect` | via `_sqConnect` |
 | `_sqExpiredPaint` | `/api/square/connect` | via `_sqConnect` |
 | `_sqLoadAppointments` | `/api/square/appointments` | direct |
@@ -1212,6 +1205,7 @@ saved anywhere", not "does this always call that".
 | `saveQuickAdd` | `/api/google-cal` | via `_gcalPush` |
 | `saveQuickAdd` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `saveQuickAdd` | `/api/square/booking-options` | via `openSquareBook` |
+| `saveQuickAdd` | `/api/square/connect` | via `_sqConnect` |
 | `saveResource` | `/api/guide-file` | via `_deleteGuideFileFromServer` |
 | `saveRoutineTemplate` | `/api/square/catalog` | via `_autoSyncCatalog` |
 | `saveVisionEndpoint` | `/api/transcribe` | via `_probeWhisper` |

@@ -399,7 +399,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-11-29a';
+const APP_BUILD='2026-11-30a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -10820,7 +10820,7 @@ function renderHome(){
         :dr?["Docs expiring",String(dr),"need renewal","var(--p-red)","vault"]
         :["Documents","OK","all current","var(--p-green)","vault"];
       return [
-        _sqCountsUnknown()?["Today's appts",null,null,"var(--p-ink)","today-appts"]:["Today's appts",String(todayN),(rem!=null?rem+" remaining":(todayN?"scheduled":"none today")),"var(--p-ink)","today-appts"],
+        _sqCountsUnknown()?["Today's appts",null,null,"var(--p-ink)","today-appts"]:_sqDownNoCopy()?["Today's appts","\u2014","Square didn\u2019t answer","var(--p-ink)","today-appts"]:["Today's appts",String(todayN),(rem!=null?rem+" remaining":(todayN?"scheduled":"none today")),"var(--p-ink)","today-appts"],
         _attnCoreReady()?["Unread messages",String(um),umSub,"var(--accent)","messages"]:["Unread messages",null,null,"var(--accent)","messages"],
         _attnCoreReady()?third:["Documents",null,null,"var(--p-green)","vault"]
       ];
@@ -10885,6 +10885,8 @@ function renderHome(){
     }
     if(typeof _sqSettled==='function'&&!_sqSettled())
       return '<div class="card"><div style="padding:18px 16px;text-align:center;color:var(--p-mut);font-size:16px;">Checking your schedule\u2026</div></div>';
+    if(typeof _sqDownNoCopy==='function'&&_sqDownNoCopy())
+      return '<div class="card"><div style="padding:18px 16px;text-align:center;color:var(--p-mut);font-size:16px;">Square didn\u2019t answer just now, so your bookings aren\u2019t showing yet.<div style="margin-top:8px;"><button onclick="event.stopPropagation();_sqApptsRetry()" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:8px 14px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;min-height:44px;">Try again</button></div></div></div>';
     return '<div class="card"><div style="padding:18px 16px;text-align:center;color:var(--p-mut);font-size:16px;">Connect Square, or add appointments yourself, to see what\u2019s coming up.<div style="font-size:16px;color:var(--p-mut);margin-top:4px;"><a href="#" onclick="nav(\'data-setup\');return false;" style="color:var(--accent-strong);display:inline-block;padding:10px 0;">Get set up \u2192</a></div></div></div>';
   })()}
   ${!_homeDismissed.has('preview-client')?_swipeTile(`
@@ -10900,7 +10902,7 @@ function renderHome(){
   <div class="card" onclick="${CL[cid]?`nav('${scr}','${cid}')`:`nav('clients')`}" style="cursor:pointer;"><div class="row"><div style="width:32px;height:32px;border-radius:8px;background:${bg};display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ${icon}" style="font-size:16px;color:${ic};"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;color:var(--p-ink);">${name}</div><div style="font-size:16px;color:var(--p-mut);">${sub}</div></div><i class="ti ti-chevron-right" aria-hidden="true" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div></div>`).join('')}
   <div class="sh" style="display:flex;align-items:center;justify-content:space-between;"><h2>This week</h2>${_apptsLive()?'<span style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--p-green);background:var(--p-surf2);border:1px solid var(--p-green-line);padding:2px 8px;border-radius:24px;letter-spacing:.04em;"><span style="width:6px;height:6px;border-radius:50%;background:#4ec49a;"></span>LIVE</span>':''}</div>
   <div style="display:flex;gap:8px;padding:0 16px 16px;">
-    ${(()=>{const _unk=_sqCountsUnknown();const cw=_unk?null:new Set(_apptsThisWeek().map(a=>a.client)).size;const aw=_unk?null:_apptsThisWeek().length;return [['Clients',cw,'var(--p-ink)','ti-users','week-clients'],['Appointments',aw,'var(--p-green)','ti-calendar','week-appts']].map(([l,v,c,icon,scr])=>`<button onclick="nav('${scr}')" aria-label="${l} this week: ${v==null?'loading':v}. View ${l.toLowerCase()}." style="flex:1;min-width:0;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:10px 12px;cursor:pointer;font-family:inherit;text-align:left;"><div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;"><i class="ti ${icon}" style="font-size:14px;color:var(--p-mut);flex-shrink:0;"></i><span style="font-size:14px;color:var(--p-mut);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${l}</span><i class="ti ti-chevron-right" aria-hidden="true" style="font-size:16px;color:var(--p-mut);margin-left:auto;"></i></div><div style="font-size:18px;font-weight:500;color:${c};">${v==null?'<span class="sk sk-num"></span>':v}</div></button>`).join('');})()}
+    ${(()=>{const _unk=_sqCountsUnknown();const _dn=_sqDownNoCopy();const cw=_unk?null:_dn?'\u2014':new Set(_apptsThisWeek().map(a=>a.client)).size;const aw=_unk?null:_dn?'\u2014':_apptsThisWeek().length;return [['Clients',cw,'var(--p-ink)','ti-users','week-clients'],['Appointments',aw,'var(--p-green)','ti-calendar','week-appts']].map(([l,v,c,icon,scr])=>`<button onclick="nav('${scr}')" aria-label="${l} this week: ${v==null?'loading':v}. View ${l.toLowerCase()}." style="flex:1;min-width:0;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:10px 12px;cursor:pointer;font-family:inherit;text-align:left;"><div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;"><i class="ti ${icon}" style="font-size:14px;color:var(--p-mut);flex-shrink:0;"></i><span style="font-size:14px;color:var(--p-mut);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${l}</span><i class="ti ti-chevron-right" aria-hidden="true" style="font-size:16px;color:var(--p-mut);margin-left:auto;"></i></div><div style="font-size:18px;font-weight:500;color:${c};">${v==null?'<span class="sk sk-num"></span>':v}</div></button>`).join('');})()}
   </div>`;
   setTimeout(()=>{try{document.querySelectorAll('.swipe-card').forEach((el,i)=>{if(typeof initSwipe==='function')initSwipe(el,i);});}catch(e){}try{_loadSquareAppts();}catch(e){}},0);
 }
@@ -39987,6 +39989,11 @@ function _sqApptsForDisplay(){
 }
 // True while a signed-in provider's schedule is still on its way and there is no saved copy to draw:
 // the numbers on Home are then unknown, so they show a grey block, never a 0.
+// Square is connected but did not answer, and there is no saved copy to draw: Home must not show a
+// 0 or tell her to "connect Square" (2026-11-30 sweep: a Square outage read as an empty day).
+function _sqDownNoCopy(){
+  try{return !!(typeof Cloud!=='undefined'&&Cloud&&Cloud.token&&_sqApptsState==='error'&&_sqApptsErr!=='nosquare'&&_sqApptsErr!=='auth'&&!_sqApptsForDisplay());}catch(e){return false;}
+}
 function _sqCountsUnknown(){
   try{return !!(typeof Cloud!=='undefined'&&Cloud&&Cloud.token&&!_sqSettled()&&!_sqApptsForDisplay());}catch(e){return false;}
 }
@@ -40005,13 +40012,19 @@ var _sqApptsErr='',_sqApptsErrAt=0;
 function _sqApptsErrHTML(){
   if(_sqApptsState!=='error'||!_sqApptsErr)return '';
   var reconnect=(_sqApptsErr==='nosquare'||_sqApptsErr==='auth');
+  // Only say "saved schedule" when one is actually on screen (2026-11-30: with no saved copy, or once
+  // Square says it is disconnected, nothing saved is drawn, and the old words described a list that
+  // was not there).
+  var saved=!!_sqApptsForDisplay();
+  var title=saved?'Showing a saved schedule':'Square bookings aren\u2019t showing';
   var msg=reconnect
-    ? 'Square is not connected right now, so this is the last schedule saved on this device and may be out of date. Pre-visit check-ins do not auto-send while Square is disconnected.'
-    : 'Could not reach Square just now, so this is the last schedule saved on this device and may be out of date.';
+    ? 'Square is not connected right now, so your Square bookings aren\u2019t showing. Pre-visit check-ins do not auto-send while Square is disconnected.'
+    : saved?'Could not reach Square just now, so this is the last schedule saved on this device and may be out of date.'
+    :'Could not reach Square just now, so your Square bookings aren\u2019t showing yet.';
   return `<div style="margin:0 16px 10px;background:var(--p-amber-bg,#241a08);border:1px solid var(--p-amber,#5a4318);border-radius:12px;padding:11px 13px;display:flex;gap:9px;align-items:flex-start;">
     <i class="ti ti-alert-triangle" style="font-size:18px;color:var(--p-amber);flex-shrink:0;margin-top:1px;"></i>
     <div style="flex:1;min-width:0;">
-      <div style="font-size:16px;font-weight:600;color:var(--p-amber);">Showing a saved schedule</div>
+      <div style="font-size:16px;font-weight:600;color:var(--p-amber);">${title}</div>
       <div style="font-size:16px;color:var(--p-mut);margin-top:3px;line-height:1.5;">${msg}</div>
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
         <button onclick="event.stopPropagation();_sqApptsRetry()" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:8px 12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;min-height:44px;">Try again</button>
@@ -40506,6 +40519,7 @@ function renderCalendar(){
     +'<div style="flex:1;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Booking requests</div><div style="font-size:16px;color:var(--p-mut);margin-top:1px;">None waiting — client requests land here</div></div>'
     +'<i class="ti ti-chevron-right" style="font-size:18px;color:var(--p-mut);"></i></div>'))
   +_calBookLinkRowHTML()
+  +(function(){try{var h=_sqApptsErrHTML();return h?'<div style="margin-top:10px;">'+h+'</div>':'';}catch(e){return '';}})()
   // On a computer or iPad the month grid used to fill the whole width with tall squares, so the picked
   // day's appointments sat below the bottom of the window and clicking a day looked like it did nothing
   // (2026-11-18). Wide: month on the left, the day on the right (.cal-split, a container query).
