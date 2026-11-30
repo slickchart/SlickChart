@@ -4,7 +4,7 @@ h1: Esthetician intake form: what to ask before a client's first facial
 description: What an esthetician client intake form should cover: contact details, a health checklist, allergies, skin goals, home routine, lifestyle and the agreements.
 date: 2026-11-30
 keywords: esthetician intake form, esthetician client intake form, client intake form esthetician, facial intake form, skin care intake form, esthetician health history form
-draft: true
+draft: false
 ---
 
 A new facial client arrives with a lot you cannot see by looking: a prescription retinoid, a cold sore history, a filler appointment last week, an allergy to the numbing cream you keep in the drawer. The intake form brings that out before you touch their skin, and it tells you what they actually came in to fix.
@@ -47,6 +47,8 @@ Give them a checklist of common concerns so nobody has to find the right words: 
 
 Ask whether this is their first facial, and what professional treatments they have had before, including any reaction to a product or treatment.
 
+One question I always like to ask: is there anything you liked or did not like about facials you have had in the past? It tells me more about how to make someone comfortable than almost anything else on the form.
+
 ## Their routine and lifestyle
 
 You cannot judge a skin concern without knowing what goes on it every day. Ask for:
@@ -78,7 +80,7 @@ Add a parent or guardian name for clients under 18 and a signature to finish. Sp
 Before you copy any form, check it against your own work:
 
 - What does your state board require you to keep, and for how long?
-- How often will you ask clients to update it? Some estheticians re-check the health list at every visit.
+- How often will you ask clients to update it? In my own practice, the pre-visit check-in asks every client before each visit whether anything has changed.
 - Where will the signed copy live, and can you find it in a minute if you need it?
 
 Your board and your insurer are the right places to check anything regulatory.
