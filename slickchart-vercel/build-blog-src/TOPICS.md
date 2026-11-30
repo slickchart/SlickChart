@@ -38,7 +38,7 @@ committed to anything, the later ones are for people mid-build.
       (`board-rule-changes.md`). Owning the change, with the
       honest trade-off that you are the one who checks it.
 
-- [ ] **The four safety mistakes that cover most of the risk.** Written for someone who is about to
+- [x] **The four safety mistakes that cover most of the risk.** Drafted 2026-11-30 (`four-safety-mistakes.md`). Written for someone who is about to
       charge money and store other people's information. No scaremongering.
 - [ ] **Why your app needs a privacy policy and terms before you submit anywhere.** Real URLs, real
       answers that match the store forms.
