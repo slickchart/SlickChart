@@ -713,6 +713,11 @@ listing anything for Etsy:
    Own Booking App"). Pinterest allows 100 scheduled pins at a time, so a top-up every 3 days backfills
    the slots as pins post (Dec 1-14 2026 went in before this rule at 4 forms + 2 Build a day).
    App pins claim only what `index.html` says, use real app screenshots, and never show income.
+   **Look (her rule, 2026-11-30):** *"use actual UI instead of only screenshots from the landing page"*,
+   in the mint poster style of her Google Business images (`gbp-posts/README.md` "The image"),
+   stacked 2:3 for Pinterest: logo, dark pill, Playfair headline with an italic teal line, the URL,
+   and a phone below showing the REAL app (provider and client demos, with real brand names swapped
+   for made-up ones) or the real roadmap/build page. Never a real account.
 4. **When a product's photos or page count change, rebuild its pin images and reschedule** so no pin
    shows an outdated cover (done for the Suite Kits 2026-11-15).
 5. Wording: made by "a licensed esthetician and salon owner" (tattoo: "licensed business owner").
