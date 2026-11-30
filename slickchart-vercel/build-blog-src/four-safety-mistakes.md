@@ -4,7 +4,7 @@ h1: The four safety mistakes that cover most of the risk in an app you built
 description: Before your app takes money and stores client details, check these four mistakes. Plain words, no scaremongering, and nothing that needs you to read code.
 date: 2026-11-30
 keywords: app security for beginners, build an app without coding, is my app safe, protect client data app, AI app builder security, app testing checklist
-draft: true
+draft: false
 ---
 
 There is a moment in every app build when it stops being a project and starts being responsible for something. It is the day a real client types in their phone number, their allergies, or their card for a deposit.
