@@ -59,6 +59,7 @@ CREATE TABLE nurture_optout (email text PRIMARY KEY, ts timestamptz DEFAULT now(
 INSERT INTO nurture_sends (email,seq,step,sent_at) VALUES ('ghost@paid.com','orphan',0,now()-interval '2 hours');
 INSERT INTO login_attempts (email,ts) SELECT 'locked@out.com', now()-interval '1 hour' FROM generate_series(1,5);
 INSERT INTO app_launch_logs (device_key,provider_id,email,platform,build,events,updated_at) VALUES ('d1','bad','trouble@x.com','android','2026-10-24f','[{"t":${now - H},"e":"token-dropped","d":"x"},{"t":${now - H},"e":"screen","d":"home"}]',now()),
+  ('dso','bad','selfout@x.com','ios','2026-10-24f','[{"t":${now - H},"e":"signout","d":""},{"t":${now - H},"e":"token-dropped","d":"_doLogout"},{"t":${now - H},"e":"signin-ok","d":""}]',now()),
   ('d2','good','healthy@ok.com','ios','${CUR}','[{"t":${now - H},"e":"launch"},{"t":${now - H},"e":"prev-launch-cut-off"}]',now()),
   ('d3','used','swiped@ok.com','android','${CUR}','[{"t":${now - 5*H},"e":"boot-ms","d":"html 500 · done 4000"},{"t":${now - 4*H},"e":"prev-launch-cut-off","d":"last step: screen"},{"t":${now - 4*H},"e":"launch"},{"t":${now - 4*H},"e":"boot-ms","d":"html 300 · done 6000"},{"t":${now - 3*H},"e":"prev-launch-cut-off","d":"last step: visible"},{"t":${now - 3*H},"e":"launch"},{"t":${now - 3*H},"e":"boot-ms","d":"html 300 · done 3000"},{"t":${now - 2*H},"e":"prev-launch-cut-off","d":"last step: screen"},{"t":${now - 2*H},"e":"launch"}]',now()),
   ('d4','stuck','stuck@x.com','ios','${CUR}','[{"t":${now - H},"e":"launch"},{"t":${now - H},"e":"prev-launch-cut-off"},{"t":${now - H},"e":"launch"},{"t":${now - H},"e":"prev-launch-cut-off"},{"t":${now - H},"e":"launch"}]',now());
@@ -230,6 +231,7 @@ ok(by['billing'].level === 'alert' && by['billing'].items.some(i => /past due/.t
 ok(by['sign-in'].items.length === 1 && /5 failed sign-ins/.test(by['sign-in'].items[0]), 'someone stuck at sign-in is flagged');
 const _al = by['app-logs'].items;
 ok(_al.some(i => /^tro…/.test(i) && /signed out by the app 1x/.test(i)) && !_al.some(i => /^hea…/.test(i)), 'a sign-out in the launch log is flagged; one mid-launch close is not', JSON.stringify(_al));
+ok(!_al.some(i => /^sel…/.test(i)), 'a sign-out she tapped herself is not called the app signing her out (2026-12-01)', JSON.stringify(_al));
 ok(!_al.some(i => /^swi…/.test(i)), 'closes AFTER the app finished opening (3x) are not called mid-launch', JSON.stringify(_al));
 ok(_al.some(i => /^stu…/.test(i) && /mid-launch 2x/.test(i)), 'launches that never finished opening are still flagged mid-launch', JSON.stringify(_al));
 ok(by['stale-builds'].items.length === 1 && /2026-10-10a/.test(by['stale-builds'].items[0]), 'the device on an old build is flagged', JSON.stringify(by['stale-builds'].items));

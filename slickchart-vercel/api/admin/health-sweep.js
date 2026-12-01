@@ -547,7 +547,9 @@ export async function runSweep(q) {
     const since = Date.now() - 26 * 3600 * 1000, items = [];
     for (const r of rows) {
       const ev = (Array.isArray(r.events) ? r.events : []).filter(e => e && Number(e.t) > since);
-      const dropped = ev.filter(e => e.e === 'token-dropped').length;
+      // A sign-out she tapped herself is logged as 'signout' first (2026-12-01: smi… signed out on her
+      // iPhone and the sweep reported it as the app signing her out). Same rule as activity-watch.
+      const dropped = Math.max(0, ev.filter(e => e.e === 'token-dropped').length - ev.filter(e => e.e === 'signout').length);
       const errs = ev.filter(e => e.e === 'error').length;
       const offline = ev.filter(e => e.e === 'offline-page-shown').length;
       const { midLaunch: cut, whileOpen } = cutOffKinds(ev);
