@@ -183,7 +183,7 @@ Founder, SlickChart${freeFooterText(c.email)}`,
         GitHub. Free.<br>
         Vercel, which is where the app actually lives. Free while you build, about twenty a month once real customers use it.<br>
         Database. Free to start, and only if your app needs to remember things.<br>
-        Stripe. A percentage when money moves. Nothing up front.<br>
+        Square, for taking payments. A percentage when money moves. Nothing up front. New to Square? <a href="https://squareup.com/refer/2832A5A0B0" style="color:#1e9e88;">Sign up through my Square link</a> and Square waives processing fees on up to $1,000 in card sales in your first 180 days (Square sets the terms, and I get a referral reward too).<br>
         Domain name. Twelve to twenty a year, and optional.
       </p>
       <p>That is it to have a live app people can open and add to their home screen.</p>
@@ -196,7 +196,7 @@ Claude, paid plan. Twenty to a hundred a month depending on how hard you go.
 GitHub. Free.
 Vercel, which is where the app actually lives. Free while you build, about twenty a month once real customers use it.
 Database. Free to start, and only if your app needs to remember things.
-Stripe. A percentage when money moves. Nothing up front.
+Square, for taking payments. A percentage when money moves. Nothing up front. New to Square? Sign up through my Square link and Square waives processing fees on up to $1,000 in card sales in your first 180 days (Square sets the terms, and I get a referral reward too): https://squareup.com/refer/2832A5A0B0
 Domain name. Twelve to twenty a year, and optional.
 
 That is it to have a live app people can open and add to their home screen.
