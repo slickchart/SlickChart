@@ -11448,3 +11448,26 @@ with a 301, query string kept, so pins, posts, ads and Google keep working. Inte
 `/free`, nine Build blog posts), the sitemap, `build-checkout.js` cancel/back URL and the pixel guard
 (`mkt-pixel.js`, which still lists the old path too) all point at the new one. Stripe metadata
 `roadmap=any` is unchanged, so sales tagging and roadmap links are unaffected.
+
+## 2026-12-02 — The build systems take payments through Square, with Ashley's referral link
+Ashley: "make sure that all the build systems direct people to a square referral for connecting
+payments and using my Square referral code". Her link: `https://squareup.com/refer/2832A5A0B0`
+(same as `SQ_REFERRAL` in slickchart.html). Wording everywhere: "New to Square? Sign up with this link
+and Square waives processing fees on up to $1,000 in card sales in your first 180 days", plus "Already
+on Square? Use the account you have" and a referral-reward disclosure (FTC). Links carry
+`rel="noopener sponsored"` where we write the HTML.
+- **Both roadmap artifacts** (her Claude account, public): every Stripe step is now Square. Beauty
+  (`MLh3Sf9…`, version 1796242364-01d5): glossary, cost row, a new "Getting paid: Square" callout,
+  accounts prompt, handoff rules, deposits (Checkout API payment link + webhook, Sandbox test cards),
+  memberships (Square Subscriptions), gift cards, card on file (Cards API), Tap to Pay (Square POS
+  API), pay later (Afterpay via Square), bookkeeping, go-live (Sandbox -> Production keys), weeks 1/3/8.
+  Master (`4yVoePR4…`, version 1796242377-f094): cost row, money prompt (Square Subscriptions + webhook),
+  week 3 payments task, footer, inbox line, money agent (read-only Square token).
+- **Pages (main, content):** `/build` and `/build-an-app` cost rows + payments FAQ; `/build-an-app`
+  FAQPage JSON-LD matches the visible answer word for word. Build blog "What an app actually costs".
+- **Free starter email day 5** (`lib/free-funnel.js`, train): Square line with the link.
+- **Not touched, on purpose:** anything sold on Etsy (Etsy forbids outside links), and how the roadmap
+  itself is sold (still Stripe Checkout, `api/build-checkout.js`).
+- Square's legal "Referral Program" T&C (Dec 2025, sales-rep lead program) bars using Square's
+  trademarks/domains in website or blog marketing; the self-serve referral link's help article lists
+  sharing "elsewhere" with no such rule, and the link was already on `index.html`. Flagged to Ashley.
