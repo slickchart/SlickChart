@@ -36,7 +36,10 @@ const BLOGS = [{
   blogDesc: 'Practical guides for solo estheticians on charting, client care, and running the business side.',
   ctaText: 'SlickChart is the charting and client app built for solo estheticians &mdash; notes, photos, forms and payments in one place.',
   ctaHref: '/slickchart', ctaLabel: 'Try SlickChart free',
-  headerCta: { href: '/slickchart', label: 'Open the app' }
+  headerCta: { href: '/slickchart', label: 'Open the app' },
+  banner: true,
+  // Form guides link to the profession's forms page (and the index groups by it). See HUBS below.
+  hubs: true
 }, {
   key: 'Build', src: 'build-blog-src', out: 'build-blog', base: '/build/blog', crumb: 'Build blog',
   indexTitle: 'Build Your Own App | SlickChart',
@@ -48,33 +51,38 @@ const BLOGS = [{
   blogDesc: 'Notes on building and shipping your own app with AI, from someone who did it without a coding background.',
   ctaText: 'Turn your idea into a clickable demo of your own app, on your phone. Free, no coding.',
   ctaHref: '/free', ctaLabel: 'Get the free starter',
-  headerCta: { href: '/build', label: 'Build your own app' },
-  ogImage: 'og-build.jpg?v=1'
+  headerCta: { href: '/build-an-app', label: 'Build your own app' },
+  ogImage: 'og-build.jpg?v=1',
+  // This blog is for any business, so its banner sells the any-business roadmap (site-chrome buildBannerAny).
+  banner: 'any'
 }];
 
 // Static pages that belong in the sitemap alongside the blog.
 const STATIC_PAGES = [
-  { loc: '/', priority: '1.0', changefreq: 'weekly' },
+  // lastmod: the date the page's content last changed, bumped by hand when you edit it (2026-12-02).
+  { loc: '/', priority: '1.0', changefreq: 'weekly', lastmod: '2026-12-02' },
   { loc: '/blog', priority: '0.8', changefreq: 'weekly' },
   { loc: '/build/blog', priority: '0.8', changefreq: 'weekly' },
   { loc: '/privacy', priority: '0.3', changefreq: 'yearly' },
   { loc: '/terms', priority: '0.3', changefreq: 'yearly' },
   { loc: '/support', priority: '0.4', changefreq: 'monthly' },
+  { loc: '/about', priority: '0.6', changefreq: 'monthly', lastmod: '2026-12-02' },
   // The free starter opt-in. /free is meant to spread, and every copy of the freebie links back to it.
-  { loc: '/free', priority: '0.9', changefreq: 'monthly' },
+  { loc: '/free', priority: '0.9', changefreq: 'monthly', lastmod: '2026-12-02' },
   // The two Build sales pages (2026-11-16, Ashley wants search traffic to both): /build sells the
   // Beauty Biz roadmap, /build-an-app the Master Build Roadmap. Both are index,follow.
-  { loc: '/build', priority: '0.8', changefreq: 'monthly' },
-  { loc: '/build-an-app', priority: '0.8', changefreq: 'monthly' },
-  // Hand-written forms hubs (Ashley's collections, linking her Etsy shop and SlickChart signup).
-  { loc: '/esthetician-forms', priority: '0.8', changefreq: 'monthly' },
-  { loc: '/lash-brow-forms', priority: '0.8', changefreq: 'monthly' },
-  { loc: '/hair-salon-forms', priority: '0.8', changefreq: 'monthly' },
-  { loc: '/pmu-forms', priority: '0.8', changefreq: 'monthly' },
-  { loc: '/nail-tech-forms', priority: '0.8', changefreq: 'monthly' },
-  { loc: '/massage-therapist-forms', priority: '0.8', changefreq: 'monthly' },
-  { loc: '/head-spa-forms', priority: '0.8', changefreq: 'monthly' },
-  { loc: '/tattoo-artist-forms', priority: '0.8', changefreq: 'monthly' }
+  { loc: '/build', priority: '0.8', changefreq: 'monthly', lastmod: '2026-12-02' },
+  { loc: '/build-an-app', priority: '0.8', changefreq: 'monthly', lastmod: '2026-12-02' },
+  // Hand-written forms hubs (Ashley's collections, linking her Etsy shop and SlickChart signup), and /forms, the page that lists all eight.
+  { loc: '/forms', priority: '0.8', changefreq: 'monthly', lastmod: '2026-12-02' },
+  { loc: '/esthetician-forms', priority: '0.8', changefreq: 'monthly', lastmod: '2026-12-02' },
+  { loc: '/lash-brow-forms', priority: '0.8', changefreq: 'monthly', lastmod: '2026-12-02' },
+  { loc: '/hair-salon-forms', priority: '0.8', changefreq: 'monthly', lastmod: '2026-12-02' },
+  { loc: '/pmu-forms', priority: '0.8', changefreq: 'monthly', lastmod: '2026-12-02' },
+  { loc: '/nail-tech-forms', priority: '0.8', changefreq: 'monthly', lastmod: '2026-12-02' },
+  { loc: '/massage-therapist-forms', priority: '0.8', changefreq: 'monthly', lastmod: '2026-12-02' },
+  { loc: '/head-spa-forms', priority: '0.8', changefreq: 'monthly', lastmod: '2026-12-02' },
+  { loc: '/tattoo-artist-forms', priority: '0.8', changefreq: 'monthly', lastmod: '2026-12-02' }
 ];
 
 // ── frontmatter ────────────────────────────────────────────────────────────
@@ -117,6 +125,40 @@ function topicWords(p) {
   const words = new Set((p.slug + ' ' + (p.meta.keywords || '')).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && !TOPIC_STOP.has(w)));
   _topicCache.set(p, words);
   return words;
+}
+
+// ── forms hubs ─────────────────────────────────────────────────────────────
+// Which forms page each form guide belongs to, read from the hand-written hub pages' own links
+// (esthetician-forms.html links /blog/chemical-peel-consent-form, and so on), so adding a guide to a
+// hub's list is all it takes. A guide gets a box pointing at its collection, and the blog index groups
+// guides under their trade. Most guides never linked their hub, so the hubs got almost no links in.
+const HUB_ORDER = ['esthetician-forms', 'lash-brow-forms', 'pmu-forms', 'hair-salon-forms', 'nail-tech-forms', 'massage-therapist-forms', 'head-spa-forms', 'tattoo-artist-forms'];
+const HUBS = HUB_ORDER.map(slug => {
+  const html = fs.readFileSync(path.join(ROOT, slug + '.html'), 'utf8');
+  const h1 = (html.match(/<h1>([^<]*)<\/h1>/) || [])[1] || slug;
+  const name = h1.split(':')[0].trim();            // "Esthetician forms"
+  const guides = new Set([...html.matchAll(/href="\/blog\/([a-z0-9-]+)"/g)].map(m => m[1]));
+  return { slug, href: '/' + slug, name, guides };
+});
+const hubFor = slug => HUBS.find(h => h.guides.has(slug)) || null;
+
+const card = (B, p) => `<a class="card" href="${B.base}/${p.slug}">
+  <h2>${esc(p.meta.h1)}</h2>
+  <p>${esc(p.meta.description)}</p>
+  <p class="meta">${esc(pretty(p.meta.date))} &middot; ${esc(readTime(p.body))}</p>
+</a>`;
+// The SlickChart blog index: the business guides first, then the form guides grouped by trade, each
+// group headed by a link to that trade's forms page. A blog without hubs stays one newest-first list.
+function indexBody(B, posts) {
+  if (!B.hubs) return posts.map(p => card(B, p)).join('\n');
+  const loose = posts.filter(p => !hubFor(p.slug));
+  const groups = HUBS.map(h => ({ h, ps: posts.filter(p => hubFor(p.slug) === h) })).filter(g => g.ps.length);
+  return `<nav class="lede" aria-label="Topics">Jump to: <a href="#business">Running your business</a>${groups.map(g => ` &middot; <a href="#${g.h.slug}">${esc(g.h.name)}</a>`).join('')}</nav>
+<h2 id="business">Running your business</h2>
+${loose.map(p => card(B, p)).join('\n')}
+${groups.map(g => `<h2 id="${g.h.slug}">${esc(g.h.name)}</h2>
+<p>What each form should cover. The ready-made forms are on the <a href="${g.h.href}">${esc(g.h.name.toLowerCase())}</a> page.</p>
+${g.ps.map(p => card(B, p)).join('\n')}`).join('\n')}`;
 }
 
 // ── build ──────────────────────────────────────────────────────────────────
@@ -164,7 +206,7 @@ for (const B of BLOGS) {
         description: p.meta.description,
         datePublished: p.meta.date,
         dateModified: p.meta.updated || p.meta.date,
-        author: { '@type': 'Person', name: 'Ashley Watson' },
+        author: { '@type': 'Person', name: 'Ashley Watson', url: SITE + '/about' },
         publisher: { '@type': 'Organization', name: 'SlickChart', logo: { '@type': 'ImageObject', url: SITE + '/icon-512.png' } },
         mainEntityOfPage: { '@type': 'WebPage', '@id': p.url },
         image: SITE + '/assets/' + (B.ogImage || 'og-image-marine.jpg?v=4').split('?')[0],
@@ -180,7 +222,7 @@ for (const B of BLOGS) {
     };
     const html = head({
       title: p.meta.title + TITLE_SUFFIX, description: p.meta.description, canonical: p.url,
-      keywords: p.meta.keywords, jsonld, ogType: 'article', headerCta: B.headerCta, ogImage: B.ogImage, banner: true
+      keywords: p.meta.keywords, jsonld, ogType: 'article', headerCta: B.headerCta, ogImage: B.ogImage, banner: B.banner
     })
       + `\n<main><div class="wrap">
 <a class="back" href="${B.base}">&larr; All posts</a>
@@ -189,7 +231,11 @@ for (const B of BLOGS) {
 <p class="meta">${esc(pretty(p.meta.date))} &middot; ${esc(readTime(p.body))}</p>
 ${p.html}
 </article>
-<div class="endcta">
+${(hub => hub ? `<div class="endcta">
+  <p>Want this form ready to use? It is part of the ${esc(hub.name.replace(/ forms$/, ''))} collection: printable from Etsy and editable in Canva, or built into SlickChart for your client to sign on their phone.</p>
+  <a class="cta" href="${hub.href}">See the ${esc(hub.name.toLowerCase())}</a>
+</div>
+` : '')(B.hubs && hubFor(p.slug))}<div class="endcta">
   <p>${B.ctaText}</p>
   <a class="cta" href="${B.ctaHref}">${B.ctaLabel}</a>
 </div>
@@ -211,16 +257,12 @@ ${related.length ? `<h2>Keep reading</h2>\n` + related.map(r =>
   };
   fs.writeFileSync(path.join(OUT, 'index.html'), head({
     title: B.indexTitle, description: B.indexDesc, canonical: SITE + B.base,
-    keywords: B.indexKeywords, jsonld: indexJsonld, ogType: 'website', headerCta: B.headerCta, ogImage: B.ogImage, banner: true
+    keywords: B.indexKeywords, jsonld: indexJsonld, ogType: 'website', headerCta: B.headerCta, ogImage: B.ogImage, banner: B.banner
   })
     + `\n<main><div class="wrap">
 <h1>${B.indexH1}</h1>
 <p class="lede">${B.indexLede}</p>
-${posts.map(p => `<a class="card" href="${B.base}/${p.slug}">
-  <h2>${esc(p.meta.h1)}</h2>
-  <p>${esc(p.meta.description)}</p>
-  <p class="meta">${esc(pretty(p.meta.date))} &middot; ${esc(readTime(p.body))}</p>
-</a>`).join('\n')}
+${indexBody(B, posts)}
 </div></main>\n${chromeFooter}\n</body>\n</html>\n`);
 
   // Remove pages for posts that were unpublished (flipped back to draft) or deleted, so the live site
@@ -239,7 +281,7 @@ const posts = built.flatMap(b => b.posts);   // sitemap covers both blogs
 const today = new Date().toISOString().slice(0, 10);
 // Switching guides are derived from the same gate the switch build uses, so the sitemap can't
 // list a page that wasn't generated (or miss one that was), whichever script ran last.
-const urls = STATIC_PAGES.map(s => `  <url>\n    <loc>${SITE}${s.loc}</loc>\n    <changefreq>${s.changefreq}</changefreq>\n    <priority>${s.priority}</priority>\n  </url>`)
+const urls = STATIC_PAGES.map(s => `  <url>\n    <loc>${SITE}${s.loc}</loc>\n${s.lastmod ? `    <lastmod>${s.lastmod}</lastmod>\n` : ''}    <changefreq>${s.changefreq}</changefreq>\n    <priority>${s.priority}</priority>\n  </url>`)
   .concat(switchGuides().map(g => `  <url>\n    <loc>${g.url}</loc>\n${g.lastmod ? `    <lastmod>${g.lastmod}</lastmod>\n` : ''}    <changefreq>monthly</changefreq>\n    <priority>${g.priority}</priority>\n  </url>`))
   .concat(posts.map(p => `  <url>\n    <loc>${p.url}</loc>\n    <lastmod>${p.meta.updated || p.meta.date}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`));
 fs.writeFileSync(path.join(ROOT, 'sitemap.xml'),
