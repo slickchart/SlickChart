@@ -61,4 +61,4 @@ If you want to see what the first part feels like before committing to anything,
 
 And if you want the specific trap that catches the most people, it is [the Google Play rule that costs a month](/build/blog/google-play-testing-rule).
 
-When you are ready for the whole build, the [Master Build Roadmap](/build-any-business) has every step and every prompt in order, written for any kind of business.
+When you are ready for the whole build, the [Master Build Roadmap](/build-an-app) has every step and every prompt in order, written for any kind of business.

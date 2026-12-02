@@ -2,7 +2,7 @@
 //
 // `roadmap` says which product the buyer is paying for: /build sells the Beauty Biz App Build Roadmap
 // (the default, so an old copy of that page that still posts {} keeps working) and
-// /build-any-business sells the Master Build Roadmap. It is matched against a fixed list, never
+// /build-an-app sells the Master Build Roadmap. It is matched against a fixed list, never
 // passed through, and it only picks which of the two $97 roadmaps the paid session unlocks.
 //
 // Starts a Stripe Checkout Session for the Build Your Own App system. The price lives in Stripe (env
@@ -37,7 +37,7 @@ export default async function handler(req, res) {
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (_) { body = {}; } }
   const roadmap = (body && body.roadmap === 'any') ? 'any' : 'beauty';
-  const backTo = roadmap === 'any' ? '/build-any-business' : '/build';
+  const backTo = roadmap === 'any' ? '/build-an-app' : '/build';
   // Where the buyer came from (an ad/pin/ChatGPT link's utm values, the page they landed on, and the
   // outside site that first sent them), as the page remembered it. Cleaned to short lowercase labels
   // by buildSourceMetadata; anything else in the body is ignored. It only labels the sale in her

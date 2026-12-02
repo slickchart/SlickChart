@@ -11439,3 +11439,12 @@ gives them an account and that the "get set up" email goes right away.
   trial `sub_1UeeMmCHH3zgAIZeKEO7YC8g` (patiencemaasey722@, $0 paid) canceled immediately; her real
   massey722 subscription is untouched. The Stripe connector here is READ-ONLY: Stripe writes go
   through the dashboard in the browser pane.
+
+## 2026-12-02 — The any-business roadmap page moved to /build-an-app
+
+Ashley asked to rename the link. `build-any-business.html` is now `build-an-app.html` (canonical and
+og:url updated). `vercel.json` `redirects` sends `/build-any-business` (and `.html`) to `/build-an-app`
+with a 301, query string kept, so pins, posts, ads and Google keep working. Internal links (`/build`,
+`/free`, nine Build blog posts), the sitemap, `build-checkout.js` cancel/back URL and the pixel guard
+(`mkt-pixel.js`, which still lists the old path too) all point at the new one. Stripe metadata
+`roadmap=any` is unchanged, so sales tagging and roadmap links are unaffected.

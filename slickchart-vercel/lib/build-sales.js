@@ -162,7 +162,7 @@ export async function recordBuildSale(sale) {
   const optIn = (sale && typeof sale.marketingOptIn === 'boolean') ? sale.marketingOptIn : null;
   // What she sees in the alert: the product's own name, so a sale is recognisable at a glance.
   // Callers pass the Stripe session's metadata.roadmap ('beauty' from /build since 2026-10, 'any'
-  // from /build-any-business since 2026-11, untagged for the earliest sales).
+  // from /build-an-app since 2026-11, untagged for the earliest sales).
   const tag = String((sale && sale.roadmap) || '');
   const product = tag === 'beauty' ? 'Beauty Biz App Build Roadmap'
     : tag === 'any' ? 'Master Build Roadmap (any business)' : 'Build Your Own App';
@@ -288,7 +288,7 @@ export async function recordBuildSale(sale) {
 // and paid for the original roadmap, so it keeps getting BUILD_ARTIFACT_URL — someone re-requesting
 // their links from /build/access must never be handed a different product than the one they bought.
 // BUILD_BEAUTY_ARTIFACT_URL overrides the built-in link without a deploy.
-// Since 2026-11 /build-any-business sells that original Master Build Roadmap again, tagged
+// Since 2026-11 /build-an-app sells that original Master Build Roadmap again, tagged
 // metadata[roadmap]=any. 'any' and untagged are the SAME product, so both get BUILD_ARTIFACT_URL,
 // falling back to the built-in master link so a buyer is never left with no link at all.
 export const BEAUTY_ROADMAP_URL = 'https://claude.ai/artifact/MLh3Sf9qvGLr1a92DHDtR8';

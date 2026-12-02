@@ -24,9 +24,9 @@ const realFetch = globalThis.fetch; let form = null;
 globalThis.fetch = async (url, o) => { if (/checkout\/sessions/.test(String(url))) { form = new URLSearchParams(o.body); return { ok: true, json: async () => ({ url: 'https://checkout.stripe.com/x' }) }; } return realFetch(url, o); };
 const { default: checkout } = await import(APP + 'api/build-checkout.js');
 let r = res();
-await checkout({ method: 'POST', body: { roadmap: 'any', src: { utm: 'utm__pinterest__build__pin3', lp: '/build-any-business', ref: 'www.Pinterest.com', lref: 'pinterest.com' } } }, r);
+await checkout({ method: 'POST', body: { roadmap: 'any', src: { utm: 'utm__pinterest__build__pin3', lp: '/build-an-app', ref: 'www.Pinterest.com', lref: 'pinterest.com' } } }, r);
 ok(r.code === 200 && form.get('metadata[src_source]') === 'pinterest' && form.get('metadata[src_campaign]') === 'build' && form.get('metadata[src_content]') === 'pin3'
-  && form.get('metadata[src_landing]') === '/build-any-business' && form.get('metadata[src_referrer]') === 'pinterest.com' && !form.get('metadata[src_lastref]')
+  && form.get('metadata[src_landing]') === '/build-an-app' && form.get('metadata[src_referrer]') === 'pinterest.com' && !form.get('metadata[src_lastref]')
   && form.get('metadata[roadmap]') === 'any', 'checkout copies the cleaned source onto Stripe metadata');
 r = res();
 await checkout({ method: 'POST', body: { src: { utm: 'utm__<b>x</b>__' + 'a'.repeat(300), lp: 'javascript:alert(1)', ref: 'not a host', extra: 'drop' } } }, r);

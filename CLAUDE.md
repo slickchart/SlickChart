@@ -701,14 +701,14 @@ listing anything for Etsy:
 
 1. **Forms pins link to Etsy** with the Share & Save form `https://slickchart.etsy.com/listing/<id>`,
    no extra parameters. Pin images may show "slickchart.etsy.com" but never slickchart.app.
-2. **Build pins link to her own site** (`/build`, `/build-any-business`, `/free`, `/build/blog/<slug>`)
+2. **Build pins link to her own site** (`/build`, `/build-an-app`, `/free`, `/build/blog/<slug>`)
    with `?utm_source=pinterest&utm_medium=pin&utm_campaign=build`. Every claim on a Build pin must
    already be on that landing page. **No income claims, ever** (same FTC rule as the Build blog).
    No AI-generated people; images are real screenshots of the pages and the app.
 3. **Cadence and split (her rule, 2026-11-28):** *"an equal split between forms, slickchart app,
    build system, beauty biz build system."* 6 pins a day, rotating the four in order so each gets
    the same share (3 every 2 days): forms (Etsy), SlickChart app (`slickchart.app`, campaign `app`,
-   board "Esthetician App & Client Charting"), the any-business Build roadmap (`/build-any-business`
+   board "Esthetician App & Client Charting"), the any-business Build roadmap (`/build-an-app`
    or `/free`, board "Build an App With AI") and the beauty Build roadmap (`/build`, board "Build Your
    Own Booking App"). Pinterest allows 100 scheduled pins at a time, so a top-up every 3 days backfills
    the slots as pins post (Dec 1-14 2026 went in before this rule at 4 forms + 2 Build a day).

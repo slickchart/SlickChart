@@ -61,4 +61,4 @@ One caveat I want to be clear about: these are platform rules, and platform rule
 
 If you want to see what the earliest part of a build feels like before you take any of this on, the [free starter](/free) turns your idea into a clickable demo of your app, with no coding and nothing to install.
 
-The [Master Build Roadmap](/build-any-business) lays out the whole build in order, so steps like this one are planned for instead of found out about at the end.
+The [Master Build Roadmap](/build-an-app) lays out the whole build in order, so steps like this one are planned for instead of found out about at the end.

@@ -24,7 +24,7 @@ async function run(name, steps, buyPath) {
 let b;
 b = await run('Google -> blog post -> /build', [{ url: '/build-blog/what-an-app-actually-costs', referer: 'https://www.google.com/' }, { url: '/build', referer: B + '/build-blog/what-an-app-actually-costs' }]);
 ok(b && b.src && b.src.ref === 'google.com' && b.src.lp === '/build-blog/what-an-app-actually-costs' && !b.roadmap, 'google first touch + blog landing credited on /build');
-b = await run('Pinterest pin -> /build-any-business', [{ url: '/build-any-business?utm_source=pinterest&utm_medium=pin&utm_campaign=build', referer: 'https://www.pinterest.com/' }]);
+b = await run('Pinterest pin -> /build-an-app', [{ url: '/build-an-app?utm_source=pinterest&utm_medium=pin&utm_campaign=build', referer: 'https://www.pinterest.com/' }]);
 ok(b && b.roadmap === 'any' && b.src.utm === 'utm__pinterest__build__' && b.src.ref === 'pinterest.com', 'pinterest utm + referrer on any-business');
 b = await run('Pinterest pin, wanders to homepage, then /build', [{ url: '/build?utm_source=pinterest&utm_campaign=build' }, { url: '/', referer: B + '/build' }, { url: '/build', referer: B + '/' }]);
 ok(b && b.src.utm === 'utm__pinterest__build__' && !b.src.lref, 'utm kept across pages, internal referrer ignored');

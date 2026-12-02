@@ -72,4 +72,4 @@ Everything else you can check yourself, today, with no code and no tools. Being 
 
 I wrote about [describing what you want clearly enough to get it back](/build/blog/describing-what-you-want-built) separately, because a good description stops half of these bugs getting built at all.
 
-The [Master Build Roadmap](/build-any-business) has a ready made testing prompt that runs through these checks screen by screen, along with the rest of the build in order.
+The [Master Build Roadmap](/build-an-app) has a ready made testing prompt that runs through these checks screen by screen, along with the rest of the build in order.
