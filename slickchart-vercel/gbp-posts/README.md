@@ -27,6 +27,16 @@ Files are `YYYY-MM-DD-slickchart.txt` and `YYYY-MM-DD-build.txt`, plain text, re
    `https://slickchart.app/blog/<slug>` for SlickChart, `https://slickchart.app/build/blog/<slug>`
    for Build. Check the generated page exists (`blog/<slug>.html`, `build-blog/<slug>.html`) first.
 
+8. **A third weekly post for the forms, linking to Etsy** (her rule, 2026-12-02: *"build me a weekly
+   Google my biz post + image for those as well ... Make sure it's always linking to the Etsy share
+   and save links"*). File `YYYY-MM-DD-forms.txt`/`.jpg`, written from that week's forms blog post
+   (rotate the professions), same rules 1 to 6, keyword first. The button link is the Etsy Share &
+   Save link for the matching set, exactly `https://slickchart.etsy.com/listing/<id>` with no
+   parameters (`CLAUDE.md` §4f/§4g); recommend the **Buy** button. The poster shows
+   `slickchart.etsy.com` instead of `slickchart.app`. Etsy ids are in the `<!-- etsy-options -->`
+   section of each forms hub page (`esthetician-forms.html` etc.). Links go INTO Etsy only: never put
+   a slickchart.app link in an Etsy listing or file.
+
 ## The business description
 
 Separate from the posts: GBP has **one** description field, **750 characters**, and it describes the
