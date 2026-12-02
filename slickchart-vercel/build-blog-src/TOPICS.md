@@ -17,6 +17,28 @@ committed to anything, the later ones are for people mid-build.
 
 ## Queue
 
+### Any business angle, first (Ashley, 2026-12-02: "When somebody googles that they want to build an app especially for their business I want to come up on top")
+
+Write these before the remaining beauty topics. Each one targets a search someone types before they
+have chosen anything, links once to `/build-an-app` (the any-business roadmap) and once to `/free`,
+and uses examples from outside beauty (a dog groomer, a tutor, a contractor, a food truck, a gym).
+The selling points to lead with, in her words: a big custom prompt library, it interviews you about
+your business and the features you want, and it carries you all the way to a real app: branding,
+the app stores, launch.
+
+- [ ] **How to build an app for your business when you cannot code.** Keyword: "build an app for my
+      business". The pillar post: interview, demo, build, brand, stores, launch, in that order.
+- [ ] **Does your small business need its own app?** Keyword: "app for small business". Honest:
+      when a website or an existing tool is enough, and when owning the app is worth it.
+- [ ] **Before you build: the interview that decides your app's features.** Keyword: "app features
+      for my business". Why answering questions about how you work beats a feature wishlist.
+- [ ] **Why a prompt library beats a blank chat box.** Keyword: "AI prompts to build an app". The
+      order and wording are the product; no prompt-pack framing (Etsy rule does not apply here, but
+      keep it about the roadmap, not a list of prompts).
+- [ ] **Getting your business app onto the App Store and Google Play.** Keyword: "put my app on the
+      app store". What to plan early, checked against Apple's and Google's current pages.
+- [ ] **Branding your app: name, icon and the home screen.** Keyword: "brand my business app".
+
 ### Beauty Biz angle (Ashley, 2026-10-19: "focus it on the new beauty biz build angle")
 
 - [x] **Your booking app was built for every salon. Yours can be built for you.** Fill windows,
