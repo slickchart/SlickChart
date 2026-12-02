@@ -40,7 +40,7 @@ That is the whole mandatory list while you build. One line.
 
 **A business entity.** This is the one with the widest range, because it depends entirely on where you live. Some states charge under a hundred dollars to form an LLC, some charge several hundred, and some add an annual report fee or a franchise tax on top. Look up your own state's actual filing fee on your own state's actual website. Do not take a number from a company that wants to file it for you, and do not pay anyone hundreds of dollars for a form you can submit yourself in twenty minutes.
 
-**Payment processing. A percentage, only when money moves.** You do not pay to set up a payment processor. You pay a cut of each sale. Which means it costs you nothing until it is already working.
+**Payment processing. A percentage, only when money moves.** You do not pay to set up a payment processor. You pay a cut of each sale. Which means it costs you nothing until it is already working. The roadmap uses Square. If you are new to Square, signing up through [our Square referral link](https://squareup.com/refer/2832A5A0B0) means Square waives processing fees on up to $1,000 in card sales in your first 180 days. Square sets those terms, and SlickChart gets a referral reward too. Already on Square? Use the account you have.
 
 ## What that adds up to
 
