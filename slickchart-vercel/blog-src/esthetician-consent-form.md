@@ -9,7 +9,7 @@ draft: false
 
 An intake form tells you about the client. A consent form tells the client about you: what you are going to do, what they might feel, what can go wrong, and what they are agreeing to. Most estheticians need two kinds. One general consent that covers everyday services, and a separate consent for each specialized treatment.
 
-This guide covers the general one. It follows the general treatment consent in the Esthetician Collection, which is built into [SlickChart](/slickchart) and also sold as a printable set. You can check your own form against it section by section.
+This guide covers the general one. It follows the general treatment consent in the Esthetician Collection, which is built into [SlickChart](/esthetician-app) and also sold as a printable set. You can check your own form against it section by section.
 
 ## Name the services it covers
 

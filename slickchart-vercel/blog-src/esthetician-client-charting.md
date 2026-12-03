@@ -79,4 +79,4 @@ The single biggest improvement most people can make: chart during the appointmen
 
 Notes written six hours and four clients later are shorter, vaguer, and wrong more often. Two minutes at the end of the service, while the client is getting dressed, gets you a better record than twenty minutes that evening. If your system is slow enough that you can't do that, the system is the problem.
 
-That's a large part of why we built [SlickChart](/slickchart) the way we did — charting, photos, forms and payment in one place on your phone, fast enough to finish before the client's shoes are on. But the principle stands whatever you use: the note you write in the room is the note that's true.
+That's a large part of why we built [SlickChart](/esthetician-app) the way we did — charting, photos, forms and payment in one place on your phone, fast enough to finish before the client's shoes are on. But the principle stands whatever you use: the note you write in the room is the note that's true.

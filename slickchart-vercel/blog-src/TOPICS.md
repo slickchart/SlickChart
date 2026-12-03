@@ -43,6 +43,21 @@ rates that weren't obvious up front; and fear of migration.
 
 ### High-intent — people comparing or shopping right now
 
+Gaps found in the 2026-12-02 SEO sweep (Ashley: "do anything you can to increase our SEO for everything"). Every trade has a forms page and form guides, but only esthetics, PMU and waxing have a "software for my trade" post, and only esthetics, massage, head spa and tattoo have an intake-form post. Write these first, one trade at a time, each linking its forms page once and the app once. Never state a competitor's price from memory (README).
+
+- [ ] Lash tech app: booking, patch tests, fill rebooking and aftercare in one place (link /lash-brow-forms)
+- [ ] Nail tech app: what a solo nail artist actually needs from software (link /nail-tech-forms)
+- [ ] Massage therapist software: intake, SOAP notes and consent without a clinic system (link /massage-therapist-forms)
+- [ ] Hair stylist app for independent and suite stylists: color formulas, strand tests and rebooking (link /hair-salon-forms)
+- [ ] Tattoo artist booking software: deposits, design consults and consent in one place (link /tattoo-artist-forms)
+- [ ] Head spa software: scalp analysis photos, consent and rebooking (link /head-spa-forms)
+- [ ] Lash extension intake form: what to ask before the first full set (link /lash-brow-forms)
+- [ ] Nail client intake form: allergies, nail health and the questions that prevent lifting (link /nail-tech-forms)
+- [ ] PMU intake form: medical screening before microblading, lip blush and eyeliner (link /pmu-forms)
+- [ ] Hair salon client consultation form: what to record before color (link /hair-salon-forms)
+- [ ] Aftercare instructions template: how to write aftercare clients actually follow (link /forms)
+- [ ] SOAP notes for estheticians: a worked example for a facial series (link /esthetician-forms)
+
 - [x] Esthetician intake form: what to include (2026-11-30, `esthetician-intake-form.md`, draft; no free template offered, it points to the in-app form and the Etsy set) (SEO audit 2026-11-24: Search Console shows ~130 impressions in 3 months for "esthetician intake form", "esthetician client intake form" and "client intake form esthetician" at position 26-28, and no page targets it. Link /esthetician-forms.)
 - [x] Esthetician consent form: what it must cover for facials, peels and extractions (2026-12-02, `esthetician-consent-form.md`, published as the first weekly forms post) (SEO audit 2026-11-24: "esthetician consent form" gets impressions at position 17 with no page built for it. Link /esthetician-forms and the per-treatment consent posts.)
 - [x] What to look for in waxing studio software when you're a one-person shop — drafted 2026-10-19 (`waxing-software-one-person-studio.md`)
