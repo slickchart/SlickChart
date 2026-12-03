@@ -25,9 +25,12 @@ for (const [size, vp] of [['phone', { width: 390, height: 844 }], ['mac', { widt
   ok(/AI Features/.test(t) && !/API key/i.test(t), `B ${size}: AI Features has no "API key" wording`);
   t = await txt(() => { selectedProfessions.length = 0; nav('profession-settings'); });
   ok(/haven.t picked your kind of work/.test(t) && !/set up for these kinds of work/.test(t), `C ${size}: no profession picked says so`);
+  // 2026-12-03: with none picked it also showed three empty "(0)" lists and "Add another profession".
+  ok(!/\(0\)/.test(t) && !/merged workspace/i.test(t) && !/Add another profession/.test(t) && /Pick my kind of work/.test(t), `E ${size}: no empty lists or "Add another" with nothing picked, one Pick button`);
   t = await txt(() => { selectedProfessions.length = 0; selectedProfessions.push(allProfessions[0].id); nav('profession-settings'); });
   const nm = await p.evaluate(() => allProfessions[0].name);
   ok(/set up for these kinds of work/.test(t) && t.includes(nm) && !/haven.t picked/.test(t), `D ${size}: a picked profession is listed (${nm})`);
+  ok(/merged workspace/i.test(t) && /Add another profession/.test(t) && !/Pick my kind of work/.test(t), `F ${size}: with one picked, the merged workspace and Add another are there`);
   ok(!errs.length, `E ${size}: no page errors ` + errs.join(' | '));
   await ctx.close();
 }
