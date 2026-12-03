@@ -60,7 +60,9 @@ const BLOGS = [{
 // Static pages that belong in the sitemap alongside the blog.
 const STATIC_PAGES = [
   // lastmod: the date the page's content last changed, bumped by hand when you edit it (2026-12-02).
-  { loc: '/', priority: '1.0', changefreq: 'weekly', lastmod: '2026-12-02' },
+  { loc: '/', priority: '1.0', changefreq: 'weekly', lastmod: '2026-12-03' },
+  // The page aimed at "app for estheticians" / "esthetician software" searches (Ashley, 2026-12-02).
+  { loc: '/esthetician-app', priority: '0.9', changefreq: 'monthly', lastmod: '2026-12-03' },
   { loc: '/blog', priority: '0.8', changefreq: 'weekly' },
   { loc: '/build/blog', priority: '0.8', changefreq: 'weekly' },
   { loc: '/privacy', priority: '0.3', changefreq: 'yearly' },
