@@ -69,7 +69,7 @@ Moving systems takes a weekend you'd rather spend elsewhere. Do it once, properl
 
 ## What we optimised for
 
-[SlickChart](/slickchart) came out of running an actual treatment room, which shaped what got built and what didn't. Charting, photos, consent forms and payment are on one screen on a phone, because that's the thirty-second window. It connects to your own Square account rather than replacing it. And your client data exports whenever you want it.
+[SlickChart](/esthetician-app) came out of running an actual treatment room, which shaped what got built and what didn't. Charting, photos, consent forms and payment are on one screen on a phone, because that's the thirty-second window. It connects to your own Square account rather than replacing it. And your client data exports whenever you want it.
 
 Whether that's the right fit is genuinely up to you — but run the thirty-second test on whatever you're considering. It predicts what you'll still be using in six months better than any feature comparison.
 

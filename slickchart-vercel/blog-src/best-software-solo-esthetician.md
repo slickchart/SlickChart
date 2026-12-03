@@ -41,7 +41,7 @@ Then there's the option most roundups leave out, because it isn't a platform at 
 
 If your booking and payments already work — for a lot of us that's Square — then what you're actually short of is the chart. Square Appointments has a tier aimed at solo professionals and it does the diary and the money well. What it gives you per client is a **profile**: contact details, appointment history, a notes box. That isn't the same thing as a per-visit record with photos, strengths, reactions and the aftercare you sent. I wrote about [why a profile and a chart are different jobs](/blog/square-appointments-client-charting) separately.
 
-That gap is the whole reason [SlickChart](/slickchart) exists. It connects to the Square account you already have instead of replacing it, so your calendar, your booking link and your payments stay exactly where they are and your clients never see a change. You add the chart that was missing.
+That gap is the whole reason [SlickChart](/esthetician-app) exists. It connects to the Square account you already have instead of replacing it, so your calendar, your booking link and your payments stay exactly where they are and your clients never see a change. You add the chart that was missing.
 
 The limits, plainly: it isn't a booking system, so if booking is your broken part this won't fix it, and it needs Square. And if you're on Vagaro and happy, you already have SOAP notes. Stay where you are.
 

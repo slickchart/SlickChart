@@ -75,7 +75,7 @@ Switching. Moving your clients, rebuilding your services and hours, relearning y
 
 That cost is real, it's front-loaded, and it's the single biggest reason people stay somewhere they've outgrown. It's worth counting honestly on both sides of the decision: it argues against switching for a small saving, and it argues for switching properly if the thing genuinely doesn't fit.
 
-It's also why [SlickChart](/slickchart) connects to your existing Square account rather than replacing it. If booking and payments already work, the thing you're short of is the chart, and you can add that without paying the migration cost at all. If your booking genuinely isn't working, that's a different decision and an all-in-one may be the right answer.
+It's also why [SlickChart](/esthetician-app) connects to your existing Square account rather than replacing it. If booking and payments already work, the thing you're short of is the chart, and you can add that without paying the migration cost at all. If your booking genuinely isn't working, that's a different decision and an all-in-one may be the right answer.
 
 ## The four questions
 
