@@ -45,6 +45,8 @@ rates that weren't obvious up front; and fear of migration.
 
 Gaps found in the 2026-12-02 SEO sweep (Ashley: "do anything you can to increase our SEO for everything"). Every trade has a forms page and form guides, but only esthetics, PMU and waxing have a "software for my trade" post, and only esthetics, massage, head spa and tattoo have an intake-form post. Write these first, one trade at a time, each linking its forms page once and the app once. Never state a competitor's price from memory (README).
 
+- [ ] Esthetician booking app: what to look for when clients book themselves (keyword "esthetician booking app"; link /esthetician-app)
+- [ ] Charting app for estheticians: what a good facial chart records, with a worked example (keyword "charting app for estheticians"; link /esthetician-app)
 - [ ] Lash tech app: booking, patch tests, fill rebooking and aftercare in one place (link /lash-brow-forms)
 - [ ] Nail tech app: what a solo nail artist actually needs from software (link /nail-tech-forms)
 - [ ] Massage therapist software: intake, SOAP notes and consent without a clinic system (link /massage-therapist-forms)
