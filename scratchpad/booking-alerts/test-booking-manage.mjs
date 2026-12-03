@@ -104,11 +104,14 @@ ok(/Waiting for Glow Studio to confirm/.test(p.html), 'and says it is waiting on
 ok(/Riley/.test(p.html) === false && !/riley@example\.com/.test(p.html), 'the page shows no name or email');
 
 // forged / edited / another provider's
-p = await getPage(M.slice(0, -2) + 'xx'); ok(p.code === 404 && /Link not found/.test(p.html), 'an edited link opens nothing');
+// An edit must really change the token: "slice(0,-1)+'A'" was a no-op whenever the signature already
+// ended in 'A' (1 in 64), and the test then cancelled the booking itself (CI red on 2026-12-03).
+const edit = (s, n) => s.slice(0, -n) + [...s.slice(-n)].map(ch => ch === 'A' ? 'B' : 'A').join('');
+p = await getPage(edit(M, 2)); ok(p.code === 404 && /Link not found/.test(p.html), 'an edited link opens nothing');
 p = await getPage(bookingId + '.' + crypto.createHmac('sha256', 's3cret').update('bkmanage|prov_sq|' + bookingId).digest('base64url').slice(0, 27));
 ok(p.code === 404, 'a link signed for a different provider opens nothing');
 p = await getPage('nonsense'); ok(p.code === 404, 'a junk link opens nothing');
-let x = await post({ m: M.slice(0, -1) + 'A', action: 'cancel' }); ok(x.code === 404, 'an edited link cannot cancel');
+let x = await post({ m: edit(M, 1), action: 'cancel' }); ok(x.code === 404, 'an edited link cannot cancel');
 
 // move (request mode): a new request, her alert, their email
 globalThis.__webSends = []; emails = [];
