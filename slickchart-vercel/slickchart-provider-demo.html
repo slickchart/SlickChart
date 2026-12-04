@@ -665,7 +665,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-04b';
+const APP_BUILD='2026-12-04c';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -7255,6 +7255,14 @@ function renderEntry(){
   // provider sign-in, so a provider who once used the client sign-in on this phone was locked out of
   // her own app. Its first button continues to the care space.
   const native=(typeof _isNativeApp==='function')&&_isNativeApp();
+  // ?login=1 means a PROVIDER is asking for the sign-in screen (the homepage "Log in" links, the
+  // "update your card" link in a failed-payment email). A browser that once opened a client link
+  // (her own test client) used to send her to that care space instead, and the client page has no
+  // way back, so she could not reach her own billing (2026-12-04, Maddie).
+  let wantsLogin=false;
+  try{const _p=new URLSearchParams(location.search);wantsLogin=_p.get('login')==='1';
+    if(wantsLogin){const u=new URL(location.href);u.searchParams.delete('login');history.replaceState({},'',u);}}catch(e){}
+  if(wantsLogin){_loginMode='login';renderLogin();return;}
   if(hasClient&&!hasProviderHist&&!native){try{location.replace(_clientSpaceUrl());return;}catch(e){}}
   if(hasProviderHist&&!hasClient){_loginMode='login';renderLogin();return;}
   _loginMode='welcome';renderLogin();

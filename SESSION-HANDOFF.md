@@ -6,6 +6,22 @@ break quietly if nobody touches it.
 
 ---
 
+### 2026-12-04: a provider could not reach her own billing (Maddie, MNC Aesthetics), build 2026-12-04c
+
+What she OBSERVED (her email to support, 2026-12-04 8:02am PT, reply to Stripe's failed-payment email):
+- She tried to update her payment method from the email's "Update payment method" button.
+- It "keeps logging me into a client account and there is no sign out button".
+- She "cannot update my info in the app" (the iPhone app hides billing by Apple's rules; its banner says to use slickchart.app in the browser).
+
+Cause: the Stripe link goes to slickchart.app?referer=failed_payment (the homepage); "Log in" there opens /slickchart, and
+renderEntry() sends any browser holding sc_client_token and no sc_login_email straight to /client. Her browser had opened a
+client link before (her own test client) and she signs in on the iPhone app, so the browser never had a provider sign-in.
+The client page has no way back.
+
+Fix: ?login=1 on /slickchart always shows the provider sign-in (param stripped). The homepage "Log in" links carry it, and
+?referer=failed_payment on the homepage forwards to /slickchart?login=1. A client opening /slickchart with no param still goes
+to their space. Test: scratchpad/test-provider-login-intent.mjs (Chromium + WebKit, 6/6; 4 fail without the fix).
+
 ### 2026-11-29: clients list the products they use (Cara Valentine, Feedback Inbox 25), build 2026-11-29a
 
 **Her ask:** clients add the products they actually use under Homecare; the provider comments on
