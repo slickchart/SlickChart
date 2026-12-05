@@ -758,6 +758,8 @@ saved anywhere", not "does this always call that".
 | `_showPhotoViewer` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_signedOutBannerHTML` | `/api/account-setup` | via `doSetupAccount` |
 | `_signedOutBannerHTML` | `/api/client-code` | via `_clientSendCode` |
+| `_signinClientHint` | `/api/account-setup` | via `doSetupAccount` |
+| `_signinClientHint` | `/api/client-code` | via `_clientSendCode` |
 | `_signinRefusedHint` | `/api/account-setup` | via `doSetupAccount` |
 | `_signinRefusedHint` | `/api/client-code` | via `_clientSendCode` |
 | `_sqApptsErrHTML` | `/api/square/appointments` | via `_loadSquareAppts` |

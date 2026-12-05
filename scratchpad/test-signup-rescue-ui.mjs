@@ -49,7 +49,8 @@ const txt = async (p, sel) => p.evaluate(s => (document.querySelector(s) || {}).
   await p.fill('#login-email', 'cm_b@yahoo.com'); await p.fill('#login-pw', 'whatever123');
   await p.evaluate(() => doLogin()); await p.waitForTimeout(800);
   const e1 = await txt(p, '#login-err');
-  const links = await p.$$eval('#login-err a, #login-err button', as => as.length);
+  // the client sign-in button (#login-client-hint, 2026-12-05) is not a payment or sign-up link
+  const links = await p.$$eval('#login-err a, #login-err button', as => as.filter(a => !a.closest('#login-client-hint')).length);
   res.push(['native refused sign-in: says the account is not made yet, check email, no link', /Email or password is incorrect/.test(e1) && /Your account is not made yet/.test(e1) && /Check your email/.test(e1) && !links && !/Subscribe|Renew/.test(e1), e1]);
   await p.waitForTimeout(400);
   res.push(['launch log has signin-refused', /signin-refused/.test(p._launch.join(' '))]);

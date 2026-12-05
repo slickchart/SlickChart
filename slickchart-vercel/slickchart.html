@@ -399,7 +399,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-04c';
+const APP_BUILD='2026-12-05a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -6853,10 +6853,19 @@ function _signinRefusedHint(email){
   const d=document.createElement('div');d.id='login-create-hint';d.style.cssText='margin-top:8px;color:var(--p-mut);line-height:1.5;';
   // The store apps never create accounts (payment-silent, renderLogin), so there it points to the
   // email the server has just sent her (api/login.js resends the setup email when this address paid).
-  if(_isNativeApp()){d.innerHTML='Just subscribed? Your account is not made yet. Check your email for <b>Create your account</b> from SlickChart, finish it at <b style="color:var(--p-amber);">slickchart.app</b>, then sign in here.';er.appendChild(d);return;}
+  if(_isNativeApp()){d.innerHTML='Just subscribed? Your account is not made yet. Check your email for <b>Create your account</b> from SlickChart, finish it at <b style="color:var(--p-amber);">slickchart.app</b>, then sign in here.';er.appendChild(d);_signinClientHint(er,email);return;}
   d.innerHTML='Just subscribed? You still need to make your account. <button type="button" style="background:none;border:none;color:var(--accent-strong);font-weight:600;cursor:pointer;font-family:inherit;font-size:16px;">Create your account</button>';
   d.querySelector('button').onclick=function(){_signupEmail=email||'';_setLoginMode('signup');};
-  er.appendChild(d);
+  er.appendChild(d);_signinClientHint(er,email);
+}
+// 2026-12-04: someone on the iPhone app tried the PROVIDER sign-in 11 times with an email that has no
+// provider account, asked for a reset and gave up. A client who downloaded the app lands exactly
+// there. Shown after every refusal, whatever the email, so it says nothing about which accounts exist.
+function _signinClientHint(er,email){
+  const c=document.createElement('div');c.id='login-client-hint';c.style.cssText='margin-top:8px;color:var(--p-mut);line-height:1.5;';
+  c.innerHTML='Booked with a provider? You sign in as a client instead. <button type="button" style="background:none;border:none;color:var(--accent-strong);font-weight:600;cursor:pointer;font-family:inherit;font-size:inherit;line-height:inherit;padding:0;">I\u2019m a client</button>';
+  c.querySelector('button').onclick=function(){_setLoginMode('client');setTimeout(function(){const i=document.getElementById('client-email');if(i&&!i.value&&email)i.value=email;},0);};
+  er.appendChild(c);
 }
 // Set when someone arrives from the "finish creating your account" rescue email, so the address they
 // paid with is already in the box. Deliberately NOT written to localStorage: it is a convenience for
