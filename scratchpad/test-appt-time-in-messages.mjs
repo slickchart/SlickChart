@@ -1,6 +1,9 @@
 // Ashley 2026-10-22: the first-visit package message and the pre-visit check-in message say the
 // client's appointment date and time. Drives the real provider app with mocked /api/**.
 import pw from '/opt/node22/lib/node_modules/playwright/index.js';
+// The saved next visit was a fixed 'Thursday, December 3', which went into the past on 2026-12-04 and
+// (rightly) stopped being offered. Keep it 10 days ahead of whenever the test runs.
+const C4DAY = new Date(Date.now() + 10 * 86400000).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 const { chromium, webkit } = pw;
 const engine = process.env.ENGINE === 'webkit' ? webkit : chromium;
 const browser = await engine.launch(process.env.ENGINE === 'webkit' ? {} : { executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
@@ -12,7 +15,7 @@ const clients = {
   c1: { id: 'c1', name: 'Dana Client', _token: 't_c1', nextVisit: 'Not scheduled' },
   c2: { id: 'c2', name: 'Sam Square', _token: 't_c2', squareId: 'SQ2', nextVisit: 'Not scheduled' },
   c3: { id: 'c3', name: 'Nora None', _token: 't_c3', nextVisit: 'Not scheduled' },
-  c4: { id: 'c4', name: 'Fay Fallback', _token: 't_c4', nextVisit: 'Thursday, December 3 · 11:00 AM' },
+  c4: { id: 'c4', name: 'Fay Fallback', _token: 't_c4', nextVisit: C4DAY + ' · 11:00 AM' },
   c5: { id: 'c5', name: 'Pat Past', _token: 't_c5', nextVisit: 'Not scheduled' },
 };
 const kv = { sc_hide_sample: '1', sc_clients: JSON.stringify(clients), sc_bizinfo: JSON.stringify({ name: 'Botanical Aesthetics' }) };
@@ -54,7 +57,7 @@ check('check-in: booked appointment date + time', r.c1.ci.includes('before your 
 check('first-visit: booked appointment date + time', r.c1.fvp.includes('your visit at Botanical Aesthetics on ' + r.exp.c1 + ' —'), r.c1.fvp);
 check('Square visit later today, matched by customer id', r.c2.ci.includes(r.exp.c2) && r.c2.fvp.includes(r.exp.c2), r.c2);
 check('no appointment: no date, message still reads', !/ on /.test(r.c3.ci) && /before|check-in so/.test(r.c3.ci) && r.c3.fvp.includes('Getting you ready for your visit at Botanical Aesthetics —'), r.c3);
-check('saved next visit used when calendar has none', r.c4.ci.includes('on Thursday, December 3 at 11:00 AM') && r.c4.fvp.includes('on Thursday, December 3 at 11:00 AM'), r.c4);
+check('saved next visit used when calendar has none', r.c4.ci.includes('on ' + C4DAY + ' at 11:00 AM') && r.c4.fvp.includes('on ' + C4DAY + ' at 11:00 AM'), r.c4);
 check('appointment already over today is not used', !/ on /.test(r.c5.ci) && !/ on /.test(r.c5.fvp), r.c5);
 await browser.close();
 console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
