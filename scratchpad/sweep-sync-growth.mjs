@@ -222,7 +222,13 @@ function exactDups(v) {
   return n;
 }
 const stat = s => s == null ? { rows: 0, bytes: 0, dups: 0 } : { rows: rowsOf(P(s)), bytes: String(s).length, dups: exactDups(P(s)) };
-const localValues = (p, keys) => p.evaluate(ks => { const o = {}; ks.forEach(k => { const v = _lsGet(k); if (v != null) o[k] = String(v); }); return o; }, keys);
+// A client's link token is assigned by the SERVER (/api/clients answers a token per id) and the app keeps
+// it as c._token once it has synced that client: one fixed field, the same on every device and the
+// account, not a row any union made up. 2026-12-06: a date-based sample made the app sync client c1
+// mid-run, c1 gained its token in round 3, and the sweep read that as sc_clients growing. Left out of
+// every comparison; a real second copy of a client still shows as an extra client id.
+const noTok = o => { const v = o && o.sc_clients; if (v == null) return o; try { const m = JSON.parse(v); if (m && typeof m === 'object' && !Array.isArray(m)) { for (const c of Object.values(m)) if (c && typeof c === 'object') delete c._token; o.sc_clients = JSON.stringify(m); } } catch (e) {} return o; };
+const localValues = (p, keys) => p.evaluate(ks => { const o = {}; ks.forEach(k => { const v = _lsGet(k); if (v != null) o[k] = String(v); }); return o; }, keys).then(noTok);
 
 async function settle(p) {
   let quiet = 0;
@@ -267,11 +273,11 @@ async function runFamily(b, fam, mode, ctx) {
     await settle(A);
     const B = await device(b, srv, 'B-' + tag, LB, PATCH);
     await settle(B);
-    const boot = { A: await localValues(A, keys), B: await localValues(B, keys), srv: Object.assign({}, srv.kv) };
+    const boot = { A: await localValues(A, keys), B: await localValues(B, keys), srv: noTok(Object.assign({}, srv.kv)) };
     const snaps = [];
     for (let r = 1; r <= ROUNDS; r++) {
       await syncOnce(A, mode); await syncOnce(B, mode);
-      snaps.push({ A: await localValues(A, keys), B: await localValues(B, keys), srv: Object.assign({}, srv.kv) });
+      snaps.push({ A: await localValues(A, keys), B: await localValues(B, keys), srv: noTok(Object.assign({}, srv.kv)) });
     }
     for (const k of keys) {
       const ins = [S[k], LA[k], LB[k], boot.A[k], boot.B[k], boot.srv[k]].filter(x => x != null);
@@ -293,7 +299,7 @@ async function runFamily(b, fam, mode, ctx) {
       }
     }
     // ── 4. one field of one row edited on A ──
-    const before = { A: await localValues(A, keys), B: await localValues(B, keys), srv: Object.assign({}, srv.kv) };
+    const before = { A: await localValues(A, keys), B: await localValues(B, keys), srv: noTok(Object.assign({}, srv.kv)) };
     const edited = await A.evaluate((ks) => {
       const done = [];
       // A field that is NOT the row's identity (a vendor's name is its key), changed the way an edit
@@ -318,7 +324,7 @@ async function runFamily(b, fam, mode, ctx) {
     }, keys.filter(k => ctx.kind[k] !== 'plain' && ctx.kind[k] !== 'sticky'));
     await settle(A);
     const esnaps = [];
-    for (let r = 1; r <= EDIT_ROUNDS; r++) { await syncOnce(A, mode); await syncOnce(B, mode); esnaps.push({ A: await localValues(A, keys), B: await localValues(B, keys), srv: Object.assign({}, srv.kv) }); }
+    for (let r = 1; r <= EDIT_ROUNDS; r++) { await syncOnce(A, mode); await syncOnce(B, mode); esnaps.push({ A: await localValues(A, keys), B: await localValues(B, keys), srv: noTok(Object.assign({}, srv.kv)) }); }
     const last = esnaps[EDIT_ROUNDS - 1];
     // Counted in the list that holds the edited row: the top-level list, or that client's inner list.
     const inList = (str, at) => { const v = P(str); const x = at == null ? v : (v && v[at]); return Array.isArray(x) ? x.length : (x && typeof x === 'object') ? Object.keys(x).length : 0; };
@@ -338,10 +344,10 @@ async function runFamily(b, fam, mode, ctx) {
     const srv = makeServer(S, rowsFor('S'));
     const A = await device(b, srv, 'eA-' + tag, S, PATCH); await settle(A);
     const B = await device(b, srv, 'eB-' + tag, S, PATCH); await settle(B);
-    const boot = { A: await localValues(A, keys), B: await localValues(B, keys), srv: Object.assign({}, srv.kv) };
+    const boot = { A: await localValues(A, keys), B: await localValues(B, keys), srv: noTok(Object.assign({}, srv.kv)) };
     const mark = srv.puts.length, marks = [];
     const snaps = [];
-    for (let r = 1; r <= ROUNDS; r++) { marks.push(srv.puts.length); await syncOnce(A, mode); await syncOnce(B, mode); snaps.push({ A: await localValues(A, keys), B: await localValues(B, keys), srv: Object.assign({}, srv.kv) }); }
+    for (let r = 1; r <= ROUNDS; r++) { marks.push(srv.puts.length); await syncOnce(A, mode); await syncOnce(B, mode); snaps.push({ A: await localValues(A, keys), B: await localValues(B, keys), srv: noTok(Object.assign({}, srv.kv)) }); }
     // A key the account held: any upload at all is an echo. A key a loader CREATED after boot (the
     // account never had it) is uploaded once when it appears; only an upload from round 3 on counts.
     const pushed = {}, late = {};
