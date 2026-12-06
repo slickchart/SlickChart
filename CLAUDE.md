@@ -430,6 +430,24 @@ right after a feature shipped with a fixed "90 days" built into it that she had 
    existing sweeps for the area (forms: `sweep-all-forms`, `sweep-form-mirror`, `test-contra-ticks`).
 4. **Then the usual gates** (§2, `check-generated.cjs`, the CI sweeps) and the release train (§1a).
 
+## 1g. Anything that hands data to another service: prove it ARRIVES (her rule, 2026-12-05)
+
+Her words: *"you should have caught that before. what is the point of building something broken.
+dont do that again."* From 2026-11-20 to 2026-12-05 the homepage sent each sign-up's source to Stripe
+with a "/" in it. Stripe's docs say such a value is "silently dropped, but your payment page continues
+to work", so checkout worked, every test of OUR code passed, and 21 sign-ups were saved with no source.
+She asked where her sign-ups came from and there was no answer.
+
+1. **Read the receiving service's own docs for the exact format** (allowed characters, length, what
+   happens to a bad value) before sending anything: Stripe, Square, Google, Meta, Resend, FCM. Quote
+   the line in the commit.
+2. **"It didn't error" is not "it worked."** Many services drop bad input silently. The proof is the
+   value showing up on the OTHER side (the saved row, the alert line, the report), not our code running.
+3. **Put a CI check on the format** so a later edit cannot break it quietly
+   (`scripts/check-stripe-link-params.cjs` is the example).
+4. **Anything that should fill in every day gets a daily look in the brief.** If a field that should
+   be filled starts coming back empty ("Not recorded" for a new sign-up), the brief says so that day.
+
 ## 2. Verify before claiming "fixed"
 
 Never tell the owner something is fixed without proof. For JS/UI changes, drive the app headless with the
