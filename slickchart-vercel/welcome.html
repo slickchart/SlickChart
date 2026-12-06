@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Welcome to SlickChart</title>
+<meta name="theme-color" content="#050F10">
+<link rel="icon" href="/favicon.ico?v=3" sizes="any">
+<!--
+  Where Stripe sends a new provider after she pays (2026-12-05, Ashley: she wanted Meta Ads Manager to
+  show real sign-ups per ad, not just "opened checkout"). The three provider payment links redirect to
+  /welcome?plan=m|y&paid={CHECKOUT_SESSION_ID}. This page:
+    1. tells Meta "StartTrial" ONCE per checkout session (eventID = the session id, so a reload or a
+       second tab never counts twice), through the same consent-respecting /mkt-pixel.js the marketing
+       pages use. No email, name or anything about her is sent: the event and the plan's price only.
+    2. goes straight on to /slickchart?paid=<id>, which makes or opens her account (2026-11-23 flow).
+  It never waits more than 1.5 s, and works the same when the Pixel is off (Global Privacy Control) or
+  blocked: she is never held up by tracking. The app itself (slickchart.html) never loads the Pixel.
+-->
+<script src="/mkt-pixel.js"></script>
+<style>
+  html,body{margin:0;height:100%;background:#050F10;color:#eaf6f4;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;}
+  h1{font-size:24px;margin:0 0 8px;} p{font-size:17px;color:#9fc4bc;margin:0 0 18px;}
+  a{color:#2bc7ac;font-weight:600;font-size:17px;}
+</style>
+</head>
+<body>
+<main>
+  <h1>Thank you for joining! 🎉</h1>
+  <p>Opening SlickChart…</p>
+  <a id="go" href="/slickchart">Tap here if it doesn't open</a>
+</main>
+<script>
+(function(){
+  var q, paid='', plan='';
+  try{ q=new URLSearchParams(location.search); paid=q.get('paid')||''; plan=q.get('plan')||''; }catch(e){}
+  if(!/^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(paid)) paid='';
+  var dest='/slickchart'+(paid?'?paid='+encodeURIComponent(paid):'');
+  try{ document.getElementById('go').setAttribute('href',dest); }catch(e){}
+  var gone=false; function go(){ if(gone)return; gone=true; location.replace(dest); }
+  if(!paid){ go(); return; }
+  var sent=false;
+  try{ sent=localStorage.getItem('slick_trial_ev')===paid; }catch(e){}
+  if(sent || typeof window.fbq!=='function'){ go(); return; }
+  try{
+    var value=plan==='y'?170:17;
+    window.fbq('track','StartTrial',{value:value,currency:'USD'},{eventID:paid});
+    try{ localStorage.setItem('slick_trial_ev',paid); }catch(e){}
+  }catch(e){}
+  // Give the Pixel a moment to send, never more than 1.5 s.
+  setTimeout(go,1200); setTimeout(go,1500);
+})();
+</script>
+</body>
+</html>

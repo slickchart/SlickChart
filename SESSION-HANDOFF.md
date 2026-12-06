@@ -6,6 +6,19 @@ break quietly if nobody touches it.
 
 ---
 
+### 2026-12-05: Meta is told when a provider finishes signing up (/welcome), not only "opened checkout"
+
+Ashley's Ads Manager (30 days): 7 "Initiate checkout" from her two reels, ~$89, and no way to see how
+many became sign-ups: the Pixel only ever fired InitiateCheckout (index.html) and the paid provider
+links still end on Stripe's own confirmation page (the 2026-11-23 redirect was never set, see that
+entry). New `welcome.html` (Pixel allowed via mkt-pixel.js MARKETING): StartTrial once per checkout
+session (eventID = session id, value 17 or 170 USD, nothing else), then `/slickchart?paid=<id>`.
+Test `scratchpad/test-welcome-start-trial.mjs` (10/10 Chromium + WebKit). TO DO once live: set the
+$17 monthly / $170 yearly / $100 yearly payment links' after-payment to redirect to
+`https://slickchart.app/welcome?plan=m|y&paid={CHECKOUT_SESSION_ID}` (needs Ashley signed in to
+Stripe in Chrome; her OK given 2026-12-05 "i logged into claude chrome for you to do the meta ads
+manager thing"). Then a custom conversion / "Start trial" results column in Ads Manager.
+
 ### 2026-12-05: where provider sign-ups come from was not being recorded (server + homepage)
 
 Ashley asked: *"are we tracking where new provider sign ups come from? I havent seen an answer since
