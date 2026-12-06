@@ -399,7 +399,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-05b';
+const APP_BUILD='2026-12-05c';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -6698,6 +6698,7 @@ async function _cloudInit(){
   try{_checkForNewBuild();}catch(e){}
   try{syncClientEvents();}catch(e){}
   try{setTimeout(_sendDeviceReport,8000);}catch(e){}
+  try{setTimeout(_maybeAskSource,6000);}catch(e){}
 }
 // ── Device report (2026-10-17) ──────────────────────────────────────────────────────────────────────
 // Ashley: a provider who is helping should never be asked to run a check by hand. So each device tells
@@ -30145,6 +30146,74 @@ function _shareGuideLink(cid,r){
   });
 }
 
+// ── "How did you find SlickChart?" (Ashley, 2026-12-05) ──────────────────────────────────────────────
+// She wanted to know where her sign-ups come from, and the link could not tell her for most of them.
+// Asked ONCE per account, as one tap, a few seconds after the app opens on Home: the server
+// (/api/signup-source) says whether this account still needs asking (made in the last 60 days, not
+// answered or skipped, never a founder). Tapping an answer sends it; "Other" takes a few words; "Skip"
+// is an answer too, so she is never asked again. Closing the sheet any other way asks again next open.
+// Same list, same order, as SIGNUP_ANSWERS in lib/referral.js.
+const _SRC_ANSWERS=[['google','Google search'],['instagram','Instagram'],['facebook','Facebook'],['tiktok','TikTok'],['pinterest','Pinterest'],['ai','ChatGPT or another AI'],['friend','A friend or coworker'],['etsy','Etsy'],['other','Other']];
+async function _maybeAskSource(){
+  try{
+    if(typeof Cloud==='undefined'||!Cloud||!Cloud.enabled||!Cloud.token)return;
+    if(!localStorage.getItem('sc_onboarded'))return;
+    if(localStorage.getItem('slick_src_done')===_srcWho())return;  // not sc_*: device-only
+    if(_alLastNav!=='home')return;                                          // never over a note or a client
+    if(document.getElementById('pulse-sheet')||document.getElementById('src-sheet')||document.getElementById('beta-fb'))return;
+    const r=await fetch('/api/signup-source',{headers:{'Authorization':'Bearer '+Cloud.token}});
+    if(!r.ok)return;
+    const j=await r.json().catch(()=>({}));
+    if(!j.ask){ if(j.ask===false)_srcDone(); return; }
+    if(_alLastNav!=='home'||document.getElementById('pulse-sheet'))return;
+    _openSrcAsk();
+  }catch(e){}
+}
+function _srcWho(){try{return String(localStorage.getItem('sc_login_email')||'').toLowerCase()||'1';}catch(e){return '1';}}
+function _srcDone(){try{localStorage.setItem('slick_src_done',_srcWho());}catch(e){}}
+function _openSrcAsk(){
+  const old=document.getElementById('src-sheet');if(old)old.remove();
+  const m=document.createElement('div');m.id='src-sheet';
+  m.style.cssText='position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;width:var(--ov-w,390px);max-width:100%;z-index:500;display:flex;flex-direction:column;justify-content:flex-end;';
+  const chip=(k,l)=>`<button data-src="${k}" onclick="_srcPick('${k}')" style="background:var(--p-bg);border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:10px;padding:12px 8px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;min-height:48px;">${l}</button>`;
+  m.innerHTML=`
+  <div onclick="_closeSrcAsk()" style="flex:1;background:rgba(0,0,0,.55);"></div>
+  <div style="background:var(--surf1);border-radius:16px;padding:20px 16px 28px;border-top:1px solid var(--p-line);max-height:92vh;overflow:auto;">
+    <div style="width:36px;height:4px;background:var(--p-chip);border-radius:2px;margin:0 auto 16px;"></div>
+    <div style="font-size:18px;font-weight:700;color:var(--p-ink);margin-bottom:4px;">How did you find SlickChart?</div>
+    <div style="font-size:16px;color:var(--p-mut);margin-bottom:14px;line-height:1.5;">One tap. It helps us know where to share it.</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${_SRC_ANSWERS.map(([k,l])=>chip(k,l)).join('')}</div>
+    <div id="src-other" style="display:none;margin-top:12px;">
+      <input class="fi" id="src-other-txt" maxlength="80" placeholder="Where did you hear about it?" style="margin-bottom:10px;">
+      <button onclick="_srcSend('other')" class="btnp" style="border-radius:12px;">Send</button>
+    </div>
+    <button onclick="_srcSend('skip')" style="width:100%;margin-top:12px;background:none;border:none;font-size:16px;color:var(--p-mut);cursor:pointer;padding:6px;">Skip</button>
+  </div>`;
+  (document.querySelector('.shell')||document.body).appendChild(m);
+}
+function _closeSrcAsk(){const m=document.getElementById('src-sheet');if(m)m.remove();}
+function _srcPick(k){
+  if(k!=='other'){_srcSend(k);return;}
+  const o=document.getElementById('src-other');if(o)o.style.display='block';
+  try{document.querySelectorAll('#src-sheet [data-src]').forEach(b=>{const on=b.getAttribute('data-src')==='other';b.style.borderColor=on?'var(--accent)':'var(--p-line-ctl)';b.style.background=on?'var(--accent-tint)':'var(--p-bg)';});}catch(e){}
+  try{const t=document.getElementById('src-other-txt');if(t)t.focus();}catch(e){}
+}
+let _srcSending=false;
+async function _srcSend(k){
+  if(_srcSending)return;_srcSending=true;
+  const other=k==='other'?String((document.getElementById('src-other-txt')||{}).value||'').trim().slice(0,80):'';
+  let ok=false;
+  try{
+    const r=await fetch('/api/signup-source',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+Cloud.token},body:JSON.stringify({answer:k,other})});
+    const j=r.ok?await r.json().catch(()=>({})):{};
+    ok=!!j.ok;
+  }catch(e){}
+  _srcSending=false;
+  _closeSrcAsk();
+  if(ok){_srcDone();if(k!=='skip')proToast('Thank you! 💛');}
+  else proToast('Couldn’t send just now. I’ll ask again later.',0);
+}
+
 // ── Recurring pulse survey (beta metrics: response rate + self-reported time saved) ──
 // Shows at most once every 7 days, and only after the provider has actually charted a few
 // times (so they have something to react to). Dismissible. We record each SHOW so response
@@ -30158,7 +30227,7 @@ function _pulseSave(o){try{localStorage.setItem('sc_pulse',JSON.stringify(o));}c
 function _maybeShowPulse(){
   try{
     if(typeof Cloud==='undefined'||!Cloud||!Cloud.enabled||!Cloud.token)return;   // beta accounts only
-    if(document.getElementById('pulse-sheet')||document.getElementById('beta-fb'))return; // don't stack
+    if(document.getElementById('pulse-sheet')||document.getElementById('src-sheet')||document.getElementById('beta-fb'))return; // don't stack
     const st=_pulseState();
     const now=Date.now();
     if(st.lastShownAt&&(now-st.lastShownAt)<_PULSE_INTERVAL_DAYS*86400000)return; // too soon

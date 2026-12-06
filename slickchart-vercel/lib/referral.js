@@ -173,6 +173,11 @@ export async function ensureReferralTables(q) {
   // came straight to the site (typed it, a bookmark, an app that hides where it came from). 2026-12-05.
   await q`ALTER TABLE signup_sources ADD COLUMN IF NOT EXISTS referrer text`;
   await q`ALTER TABLE signup_sources ADD COLUMN IF NOT EXISTS direct boolean`;
+  // Her own answer to "How did you find SlickChart?" in the app (api/signup-source.js, 2026-12-05):
+  // a SIGNUP_ANSWERS key or 'skip', plus her words for "Other".
+  await q`ALTER TABLE signup_sources ADD COLUMN IF NOT EXISTS asked text`;
+  await q`ALTER TABLE signup_sources ADD COLUMN IF NOT EXISTS asked_other text`;
+  await q`ALTER TABLE signup_sources ADD COLUMN IF NOT EXISTS asked_at timestamptz`;
   _ready = true;
 }
 
@@ -561,12 +566,12 @@ export async function referralMetrics(q) {
     // so "where do my sign-ups come from" has an answer for each one. notRecorded = an account made in
     // those 30 days with no source row (before 2026-12-05 only ad-tagged sign-ups were recorded).
     try {
-      const rows30 = await q`SELECT source, referrer, direct, ref_code FROM signup_sources WHERE created_at > now() - interval '30 days'`;
+      // By when the ACCOUNT was made (an in-app answer adds a row later; a row's own date is not the sign-up).
+      const rows30 = await q`SELECT x.source, x.referrer, x.direct, x.ref_code, x.asked, x.asked_other
+        FROM providers p LEFT JOIN signup_sources x ON x.email = lower(p.email)
+        WHERE p.created_at > now() - interval '30 days'`;
       const by = {};
       for (const r of rows30) { const ch = signupChannel(r) || 'Not recorded'; by[ch] = (by[ch] || 0) + 1; }
-      const made = await one(q`SELECT count(*)::int AS n FROM providers WHERE created_at > now() - interval '30 days'`);
-      const seen = rows30.length;
-      if (made > seen) by['Not recorded'] = (by['Not recorded'] || 0) + (made - seen);
       signupSources30 = Object.entries(by).map(([channel, n]) => ({ channel, n })).sort((a, b) => b.n - a.n);
     } catch (e) { signupSources30 = null; }
   } catch (e) {}
@@ -666,7 +671,12 @@ export async function recordSignupSource(q, session, refRow) {
     await ensureReferralTables(q);
     await q`INSERT INTO signup_sources (email, source, campaign, content, ref_code, landing, referrer, direct)
       VALUES (${email}, ${utm && utm.source ? utm.source : null}, ${utm && utm.campaign ? utm.campaign : null}, ${utm && utm.content ? utm.content : null}, ${code}, ${utm && utm.landing ? utm.landing : null}, ${utm && utm.referrer ? utm.referrer : null}, ${!!(utm && utm.direct)})
-      ON CONFLICT (email) DO NOTHING`;
+      ON CONFLICT (email) DO UPDATE SET
+        source = COALESCE(signup_sources.source, EXCLUDED.source), campaign = COALESCE(signup_sources.campaign, EXCLUDED.campaign),
+        content = COALESCE(signup_sources.content, EXCLUDED.content), ref_code = COALESCE(signup_sources.ref_code, EXCLUDED.ref_code),
+        landing = COALESCE(signup_sources.landing, EXCLUDED.landing), referrer = COALESCE(signup_sources.referrer, EXCLUDED.referrer),
+        direct = COALESCE(signup_sources.direct, EXCLUDED.direct)`;
+      // (Fills only what is empty: an in-app answer saved first keeps its row, and a repeat webhook changes nothing.)
     return { utm, code };
   } catch (e) { console.error('[referral] source record failed:', e && e.message || e); return null; }
 }
@@ -688,6 +698,25 @@ export function signupChannel(row) {
   if (!row) return '';
   if (row.ref_code) return 'Referral code';
   if (row.source || row.referrer) return buildSourceChannel({ source: row.source || null, referrer: row.referrer || null });
+  // What the link could not see, she can tell us. Her answer outranks "Direct" (a bio link or a
+  // friend's text often reaches the site with no referrer at all).
+  const said = signupSaid(row);
+  if (said) return said;
   if (row.direct) return 'Direct';
   return '';
+}
+
+// The answers the app offers to "How did you find SlickChart?". Keys are stored; labels are shown.
+// Same list, same order, as _SRC_ANSWERS in slickchart.html.
+export const SIGNUP_ANSWERS = {
+  google: 'Google search', instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok',
+  pinterest: 'Pinterest', ai: 'ChatGPT or another AI', friend: 'A friend or coworker', etsy: 'Etsy',
+  other: 'Other', skip: ''
+};
+/** Her own answer as a label ("Instagram", "Other: a podcast"), or '' if none or skipped. */
+export function signupSaid(row) {
+  if (!row || !row.asked || row.asked === 'skip') return '';
+  const label = SIGNUP_ANSWERS[row.asked] || '';
+  if (!label) return '';
+  return row.asked === 'other' && row.asked_other ? 'Other: ' + row.asked_other : label;
 }

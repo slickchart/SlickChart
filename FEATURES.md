@@ -430,6 +430,7 @@ saved anywhere", not "does this always call that".
 | `_manualApptSave` | `/api/square/connect` | via `_sqConnect` |
 | `_markClientDeleted` | `/api/clients` | via `_serverDeleteClients` |
 | `_markServiceComplete` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_maybeAskSource` | `/api/signup-source` | direct |
 | `_maybeShowPulse` | `/api/beta-event` | via `_openPulse` |
 | `_maybeShowPulse` | `/api/feedback` | via `_sendPulse` |
 | `_mergeAuthoredMap` | `/api/clients` | via `_syncSpecificClientsToServer` |
@@ -490,6 +491,7 @@ saved anywhere", not "does this always call that".
 | `_openSquarePurge` | `/api/square/customer-map` | direct |
 | `_openSquarePurge` | `/api/square/customers` | direct |
 | `_openSquarePurge` | `/api/square/delete-customers` | via `_sqp_execute` |
+| `_openSrcAsk` | `/api/signup-source` | via `_srcSend` |
 | `_paidClaim` | `/api/account-setup` | direct |
 | `_paidClaim` | `/api/app-launch` | via `_alSend` |
 | `_paidClaim` | `/api/billing-status` | via `_checkBillingBanner` |
@@ -805,6 +807,8 @@ saved anywhere", not "does this always call that".
 | `_sqp_toggleAppOnly` | `/api/square/delete-customers` | via `_sqp_execute` |
 | `_sqp_toggleForeignOnly` | `/api/square/delete-customers` | via `_sqp_execute` |
 | `_sqp_toggleReviewAll` | `/api/square/delete-customers` | via `_sqp_execute` |
+| `_srcPick` | `/api/signup-source` | via `_srcSend` |
+| `_srcSend` | `/api/signup-source` | direct |
 | `_ssSend` | `/api/automation-claim` | direct |
 | `_ssSend` | `/api/provider-message` | via `_sendProviderMessageToClient` |
 | `_stSave` | `/api/clients` | via `_syncSpecificClientsToServer` |
@@ -1374,6 +1378,7 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 | `/api/request-reset` | POST | **public** | POST /api/request-reset  { email }  — emails a password-reset link. |
 | `/api/reset` | POST | **public** | POST /api/reset  { token, password }  — sets a new password from a reset link. |
 | `/api/sessions` | GET, POST | provider session | GET  /api/sessions          — provider-authed: list this provider's real sessions |
+| `/api/signup-source` | GET, POST | founder, provider session | GET  /api/signup-source  -> { ask: true\|false }   should the app ask "How did you find SlickChart?" |
 | `/api/signup` | POST | founder | POST /api/signup  { email, password, name } |
 | `/api/square/appointments` | GET | **public** | GET /api/square/appointments?days=14   (or ?from=YYYY-MM-DD&days=33 for a past stretch) |
 | `/api/square/availability` | POST | **public** | POST /api/square/availability  { serviceVariationId, teamMemberId?, date 'YYYY-MM-DD' } |

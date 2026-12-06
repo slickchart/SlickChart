@@ -25,6 +25,14 @@ account in /api/admin/new-providers, `progress.signupSources30` in /api/admin/re
 not just paying). Sign-ups before this cannot be filled in. Test: `scratchpad/test-signup-source.mjs`
 (Chromium + WebKit; fails on the old homepage).
 
+Same day: `scripts/check-stripe-link-params.cjs` (CI, CLAUDE.md §1g) runs the homepage's real button
+script six ways and fails on any value Stripe would drop. And she chose to ASK the 21 she can't
+recover: build 2026-12-05c shows "How did you find SlickChart?" once on Home (tap answers, Other with
+words, Skip) to accounts made in the last 60 days that have not answered (`api/signup-source.js`,
+founders never asked; answer saved on her own `signup_sources` row by the session's account email).
+Her answer shows as `said` in new-providers and fills the channel where the link recorded nothing.
+Test: `scratchpad/test-signup-source-ask.mjs` (20/20 Chromium and WebKit, phone and computer).
+
 ### 2026-12-04: a provider could not reach her own billing (Maddie, MNC Aesthetics), build 2026-12-04c
 
 What she OBSERVED (her email to support, 2026-12-04 8:02am PT, reply to Stripe's failed-payment email):
