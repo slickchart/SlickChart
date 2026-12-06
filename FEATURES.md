@@ -1293,6 +1293,7 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 | `/api/admin/membership-billing` | GET, POST | founder, provider session | Ashley's view of the server membership billing job, and its switch |
 | `/api/admin/new-providers` | GET | founder, provider session | GET /api/admin/new-providers?days=14   Authorization: Monitor <key>  (or a founder session) |
 | `/api/admin/orphans` | GET, POST | founder, provider session | people who PAID but never made their SlickChart account, what the automatic |
+| `/api/admin/provider-email` | POST | founder, provider session | POST /api/admin/provider-email   Authorization: Monitor <key>  (or a founder session) |
 | `/api/admin/provider-lookup` | GET, POST | founder, provider session | FOUNDER-ONLY. Helps the founder support a provider who "can't log in". |
 | `/api/admin/push-state` | POST | founder | GET /api/admin/push-state  Authorization: Monitor <key>   — the founder's OWN notification setup. |
 | `/api/admin/recover-import` | GET, POST | founder, provider session | FOUNDER-ONLY. Pull a provider's work out of a Neon point-in-time |
@@ -1416,7 +1417,7 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 
 ## Server tables
 
-`announcement_emails`, `announcements`, `app_launch_logs`, `auth_tokens`, `beta_events`, `booking_alert_log`, `booking_blind`, `build_purchases`, `cancel_confirmations`, `client_events`, `client_login_codes`, `client_prefs`, `client_tombstones`, `clients`, `consult_requests`, `course_versions`, `cron_runs`, `device_reports`, `feedback`, `files`, `founder_accounts`, `founder_settings`, `free_signups`, `google_accounts`, `google_connections`, `kv`, `kv_history`, `login_attempts`, `membership_billing_reports`, `membership_charges`, `native_push_log`, `notify_log`, `nurture_optout`, `nurture_sends`, `provider_push_subscriptions`, `providers`, `push_subscriptions`, `referral_codes`, `referral_promos`, `referral_shares`, `referrals`, `reminder_log`, `sessions`, `signup_problems`, `signup_sources`, `square_booking_seen`, `square_connections`, `square_create_log`, `square_webhook_seen`, `subscription_pauses`, `subscriptions`, `sync_requests`, `trial_outcomes`, `waitlist`.
+`announcement_emails`, `announcements`, `app_launch_logs`, `auth_tokens`, `beta_events`, `booking_alert_log`, `booking_blind`, `build_purchases`, `cancel_confirmations`, `client_events`, `client_login_codes`, `client_prefs`, `client_tombstones`, `clients`, `consult_requests`, `course_versions`, `cron_runs`, `device_reports`, `feedback`, `files`, `founder_accounts`, `founder_settings`, `free_signups`, `google_accounts`, `google_connections`, `kv`, `kv_history`, `login_attempts`, `membership_billing_reports`, `membership_charges`, `native_push_log`, `notify_log`, `nurture_optout`, `nurture_sends`, `provider_blast_emails`, `provider_push_subscriptions`, `providers`, `push_subscriptions`, `referral_codes`, `referral_promos`, `referral_shares`, `referrals`, `reminder_log`, `sessions`, `signup_problems`, `signup_sources`, `square_booking_seen`, `square_connections`, `square_create_log`, `square_webhook_seen`, `subscription_pauses`, `subscriptions`, `sync_requests`, `trial_outcomes`, `waitlist`.
 
 Anything in these survives a lost or wiped device. Anything only in localStorage or IndexedDB
 does not.

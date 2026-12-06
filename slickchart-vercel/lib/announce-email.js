@@ -78,3 +78,69 @@ export async function emailAnnouncementToProviders(q, announcementId, title, bod
   }
   return out;
 }
+
+// ─── One-off email to a provider audience (2026-12-05) ──────────────────────────────────────────────
+// Ashley: "set up an email blast to all current paying providers for this" (asking them for a G2
+// review). Same sending path, unsubscribe and once-per-address claim as the What's new email, but it
+// posts nothing on the board, pushes nothing, and can be aimed at PAYING providers only. Reached only
+// from api/admin/provider-email.js (owner-only).
+
+// 'paid' = an active Stripe subscription right now (same test as /api/admin/signups). Her own founder
+// accounts are left out, and so is anyone who unsubscribed.
+export async function blastRecipients(q, audience) {
+  await ensureNurtureTables(q);
+  const founders = String(process.env.FOUNDER_EMAILS || process.env.OWNER_EMAIL || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
+  let rows;
+  if (audience === 'paid') {
+    rows = await q`SELECT DISTINCT lower(trim(s.email)) AS email FROM subscriptions s
+      WHERE s.status = 'active' AND coalesce(trim(s.email), '') <> ''
+        AND lower(trim(s.email)) NOT IN (SELECT lower(email) FROM nurture_optout)`;
+  } else {
+    return { emails: [], optedOut: 0, error: 'unknown audience' };
+  }
+  const unsub = await resendUnsubscribedSet();
+  const all = rows.map(r => r.email).filter(e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && !founders.includes(e));
+  const ok = all.filter(e => !unsub.has(e));
+  return { emails: ok, optedOut: all.length - ok.length };
+}
+
+// Only an https link, and only text for the button: the link goes in an href, so nothing else is let in.
+export function safeCta(url, label) {
+  const u = String(url || '').trim();
+  if (!/^https:\/\/[^\s"'<>]+$/.test(u)) return null;
+  return { url: u, label: String(label || 'Open').slice(0, 40).trim() || 'Open' };
+}
+
+export async function emailBlast(q, campaign, audience, subject, body, cta) {
+  const out = { recipients: 0, sent: 0, already: 0, optedOut: 0, failed: 0, error: '' };
+  await q`CREATE TABLE IF NOT EXISTS provider_blast_emails (
+    campaign TEXT NOT NULL, email TEXT NOT NULL, sent_at TIMESTAMPTZ DEFAULT now(),
+    PRIMARY KEY (campaign, email))`;
+  const r0 = await blastRecipients(q, audience);
+  if (r0.error) { out.error = r0.error; return out; }
+  const emails = r0.emails;
+  out.recipients = emails.length; out.optedOut = r0.optedOut;
+  const from = process.env.EMAIL_FROM || 'SlickChart <noreply@slickchart.app>';
+  const replyTo = process.env.EMAIL_REPLY_TO || 'support@slickchart.app';
+  const subj = String(subject || '').slice(0, 140);
+  const text0 = String(body || '').replace(/\n+\s*Ashley\s*$/, '');
+  const btn = cta ? '<div style="text-align:center;margin:24px 0;"><a href="' + esc(cta.url) + '" style="background:#26c1b0;color:#03201e;text-decoration:none;font-weight:700;padding:14px 28px;border-radius:10px;display:inline-block;font-size:15px;">' + esc(cta.label) + '</a></div>' : '';
+  const inner = bodyToHtml(text0) + btn;
+  for (let i = 0; i < emails.length; i += 100) {
+    const chunk = emails.slice(i, i + 100);
+    const claimed = [];
+    for (const e of chunk) {
+      const c = await q`INSERT INTO provider_blast_emails (campaign, email) VALUES (${campaign}, ${e}) ON CONFLICT DO NOTHING RETURNING email`;
+      if (c.length) claimed.push(e); else out.already++;
+    }
+    if (!claimed.length) continue;
+    const r = await sendBatch(claimed.map(e => ({ from, to: e, reply_to: replyTo, subject: subj,
+      html: wrap(inner, e), text: String(body || '') + (cta ? '\n\n' + cta.label + ': ' + cta.url : '') + footerText(e) })));
+    if (r.ok) out.sent += claimed.length;
+    else {
+      out.failed += claimed.length; out.error = r.error;
+      for (const e of claimed) { try { await q`DELETE FROM provider_blast_emails WHERE campaign = ${campaign} AND email = ${e}`; } catch (x) {} }
+    }
+  }
+  return out;
+}
