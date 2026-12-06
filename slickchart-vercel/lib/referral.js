@@ -18,6 +18,7 @@
 // Privacy (CLAUDE.md §0): a provider only ever reads rows where referrer_email is HER email, taken
 // from her verified session by the endpoint, and only the friend's FIRST NAME and status. The webhook
 // is the only writer, and it is authenticated by Stripe's signature.
+import { buildSourceChannel } from './build-sales.js';
 import { sql } from './db.js';
 import { ensureFounderSettingsTable } from './founder-settings.js';
 import { safeStripeMessage } from './stripe-safe.js';
@@ -168,6 +169,10 @@ export async function ensureReferralTables(q) {
   // The page the visitor first landed on with that link (e.g. /blog/virtual-esthetician), so a
   // ChatGPT or ad visit shows WHICH page brought them. Added 2026-11-13; older rows have none.
   await q`ALTER TABLE signup_sources ADD COLUMN IF NOT EXISTS landing text`;
+  // No ad tag: the outside site that first sent her (google.com, instagram.com...), or direct = she
+  // came straight to the site (typed it, a bookmark, an app that hides where it came from). 2026-12-05.
+  await q`ALTER TABLE signup_sources ADD COLUMN IF NOT EXISTS referrer text`;
+  await q`ALTER TABLE signup_sources ADD COLUMN IF NOT EXISTS direct boolean`;
   _ready = true;
 }
 
@@ -501,7 +506,7 @@ export async function referralMetrics(q) {
       .map(x => ({ friend: x.friend_first_name || 'A friend', referrer: x.referrer_name || '', code: x.code, status: x.status, label: statusLabel(x.status), note: x.note || '', at: x.signed_up_at }));
   } catch (e) {}
   // Progress to her goal: every live subscription, its monthly value, and how many came by referral.
-  let live = null; let paidTotal = 0, mrrCents = 0, fromReferral = 0, fromAds = 0, adSources = [], onTrialNow = 0, mrrUnknown = 0, freeNow = 0; const freeByCode = {};
+  let live = null; let signupSources30 = null; let paidTotal = 0, mrrCents = 0, fromReferral = 0, fromAds = 0, adSources = [], onTrialNow = 0, mrrUnknown = 0, freeNow = 0; const freeByCode = {};
   try {
     let subs = await q`SELECT lower(email) AS email, plan_amount, plan_interval, stripe_subscription_id FROM subscriptions WHERE status = 'active'`;
     // Older rows were saved before the price was recorded, so they read as $0 and MRR came out low.
@@ -552,11 +557,23 @@ export async function referralMetrics(q) {
     const bySrc = await q`SELECT x.source, count(*)::int AS n FROM signup_sources x JOIN subscriptions s ON lower(s.email) = x.email
       WHERE s.status = 'active' AND x.ref_code IS NULL AND COALESCE(x.source,'') <> '' GROUP BY x.source ORDER BY n DESC LIMIT 10`;
     adSources = bySrc.map(x => ({ source: x.source, paying: x.n }));
+    // Every new sign-up in the last 30 days by where it came from (any plan status, not only paying),
+    // so "where do my sign-ups come from" has an answer for each one. notRecorded = an account made in
+    // those 30 days with no source row (before 2026-12-05 only ad-tagged sign-ups were recorded).
+    try {
+      const rows30 = await q`SELECT source, referrer, direct, ref_code FROM signup_sources WHERE created_at > now() - interval '30 days'`;
+      const by = {};
+      for (const r of rows30) { const ch = signupChannel(r) || 'Not recorded'; by[ch] = (by[ch] || 0) + 1; }
+      const made = await one(q`SELECT count(*)::int AS n FROM providers WHERE created_at > now() - interval '30 days'`);
+      const seen = rows30.length;
+      if (made > seen) by['Not recorded'] = (by['Not recorded'] || 0) + (made - seen);
+      signupSources30 = Object.entries(by).map(([channel, n]) => ({ channel, n })).sort((a, b) => b.n - a.n);
+    } catch (e) { signupSources30 = null; }
   } catch (e) {}
   return {
     codes, sharers, sharers30, shares, signups, signups30, onTrial, paying, canceled, blocked, failed, rewardCents,
     retention: { day90: { paying: stillPaying90, of: eligible90 }, day180: { paying: stillPaying180, of: eligible180 } },
-    top, recent, progress: { paidTotal, mrrCents, onTrialNow, mrrUnknown, freeNow, freeCodes: Object.entries(freeByCode).map(([code, n]) => ({ code, n })).sort((a, b) => b.n - a.n), mrrSource: live ? 'stripe' : 'list price', fromReferral, fromAds, other: Math.max(0, paidTotal - fromReferral - fromAds), adSources, goalProviders: 588, goalMrrCents: 1000000 }
+    top, recent, progress: { paidTotal, mrrCents, onTrialNow, mrrUnknown, freeNow, freeCodes: Object.entries(freeByCode).map(([code, n]) => ({ code, n })).sort((a, b) => b.n - a.n), mrrSource: live ? 'stripe' : 'list price', fromReferral, fromAds, other: Math.max(0, paidTotal - fromReferral - fromAds), adSources, signupSources30, goalProviders: 588, goalMrrCents: 1000000 }
   };
 }
 
@@ -608,19 +625,34 @@ export async function retryFailedRewards(q) {
 }
 
 // ── Sign-up source (referral code + ad utm values) ──────────────────────────────────────────────
-// The landing page appends client_reference_id=utm__{source}__{campaign}__{content}[__{landing}] to
-// the Stripe links (each value a-z 0-9 dash, at most 50, empty when missing; landing is the path the
-// visitor first arrived on, a-z 0-9 dash slash, at most 60, and older pages send no landing at all).
+// The landing page appends client_reference_id to the Stripe links. Stripe keeps it only if every
+// character is a-z A-Z 0-9 - _ (anything else is silently dropped), so "/" travels as "_".
+//   utm__{source}__{campaign}__{content}[__{landing}]  an ad or tagged link (utm_* values)
+//   ref__{host}__{landing}                              no tag: the outside site that first sent the
+//                                                       visitor ("." as "_"), empty = came straight in
+// Each value a-z 0-9 dash, at most 50; landing is the path she first arrived on, at most 60. Older
+// pages sent the landing with real "/" (which Stripe dropped) or none at all; both still parse.
 // Anything else there is ignored.
+function _landingOf(v) {
+  let landing = String(v || '').toLowerCase().replace(/_/g, '/').replace(/[^a-z0-9\/-]/g, '').slice(0, 60);
+  if (landing && landing[0] !== '/') landing = '/' + landing;
+  return landing;
+}
 export function parseClientRef(v) {
   const s = String(v || '');
-  if (!/^utm__/.test(s) || s.length > 200) return null;
+  if (s.length > 200) return null;
+  if (/^ref__/.test(s)) {
+    const all = s.split('__');
+    const host = String(all[1] || '').toLowerCase().replace(/_/g, '.').replace(/[^a-z0-9.-]/g, '').slice(0, 60);
+    const referrer = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) ? host : '';
+    return { source: '', campaign: '', content: '', landing: _landingOf(all[2]), referrer, direct: !referrer };
+  }
+  if (!/^utm__/.test(s)) return null;
   const all = s.split('__');
   const parts = all.slice(1, 4).map(x => String(x || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 50));
   const [source, campaign, content] = [parts[0] || '', parts[1] || '', parts[2] || ''];
-  let landing = String(all[4] || '').toLowerCase().replace(/[^a-z0-9\/-]/g, '').slice(0, 60);
-  if (landing && landing[0] !== '/') landing = '/' + landing;
-  return source || campaign || content ? { source, campaign, content, landing } : null;
+  const landing = _landingOf(all[4]);
+  return source || campaign || content ? { source, campaign, content, landing, referrer: '' } : null;
 }
 
 export async function recordSignupSource(q, session, refRow) {
@@ -632,8 +664,8 @@ export async function recordSignupSource(q, session, refRow) {
     const code = refRow && refRow.status !== 'blocked' ? refRow.code : null;
     if (!utm && !code) return null;
     await ensureReferralTables(q);
-    await q`INSERT INTO signup_sources (email, source, campaign, content, ref_code, landing)
-      VALUES (${email}, ${utm ? utm.source : null}, ${utm ? utm.campaign : null}, ${utm ? utm.content : null}, ${code}, ${utm && utm.landing ? utm.landing : null})
+    await q`INSERT INTO signup_sources (email, source, campaign, content, ref_code, landing, referrer, direct)
+      VALUES (${email}, ${utm && utm.source ? utm.source : null}, ${utm && utm.campaign ? utm.campaign : null}, ${utm && utm.content ? utm.content : null}, ${code}, ${utm && utm.landing ? utm.landing : null}, ${utm && utm.referrer ? utm.referrer : null}, ${!!(utm && utm.direct)})
       ON CONFLICT (email) DO NOTHING`;
     return { utm, code };
   } catch (e) { console.error('[referral] source record failed:', e && e.message || e); return null; }
@@ -643,6 +675,19 @@ export function sourceLine(row) {
   if (!row) return '';
   const bits = [];
   if (row.source) bits.push(row.source + (row.campaign ? ' / ' + row.campaign : '') + (row.content ? ' / ' + row.content : '') + (row.landing ? ' (landed on ' + row.landing + ')' : ''));
+  else if (row.referrer) bits.push('came from ' + signupChannel(row) + (row.landing ? ' (landed on ' + row.landing + ')' : ''));
+  else if (row.direct) bits.push('came straight to the site' + (row.landing ? ' (landed on ' + row.landing + ')' : ''));
   if (row.ref_code) bits.push('referral code ' + row.ref_code);
   return bits.length ? 'Source: ' + bits.join(', ') : '';
+}
+
+// The channel name she would use for one signup_sources row: "ChatGPT", "Google search", "Instagram",
+// "Referral code", "Direct" (came straight in), or "" when nothing was recorded (sign-ups before
+// 2026-12-05 that had no ad tag, or a checkout not started from the homepage).
+export function signupChannel(row) {
+  if (!row) return '';
+  if (row.ref_code) return 'Referral code';
+  if (row.source || row.referrer) return buildSourceChannel({ source: row.source || null, referrer: row.referrer || null });
+  if (row.direct) return 'Direct';
+  return '';
 }

@@ -133,10 +133,11 @@ async function notifyFounderPaid(q, email) {
       WHERE r.friend_email = ${em} AND r.status <> 'blocked' LIMIT 1`;
     if (r[0]) refLine = 'Referred by ' + (r[0].name || 'a provider') + ' (code ' + r[0].code + ')';
   } catch (e) {}
-  // Ad link values carried through checkout (signup_sources). Shown only when there is one.
+  // Where she came from, carried through checkout (signup_sources): an ad link, the outside site
+  // that sent her, or "came straight to the site". Shown only when there is one.
   try {
     const sr = await q`SELECT * FROM signup_sources WHERE email = ${em} LIMIT 1`;
-    const line = sourceLine(sr[0] && sr[0].source ? Object.assign({}, sr[0], { ref_code: null }) : null);
+    const line = sourceLine(sr[0] && (sr[0].source || sr[0].referrer || sr[0].direct) ? Object.assign({}, sr[0], { ref_code: null }) : null);
     if (line) refLine = refLine ? refLine + '\n' + line : line;
   } catch (e) {}
 

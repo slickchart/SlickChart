@@ -6,6 +6,25 @@ break quietly if nobody touches it.
 
 ---
 
+### 2026-12-05: where provider sign-ups come from was not being recorded (server + homepage)
+
+Ashley asked: *"are we tracking where new provider sign ups come from? I havent seen an answer since
+the chatgpt one."* Health read that day: 22 accounts made in 30 days, 1 with a source (ChatGPT).
+
+Two causes. (1) Stripe silently drops a payment-link `client_reference_id` with any character but
+a-z A-Z 0-9 - _ (docs.stripe.com/payment-links/url-parameters). On 2026-11-20 the homepage started
+appending the landing path with real "/", so from then every ad-tagged sign-up lost its whole source.
+(2) Only ad-tagged (utm) visits were ever sent; a visit from Google, Instagram, a bio link or word of
+mouth sent nothing, although every marketing page already saved `slickfirst` (first outside site).
+
+Fix: the homepage sends "/" as "_", and with no ad tag sends `ref__{host . as _}__{landing}` (empty
+host = came straight in). `parseClientRef` reads both; `signup_sources` gained `referrer` and
+`direct`; `signupChannel()` names the channel ("Google search", "Instagram", "ChatGPT", "Referral
+code", "Direct", "Not recorded"). Shown in: the founder paid sign-up alert's Source line, `source` per
+account in /api/admin/new-providers, `progress.signupSources30` in /api/admin/referrals (all plans,
+not just paying). Sign-ups before this cannot be filled in. Test: `scratchpad/test-signup-source.mjs`
+(Chromium + WebKit; fails on the old homepage).
+
 ### 2026-12-04: a provider could not reach her own billing (Maddie, MNC Aesthetics), build 2026-12-04c
 
 What she OBSERVED (her email to support, 2026-12-04 8:02am PT, reply to Stripe's failed-payment email):

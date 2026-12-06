@@ -13,6 +13,7 @@ import { verifyToken, isSessionValid } from '../../lib/auth.js';
 import { monitorKeyOk } from '../feedback.js';
 import { ensureAppLaunchTable, maskEmail } from '../../lib/app-launch-log.js';
 import { ensureDeviceReportsTable } from '../../lib/device-report.js';
+import { ensureReferralTables, signupChannel } from '../../lib/referral.js';
 
 async function founderSession(req, q) {
   const secret = process.env.SESSION_SECRET || '';
@@ -45,6 +46,9 @@ export default async function handler(req, res) {
     const pid = String(p.id);
     const one = { account: maskEmail(p.email), created: T(p.created_at), verified: !!p.verified };
     try { const s = await q`SELECT status, cancel_at_period_end FROM subscriptions WHERE lower(email) = lower(${p.email})`; one.plan = s.length ? s[0].status + (s[0].cancel_at_period_end ? ' (cancelling)' : '') : 'none'; } catch (e) { one.plan = '?'; }
+    // Where she came from (lib/referral.js signupChannel): "Google search", "Instagram", "ChatGPT",
+    // "Referral code", "Direct", or "Not recorded". Channel names and the landing path only, no email.
+    try { await ensureReferralTables(q); const r = await q`SELECT source, campaign, referrer, direct, ref_code, landing FROM signup_sources WHERE email = lower(${p.email}) LIMIT 1`; one.source = r.length ? (signupChannel(r[0]) || 'Not recorded') : 'Not recorded'; if (r.length && r[0].landing) one.landed = r[0].landing; if (r.length && r[0].campaign) one.campaign = r[0].campaign; } catch (e) { one.source = '?'; }
     try {
       const s = await q`SELECT device, created_at, last_seen_at, revoked FROM sessions WHERE provider_id = ${pid} ORDER BY created_at DESC LIMIT 20`;
       one.sessions = s.map(r => ({ device: r.device, signedIn: T(r.created_at), lastSeen: T(r.last_seen_at), signedOut: !!r.revoked }));

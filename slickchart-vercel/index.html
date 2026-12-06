@@ -1511,7 +1511,20 @@
       var lp='';
       if(us||uc||ut){ src='utm__'+us+'__'+uc+'__'+ut; lp=String(location.pathname||'/').toLowerCase().replace(/\.html$/,'').replace(/[^a-z0-9\/-]/g,'').slice(0,60)||'/'; localStorage.setItem('slicksrc', JSON.stringify({s:src,p:lp,t:Date.now()})); }
       else { var ss=JSON.parse(localStorage.getItem('slicksrc')||'null'); if(ss&&/^utm__[a-z0-9_-]{0,170}$/.test(ss.s||'')&&Date.now()-ss.t<60*864e5){ src=ss.s; if(/^\/[a-z0-9\/-]{0,59}$/.test(ss.p||'')) lp=ss.p; } }
-      if(src&&lp){ var room=200-src.length-2; if(room>1) src+='__'+lp.slice(0,room); }
+      /* Stripe drops a client_reference_id with any character other than a-z A-Z 0-9 - _ (silently,
+         the page still works), so a "/" in the landing path threw the whole source away from
+         2026-11-20 to 2026-12-05. Every "/" travels as "_"; lib/referral.js parseClientRef turns it back. */
+      if(src&&lp){ var room=200-src.length-2; if(room>1) src+='__'+lp.replace(/\//g,'_').slice(0,room); }
+      /* No ad link: say which outside site first sent her (slickfirst, saved by the head script on
+         every marketing page), or that none did, so EVERY sign-up has a source:
+         ref__{host, "." as "_"}__{landing, "/" as "_"}; an empty host means she came straight in. */
+      if(!src){
+        var f=null; try{ f=JSON.parse(localStorage.getItem('slickfirst')||'null'); }catch(e){}
+        var fr=f&&/^[a-z0-9.-]{1,60}$/.test(f.r||'')?f.r:'';
+        var fp=f&&/^\/[a-z0-9\/-]{0,59}$/.test(f.p||'')?f.p:(String(location.pathname||'/').toLowerCase().replace(/\.html$/,'').replace(/[^a-z0-9\/-]/g,'').slice(0,60)||'/');
+        src='ref__'+fr.replace(/\./g,'_')+'__'+fp.replace(/\//g,'_');
+      }
+      if(!/^[A-Za-z0-9_-]{1,200}$/.test(src)) src='';
     }catch(e){}
     if(!code&&!src) return;
     if(fromPath){ try{ history.replaceState(null,'','/'+location.search+location.hash); }catch(e){} }
