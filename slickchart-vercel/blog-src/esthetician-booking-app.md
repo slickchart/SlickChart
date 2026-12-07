@@ -4,7 +4,7 @@ h1: Esthetician booking app: what to look for when clients book themselves
 description: What a solo esthetician needs from a booking app: instant or approved bookings, buffers, notice, deposits, intake forms before the visit, and rebooking.
 date: 2026-12-07
 keywords: esthetician booking app, esthetician booking software, online booking for estheticians, esthetician scheduling app, booking link esthetician, solo esthetician booking
-draft: true
+draft: false
 ---
 
 When you work alone, every booking that comes in by text or DM is a small interruption. You stop, check the calendar, reply, wait, reply again. A booking app takes that off your plate, but only if it books the way your room actually works. A link that lets anyone grab any open hour can cause more trouble than the texts did.
@@ -20,11 +20,15 @@ This is the first choice, and there is no single right answer.
 
 Many solo estheticians start with ask me first for new clients, because a first facial often needs a quick look at their skin goals or a consult before you commit two hours. A good booking app lets you choose, and change your mind later.
 
+In my own practice, new clients book online with a deposit, and I approve each appointment before it is confirmed.
+
 One thing to know about instant booking: to show free times, the page has to show which times are taken. Clients never see who is booked, but they can see that you are busy. For most practices that reads as popular, not a problem.
 
 ## Buffers between appointments
 
 You need time to strip the bed, clean tools, wipe down the steamer and reset the room. If your booking app does not add a gap after each appointment, clients will book back to back and you will run late all day.
+
+I have an automatic one hour block after each appointment. It gives me time to reset the room and to rest before the next client.
 
 Look for a setting for the gap between appointments, and check that it applies to bookings clients make themselves, not only the ones you enter.
 
