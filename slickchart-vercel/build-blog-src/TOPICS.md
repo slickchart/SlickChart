@@ -26,7 +26,7 @@ The selling points to lead with, in her words: a big custom prompt library, it i
 your business and the features you want, and it carries you all the way to a real app: branding,
 the app stores, launch.
 
-- [ ] **How to build an app for your business when you cannot code.** Keyword: "build an app for my
+- [x] **How to build an app for your business when you cannot code.** (2026-12-07, `build-an-app-for-your-business.md`, draft) Keyword: "build an app for my
       business". The pillar post: interview, demo, build, brand, stores, launch, in that order.
 - [ ] **Does your small business need its own app?** Keyword: "app for small business". Honest:
       when a website or an existing tool is enough, and when owning the app is worth it.

@@ -45,7 +45,7 @@ rates that weren't obvious up front; and fear of migration.
 
 Gaps found in the 2026-12-02 SEO sweep (Ashley: "do anything you can to increase our SEO for everything"). Every trade has a forms page and form guides, but only esthetics, PMU and waxing have a "software for my trade" post, and only esthetics, massage, head spa and tattoo have an intake-form post. Write these first, one trade at a time, each linking its forms page once and the app once. Never state a competitor's price from memory (README).
 
-- [ ] Esthetician booking app: what to look for when clients book themselves (keyword "esthetician booking app"; link /esthetician-app)
+- [x] Esthetician booking app: what to look for when clients book themselves (2026-12-07, `esthetician-booking-app.md`, draft) (keyword "esthetician booking app"; link /esthetician-app)
 - [ ] Charting app for estheticians: what a good facial chart records, with a worked example (keyword "charting app for estheticians"; link /esthetician-app)
 - [ ] Lash tech app: booking, patch tests, fill rebooking and aftercare in one place (link /lash-brow-forms)
 - [ ] Nail tech app: what a solo nail artist actually needs from software (link /nail-tech-forms)
@@ -53,7 +53,7 @@ Gaps found in the 2026-12-02 SEO sweep (Ashley: "do anything you can to increase
 - [ ] Hair stylist app for independent and suite stylists: color formulas, strand tests and rebooking (link /hair-salon-forms)
 - [ ] Tattoo artist booking software: deposits, design consults and consent in one place (link /tattoo-artist-forms)
 - [ ] Head spa software: scalp analysis photos, consent and rebooking (link /head-spa-forms)
-- [ ] Lash extension intake form: what to ask before the first full set (link /lash-brow-forms)
+- [x] Lash extension intake form: what to ask before the first full set (2026-12-07, `lash-extension-intake-form.md`, draft, weekly forms post) (link /lash-brow-forms)
 - [ ] Nail client intake form: allergies, nail health and the questions that prevent lifting (link /nail-tech-forms)
 - [ ] PMU intake form: medical screening before microblading, lip blush and eyeliner (link /pmu-forms)
 - [ ] Hair salon client consultation form: what to record before color (link /hair-salon-forms)
