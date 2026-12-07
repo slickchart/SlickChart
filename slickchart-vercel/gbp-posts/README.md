@@ -86,6 +86,14 @@ sending it**: nothing cut off at the bottom of the phone, and the headline wraps
 
 Headlines stay short (two to six words a line) and make no income claims.
 
+**The forms post image shows the REAL form** (her rule, 2026-12-07: *"the forms should be real UI of
+the form it's speaking of ... just the real forms"*). Not a screenshot of the forms page and not the
+in-app form screen: the actual printable page from her collection, the same one sold on Etsy. Render
+it with `pdftoppm -r 200 -png slickchart-vercel/assets/<xx>-<hex>/luxe/<doc>.pdf <name>` (each
+collection's per-document PDFs, e.g. `lb-.../luxe/intake.pdf`), and put page 1 on the poster as a
+sheet of paper with `template/poster-paper.html` (same poster, a tilted paper sheet instead of the
+phone). Keep the headline short so it does not run under the sheet.
+
 ## Where they go
 
 `gbp-posts/` is content, so it goes **straight to `main`** under `CLAUDE.md` §1a. It is not built,
