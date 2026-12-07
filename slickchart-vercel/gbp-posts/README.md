@@ -37,6 +37,11 @@ Files are `YYYY-MM-DD-slickchart.txt` and `YYYY-MM-DD-build.txt`, plain text, re
    section of each forms hub page (`esthetician-forms.html` etc.). Links go INTO Etsy only: never put
    a slickchart.app link in an Etsy listing or file.
 
+9. **Deliver each post with its image and link together** (her rule, 2026-12-07: *"can you paste
+   each post + image + link together? that way its easier to follow"*). One reply per post: the post
+   text in a copyable code block, its image attached and linked, and its button (which button, and
+   the link in its own code block). No combined card with every post in it.
+
 ## The business description
 
 Separate from the posts: GBP has **one** description field, **750 characters**, and it describes the
