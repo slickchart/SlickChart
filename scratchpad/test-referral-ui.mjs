@@ -5,6 +5,8 @@
 //   founder: Admin tools -> Referrals shows the numbers, saves settings, Set up in Stripe reports, retry.
 //   landing page: /r/CODE and ?ref=CODE put the code on both checkout buttons and show the banner,
 //   a junk code is ignored, and the code is remembered for a later visit.
+// Since 2026-12-06 (6cdf96d7) every checkout link also carries where the visit came from as client_reference_id
+// (ref__<referring host>__<landing path> or utm__...__<landing path>, only characters Stripe keeps, CLAUDE.md 1g).
 // Usage: serve slickchart-vercel on PORT (default 8899), then node scratchpad/test-referral-ui.mjs
 import pw from '/opt/node22/lib/node_modules/playwright/index.js';
 import fs from 'fs';
@@ -153,7 +155,7 @@ async function providerPage(opts) {
     await p.route(BASE + '/r/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: html }));
     await p.goto(BASE + '/r/jennie17'); await p.waitForTimeout(800);
     const hrefs = await p.evaluate(() => [...document.querySelectorAll('a[data-cta],a[data-cta-year]')].map(a => a.getAttribute('href')));
-    check(vw.width + 'px /r/CODE: every checkout button carries the code', hrefs.length >= 2 && hrefs.every(h => /prefilled_promo_code=JENNIE17$/.test(h)), hrefs.join(' '));
+    check(vw.width + 'px /r/CODE: every checkout button carries the code', hrefs.length >= 2 && hrefs.every(h => /prefilled_promo_code=JENNIE17(&client_reference_id=ref__[a-z0-9_-]*)?$/.test(h)), hrefs.join(' '));
     check(vw.width + 'px /r/CODE: banner names the code', /JENNIE17/.test(await p.evaluate(() => (document.getElementById('refbar') || {}).innerText || '')));
     check(vw.width + 'px /r/CODE: address bar tidied to /', await p.evaluate(() => location.pathname === '/'));
     check(vw.width + 'px: no sideways scroll with the banner', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
@@ -167,7 +169,7 @@ async function providerPage(opts) {
   await p.goto(BASE + '/index.html?ref=<script>'); await p.waitForTimeout(500);
   check('a junk code is ignored', !(await p.$('#refbar')) && !(await p.evaluate(() => document.querySelector('a[data-cta]').getAttribute('href'))).includes('prefilled'));
   await p.goto(BASE + '/index.html?ref=MADDIE42'); await p.waitForTimeout(500);
-  check('?ref=CODE works too', (await p.evaluate(() => document.querySelector('a[data-cta]').getAttribute('href'))).endsWith('prefilled_promo_code=MADDIE42'));
+  check('?ref=CODE works too', (await p.evaluate(() => document.querySelector('a[data-cta]').getAttribute('href'))).match(/prefilled_promo_code=MADDIE42(&client_reference_id=ref__[a-z0-9_-]*)?$/));
   await ctx.close();
   const ctx2 = await b.newContext({ serviceWorkers: 'block' }); const p2 = await ctx2.newPage();
   await p2.goto(BASE + '/index.html'); await p2.waitForTimeout(500);
@@ -177,11 +179,11 @@ async function providerPage(opts) {
   const ctx3 = await b.newContext({ serviceWorkers: 'block' }); const p3 = await ctx3.newPage(); const e3 = []; p3.on('pageerror', e => e3.push(e.message));
   await p3.goto(BASE + '/index.html?utm_source=facebook&utm_campaign=Nov%20Test&utm_content=ad_1<x>'); await p3.waitForTimeout(500);
   const h3 = await p3.evaluate(() => [...document.querySelectorAll('a[data-cta],a[data-cta-year]')].map(a => a.getAttribute('href')));
-  check('ad link: every checkout button carries the source, cleaned', h3.length >= 2 && h3.every(h => /client_reference_id=utm__facebook__novtest__ad1x(__%2F[a-z0-9%-]*)?$/.test(h)), h3.join(' '));
+  check('ad link: every checkout button carries the source, cleaned', h3.length >= 2 && h3.every(h => /client_reference_id=utm__facebook__novtest__ad1x(__[a-z0-9_%-]*)?$/.test(h)), h3.join(' '));
   check('ad link without a code: no friend banner', !(await p3.$('#refbar')));
   await p3.goto(BASE + '/index.html?ref=MADDIE42'); await p3.waitForTimeout(500);
   const h4 = await p3.evaluate(() => document.querySelector('a[data-cta]').getAttribute('href'));
-  check('ad source is remembered and sits beside a friend code', /prefilled_promo_code=MADDIE42&client_reference_id=utm__facebook__novtest__ad1x(__%2F[a-z0-9%-]*)?$/  /* the landing path rides along since lib/referral.js gained it */.test(h4), h4);
+  check('ad source is remembered and sits beside a friend code', /prefilled_promo_code=MADDIE42&client_reference_id=utm__facebook__novtest__ad1x(__[a-z0-9_%-]*)?$/  /* the landing path rides along since lib/referral.js gained it */.test(h4), h4);
   check('no page errors (ad links)', !e3.length, e3.join(' | '));
   await ctx3.close();
 }
