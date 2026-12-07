@@ -4,7 +4,7 @@ h1: Lash extension intake form: what to ask before the first full set
 description: What a lash and brow intake form should ask before a first full set: eye health, glue and tint allergies, medications, lifestyle and the agreements.
 date: 2026-12-07
 keywords: lash extension intake form, lash client intake form, eyelash extension intake form, lash and brow intake form, lash tech client form, lash extension questionnaire
-draft: true
+draft: false
 ---
 
 A first full set means two hours with a client lying still, eyes closed, with adhesive a few millimeters from their eyes. Most of what decides whether that goes well is something you cannot see when they walk in: contact lenses, a recent eye surgery, a lash serum, a glue reaction at another studio.

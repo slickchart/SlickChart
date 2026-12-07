@@ -4,7 +4,7 @@ h1: How to build an app for your business when you cannot code
 description: Build an app for your business without coding: the order that works, from the interview and a clickable demo to the build, your brand, the stores and launch.
 date: 2026-12-07
 keywords: build an app for my business, build a business app without coding, make an app for my small business, build an app with AI, custom app for my business
-draft: true
+draft: false
 ---
 
 If you run a business, you probably already know what app you want. A dog groomer wants clients to see their pet's grooming history and rebook from their phone. A tutor wants parents to see this week's homework and pay for the month. A contractor wants a customer to send photos of the job before anyone drives out.
@@ -54,6 +54,12 @@ The stores are worth it for some businesses, and they come with their own accoun
 Launch is not one big moment. It is one customer using it, then a few more, then a link on your website. Watch what they actually do and fix what confuses them.
 
 This is the real advantage of owning your app. Software you rent changes when its company decides to. Your own app changes the day your business does. New service, new price, a question customers keep asking: you describe the change in plain words, the AI makes it, and you check it.
+
+## Learn what you can automate
+
+If I could go back, I wish I had learned more about what I can automate. Building the screens is the obvious part. The part that saves you the most time is the work the app does on its own while you are busy with customers: reminders that send themselves, follow-ups after a visit, a daily check that everything is still working, a weekly summary of what customers asked for.
+
+As you plan each feature, ask the AI one extra question: could this happen automatically instead of me doing it by hand? The answer is yes more often than you would expect.
 
 ## What you give up
 
