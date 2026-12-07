@@ -68,7 +68,7 @@ await db.query(`INSERT INTO kv VALUES ('p_tr','sc_onboarded','true'),('p_st','sc
 await db.query(`INSERT INTO device_reports VALUES ('p_tr','dev_tr',$1::jsonb, now())`, [JSON.stringify({ platform: 'android', kind: 'app', unsent: 6, unsentStale: 0, idbWorks: true })]);
 await db.query(`INSERT INTO device_reports VALUES ('p_st','dev_st',$1::jsonb, now())`, [JSON.stringify({ platform: 'android', kind: 'app', unsent: 6, unsentStale: 6, idbWorks: true })]);
 
-const { runWatch, shape } = await import(pathToFileURL(path.join(dir, 'api/admin/activity-watch.js')));
+const { runWatch, shape, deviceProblems } = await import(pathToFileURL(path.join(dir, 'api/admin/activity-watch.js')));
 const r = await runWatch(db.query ? (strs, ...v) => { let t = ''; strs.forEach((s, i) => { t += s + (i < v.length ? '$' + (i + 1) : ''); }); return db.query(t, v).then(x => x.rows); } : null, since);
 let fail = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++; };
 const find = (kind, acct) => r.problems.filter(p => p.kind === kind && (!acct || p.account.startsWith(acct)));
@@ -98,6 +98,26 @@ ok(find('signup:signup-unpaid').find(x => /^fre/.test(x.account))?.level === 'wa
 ok(find('signup:signup-unpaid').find(x => /^nop/.test(x.account))?.level === 'urgent', 'a sign-up problem with no sign-in since stays urgent');
 ok(Math.abs(find('save-refused', 'ros')[0].last - (now - 38 * 60000)) < 1000, 'last = when the trouble happened, not the device\'s newest event');
 ok(r.problems[0].level === 'urgent', 'worst first');
+
+// 2026-12-06: a CLIENT went round "I'm a client" -> code screen three times on an iPhone and the watch said nothing.
+{
+  const T = now - 40 * 60000, E = (m, e, d) => ({ t: T + m * 60000, e, d });
+  const base = { email: null, device_key: 'dev-vjuuw9', platform: 'ios', build: '2026-12-05c' };
+  // The real event shape from that phone (older build: screens only).
+  const real = deviceProblems({ ...base, events: [E(0, 'signin-screen', 'client'), E(1, 'signin-screen', 'clientcode'), E(2, 'hidden'), E(3, 'visible'),
+    E(4, 'signin-screen', 'client'), E(5, 'signin-screen', 'clientcode'), E(10, 'launch', '/slickchart'), E(11, 'signin-screen', 'welcome'), E(12, 'signin-screen', 'client'), E(13, 'signin-screen', 'clientcode')] }, since);
+  const c1 = real.filter(p => p.kind === 'client-stuck-at-door');
+  ok(c1.length === 1 && c1[0].level === 'watch' && /3x/.test(c1[0].detail), 'client round the code screen 3x (old build) is flagged: ' + JSON.stringify(c1));
+  ok(!real.some(p => p.kind === 'stuck-at-door'), 'and not as a provider stuck at the door');
+  const refused = deviceProblems({ ...base, build: '2026-12-06a', events: [E(0, 'signin-screen', 'client'), E(1, 'client-code', 'sent'), E(1, 'signin-screen', 'clientcode'),
+    E(3, 'client-code-refused', 'verify: That code has expired — request a new one.'), E(4, 'client-code-refused', 'verify: That code has expired — request a new one.')] }, since);
+  const c2 = refused.filter(p => p.kind === 'client-stuck-at-door');
+  ok(c2.length === 1 && c2[0].level === 'urgent' && /expired/.test(c2[0].detail) && /1 codes sent/.test(c2[0].detail), 'two refused codes is urgent and says why: ' + JSON.stringify(c2));
+  const got = deviceProblems({ ...base, build: '2026-12-06a', events: [E(0, 'signin-screen', 'clientcode'), E(1, 'client-code-refused', 'verify: no match'), E(2, 'signin-screen', 'clientcode'), E(3, 'client-code-refused', 'verify: no match'), E(4, 'client-code-ok')] }, since);
+  ok(!got.some(p => p.kind === 'client-stuck-at-door'), 'a client who got in after two wrong codes is not flagged');
+  const old = deviceProblems({ ...base, events: [{ t: since - 60000, e: 'signin-screen', d: 'clientcode' }, { t: since - 50000, e: 'signin-screen', d: 'clientcode' }] }, since);
+  ok(!old.some(p => p.kind === 'client-stuck-at-door'), 'nothing older than since');
+}
 const keys = r.problems.map(p => p.key); ok(new Set(keys).size === keys.length, 'every key is unique');
 const r2 = await runWatch((strs, ...v) => { let t = ''; strs.forEach((s, i) => { t += s + (i < v.length ? '$' + (i + 1) : ''); }); return db.query(t, v).then(x => x.rows); }, since);
 ok(JSON.stringify(r2.problems.map(p => p.key)) === JSON.stringify(keys), 'keys are stable across runs');

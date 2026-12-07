@@ -665,7 +665,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-05c';
+const APP_BUILD='2026-12-06a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -7293,12 +7293,14 @@ function _clientSendCode(resend){
     .then(function(j){
       // Too many tries, or the server failed: say so and stay here. Moving on to "enter your code" sent
       // them to wait for an email that was never sent. (An unknown email still gets the generic yes.)
-      if(j&&j.ok===false&&j.error){if(msg){msg.style.color='var(--p-red)';msg.textContent=j.error;}return;}
+      if(j&&j.ok===false&&j.error){if(msg){msg.style.color='var(--p-red)';msg.textContent=j.error;}try{_alAdd('client-code-refused','send: '+String(j.error).slice(0,80));_alSend(true);}catch(_){}return;}
       _clientCodeEmail=email;
+      // Logged (no email) so the hourly watch can see a client going round the code screen without getting in.
+      try{_alAdd('client-code',resend?'resent':'sent');}catch(_){}
       if(!resend){_setLoginMode('clientcode');setTimeout(function(){try{document.getElementById('client-code').focus();}catch(e){}},60);}
       else if(msg){msg.style.color='var(--p-green)';msg.textContent='New code sent — check your inbox.';}
     })
-    .catch(function(){if(msg){msg.style.color='var(--p-red)';msg.textContent='Couldn’t reach the server. Try again in a moment.';}});
+    .catch(function(){if(msg){msg.style.color='var(--p-red)';msg.textContent='Couldn’t reach the server. Try again in a moment.';}try{_alAdd('client-code-refused','send: offline');}catch(_){}});
 }
 // A pasted code can bring spaces or a dash with it ("123 456", " 123456"): keep the digits, up to 6. The box
 // allows 20 characters so a paste is never cut short before this runs (2026-11-19 sweep).
@@ -7315,12 +7317,14 @@ function _clientVerifyCode(){
         // Remember them: the client page reads sc_client_token, and next app launch renderEntry() sees
         // hasClient and routes straight to /client. Navigate into their space now.
         try{localStorage.setItem('sc_client_token',j.token);}catch(e){}
+        try{_alAdd('client-code-ok');_alSend(true);}catch(e){}
         try{location.replace(_clientSpaceUrl());}catch(e){try{location.href=_clientSpaceUrl();}catch(_){}}
       }else{
         if(msg){msg.style.color='var(--p-red)';msg.textContent=(j&&j.error)||'That code didn’t match. Check it and try again.';}
+        try{_alAdd('client-code-refused','verify: '+String((j&&j.error)||'no match').slice(0,80));_alSend(true);}catch(e){}
       }
     })
-    .catch(function(){if(msg){msg.style.color='var(--p-red)';msg.textContent='Couldn’t reach the server. Try again in a moment.';}});
+    .catch(function(){if(msg){msg.style.color='var(--p-red)';msg.textContent='Couldn’t reach the server. Try again in a moment.';}try{_alAdd('client-code-refused','verify: offline');}catch(_){}});
 }
 // Passwordless "get my link": emails the client their personal magic link (path B).
 function _requestClientLink(){
@@ -7415,6 +7419,7 @@ function renderLogin(err){
       <input id="client-code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" oninput="_codeDigits(this)" placeholder="000000" onkeydown="if(event.key==='Enter')_clientVerifyCode()" style="${ic};letter-spacing:.3em;font-size:22px;text-align:center;">
       <div id="client-code-msg" role="status" style="font-size:16px;color:var(--p-green);min-height:16px;margin-bottom:10px;"></div>
       <button onclick="_clientVerifyCode()" style="${btn};display:flex;align-items:center;justify-content:center;gap:7px;"><i class="ti ti-heart" style="font-size:16px;"></i> Open my care space</button>
+      <div id="client-code-help" style="font-size:16px;color:var(--p-mut);line-height:1.6;margin-top:14px;">No code after a minute? Check your spam folder. A code only goes to the email your provider has for you, so if it still doesn’t come, ask them which email they have, or for your care space link.</div>
       <div style="text-align:center;margin-top:16px;font-size:16px;color:var(--p-mut);"><button onclick="_clientSendCode(true)" style="background:none;border:none;color:var(--accent-strong);font-weight:600;cursor:pointer;font-family:inherit;font-size:16px;">Resend code</button> &nbsp;·&nbsp; <button onclick="_setLoginMode('client')" style="background:none;border:none;color:var(--p-mut);font-weight:600;cursor:pointer;font-family:inherit;font-size:16px;">← Change email</button></div>`;
   } else {
     inner=`<div style="font-size:16px;color:var(--p-mut);margin-bottom:22px;">${signup?t('sub_signup'):t('sub_login')}</div>

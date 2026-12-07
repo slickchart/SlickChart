@@ -175,8 +175,10 @@ saved anywhere", not "does this always call that".
 | `_clientIdByName` | `/api/square/pay-config` | via `_addCardOnFile` |
 | `_clientIdByName` | `/api/square/save-card` | via `_addCardOnFile` |
 | `_clientSendCode` | `/api/account-setup` | via `doSetupAccount` |
+| `_clientSendCode` | `/api/app-launch` | via `_alSend` |
 | `_clientSendCode` | `/api/client-code` | direct |
 | `_clientVerifyCode` | `/api/account-setup` | via `doSetupAccount` |
+| `_clientVerifyCode` | `/api/app-launch` | via `_alSend` |
 | `_clientVerifyCode` | `/api/client-code` | direct |
 | `_clientsNotInSquare` | `/api/square/customers` | via `_fetchSquareDirectory` |
 | `_coCharge` | `/api/square/charge-card` | direct |

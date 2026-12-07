@@ -91,6 +91,17 @@ export function deviceProblems(row, since) {
     add(stuck ? 'urgent' : 'watch', 'stuck-at-door', (refused.length ? 'refused ' + refused.length + 'x' + (reasons.length ? ' ("' + reasons.join('", "') + '")' : '') : 'opened the sign-up screen and never got in')
       + (screens.includes('signup') ? ', was on Create account' : '') + (reset ? ', asked for a password reset' : '') + ', never signed in', refused.length || 1, refused, reasons.map(shape).join(','));
   }
+  // A CLIENT at the in-app code sign-in who never got in (2026-12-06: one went round "I'm a client" ->
+  // code screen three times in 13 minutes and nothing here saw it). From build 2026-12-06a the app
+  // logs client-code / client-code-refused / client-code-ok; older builds only show the screens.
+  const ccOk = of('client-code-ok').length, ccBad = of('client-code-refused');
+  const ccScreens = screens.filter(s => s === 'clientcode').length;
+  if (!ok && !ccOk && (ccBad.length >= 2 || ccScreens >= 2)) {
+    const why = [...new Set(ccBad.map(e => String(e.d || '').slice(0, 80)))];
+    add(ccBad.length >= 2 ? 'urgent' : 'watch', 'client-stuck-at-door', 'a client tried the sign-in code ' + Math.max(ccScreens, 1) + 'x'
+      + (of('client-code').length ? ' (' + of('client-code').length + ' codes sent)' : '')
+      + (why.length ? ', refused ("' + why.join('", "') + '")' : '') + ', never got into their care space', Math.max(ccBad.length, ccScreens), ccBad, 'client');
+  }
   // Gave up: launched more than twice in the window and never got past the sign-in screen.
   if (!ok && !refused.length && row.email == null && of('launch').length >= 3 && screens.length >= 3)
     add('watch', 'stuck-at-door', 'opened the app ' + of('launch').length + 'x and stayed on the sign-in screen', of('launch').length, [], 'loop');
