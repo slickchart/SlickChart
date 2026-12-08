@@ -8,7 +8,7 @@ import { pushFoundersReport, founderPushConfigured } from '../lib/fcm.js';
 import { recordNotify } from '../lib/notify-log.js';
 import crypto from 'crypto';
 import { signupPricing } from '../lib/pricing.js';
-import { recordSignupProblem, nearPaidEmails } from '../lib/signup-rescue.js';
+import { recordSignupProblem, nearPaidEmails, sendSignupHelpEmail } from '../lib/signup-rescue.js';
 
 // Every refusal leaves a row (lib/signup-rescue.js), so a provider stuck at Create account is seen by
 // the server, not only when she writes to Ashley (2026-11-18). Best-effort, never changes the answer.
@@ -47,8 +47,10 @@ export default async function handler(req, res) {
         try {
           const q0 = sql();
           const near = await nearPaidEmails(q0, email);
+          const help = near.length ? null : await sendSignupHelpEmail(q0, email);
           await recordSignupProblem(q0, { email, kind: 'signup-unpaid', match: near[0] || null,
-            extra: near.length ? 'She typed this email at Create account; the payment is under the one above.' : '' });
+            extra: near.length ? 'She typed this email at Create account; the payment is under the one above.'
+              : (help && help.sent ? 'SlickChart emailed her how to sign up (and that a payment may be under another email).' : '') });
         } catch (e) { /* never block the answer */ }
         res.status(402).json({
           error: 'We can\u2019t find a subscription under this email yet. If you already paid, check the email for a typo and use the exact one you typed at checkout. We\u2019ve let Ashley know too, so she can help. Not subscribed yet? Subscribe first, then come back here.',

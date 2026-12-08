@@ -82,6 +82,30 @@ check('402 for the unpaid address, with checkout link', r.code === 402 && /typo/
 check('the caller sees the same answer with or without a near match (no leak)', r.body.error === r2.body.error && !JSON.stringify(r.body).includes('tahoo'), [r.body, r2.body]);
 check('Ashley is told at once, with the address she paid under', __MAIL.some(m => m.to === 'alerts@test.example' && /could not get in/.test(m.subject) && /cm_b@tahoo\.com/.test(m.text) && /Move payment/.test(m.text)) && __PUSH.some(p => /cm_b@tahoo\.com/.test(p.body)), [__MAIL.map(m => m.subject), __PUSH]);
 check('no near match: told she may not have subscribed', __MAIL.some(m => /nobody@nowhere\.com/.test(m.subject) && /may simply not have subscribed/.test(m.text)));
+// 2026-12-08 (Ashley): someone who tries Create account before paying gets an email with how to sign up.
+{
+  const help = __MAIL.filter(m => m.to === 'nobody@nowhere.com');
+  check('no near match: SHE gets one "how to sign up" email', help.length === 1 && help[0].subject === 'Finish setting up SlickChart', __MAIL.map(m => [m.to, m.subject]));
+  const h = help[0] || { html: '', text: '' };
+  const hrefs = [...h.html.matchAll(/href="([^"]+)"/g)].map(x => x[1]);
+  check('its links all go straight to the homepage sign-up, no redirect', hrefs.length >= 1 && hrefs.every(u => u === 'https://slickchart.app/?utm_source=email&utm_campaign=signup-help') && h.text.includes('https://slickchart.app/?utm_source=email&utm_campaign=signup-help'), hrefs);
+  check('it names the real button and says a payment may be under another email', /Try it free for 14 days/.test(h.text) && /different email when you paid/.test(h.text) && !/—/.test(h.text + h.html), h.text);
+  check('it does not mention any other address', !/tahoo|cm_b/.test(h.text + h.html));
+  check('Ashley\'s alert says the email went', __MAIL.some(m => /could not get in: nobody@nowhere\.com/.test(m.subject) && /emailed her how to sign up/.test(m.text)));
+  check('the typo case (near paid match) gets NO sign-up email', !__MAIL.some(m => m.to === 'cm_b@yahoo.com' && /Finish setting up/.test(m.subject)), __MAIL.map(m => [m.to, m.subject]));
+  const nb = __MAIL.length;
+  const again = await call(SIGNUP, 'POST', { body: { email: 'nobody@nowhere.com', password: 'whatever123', name: 'N' } });
+  check('a second try within 30 days sends no second email, same 402', again.code === 402 && !__MAIL.slice(nb).some(m => m.to === 'nobody@nowhere.com'), __MAIL.slice(nb).map(m => [m.to, m.subject]));
+  await q`INSERT INTO founder_settings (k, v) VALUES ('signup_help_email_on', '0') ON CONFLICT (k) DO UPDATE SET v = '0'`;
+  const nb2 = __MAIL.length;
+  await call(SIGNUP, 'POST', { body: { email: 'someone.else@nowhere.com', password: 'whatever123', name: 'S' } });
+  check('switched off in Admin tools: no email', !__MAIL.slice(nb2).some(m => m.to === 'someone.else@nowhere.com'), __MAIL.slice(nb2).map(m => m.to));
+  await q`DELETE FROM founder_settings WHERE k = 'signup_help_email_on'`;
+  for (let i = 0; i < 40; i++) await q`INSERT INTO signup_help_sent (email) VALUES (${'cap' + i + '@x.com'}) ON CONFLICT DO NOTHING`;
+  const r3 = await R.sendSignupHelpEmail(q, 'over.cap@nowhere.com', { send: async m => __MAIL.push(m) });
+  check('daily cap stops a flood', r3.sent === false && r3.why === 'daily cap', r3);
+  await q`DELETE FROM signup_help_sent WHERE email LIKE 'cap%'`;
+}
 const before = __MAIL.length;
 await call(SIGNUP, 'POST', { body: { email: 'cm_b@yahoo.com', password: 'whatever123', name: 'C' } });
 check('a second try within 12 h is recorded but not alerted again', __MAIL.length === before && (await q`SELECT count(*)::int AS n FROM signup_problems WHERE email='cm_b@yahoo.com' AND kind='signup-unpaid'`)[0].n === 2);
@@ -138,7 +162,7 @@ await q`CREATE TABLE IF NOT EXISTS founder_settings (k text PRIMARY KEY, v text 
 await q`INSERT INTO founder_settings (k, v) VALUES ('signup_problem_alert_on', '0') ON CONFLICT (k) DO UPDATE SET v = '0'`;
 __MAIL.length = 0;
 await call(SIGNUP, 'POST', { body: { email: 'new1@x.com', password: 'whatever123', name: 'N' } });
-check('with her switch off nothing is sent, the row is still kept', !__MAIL.length && (await q`SELECT count(*)::int AS n FROM signup_problems WHERE email='new1@x.com'`)[0].n === 1);
+check('with her alert switch off nothing is sent to HER (the provider still gets how to sign up), the row is still kept', !__MAIL.some(m => m.to !== 'new1@x.com') && __MAIL.every(m => /Finish setting up/.test(m.subject)) && (await q`SELECT count(*)::int AS n FROM signup_problems WHERE email='new1@x.com'`)[0].n === 1);
 
 // 6. The checkout-typo record (what the webhook calls)
 await q`UPDATE founder_settings SET v='1' WHERE k='signup_problem_alert_on'`;

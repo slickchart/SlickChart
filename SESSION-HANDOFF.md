@@ -11613,3 +11613,19 @@ Tests: `scratchpad/test-square-deposit-mirror.mjs` (server, 34 checks, in CI; CO
 `scratchpad/test-deposit-ui.mjs` (both apps, phone + computer, 27 checks, Chromium only: WebKit is not
 installed in this container). Still not built: checking that the link was actually PAID before the
 visit (Square does not link payments to bookings via the API).
+
+## 2026-12-08: email people who try Create account before paying
+
+Ashley (Daily Ops): "when these happen lets send them an email offering them to sign up and direct them
+to where to go to sign up ... and tell them if they already paid that its probably under another email".
+Trigger: the founder alert "A new provider could not get in: intentionalbeauty10@... tried to create an
+account, but no payment is under that email" (no near-match payment).
+- `lib/signup-rescue.js` `sendSignupHelpEmail`: called from `api/signup.js` on a 402 with NO near paid
+  match. Emails only the typed address, same words for everyone (reveals nothing, §0.4): "Try it free
+  for 14 days" at https://slickchart.app/?utm_source=email&utm_campaign=signup-help, and "Already paid?
+  You may have used a different email". Once per address per 30 days (`signup_help_sent`), 30 a day in
+  all. Ashley's alert now says it went. A near-match (typo) case gets no email; her Move payment fix covers it.
+- Off switch: founder setting `signup_help_email_on` (Admin tools > Paid but no account checkbox).
+- Tests: `scratchpad/test-signup-rescue-pg.mjs` (real Postgres) 39/39. The UI test's new checkbox line
+  was added but could not be run in that session (local server start was refused).
+- The morning's person got the same words as a Gmail draft (link fixed in the Gmail page).

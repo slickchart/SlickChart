@@ -196,3 +196,67 @@ export async function recentSignupProblems(q, days = 14) {
       solved: !!r.has_account || false }));
   } catch (e) { return []; }
 }
+
+// Someone tried Create account with no plan under that email and no paid address close to it
+// (Ashley 2026-12-08: "when these happen lets send them an email offering them to sign up and direct
+// them to where to go to sign up ... and tell them if they already paid that its probably under
+// another email"). The email goes ONLY to the address that was typed, and says the same thing to
+// everyone, so it reveals nothing about any payment (§0.4). A typo'd address that IS close to a paid
+// one gets no email here: Ashley's alert carries the one-tap "Move payment" fix instead.
+// Limits: once per address per 30 days, and SIGNUP_HELP_DAILY_CAP a day in all, so a stranger typing
+// other people's addresses into the form cannot turn this into a mailer. Off switch: founder setting
+// signup_help_email_on (Admin tools > Paid but no account). Never throws.
+export const SIGNUP_HELP_URL = 'https://slickchart.app/?utm_source=email&utm_campaign=signup-help';
+export const SIGNUP_HELP_DAILY_CAP = 30;
+
+export function signupHelpEmail() {
+  const U = SIGNUP_HELP_URL;
+  const lines = [
+    'Thank you for wanting to join SlickChart! I saw you tried to make an account, but there is no plan under this email yet.',
+  ];
+  const text = 'Hi there,\n\n' + lines[0] + '\n\nTo get started:\n1. Go here: ' + U
+    + '\n2. Tap "Try it free for 14 days" and pick monthly or yearly.'
+    + '\n3. After checkout, it takes you right into the app. Make your account there with the same email you used to pay.'
+    + '\n\nAlready paid? You may have used a different email when you paid. Make your account with that email instead. If you are not sure which one it was, just reply here and I will find it for you.'
+    + '\n\nAshley\nSlickChart';
+  const p = (t) => '<p style="margin:0 0 14px;">' + t + '</p>';
+  const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;padding:8px;font-size:16px;line-height:1.6;color:#1a2a28;">'
+    + p('Hi there,') + p(esc(lines[0]))
+    + p('<b>To get started:</b><br>1. Go here: <a href="' + U + '" style="color:#7a5c2e;">slickchart.app</a><br>'
+      + '2. Tap &quot;Try it free for 14 days&quot; and pick monthly or yearly.<br>'
+      + '3. After checkout, it takes you right into the app. Make your account there with the same email you used to pay.')
+    + '<p style="margin:0 0 18px;"><a href="' + U + '" style="display:inline-block;background:#1a2a28;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600;">Start my free trial</a></p>'
+    + p('<b>Already paid?</b> You may have used a different email when you paid. Make your account with that email instead. If you are not sure which one it was, just reply here and I will find it for you.')
+    + p('Ashley<br>SlickChart') + '</div>';
+  return { subject: 'Finish setting up SlickChart', text, html };
+}
+
+let _helpReady = false;
+export async function sendSignupHelpEmail(q, email, { send = sendEmail } = {}) {
+  const em = String(email || '').trim().toLowerCase();
+  if (!em || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return { sent: false, why: 'bad email' };
+  try {
+    let on = 1; try { on = (await getFounderSettings(q)).signup_help_email_on; } catch (e) {}
+    if (on === 0) return { sent: false, why: 'off' };
+    if (!_helpReady) {
+      await q`CREATE TABLE IF NOT EXISTS signup_help_sent (email text PRIMARY KEY, at timestamptz NOT NULL DEFAULT now(), times int NOT NULL DEFAULT 1)`;
+      _helpReady = true;
+    }
+    const prev = await q`SELECT 1 FROM signup_help_sent WHERE email = ${em} AND at > now() - interval '30 days' LIMIT 1`;
+    if (prev.length) return { sent: false, why: 'sent recently' };
+    const today = await q`SELECT count(*)::int AS n FROM signup_help_sent WHERE at > now() - interval '24 hours'`;
+    if (((today[0] && today[0].n) || 0) >= SIGNUP_HELP_DAILY_CAP) return { sent: false, why: 'daily cap' };
+    // Claim the address first, so two quick taps on Create account send one email.
+    const claim = await q`INSERT INTO signup_help_sent (email, at) VALUES (${em}, now())
+      ON CONFLICT (email) DO UPDATE SET at = now(), times = signup_help_sent.times + 1
+      WHERE signup_help_sent.at <= now() - interval '30 days' RETURNING email`;
+    if (!claim.length) return { sent: false, why: 'sent recently' };
+    const m = signupHelpEmail();
+    await send({ to: em, subject: m.subject, text: m.text, html: m.html });
+    try { await recordNotify({ kind: 'signup-help-email', subject: em, skipped: '', devices: 0, sent: 1, detail: 'how to sign up' }); } catch (e) {}
+    return { sent: true };
+  } catch (e) {
+    console.error('[signup-rescue] help email failed:', (e && e.message) || e);
+    return { sent: false, why: 'error' };
+  }
+}

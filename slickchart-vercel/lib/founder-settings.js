@@ -17,6 +17,11 @@ export const FOUNDER_SETTINGS = {
   // from them: "make sure it doesnt happen again". Separate from the one above on purpose: this one
   // fires only when someone who paid is actively being turned away (lib/signup-rescue.js).
   signup_problem_alert_on: { def: 1, min: 0, max: 1, label: 'Tell me right away when someone who paid is turned away at sign-up' },
+  // 1 = on. Ashley 2026-12-08: "when these happen lets send them an email offering them to sign up and
+  // direct them to where to go to sign up". Someone tried Create account with no plan under that email
+  // and no near-match payment: SlickChart emails that address how to start (and that a payment may be
+  // under another email). Once per address per 30 days (lib/signup-rescue.js).
+  signup_help_email_on: { def: 1, min: 0, max: 1, label: 'Email people who try to make an account before paying, with how to sign up' },
   // Membership billing on the server (lib/perks-billing.js, 2026-11-20). Ashley chose "report-only
   // first": while this is 0 the hourly job only lists who it WOULD charge and charges nobody. She
   // turns it on from Loyalty & memberships after reading that list.

@@ -89,6 +89,7 @@ const txt = async (p, sel) => p.evaluate(s => (document.querySelector(s) || {}).
   res.push(['suggestion prefilled for the mistyped one, blank for the other', inp.length === 2 && inp[0][0] === 'cm_b@tahoo.com' && inp[0][1] === 'cm_b@yahoo.com' && inp[1][1] === '', JSON.stringify(inp)]);
   res.push(['turned-away list shows the refused signup and the paid-as email', /Turned away at sign-up/.test(t) && /cm_b@yahoo.com/.test(t) && /Paid as cm_b@tahoo.com/.test(t) && /\(2 times\)/.test(t), t.slice(-500)]);
   res.push(['new alert box is there and on', await p.$eval('#orph-signup_problem_alert_on', el => el.checked).catch(() => false)]);
+  res.push(['sign-up help email box is there and on (2026-12-08)', await p.$eval('#orph-signup_help_email_on', el => el.checked).catch(() => false)]);
   const btns = await p.$$('.orph-move'); await btns[0].click(); await p.waitForTimeout(600);
   const mv = p._posts.find(x => x.move);
   res.push(['Move payment posts from/to', mv && mv.move.from === 'cm_b@tahoo.com' && mv.move.to === 'cm_b@yahoo.com', JSON.stringify(p._posts)]);
