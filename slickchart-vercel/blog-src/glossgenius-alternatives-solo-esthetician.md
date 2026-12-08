@@ -4,7 +4,7 @@ h1: GlossGenius alternatives for a solo esthetician: what each one costs and who
 description: Vagaro, Mangomint and SlickChart compared with GlossGenius for a one-person esthetics business, with prices checked on each company's own page in December 2026.
 date: 2026-12-07
 keywords: glossgenius alternatives, glossgenius alternative for estheticians, glossgenius vs vagaro, apps like glossgenius, esthetician app
-draft: true
+draft: false
 ---
 
 **The short answer:** if you're a solo esthetician looking past GlossGenius, the realistic options are Vagaro (cheapest booking platform with SOAP notes), Mangomint (charting included, but priced for teams), and SlickChart (built for one person, $17 a month with charting, forms and booking included). GlossGenius is still the right pick if a polished booking experience is what you care about most. Prices below were checked on each company's own pricing page on 7 December 2026. They change often, so check again before you pay.
