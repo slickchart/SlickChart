@@ -25,5 +25,7 @@ ok(out.none.expired === false, 'no connection at all is not "expired"', out.none
 const src2 = fs.readFileSync(path.join(SRC, 'lib/square.js'), 'utf8'); const fn = src2.slice(src2.indexOf('export async function connectionExpiry'), src2.indexOf('// Read a provider\'s connection'));
 ok(/WHERE provider_id = \$\{providerId\}/.test(fn), 'the lookup is tied to the caller\'s own provider id');
 const cs = fs.readFileSync(path.join(SRC, 'api/square/connection.js'), 'utf8');
-ok(/providerFromReqChecked\(req\)/.test(cs) && /connectionExpiry\(providerId\)/.test(cs) && !/req\.(query|body)/.test(cs), 'the endpoint uses only the verified session, never a request field');
+ok(/providerFromReqChecked\(req\)/.test(cs) && /connectionExpiry\(providerId\)/.test(cs) && !/req\.(query|body)(\s*\[|\.(provider|owner|email|id|pid|account|merchant|token))/i.test(cs), 'the endpoint uses only the verified session, never a request field for who she is');
+// A request field may only switch on an extra (?rules=1, 2026-12-07a), never say whose data to read.
+ok(!/req\.(query|body)\.(?!rules\b)\w+/.test(cs), 'the only request field read is the rules switch', (cs.match(/req\.(query|body)\.\w+/g) || []));
 console.log(fail ? fail + ' FAILED' : 'ALL PASS'); process.exit(fail ? 1 : 0);
