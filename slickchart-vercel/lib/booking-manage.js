@@ -13,7 +13,7 @@
 import crypto from 'crypto';
 import { sql, getKVValue } from './db.js';
 import { getConnection, squareFetch, resolveLocationId } from './square.js';
-import { getHours, openSlots, toMins, DAY_KEYS, providerTz, slotInstant, isoDay } from './booking.js';
+import { getHours, openSlots, toMins, DAY_KEYS, providerTz, slotInstant, isoDay, horizonDaysFor } from './booking.js';
 import { noteOwnReschedule } from './booking-alerts.js';
 
 function secret() { return process.env.SESSION_SECRET || ''; }
@@ -128,7 +128,8 @@ export async function checkNewTime(providerId, cfg, { date, time, mins, treatmen
   const atMs = slotInstant(day, t, tz);
   if (atMs < Date.now()) return { ok: false, error: 'That time has already passed. Please pick another.' };
   if (atMs < Date.now() + cfg.leadHours * 3600000) return { ok: false, error: 'That is too soon. Please pick a later time.', code: 'lead' };
-  if (atMs > Date.now() + cfg.horizonDays * 86400000) return { ok: false, error: 'That is further ahead than they take bookings.' };
+  // A follow-up visit may sit past her usual limit (it was booked there): moving it may too.
+  if (atMs > Date.now() + horizonDaysFor(cfg, treatment) * 86400000) return { ok: false, error: 'That is further ahead than they take bookings.' };
   let confirmed = false;
   if (cfg.mode === 'instant') {
     const slots = await openSlots(providerId, day, cfg, hours, treatment);

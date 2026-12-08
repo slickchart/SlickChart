@@ -399,7 +399,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-08a';
+const APP_BUILD='2026-12-08b';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -8012,10 +8012,17 @@ function setNav(id){
 // Unread-conversation count on the Messages bottom-nav tab, so a client's incoming message is
 // visible from anywhere in the app — not only via the notification bell. Kept current on every
 // screen change (setNav) and whenever the notification state refreshes (updateBadge).
+// Only threads the inbox can actually draw: one whose client is on her list. A brand-new account still
+// holds the starter threads (one unread) for sample clients that are not on her list, so counting every
+// thread showed "1" on the tab and "1 unread" over an empty inbox (Naiomy, 2026-12-08).
+function _shownThreads(){
+  try{if(typeof threads==='undefined'||!Array.isArray(threads))return [];
+    return threads.filter(t=>t&&CL[t.id]&&(typeof _shotMode!=='function'||!_shotMode()||_SAMPLE_IDS.indexOf(t.id)>=0));}catch(e){return [];}
+}
 function _updateMsgTabBadge(){
   try{const el=document.getElementById('msgs-tab-badge');if(!el)return;
     if(typeof _attnCoreReady==='function'&&!_attnCoreReady()){el.style.display='none';return;}   // not known yet
-    const n=(typeof threads!=='undefined'&&Array.isArray(threads))?threads.filter(t=>t&&t.unread).length:0;
+    const n=_shownThreads().filter(t=>t.unread).length;
     el.textContent=n>9?'9+':String(n);el.style.display=n>0?'flex':'none';
   }catch(e){}
 }
@@ -10842,7 +10849,7 @@ function renderHome(){
   <div style="display:flex;gap:8px;padding:0 16px;margin-bottom:10px;">
     ${(function(){
       const todayN=_apptsToday().length;const rem=_apptsRemainingToday();
-      const ut=threads.filter(t=>t.unread);const um=ut.length;
+      const ut=_shownThreads().filter(t=>t.unread);const um=ut.length;
       // One count per person, so name them all (2026-11-19 sweep: "2 from Ava" when the second was Bea).
       const _umN=t=>_fileEsc((CL[t.id]&&CL[t.id].name)?CL[t.id].name.split(' ')[0]:'a client');
       const umSub=!um?'all caught up':um===1?'from '+_umN(ut[0]):um===2?'from '+_umN(ut[0])+' and '+_umN(ut[1]):'from '+_umN(ut[0])+' and '+(um-1)+' others';
@@ -10952,7 +10959,7 @@ function _dismissDayRecap(){try{localStorage.setItem('sc_recap_dismissed',_dayRe
 // account sees an AI card that would summarize nothing. Mirrors the facts _aiDayRecap gathers.
 function _dayRecapHasContent(){
   const g=(fn)=>{try{return fn()||0;}catch(e){return 0;}};
-  return !!(g(()=>_apptsToday().length)||g(()=>threads.filter(t=>t.unread).length)||g(()=>Object.values(CL).filter(c=>_fcActive(c)).length)||g(()=>_docsNeedRenewal())||g(()=>unreadCheckins().length)||g(()=>pendingRequests().filter(b=>!b.seen).length)||g(()=>_vcPendingCount()));
+  return !!(g(()=>_apptsToday().length)||g(()=>_shownThreads().filter(t=>t.unread).length)||g(()=>Object.values(CL).filter(c=>_fcActive(c)).length)||g(()=>_docsNeedRenewal())||g(()=>unreadCheckins().length)||g(()=>pendingRequests().filter(b=>!b.seen).length)||g(()=>_vcPendingCount()));
 }
 function _dayRecapCardHTML(){
   const cached=(_dayRecapCache.key===_dayRecapKey())?_dayRecapCache.data:null;
@@ -10978,7 +10985,7 @@ async function _aiDayRecap(force){
   const today=g(()=>_apptsToday(),[])||[];
   const rem=g(()=>_apptsRemainingToday(),null);
   const names=today.map(a=>String((a&&(a.client||a.name))||'').split(' ')[0]).filter(Boolean).slice(0,8);
-  const unread=g(()=>threads.filter(t=>t.unread).length,0);
+  const unread=g(()=>_shownThreads().filter(t=>t.unread).length,0);
   const flagged=g(()=>Object.values(CL).filter(c=>_fcActive(c)).length,0);
   const docExp=g(()=>_docsNeedRenewal(),0);
   const checkins=g(()=>unreadCheckins().length,0);
@@ -19624,12 +19631,12 @@ function _bookNote(){
 function _bookServices(){
   if(Array.isArray(bookCfg.services)&&bookCfg.services.length)return bookCfg.services;
   const out=[];
-  try{(_svcMenu||[]).forEach(function(sv){if(sv&&sv.name)out.push({name:String(sv.name)});});}catch(e){}
+  try{(_svcMenu||[]).forEach(function(sv){if(sv&&sv.name){const o={name:String(sv.name)};const d=sv.desc||sv.description;if(d)o.desc=String(d);out.push(o);}});}catch(e){}
   return out;
 }
 function _bookUseMenu(){
   // Copy her menu in so each one can be given its own length, rather than editing a phantom list.
-  bookCfg.services=_bookServices().map(function(s){return {name:s.name};});
+  bookCfg.services=_bookServices().map(function(s){const o={name:s.name};if(s.desc)o.desc=String(s.desc).slice(0,600);return o;});
   saveBookCfg();renderBookingLink();
 }
 function _bookSvcMins(i,v){
@@ -19650,8 +19657,69 @@ function _bookSvcDeposit(i){
     bookCfg.services=list;saveBookCfg();renderBookingLink();
   });
 }
+// What a service includes, shown under it on her booking page (Naiomy, 2026-12-08: "How can I also
+// include what the sessions consist of?"). The page already drew a description; nothing let her write one.
+function _bookSvcDesc(i){
+  const list=(bookCfg.services||[]).slice();const svc=list[i];if(!svc)return;
+  _inputSheet({title:'What '+svc.name+' includes',body:'Shown under this service on your booking page.',multiline:true,maxlength:600,
+    placeholder:'A 60 minute video call. We go over your goals, your skin and your routine, and you get a plan to start.',value:svc.desc||'',action:'Save'},function(v){
+    const t=String(v||'').trim().slice(0,600);
+    if(t)svc.desc=t;else delete svc.desc;
+    bookCfg.services=list;saveBookCfg();renderBookingLink();
+  });
+}
+// Follow-up visits (Naiomy, 2026-12-08: a bundle of 3 consults, the first 60 min, then two 30 min
+// follow-ups "spread out within 4 to 6 weeks"). After someone books this service, her booking page asks
+// them to pick each follow-up too, each one inside the window after the visit before it. Every number is
+// hers (CLAUDE.md §1f). Each follow-up is booked as an ordinary booking of the service she picks here,
+// so its length, deposit, confirm/decline and change-or-cancel all work as they already do.
+function _bookFuText(fu){
+  if(!fu||!(fu.n>0))return '';
+  const w=fu.minW===fu.maxW?(fu.minW+' week'+(fu.minW===1?'':'s')):(fu.minW+' to '+fu.maxW+' weeks');
+  return fu.n+' follow-up'+(fu.n===1?'':'s')+' ('+fu.svc+'), '+w+' apart';
+}
+function _bookSvcFollowUps(i){
+  const list=(bookCfg.services||[]).slice();const svc=list[i];if(!svc)return;
+  const fu=svc.fu||{};
+  const others=list.map(function(x){return x.name;});
+  const esc=_fileEsc;
+  const opt=(a,b,v)=>{let h='';for(let n=a;n<=b;n++)h+='<option value="'+n+'"'+(n===v?' selected':'')+'>'+n+'</option>';return h;};
+  const ov=document.createElement('div');ov.id='fu-sheet';
+  ov.style.cssText='position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;width:var(--ov-w,390px);max-width:100%;z-index:99999;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:24px;';
+  const close=()=>{try{ov.remove();}catch(e){}};
+  ov.onclick=e=>{if(e.target===ov)close();};
+  const sel='width:100%;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:10px;padding:10px;font-size:16px;color:var(--p-ink);font-family:inherit;box-sizing:border-box;';
+  const lab='font-size:14px;color:var(--p-mut);margin:10px 0 5px;';
+  ov.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="fu-title" style="background:var(--surf2);border:1px solid var(--p-line);border-radius:16px;padding:20px;max-width:340px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.5);">
+    <div id="fu-title" style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:6px;">Follow-up visits for ${esc(svc.name)}</div>
+    <div style="font-size:16px;color:var(--p-mut);line-height:1.5;">After someone books this, your booking page asks them to pick their follow-ups too.</div>
+    <div style="${lab}">How many follow-ups</div>
+    <select id="fu-n" style="${sel}"><option value="0"${!(fu.n>0)?' selected':''}>None</option>${opt(1,6,fu.n||0)}</select>
+    <div style="${lab}">Each follow-up is booked as</div>
+    <select id="fu-svc" style="${sel}">${others.map(function(n){return '<option value="'+esc(n)+'"'+(n===(fu.svc||'')?' selected':'')+'>'+esc(n)+'</option>';}).join('')}</select>
+    <div style="${lab}">Time between visits, in weeks</div>
+    <div style="display:flex;align-items:center;gap:8px;"><select id="fu-min" aria-label="At least this many weeks" style="${sel}">${opt(1,26,fu.minW||4)}</select><span style="color:var(--p-mut);">to</span><select id="fu-max" aria-label="At most this many weeks" style="${sel}">${opt(1,26,fu.maxW||6)}</select></div>
+    <div style="font-size:14px;color:var(--p-mut);line-height:1.5;margin:10px 0 16px;">Tip: add a shorter service for the follow-ups (like "Follow-up, 30 min") with + Add a service, then pick it here.</div>
+    <div style="display:flex;gap:8px;">
+      <button id="fu-cancel" class="btng" style="flex:1;border-radius:12px;padding:11px;">Cancel</button>
+      <button id="fu-ok" style="flex:1;border:1px solid var(--btn-edge);border-radius:12px;padding:11px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;background:var(--accent);color:var(--accent-ink);">Save</button>
+    </div></div>`;
+  (document.querySelector('.shell')||document.body).appendChild(ov);
+  ov.querySelector('#fu-cancel').onclick=close;
+  ov.querySelector('#fu-ok').onclick=function(){
+    const n=parseInt(ov.querySelector('#fu-n').value,10)||0;
+    let a=parseInt(ov.querySelector('#fu-min').value,10)||1,b=parseInt(ov.querySelector('#fu-max').value,10)||a;
+    if(b<a){const t=a;a=b;b=t;}
+    const nm=ov.querySelector('#fu-svc').value;
+    close();
+    if(n>0&&nm)svc.fu={n:n,svc:nm,minW:a,maxW:b};else delete svc.fu;
+    bookCfg.services=list;saveBookCfg();renderBookingLink();
+  };
+}
 function _bookSvcRemove(i){
-  const list=(bookCfg.services||[]).slice();list.splice(i,1);
+  const list=(bookCfg.services||[]).slice();const gone=list[i]&&list[i].name;list.splice(i,1);
+  // A follow-up that pointed at the service she just removed has nothing left to book.
+  list.forEach(function(x){if(x&&x.fu&&x.fu.svc===gone)delete x.fu;});
   bookCfg.services=list;saveBookCfg();renderBookingLink();
 }
 function _bookSvcAdd(){
@@ -20053,11 +20121,15 @@ function renderBookingLink(){
           <button onclick="_bookSvcRemove(${i})" aria-label="Remove ${_jsAttr(sv.name)}" style="border:none;background:none;color:var(--p-mut);cursor:pointer;font-size:18px;flex-shrink:0;padding:2px 4px;"><i class="ti ti-x"></i></button>`
           :`<span style="font-size:14px;color:var(--p-mut);flex-shrink:0;">${bookCfg.slotMins} min</span>`}
         </div>
+        ${own?`<div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:5px;font-size:14px;">
+          <span onclick="_bookSvcDesc(${i})" role="button" tabindex="0" style="color:var(--accent-strong);cursor:pointer;">${sv.desc?'What it includes \u00b7 edit':'+ What it includes'}</span>
+          <span onclick="_bookSvcFollowUps(${i})" role="button" tabindex="0" style="color:var(--accent-strong);cursor:pointer;">${sv.fu&&sv.fu.n>0?_fileEsc(_bookFuText(sv.fu))+' \u00b7 change':'+ Follow-up visits'}</span>
+        </div>${sv.desc?`<div style="font-size:14px;color:var(--p-mut);line-height:1.45;margin-top:4px;white-space:pre-line;">${_fileEsc(sv.desc)}</div>`:''}`:''}
         ${(own&&bookCfg.depositOn&&!(_bookSqRules&&_bookSqRules.depositMode&&_bookSqRules.depositMode!=='none'))?`<div onclick="_bookSvcDeposit(${i})" style="font-size:14px;color:var(--accent-strong);margin-top:5px;cursor:pointer;">${sv.deposit>0?('Deposit $'+sv.deposit):(sv.deposit===0?'No deposit':('Deposit $'+(bookCfg.depositAmount||0)+' (your usual)'))} \u00b7 change</div>`:''}
       </div>`;}).join('')}
       </div>
       ${own?`<button class="btng" style="width:100%;margin-bottom:16px;" onclick="_bookSvcAdd()"><i class="ti ti-plus"></i> Add a service</button>`
-      :`<div style="font-size:14px;color:var(--p-mut);line-height:1.55;margin-bottom:16px;">These come from your <b>Service menu</b>. To give each one its own length or deposit, <span onclick="_bookUseMenu()" style="color:var(--accent-strong);cursor:pointer;font-weight:600;">set them up here</span>.</div>`}`;
+      :`<div style="font-size:14px;color:var(--p-mut);line-height:1.55;margin-bottom:16px;">These come from your <b>Service menu</b>. To give each one its own length, deposit, description or follow-up visits, <span onclick="_bookUseMenu()" style="color:var(--accent-strong);cursor:pointer;font-weight:600;">set them up here</span>.</div>`}`;
     })()}
     ${(_bookSqRules&&_bookSqRules.depositMode&&_bookSqRules.depositMode!=='none')?'':`<div style="font-size:14px;font-weight:500;color:var(--p-mut);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Deposits</div>
     <div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;overflow:hidden;margin-bottom:16px;">
@@ -26069,9 +26141,9 @@ function showMsgTab(tab){
   const content=document.getElementById('msg-tab-content');if(!content)return;
   if(tab==='inbox'){
     content.innerHTML=`
-    <div style="padding:12px 16px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="font-size:16px;color:var(--p-mut);flex-shrink:0;">${threads.filter(t=>t.unread).length} unread</span><div style="display:flex;gap:8px;"><button onclick="_composeBroadcast()" style="background:var(--surf1);border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:8px;padding:7px 11px;font-size:16px;font-weight:500;cursor:pointer;font-family:inherit;"><i class="ti ti-users" style="font-size:16px;"></i> Send to clients</button><button onclick="_newMessageSheet()" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:7px 11px;font-size:16px;font-weight:500;cursor:pointer;"><i class="ti ti-edit" style="font-size:16px;"></i> New</button></div></div>
+    <div style="padding:12px 16px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="font-size:16px;color:var(--p-mut);flex-shrink:0;">${_shownThreads().filter(t=>t.unread).length} unread</span><div style="display:flex;gap:8px;"><button onclick="_composeBroadcast()" style="background:var(--surf1);border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:8px;padding:7px 11px;font-size:16px;font-weight:500;cursor:pointer;font-family:inherit;"><i class="ti ti-users" style="font-size:16px;"></i> Send to clients</button><button onclick="_newMessageSheet()" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:7px 11px;font-size:16px;font-weight:500;cursor:pointer;"><i class="ti ti-edit" style="font-size:16px;"></i> New</button></div></div>
     ${_searchBar('Search messages by client…','.thread-card','msgs-noresults')}
-    ${threads.length===0?emptyState({icon:'ti-message-2',title:'No conversations yet',body:'Messages with your clients show up here. Tap New to start one, or they\u2019ll appear when a client messages you from their app.'}):''}
+    ${_shownThreads().length===0?emptyState({icon:'ti-message-2',title:'No conversations yet',body:'Messages with your clients show up here. Tap New to start one, or they\u2019ll appear when a client messages you from their app.'}):''}
     ${[...threads].filter(t=>!_shotMode()||_SAMPLE_IDS.indexOf(t.id)>=0).sort((a,b)=>(b.unread?1:0)-(a.unread?1:0)).map(t=>{const c=CL[t.id];if(!c)return'';return`<div onclick="nav('chat','${t.id}')" class="thread-card" data-search="${(((c&&c.name)||'')+' '+(t.preview||'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['‘’`"]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--p-line-ctl);cursor:pointer;"><div style="position:relative;">${av(c,44)}${t.unread?`<div style="position:absolute;top:0;right:0;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid #0b1816;"></div>`:''}</div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:${t.unread?500:400};color:var(--p-ink);">${_clientNameLink(t.id,c.name,{color:'var(--p-ink)'})}</div><div style="font-size:16px;color:${t.unread?'var(--p-ink)':'var(--p-mut)'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_fileEsc(t.preview)}</div></div><div style="text-align:right;"><div style="font-size:14px;color:var(--p-mut);">${_fileEsc(_fmtMsgTime(t))}</div>${t.unread?`<div style="width:8px;height:8px;border-radius:50%;background:var(--accent);margin:4px 0 0 auto;"></div>`:''}</div></div>`}).join('')}
     ${_noRes('msgs-noresults','No conversations match your search.')}`;
   } else {
@@ -29805,7 +29877,7 @@ function _inputSheet(opts,onSubmit){
   ov.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="_is-title" style="background:var(--surf2);border:1px solid var(--p-line);border-radius:16px;padding:20px;max-width:340px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.5);">
     <div id="_is-title" style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:${opts.body?'6px':'12px'};">${esc(opts.title||'Enter a value')}</div>
     ${opts.body?`<div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">${esc(opts.body)}</div>`:''}
-    <input id="_is-input" type="${esc(opts.type||'text')}" inputmode="${esc(opts.inputmode||'text')}" value="${esc(opts.value||'')}" placeholder="${esc(opts.placeholder||'')}" style="width:100%;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:11px 12px;font-size:16px;color:var(--p-ink);outline:none;box-sizing:border-box;margin-bottom:16px;font-family:inherit;">
+    ${opts.multiline?`<textarea id="_is-input" rows="5" maxlength="${esc(opts.maxlength||600)}" placeholder="${esc(opts.placeholder||'')}" style="width:100%;resize:vertical;line-height:1.45;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:11px 12px;font-size:16px;color:var(--p-ink);outline:none;box-sizing:border-box;margin-bottom:16px;font-family:inherit;">${esc(opts.value||'')}</textarea>`:`<input id="_is-input" type="${esc(opts.type||'text')}" inputmode="${esc(opts.inputmode||'text')}" value="${esc(opts.value||'')}" placeholder="${esc(opts.placeholder||'')}" style="width:100%;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:11px 12px;font-size:16px;color:var(--p-ink);outline:none;box-sizing:border-box;margin-bottom:16px;font-family:inherit;">`}
     <div style="display:flex;gap:8px;">
       <button id="_is-cancel" class="btng" style="flex:1;border-radius:12px;padding:11px;">Cancel</button>
       <button id="_is-ok" style="flex:1;border:1px solid var(--btn-edge);border-radius:12px;padding:11px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;background:var(--accent);color:var(--accent-ink);">${esc(opts.action||'Save')}</button>
@@ -29816,7 +29888,7 @@ function _inputSheet(opts,onSubmit){
   const submit=()=>{const v=(inp&&inp.value||'').trim();close();try{if(typeof onSubmit==='function')onSubmit(v);}catch(e){}};
   ov.querySelector('#_is-ok').onclick=submit;
   ov.querySelector('#_is-cancel').onclick=close;
-  if(inp){inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submit();}else if(e.key==='Escape')close();};setTimeout(()=>{try{inp.focus();inp.select();}catch(e){}},40);}
+  if(inp){inp.onkeydown=e=>{if(e.key==='Enter'&&!opts.multiline){e.preventDefault();submit();}else if(e.key==='Escape')close();};setTimeout(()=>{try{inp.focus();inp.select();}catch(e){}},40);}
 }
 function confirmModal(opts,action){
   opts=opts||{};

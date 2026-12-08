@@ -110,8 +110,22 @@ export async function getBookingConfig(providerId) {
           // only an absent value falls back to her usual amount.
           const rawDep = (x && x.deposit != null && x.deposit !== '') ? parseFloat(x.deposit) : NaN;
           if (isFinite(rawDep)) out.deposit = Math.max(0, Math.min(10000, Math.round(rawDep * 100) / 100));
+          // What the service includes, shown under it on her page (2026-12-08). Plain text, escaped there.
+          const desc = String((x && x.desc) || '').trim().slice(0, 600);
+          if (desc) out.desc = desc;
+          // Follow-up visits (2026-12-08): after this one is booked, the page asks for n more of `svc`,
+          // each minW..maxW weeks after the visit before it. All hers; clamped so a bad value is harmless.
+          const fu = x && x.fu;
+          if (fu && typeof fu === 'object') {
+            const n = clampInt(fu.n, 1, 6, 0), a = clampInt(fu.minW, 1, 26, 0), b = clampInt(fu.maxW, 1, 26, 0);
+            const svc = String(fu.svc || '').trim().slice(0, 120);
+            if (n && a && b && svc) out.fu = { n, svc, minW: Math.min(a, b), maxW: Math.max(a, b) };
+          }
           return out;
         }).filter(Boolean).slice(0, 40);
+        // A follow-up must name a service she still offers.
+        const names = new Set(cfg.services.map(s => s.name));
+        cfg.services.forEach(s => { if (s.fu && !names.has(s.fu.svc)) delete s.fu; });
       }
     }
   } catch (e) { /* unreadable settings must never take the page down — defaults are safe (off) */ }
@@ -278,6 +292,20 @@ export async function getServices(providerId, cfg) {
   const list = await listServices(providerId, cfg);
   return list.length ? list : [{ name: 'Appointment' }];
 }
+// Follow-up visits for a service, from her own settings, matched by name (so it also applies when the
+// list itself comes from her Square). null when it has none.
+export function followUpsFor(cfg, name) {
+  const sv = ((cfg && cfg.services) || []).find(s => s && s.name === name);
+  return (sv && sv.fu) ? sv.fu : null;
+}
+// How far ahead a booking of this service may be. A service other services book as their follow-up may
+// sit past her usual limit: the last of n follow-ups lands up to n x maxW weeks after the first visit.
+export function horizonDaysFor(cfg, name) {
+  let extra = 0;
+  ((cfg && cfg.services) || []).forEach(s => { if (s && s.fu && s.fu.svc === name) extra = Math.max(extra, s.fu.n * s.fu.maxW * 7); });
+  return ((cfg && cfg.horizonDays) || 60) + extra;
+}
+
 // The one she picked, matched by name. Falls back to the first, so a stale name from a cached page
 // can never book a service that no longer exists.
 export function pickService(services, name) {

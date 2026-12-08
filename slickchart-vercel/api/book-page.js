@@ -7,7 +7,7 @@
 import { dbEnabled } from '../lib/db.js';
 import { getProviderBySlug } from '../lib/consult.js';
 import { readBrand, brandVars, brandRowHtml, BRAND_CSS, esc, jsonForScript } from '../lib/public-brand.js';
-import { getBookingConfig, getServices, getHours, openDayKeys, toMins, DAY_KEYS, serviceMins, serviceDeposit, providerTz } from '../lib/booking.js';
+import { getBookingConfig, getServices, getHours, openDayKeys, toMins, DAY_KEYS, serviceMins, serviceDeposit, providerTz, followUpsFor } from '../lib/booking.js';
 
 // JSON.stringify escapes quotes but NOT `<`, so a business name containing `</script>` would break
 // out of the inline script. Escape the terminator so provider-controlled text can never inject.
@@ -106,6 +106,7 @@ export default async function handler(req, res) {
       ? 'Pick a time that works and it’s yours — you’ll get a confirmation by email.'
       : 'Pick a day and time that suits you. ' + esc(bizName) + ' will confirm, or suggest another time if that one’s taken.'}${cfg.note ? ' ' + esc(cfg.note) : ''}</p>
     <div class="err" id="err"></div>
+    <div id="who">
     <label for="f-name">Your name</label><input class="f" id="f-name" autocomplete="name">
     <label for="f-email">Email</label><input class="f" id="f-email" type="email" autocomplete="email" inputmode="email">
     <label for="f-phone">Phone${cfg.requirePhone ? '' : ' (optional)'}</label><input class="f" id="f-phone" type="tel" autocomplete="tel" inputmode="tel">
@@ -115,7 +116,8 @@ export default async function handler(req, res) {
       const bits = [mins + ' min']; if (dep > 0) bits.push('$' + dep + ' deposit');
       return `<option value="${esc(sv.name)}">${esc(sv.name)} \u00b7 ${esc(bits.join(' \u00b7 '))}</option>`;
     }).join('')}</select>
-    <div id="svcdesc" class="muted" style="display:none;margin:-8px 0 14px;line-height:1.5;"></div>
+    <div id="svcdesc" class="muted" style="display:none;margin:-8px 0 14px;line-height:1.5;white-space:pre-line;"></div>
+    </div>
     <div id="depnote" class="muted" style="display:none;margin:-8px 0 14px;"></div>
     <label for="f-date">Day</label><input class="f" id="f-date" type="date">
     <div id="timewrap">
@@ -128,6 +130,7 @@ export default async function handler(req, res) {
     <label for="f-note">Anything to share before your visit (optional)</label>
     <textarea class="f" id="f-note" placeholder="First time, something you're working on, a question…"></textarea>
     <button class="btn" id="go" type="button">Request this time</button>
+    <button class="share" id="fu-skip" type="button" style="display:none;margin-top:12px;">Skip for now, I’ll book my follow-ups later</button>
   </div>
   <button class="share" type="button" onclick="shareBook()">Send this page to a friend</button>
   <div class="foot">Powered by SlickChart · Your details are shared only with ${esc(bizName)}.</div>`;
@@ -136,7 +139,7 @@ export default async function handler(req, res) {
 var SLUG=${jsStr(slug)}, MODE=${jsStr(cfg.mode)}, BIZ=${jsStr(bizName)}, OPEN=${jsonForScript(openDays)},
     TZ=${jsStr(tz)}, HORIZON=${cfg.horizonDays}, LEAD=${Math.max(0, parseInt(cfg.leadHours, 10) || 0)}, ACCENT=${jsStr(accent)}, DONEIC='\\u2713';
 // name → {mins, deposit}, so the page can say what each one costs in time and money up front.
-var SVC=${jsonForScript(services.reduce((m, sv) => { m[sv.name] = { mins: serviceMins(sv, cfg), dep: serviceDeposit(sv, cfg), desc: String(sv.desc || '').slice(0, 600) }; return m; }, {}))};
+var SVC=${jsonForScript(services.reduce((m, sv) => { m[sv.name] = { mins: serviceMins(sv, cfg), dep: serviceDeposit(sv, cfg), desc: String(sv.desc || '').slice(0, 600), fu: followUpsFor(cfg, sv.name) }; return m; }, {}))};
 // A friend passes the page on (2026-11-16 feedback: "a friend can share the link to invite another
 // person"). The address is the public booking page itself, nothing about the person who booked.
 function shareBook(){
@@ -157,6 +160,46 @@ function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'
 // A day that ends before her notice window does is skipped too (a 12-hour notice at 11am rules out today).
 function tooSoon(d){var e=new Date(d);e.setHours(23,59,0,0);return e.getTime()<Date.now()+LEAD*3600000;}
 function firstOpen(){var d=new Date();d.setHours(12,0,0,0);for(var i=0;i<=HORIZON;i++){if(OPEN.indexOf(DKEY[d.getDay()])>=0&&!tooSoon(d))return iso(d);d.setDate(d.getDate()+1);}return iso(new Date());}
+function firstOpenIn(a,b){var d=new Date(a+'T12:00:00');var end=new Date(b+'T12:00:00');while(d<=end){if(OPEN.indexOf(DKEY[d.getDay()])>=0&&!tooSoon(d))return iso(d);d.setDate(d.getDate()+1);}return a;}
+function addDays(v,n){var d=new Date(v+'T12:00:00');d.setDate(d.getDate()+n);return iso(d);}
+function nice(v){try{return new Date(v+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});}catch(e){return v;}}
+// Follow-up visits (2026-12-08). After a service with follow-ups is booked, the same form asks for each
+// one in turn, limited to the window she set after the visit before it. Each is an ordinary booking.
+var FUP=null, DONE=[];
+function btnText(){return (MODE==='instant'?'Book this ':'Request this ')+(FUP?'follow-up':'time');}
+function fuWin(){return FUP?{a:addDays(FUP.prev,FUP.minW*7),b:addDays(FUP.prev,FUP.maxW*7)}:null;}
+function followStep(){
+  var w=fuWin(), k=FUP.i+1;
+  $('who').style.display='none'; $('fu-skip').style.display='';
+  $('f-svc').value=FUP.svc;
+  document.querySelector('#form h1').textContent='Pick your follow-up visit'+(FUP.n>1?(' '+k+' of '+FUP.n):'');
+  var wk=FUP.minW===FUP.maxW?(FUP.minW+' week'+(FUP.minW===1?'':'s')):(FUP.minW+' to '+FUP.maxW+' weeks');
+  document.querySelector('#form .sub').textContent=(DONE.length===1?(DONE[0].confirmed?'You\u2019re booked for ':'Your request for ')+DONE[0].when+(DONE[0].confirmed?'. ':' is sent. '):'Got it. ')+'Now pick a day between '+nice(w.a)+' and '+nice(w.b)+' ('+wk+' after your visit on '+nice(FUP.prev)+').';
+  var el=$('f-date'); el.min=w.a; el.max=w.b; el.value=firstOpenIn(w.a,w.b);
+  $('f-note').value=''; $('go').disabled=false; $('go').textContent=btnText();
+  onSvc(); window.scrollTo(0,0);
+}
+function finish(skipped){
+  var allOk=DONE.every(function(d){return d.confirmed;});
+  var rows=DONE.map(function(d){
+    var durl=String(d.depositUrl||''); if(durl.slice(0,8)!=='https://')durl='';
+    return '<div style="text-align:left;border-top:1px solid rgba(0,0,0,.08);padding:12px 0;"><b>'+eh(d.when)+'</b><br><span class="muted">'+eh(d.svc)+(d.confirmed?' \u00b7 booked':' \u00b7 waiting for '+eh(BIZ)+' to confirm')+'</span>'
+      +(durl?'<p style="font-size:14px;color:#6b5d52;line-height:1.6;margin:10px 0 10px;">'+eh(d.depositLabel||'A deposit is needed to hold this appointment.')+'</p><a class="btn" style="display:block;text-decoration:none;text-align:center;" href="'+eh(durl)+'">Pay the deposit</a>':'')+'</div>';
+  }).join('');
+  var one=DONE.length===1, d0=DONE[0];
+  var msg=one
+    ? (d0.confirmed?'Your appointment is set for <b>'+eh(d0.when)+'</b>. Check your email for the details.'
+        :eh(BIZ)+' will confirm <b>'+eh(d0.when)+'</b>, or suggest another time if that one\u2019s taken. Watch your email.')
+    : (allOk?'All your visits are set. Check your email for the details.':eh(BIZ)+' will confirm each visit, or suggest another time if one is taken. Watch your email.');
+  var later=skipped?'<p style="margin-top:14px;">You can book your follow-up visits any time on this same page.</p>':'';
+  var dep='';
+  if(one){var durl=String(d0.depositUrl||''); if(durl.slice(0,8)!=='https://')durl='';
+    dep=durl?('<div style="margin-top:20px;"><p style="font-size:14px;color:#6b5d52;line-height:1.6;margin-bottom:12px;">'+eh(d0.depositLabel||'A deposit is needed to hold this appointment.')+'</p><a class="btn" style="display:block;text-decoration:none;text-align:center;" href="'+eh(durl)+'">Pay the deposit</a></div>'):'';}
+  document.querySelector('.wrap').innerHTML='<div class="done"><div class="ic">'+DONEIC+'</div><h2>'
+    +(allOk?'You\u2019re booked':'Request sent')+'</h2><p>'+msg+'</p>'+(one?dep:'<div style="margin-top:16px;">'+rows+'</div>')+later
+    +'<button class="share" type="button" onclick="shareBook()" style="margin-top:22px;">Know someone who would love '+eh(BIZ)+'? Send them this page</button></div>';
+  window.scrollTo(0,0);
+}
 function leadText(){if(!LEAD)return '';var n=(LEAD>=24&&LEAD%24===0)?(LEAD/24)+(LEAD===24?' day':' days'):LEAD+(LEAD===1?' hour':' hours');return 'Appointments need '+n+' of notice.';}
 // Only when the visitor's clock reads differently from hers right now: then say whose time it is.
 function tzNote(){
@@ -193,6 +236,7 @@ function onDate(){
   var v=$('f-date').value; picked='';
   var d=v?new Date(v+'T12:00:00'):null;
   if(!d||isNaN(d)||OPEN.indexOf(DKEY[d.getDay()])<0){ $('slots').innerHTML='<div class="muted">They\\u2019re closed that day \\u2014 please pick another.</div>'; $('f-time').style.display='none'; return; }
+  var fw=fuWin(); if(fw&&(v<fw.a||v>fw.b)){ $('slots').innerHTML='<div class="muted">Please pick a day between '+nice(fw.a)+' and '+nice(fw.b)+'.</div>'; $('f-time').style.display='none'; return; }
   if(tooSoon(d)){ $('slots').innerHTML='<div class="muted">That day is too soon. '+leadText()+' Please pick a later day.</div>'; $('f-time').style.display='none'; return; }
   if(MODE==='instant')loadSlots(v); else freeTime();
 }
@@ -221,7 +265,7 @@ function loadSlots(v){
 }
 // The open times could not be read (offline, or the server failed). Never say "nothing open":
 // she would lose the booking. Let them ask for a time inside her hours instead, and she confirms.
-function askInstead(){ MODE='request'; $('go').textContent='Request this time'; freeTime(); }
+function askInstead(){ MODE='request'; $('go').textContent=btnText(); freeTime(); }
 function timeValue(){
   if(MODE==='instant')return picked;
   var v=$('f-time').value; if(!v)return '';
@@ -237,31 +281,29 @@ $('go').addEventListener('click',function(){
   var t=timeValue();
   if(!$('f-date').value||!t)return show(MODE==='instant'?'Please pick a time.':'Please pick a day and time.');
   var b=$('go'); b.disabled=true; b.textContent='Sending\\u2026';
+  var svcNow=$('f-svc').value, dayNow=$('f-date').value, note=$('f-note').value.trim();
+  if(FUP)note=('Follow-up '+(FUP.i+1)+' of '+FUP.n+' after '+FUP.first+' on '+nice(FUP.start)+'.'+(note?' '+note:''));
   fetch('/api/book-request',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({slug:SLUG,name:name,email:email,phone:phone,service:$('f-svc').value,
-      date:$('f-date').value,time:t,note:$('f-note').value.trim()})})
+    body:JSON.stringify({slug:SLUG,name:name,email:email,phone:phone,service:svcNow,
+      date:dayNow,time:t,note:note})})
     .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j||{}};},function(){return {ok:false,j:{}};});})
     .then(function(x){
       if(!x.ok||!x.j.ok){
-        b.disabled=false; b.textContent=MODE==='instant'?'Book this time':'Request this time';
+        b.disabled=false; b.textContent=btnText();
         if(x.j&&x.j.code==='taken'&&MODE==='instant'){ show(x.j.error); loadSlots($('f-date').value); return; }
         return show((x.j&&x.j.error)||'Something went wrong. Please try again.');
       }
-      var durl=String(x.j.depositUrl||''); if(durl.slice(0,8)!=='https://')durl='';
-      var dep=durl?('<div style="margin-top:20px;"><p style="font-size:14px;color:#6b5d52;line-height:1.6;margin-bottom:12px;">'
-        +eh(x.j.depositLabel||'A deposit is needed to hold this appointment.')+'</p>'
-        +'<a class="btn" style="display:block;text-decoration:none;text-align:center;" href="'+eh(durl)+'">Pay the deposit</a></div>'):'';
-      document.querySelector('.wrap').innerHTML='<div class="done"><div class="ic">'+DONEIC+'</div><h2>'
-        +(x.j.confirmed?'You\\u2019re booked':'Request sent')+'</h2><p>'
-        +(x.j.confirmed
-          ? 'Your appointment is set for <b>'+eh(x.j.when)+'</b>. Check your email for the details.'
-          : eh(BIZ)+' will confirm <b>'+eh(x.j.when)+'</b>, or suggest another time if that one\\u2019s taken. Watch your email.')
-        +'</p>'+dep+'<button class="share" type="button" onclick="shareBook()" style="margin-top:22px;">Know someone who would love '+eh(BIZ)+'? Send them this page</button></div>';
-      window.scrollTo(0,0);
+      DONE.push({when:x.j.when,confirmed:!!x.j.confirmed,depositUrl:x.j.depositUrl,depositLabel:x.j.depositLabel,svc:svcNow});
+      var sv=SVC[svcNow]||{};
+      if(!FUP&&sv.fu&&SVC[sv.fu.svc])FUP={svc:sv.fu.svc,n:sv.fu.n,minW:sv.fu.minW,maxW:sv.fu.maxW,i:0,prev:dayNow,start:dayNow,first:svcNow};
+      else if(FUP){FUP.i++;FUP.prev=dayNow;}
+      if(FUP&&FUP.i<FUP.n)return followStep();
+      finish(false);
     })
-    .catch(function(){ b.disabled=false; b.textContent=MODE==='instant'?'Book this time':'Request this time'; show('Couldn\\u2019t reach the server. Please try again.'); });
+    .catch(function(){ b.disabled=false; b.textContent=btnText(); show('Couldn\\u2019t reach the server. Please try again.'); });
 });
 if(MODE==='instant')$('go').textContent='Book this time';
+$('fu-skip').addEventListener('click',function(){ finish(true); });
 setupDate();
 onSvc();
 </script>`;

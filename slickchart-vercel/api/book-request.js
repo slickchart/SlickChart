@@ -15,7 +15,7 @@ import { dbEnabled, sql } from '../lib/db.js';
 import { getProviderBySlug } from '../lib/consult.js';
 import { ensureClientTables, upsertClient, logEvent, logEventOnce, genToken } from '../lib/clients.js';
 import { getBookingConfig, getServices, getHours, openSlots, toMins, isoDay, DAY_KEYS,
-         pickService, serviceMins, serviceDeposit, depositLinkFor, squareBookInstant, providerTz, slotInstant } from '../lib/booking.js';
+         pickService, serviceMins, serviceDeposit, horizonDaysFor, depositLinkFor, squareBookInstant, providerTz, slotInstant } from '../lib/booking.js';
 import { getConnection } from '../lib/square.js';
 import { sendEmail, trustedOrigin, bookingGuestEmailHtml, bookingGuestEmailText,
          bookingProviderEmailHtml, bookingProviderEmailText } from '../lib/email.js';
@@ -96,7 +96,7 @@ export default async function handler(req, res) {
       res.status(409).json({ error: 'That is too soon. Appointments need ' + need + ' of notice. Please pick a later time.', code: 'lead' });
       return;
     }
-    if (atMs > Date.now() + cfg.horizonDays * 86400000) { res.status(409).json({ error: 'That is further ahead than they take bookings.' }); return; }
+    if (atMs > Date.now() + horizonDaysFor(cfg, svc.name) * 86400000) { res.status(409).json({ error: 'That is further ahead than they take bookings.' }); return; }
 
     // Instant mode promises the slot is genuinely free, so re-check it at submit time rather than
     // trusting what the page showed a few minutes ago. If we cannot be certain (see busyRanges),

@@ -7,6 +7,36 @@ break quietly if nobody touches it.
 ---
 
 
+
+### 2026-12-08: booking link follow-up visits, service descriptions, phantom "1 message" (Naiomy, new provider), build `2026-12-08b`
+
+Naiomy (int…@yahoo.com, signed up 2026-12-08 via the sign-up help email; Android app + a browser; virtual
+consultant) wrote in the app: a bundle of 3 consults, the first 60 min and two 30 min follow-ups "spread
+out within 4 to 6 weeks" — how to schedule it, how to show what the sessions consist of, and "I keep
+getting a notification that I have 1 message and nothing is there".
+
+- **Phantom message:** the Messages tab badge, the inbox "N unread" and Home counted every thread in
+  `threads`, but the inbox draws only a thread whose client is in `CL`. A new account with no `sc_threads`
+  saved keeps the starter threads (priya is unread) for sample clients not on her list: tab "1", inbox
+  "1 unread" over nothing, and no "No conversations yet". `_shownThreads()` is now the one list all four use.
+  Test: `scratchpad/test-phantom-msg-badge.mjs` (failed before, passes after).
+- **What a service includes:** the public page already showed `desc`, but nothing let a non-Square provider
+  write one, and `getBookingConfig` dropped it. Booking link -> each service -> "+ What it includes"
+  (multi-line `_inputSheet`, 600 chars). "Set them up here" keeps a menu description.
+- **Follow-up visits:** Booking link -> each service -> "+ Follow-up visits": how many (1-6), which of her
+  services each follow-up is booked as, and the weeks between visits (min-max, hers). Stored as
+  `services[i].fu = {n, svc, minW, maxW}` in `sc_booking_page` (validated in `getBookingConfig`, dropped if
+  `svc` is not offered). After the first booking the public page asks for each follow-up in turn, date
+  limited to minW..maxW weeks after the visit before, with "Skip for now". Each follow-up is an ORDINARY
+  `/api/book-request` of that service with note "Follow-up k of n after <service> on <day>", so deposits,
+  confirm/decline, emails and change-or-cancel are unchanged. `horizonDaysFor(cfg, name)` lets a follow-up
+  service go past her usual "how far ahead" by n x maxW weeks (book-request, book-manage page + checkNewTime).
+  Not covered: a provider whose services come from Square instant-booking can still be refused by Square's
+  own maximum lead time for a far follow-up; the client app's "Request appointment" has no follow-up step.
+  Tests: `scratchpad/test-booking-followups.mjs` (real book-page + booking lib, request + instant, skip,
+  window, XSS), `scratchpad/test-booking-followups-ui.mjs` (settings screen). CI booking tests all pass.
+  WebKit is not installed in this container, so the Safari run was not done.
+
 ### 2026-12-08: cancel & reschedule history in the client's file (thread "Track client reschedules and cancels"), build `2026-12-08a`
 
 Ashley: *"add a function in client files to track reschedules/cancels ... repeat offenders ... show

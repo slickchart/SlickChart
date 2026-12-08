@@ -14,7 +14,7 @@ fs.writeFileSync(d + '/lib/db.js', 'export const dbEnabled=()=>true; export asyn
 fs.writeFileSync(d + '/lib/consult.js', 'export async function getProviderBySlug(s){return {id:"p1",name:"' + (process.env.LONG ? 'The Botanical Aesthetics Skin Wellness and Lash Studio of Southern California' : 'Rose Glow Skin') + '"};}');
 const all = '{sun:{open:true,start:"09:00",end:"17:00"},mon:{open:true,start:"09:00",end:"17:00"},tue:{open:true,start:"09:00",end:"17:00"},wed:{open:true,start:"09:00",end:"17:00"},thu:{open:true,start:"09:00",end:"17:00"},fri:{open:true,start:"09:00",end:"17:00"},sat:{open:true,start:"09:00",end:"17:00"}}';
 fs.writeFileSync(d + '/lib/booking.js', `
-export const DAY_KEYS=['sun','mon','tue','wed','thu','fri','sat'];
+export const followUpsFor=()=>null; export const DAY_KEYS=['sun','mon','tue','wed','thu','fri','sat'];
 export async function providerTz(){return ${JSON.stringify(process.env.PROV_TZ || 'America/Los_Angeles')};}
 export const toMins=s=>{const [h,m]=String(s).split(':').map(Number);return h*60+(m||0);};
 export const openDayKeys=h=>DAY_KEYS.filter(k=>h[k]&&h[k].open);

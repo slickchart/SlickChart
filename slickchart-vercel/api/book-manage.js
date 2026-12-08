@@ -18,7 +18,7 @@
 import crypto from 'crypto';
 import { dbEnabled, sql, getKVValue } from '../lib/db.js';
 import { readBrand, brandVars, brandRowHtml, esc, jsonForScript } from '../lib/public-brand.js';
-import { getBookingConfig, getHours, openSlots, openDayKeys, isoDay, toMins } from '../lib/booking.js';
+import { getBookingConfig, getHours, openSlots, openDayKeys, isoDay, toMins, horizonDaysFor } from '../lib/booking.js';
 import { bookingFromToken, currentState, checkNewTime, changeWindowOpen, squareApply, manageUrl } from '../lib/booking-manage.js';
 import { logEventOnce } from '../lib/clients.js';
 import { getSlugForProvider } from '../lib/consult.js';
@@ -149,7 +149,7 @@ export default async function handler(req, res) {
           ${cfg.changeHours ? `<p class="muted" style="margin-top:18px;">Changes can be made online up to ${esc(hoursText(cfg.changeHours))} before your appointment.</p>` : ''}
         </div>`;
         inner += `<script>
-var M=${jsStr(m)}, MODE=${jsStr(cfg.mode)}, OPEN=${jsonForScript(openDays)}, HORIZON=${cfg.horizonDays}, LEAD=${Math.max(0, parseInt(cfg.leadHours, 10) || 0)}, BIZ=${jsStr(bizName)};
+var M=${jsStr(m)}, MODE=${jsStr(cfg.mode)}, OPEN=${jsonForScript(openDays)}, HORIZON=${horizonDaysFor(cfg, st.treatment)}, LEAD=${Math.max(0, parseInt(cfg.leadHours, 10) || 0)}, BIZ=${jsStr(bizName)};
 var DKEY=['sun','mon','tue','wed','thu','fri','sat'], picked='', slotsFor='';
 function $(id){return document.getElementById(id);}
 function eh(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}

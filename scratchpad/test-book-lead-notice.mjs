@@ -13,7 +13,7 @@ fs.writeFileSync(d + '/lib/db.js', 'export const dbEnabled=()=>true; export asyn
 fs.writeFileSync(d + '/lib/consult.js', 'export async function getProviderBySlug(s){return {id:"p1",name:"Wellness"};}');
 const LEAD = +(process.env.LEAD || 12);
 fs.writeFileSync(d + '/lib/booking.js', `
-export const DAY_KEYS=['sun','mon','tue','wed','thu','fri','sat'];
+export const followUpsFor=()=>null; export const DAY_KEYS=['sun','mon','tue','wed','thu','fri','sat'];
 export async function providerTz(){return ${JSON.stringify(process.env.PROV_TZ || 'America/Los_Angeles')};}
 export const toMins=s=>{const [h,m]=String(s).split(':').map(Number);return h*60+(m||0);};
 export const openDayKeys=h=>DAY_KEYS.filter(k=>h[k]&&h[k].open);
