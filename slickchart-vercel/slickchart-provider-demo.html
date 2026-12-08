@@ -665,7 +665,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-07a';
+const APP_BUILD='2026-12-08a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -2908,6 +2908,8 @@ function _mergeSideStores(keepId,dropId){
   // Visit summaries ACCUMULATE (§0.8): union by entry, newest wins, no duplicates.
   step(()=>{if(typeof sessionSummaries!=='undefined'&&sessionSummaries[dropId]){const u=_unionEntryLists(_CLIENT_MAP_LIST.sc_session_summaries,Array.isArray(sessionSummaries[keepId])?sessionSummaries[keepId]:[],Array.isArray(sessionSummaries[dropId])?sessionSummaries[dropId]:[]);sessionSummaries[keepId]=u?u.value:(sessionSummaries[keepId]||[]).concat(sessionSummaries[dropId]);delete sessionSummaries[dropId];}});
   step(()=>{if(typeof capturedPhotos!=='undefined'&&capturedPhotos[dropId]){const _kp=(capturedPhotos[keepId]||[]).slice();const _seen=new Set(_kp.map(function(p){return (p&&(p.pid||p.url))||'';}));capturedPhotos[dropId].forEach(function(p){const k=(p&&(p.pid||p.url))||'';if(k&&_seen.has(k))return;_seen.add(k);_kp.push(p);});capturedPhotos[keepId]=_kp;delete capturedPhotos[dropId];}});
+  // Cancel & reschedule history ACCUMULATES too: union by entry onto the kept chart.
+  step(()=>{if(typeof clientAttendance!=='undefined'&&clientAttendance[dropId]){const u=_unionEntryLists(_CLIENT_MAP_LIST.sc_attendance,Array.isArray(clientAttendance[keepId])?clientAttendance[keepId]:[],Array.isArray(clientAttendance[dropId])?clientAttendance[dropId]:[]);if(u)clientAttendance[keepId]=u.value;delete clientAttendance[dropId];try{persistClientAttendance();}catch(e){}}});
   step(()=>{if(typeof clientHealingStage!=='undefined'&&clientHealingStage[dropId]!=null){if(clientHealingStage[keepId]==null)clientHealingStage[keepId]=clientHealingStage[dropId];delete clientHealingStage[dropId];}});
   step(()=>{if(typeof vcInvites!=='undefined'&&vcInvites[dropId]){const a=vcInvites[keepId],d=vcInvites[dropId];if(!a||(Number(d&&d.ts)||0)>(Number(a&&a.ts)||0))vcInvites[keepId]=d;delete vcInvites[dropId];}});
   // A consult is ONE object per client ({photos,refs,goals,...}), never a list. Keep the fuller one.
@@ -3501,7 +3503,10 @@ const _SYNC_SKIP={sc_unsent_keys:1,sc_prev_owner:1,sc_staff:1,sc_ev_fails:1,sc_d
   sc_captured_photos:1,
   /* Her last Square schedule, kept so Home can draw real numbers while Square answers. Square is the
      source of truth and every device asks it directly, so this copy never goes to the account. */
-  sc_sq_appts_cache:1};
+  sc_sq_appts_cache:1,
+  /* Device-only notes for the cancel & reschedule history: the start time this device last saw for each
+     Square booking (a change means it moved), and whether this device already read the past year. */
+  sc_sq_seen_start:1,sc_att_backfill:1};
 // Whole FAMILIES of keys that must never leave the device. sc_room_draft_* is the crash-safety copy of
 // photos taken minutes ago — megabytes of base64 whose real backup is the photo store, not this. It was
 // syncing: every draft pushed ~1MB into the account, and every pull wrote them all back onto every
@@ -3893,7 +3898,7 @@ function _libUnforget(libKey,id){
 // this one has never downloaded. sc_healing_stage holds a scalar per client rather than a list; the
 // union is by client either way.
 const _CLIENT_MAP_KEYS={sc_client_recs:1,sc_client_homecare:1,sc_session_summaries:1,sc_rec_reasons:1,sc_body_maps:1,sc_pro_vc_invites:1,
-  sc_photo_index:1,sc_note_drafts:1,sc_healing_stage:1,sc_summary_guides:1};
+  sc_photo_index:1,sc_note_drafts:1,sc_healing_stage:1,sc_summary_guides:1,sc_attendance:1};
 // Merge the client roster per-client-id instead of whole-blob overwriting it, so two devices that edit
 // DIFFERENT clients both keep their edits (the old last-writer-wins dropped one device's whole change).
 // Newer per-client _uAt wins; a client on only one side is kept; deleted clients are never resurrected.
@@ -4506,7 +4511,10 @@ function _unionById(a,b,gone,onAdd,mergeVal){
 // edit — a product taken off a plan must not come back.
 const _CLIENT_MAP_LIST={
   sc_session_summaries:function(x){return x?String(x._draftDate||x.ts||x.date||''):'';},
-  sc_photo_index:function(x){return x?String(x.pid||x.ts||''):'';}
+  sc_photo_index:function(x){return x?String(x.pid||x.ts||''):'';},
+  // Cancel & reschedule history: every entry has an id, and taking one off is a soft delete with a newer
+  // _ts (removed:true), so unioning entries never brings back one she removed.
+  sc_attendance:function(x){return x?String(x.id||''):'';}
 };
 // The per-client maps whose value is an OBJECT rather than a list, and what to do when both sides
 // hold the same client:
@@ -6236,6 +6244,7 @@ function _reloadAll(){
   S('body maps',function(){if(typeof loadBodyMaps==='function')loadBodyMaps();});
   S('check-in log',function(){if(typeof loadCheckins==='function')loadCheckins();});
   S('healing stages',function(){if(typeof loadClientHealingStage==='function')loadClientHealingStage();});
+  S('cancel & reschedule history',function(){if(typeof loadClientAttendance==='function')loadClientAttendance();});
   S('homecare',function(){if(typeof loadClientHomecare==='function')loadClientHomecare();});
   S('recommendations',function(){if(typeof loadClientRecs==='function')loadClientRecs();});
   S('recommendation reasons',function(){if(typeof loadRecReasons==='function')loadRecReasons();});
@@ -6823,6 +6832,7 @@ async function _cloudInit(){
     loadSessionSummaries();loadClientRecs();loadRecReasons();loadClientHomecare();
     try{loadBodyMaps();}catch(e){}
     try{loadClientHealingStage();}catch(e){}
+    try{loadClientAttendance();}catch(e){}
     try{loadSummaryDrafts();}catch(e){}
   }catch(e){}
   // Only a device that actually had something in IndexedDB paid the cost of reading defaults first,
@@ -10203,7 +10213,7 @@ function _loadPersistenceSweep(){
   loadClientRecs();loadRecReasons();loadClientHomecare();loadSessionSummaries();loadCapturedPhotos();
   try{if(typeof _pruneRoomDrafts==='function')_pruneRoomDrafts();}catch(e){}
   loadAutos();loadNotifSettings();loadCheckins();loadCourses();loadShopBundles();try{loadBodyMaps();}catch(e){}try{_probeWhisper();}catch(e){}
-  loadAffiliateLinks();loadCustomNoteTemplates();loadClientHealingStage();loadAmazonAssociates();try{loadNeedlePresets();}catch(e){}try{loadHiddenSets();}catch(e){}
+  loadAffiliateLinks();loadCustomNoteTemplates();loadClientHealingStage();try{loadClientAttendance();}catch(e){}loadAmazonAssociates();try{loadNeedlePresets();}catch(e){}try{loadHiddenSets();}catch(e){}
   try{loadSummaryDrafts();}catch(e){}
 }
 // Safety net: persist all of the above on every navigation, so nothing new added later
@@ -12263,6 +12273,7 @@ function renderClient(id){
     <ul style="margin:0 0 9px;padding-left:18px;">${_fcDisplayItems(c).map(it=>`<li style="font-size:16px;color:var(--p-red);line-height:1.7;">${_fileEsc(it)}</li>`).join('')}</ul>
     <button onclick="dismissFlag('${id}')" style="background:none;border:1px solid var(--p-red-line);color:var(--p-red);border-radius:8px;padding:11px 16px;font-size:16px;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;"><i class="ti ti-check" style="font-size:16px;"></i> Mark reviewed</button>
   </div>`:''}
+  ${(typeof _attendanceFlagHTML==='function')?_attendanceFlagHTML(id):''}
   ${(function(){
     // Next appointment, only when one is actually booked (Square appt, confirmed/manual booking, or a
     // still-future stored nextVisit). _nextApptForClient already filters out stale past dates.
@@ -12438,6 +12449,7 @@ function renderClient(id){
     ${_vitalsConfig().filter(f=>!f.med||(c[f.key]&&String(c[f.key]).trim()&&c[f.key]!=='—')).map(f=>`<div class="fr"><span class="fl">${f.label}</span><span class="fv"${f.key==='concerns'?' style="font-size:16px;"':''}>${_fileEsc(c[f.key]||'—')}</span></div>`).join('')}
     ${c.photoConsent?`<div class="fr"><span class="fl">Photo consent</span><span class="fv" style="font-size:16px;">${c.photoConsent.beforeAfter?'\u2713 Before/after':'\u2717 Before/after'} \u00b7 ${c.photoConsent.socialMedia?'\u2713 Social/portfolio':'\u2717 Social/portfolio'}</span></div>`:`<div class="fr"><span class="fl">Photo consent</span><span class="fv" style="font-size:16px;color:var(--p-mut);">Captured once they sign an intake</span></div>`}
   </div>
+  ${(function(){try{return _attendanceHTML(id);}catch(e){return '';}})()}
   ${(function(){const sug=(typeof _suggestedFormsFor==='function')?_suggestedFormsFor(c):[];if(!sug.length)return '';
     if(!window._sugChecked)window._sugChecked={};
     sug.forEach(k=>{if(window._sugChecked[k]===undefined)window._sugChecked[k]=true;});
@@ -38425,7 +38437,7 @@ function renderClientRecover(){
   const LIBLBL={sc_session_summaries:'Session summaries',sc_client_recs:'Product plans',
     sc_client_homecare:'Homecare lists',sc_body_maps:'Body maps',sc_photo_index:'Photo index',
     sc_note_drafts:'Note drafts',sc_summary_drafts:'Summary drafts',sc_rec_reasons:'Product notes',
-    sc_pro_vc_invites:'Consult state',sc_healing_stage:'Healing stage',sc_summary_guides:'Summary guides',
+    sc_pro_vc_invites:'Consult state',sc_healing_stage:'Healing stage',sc_summary_guides:'Summary guides',sc_attendance:'Cancel & reschedule history',
     sc_workspace:'Workspace blob',sc_clients:'Client roster'};
   const libs=j.libraries||{};
   const libRows=Object.keys(LIBLBL).filter(function(k){return libs[k];}).map(function(k){
@@ -38819,7 +38831,7 @@ function _recoverText(){
   const LBL={sc_session_summaries:'Session summaries',sc_client_recs:'Product plans',
     sc_client_homecare:'Homecare lists',sc_body_maps:'Body maps',sc_photo_index:'Photo index',
     sc_note_drafts:'Note drafts',sc_summary_drafts:'Summary drafts',sc_rec_reasons:'Product notes',
-    sc_pro_vc_invites:'Consult state',sc_healing_stage:'Healing stage',sc_summary_guides:'Summary guides',
+    sc_pro_vc_invites:'Consult state',sc_healing_stage:'Healing stage',sc_summary_guides:'Summary guides',sc_attendance:'Cancel & reschedule history',
     sc_workspace:'Workspace blob',sc_clients:'Client roster'};
   const lk=Object.keys(LBL).filter(function(k){return libs2[k];});
   if(lk.length){
@@ -39927,6 +39939,8 @@ function _clientBookingChanges(events){
       try{pushBookingNotif({icon:'ti-calendar-x',col:'var(--p-red-bg)',ic:'var(--p-red)',title:'Change it in Square too',
         body:nm+' · '+(old.treatment||'Appointment')+' · '+wasLbl+'. The old time could not be cancelled in Square automatically.'});}catch(e){}
     }
+    // Into the client's cancel & reschedule history: this one the CLIENT did, from their own link.
+    try{_attFromBookingLink(cid,ev,old);}catch(e){}
     _bkChangeDone[ev.id]=1;changed=true;
   });
   if(!changed)return false;
@@ -40182,6 +40196,10 @@ async function _loadSquareAppts(force){
     // forms / their app link). Runs before _stampClientNextVisit below so a brand-new booker gets their
     // upcoming visit stamped too. Matches existing clients by Square id/name — never duplicates.
     try{ _upsertClientsFromSquare(data.appointments||[]); }catch(e){}
+    // Cancels, no-shows and moved bookings into each client's cancel & reschedule history, and once per
+    // device the past year from Square, in the background.
+    try{ _attFromSquare(data,true); }catch(e){}
+    try{ if(!_loadSquareAppts._bf){_loadSquareAppts._bf=1;setTimeout(function(){try{if(!_attNotReady())_attBackfillSquare();else _loadSquareAppts._bf=0;}catch(e){}},20000);} }catch(e){}
     // Fingerprint the appointment set (id + start + duration + who) so a background poll only
     // repaints the screen when something actually changed, a new booking, a reschedule, or a
     // cancellation, rather than flickering on every tick.
@@ -40699,9 +40717,10 @@ async function _loadSquareHistory(y,m){
   try{
     var d=await _sqFetch('/api/square/appointments?from='+k+'-01&days='+(new Date(y,m+1,0).getDate()+2));   // +2: covers the month's last day as far west as UTC-12
     var esc=function(v){return String(v||'').replace(/</g,'&lt;').replace(/>/g,'&gt;');};
-    var list=(d&&d.appointments||[]).map(function(a){var w=a.startAt?new Date(a.startAt):null;return {id:a.id,at:w,client:esc(a.customerName)||'Client',tx:esc(a.serviceName)||'Appointment',dur:a.durationMinutes||60};})
+    var list=(d&&d.appointments||[]).map(function(a){var w=a.startAt?new Date(a.startAt):null;return {id:a.id,at:w,client:esc(a.customerName)||'Client',tx:esc(a.serviceName)||'Appointment',dur:a.durationMinutes||60,sqcid:a.customerId||'',email:a.customerEmail||'',phone:a.customerPhone||''};})
       .filter(function(a){return a.at&&!isNaN(a.at)&&a.at.getFullYear()===y&&a.at.getMonth()===m;});
     _sqHist[k]={state:'ok',appts:list,at:Date.now()};
+    try{_attFromSquare(d,false);}catch(e){}
   }catch(e){_sqHist[k]={state:'error',appts:[],at:Date.now()};}
   try{if(_navCur&&_navCur.screen==='calendar'&&!document.getElementById('appt-detail'))renderCalendar();}catch(e){}
 }
@@ -40750,7 +40769,7 @@ function _addApptToCal(title,ts){_addToCalendar(title,_calKey(new Date(ts)),_app
 // through to the client record when the name matches one.
 function _apptRowHTML(a){
   var cid=_clientIdByName(a.title);
-  var editable=(a.source==='square'||a.source==='manual');
+  var editable=(a.source==='square'||a.source==='manual'||a.source==='square-past');
   var onclick=editable?("openApptDetail('"+a.source+"','"+_jsAttr2(a.id||'')+"')"):(cid?("nav('client','"+cid+"')"):'');
   var tap=onclick?(' onclick="'+onclick+'" style="cursor:pointer;"'):'';
   return '<div'+tap+' style="margin:0 16px 8px;background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;overflow:hidden;display:flex;">'
@@ -40998,19 +41017,36 @@ function openApptDetail(source,id){
   if(source==='square'){
     var a=_sqApptById(id);if(!a){if(typeof proToast==='function')proToast('That appointment is no longer here');return;}
     var dstr=_calKey(a.at);var tstr=String(a.at.getHours()).padStart(2,'0')+':'+String(a.at.getMinutes()).padStart(2,'0');
-    var cid=_clientIdByName(a.client);
+    var cid=(typeof _sqBookingOwner==='function'&&_sqBookingOwner(a))||_clientIdByName(a.client);
     _apptSheetShell(
       '<div style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:2px;">'+_fileEsc(a.client)+'</div>'
       +'<div style="font-size:16px;color:var(--p-green);margin-bottom:14px;">'+a.at.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+' · '+_apptTimeStr(a.at)+' · Square</div>'
+      +_attApptNoteHTML(cid)
       +'<span class="fl-lbl">Reschedule to</span>'
       +'<input type="date" class="fi" id="ad-date" value="'+dstr+'" min="'+_isoToday()+'" onchange="_adLoadSlots('+_jsStr2(id)+')" style="margin-bottom:12px;">'
       +'<div id="ad-slots" data-time="'+tstr+'" style="margin-bottom:14px;min-height:22px;"></div>'
+      +_attWhoHTML()
       +'<button class="btnp" style="border-radius:12px;" onclick="_apptRescheduleSquare('+_jsStr2(id)+')"><i class="ti ti-calendar-event"></i> Save new time</button>'
+      +(a.at.getTime()<=Date.now()?'<button class="btng" style="width:100%;border-radius:12px;margin-top:9px;" onclick="_attMarkNoShow('+_jsStr2(cid||'')+','+_jsStr2(id)+','+a.at.getTime()+','+_jsStr2(a.tx||'')+',\'square\')"><i class="ti ti-user-x" style="color:var(--p-red);"></i> Mark as no-show</button>':'')
       +(cid?'<button class="btng" style="width:100%;border-radius:12px;margin-top:9px;" onclick="_closeApptSheet();nav(\'client\',\''+cid+'\')"><i class="ti ti-user"></i> Open client</button>':'')
       +'<button onclick="_apptCancelSquare('+_jsStr2(id)+')" style="width:100%;margin-top:9px;background:var(--p-red-bg);border:1px solid var(--p-red-line);color:var(--p-red);border-radius:12px;padding:12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-x"></i> Cancel this appointment</button>'
       +'<button onclick="_closeApptSheet()" style="width:100%;margin-top:8px;background:none;border:none;color:var(--p-mut);font-size:16px;cursor:pointer;padding:6px;">Close</button>'
     );
     _adLoadSlots(id);
+  } else if(source==='square-past'){
+    // A visit she already had: mark it a no-show, or open the client (2026-12-08, cancel history).
+    var a=_sqHistAppts().find(function(x){return x.id===id;});if(!a){if(typeof proToast==='function')proToast('That appointment is no longer here');return;}
+    var cid=_sqBookingOwner(a)||_clientIdByName(a.client);
+    var nsDone=!!(cid&&_attFind(cid,'sq-ns-'+id)&&!_attFind(cid,'sq-ns-'+id).removed);
+    _apptSheetShell(
+      '<div style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:2px;">'+_fileEsc(_attUnesc(a.client))+'</div>'
+      +'<div style="font-size:16px;color:var(--p-mut);margin-bottom:14px;">'+a.at.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+' · '+_apptTimeStr(a.at)+' · Square</div>'
+      +_attApptNoteHTML(cid)
+      +(nsDone?'<div style="font-size:16px;color:var(--p-red);margin-bottom:10px;"><i class="ti ti-user-x"></i> Marked as a no-show</div>'
+        :'<button class="btng" style="width:100%;border-radius:12px;" onclick="_attMarkNoShow('+_jsStr2(cid||'')+','+_jsStr2(id)+','+a.at.getTime()+','+_jsStr2(a.tx||'')+',\'square\')"><i class="ti ti-user-x" style="color:var(--p-red);"></i> Mark as no-show</button>')
+      +(cid?'<button class="btng" style="width:100%;border-radius:12px;margin-top:9px;" onclick="_closeApptSheet();nav(\'client\',\''+cid+'\')"><i class="ti ti-user"></i> Open client</button>':'')
+      +'<button onclick="_closeApptSheet()" style="width:100%;margin-top:8px;background:none;border:none;color:var(--p-mut);font-size:16px;cursor:pointer;padding:6px;">Close</button>'
+    );
   } else if(source==='manual'){
     var a=_manualApptById(id);if(!a){if(typeof proToast==='function')proToast('That appointment is no longer here');return;}
     var txs=_apptTxOptions();
@@ -41020,8 +41056,11 @@ function openApptDetail(source,id){
       +'<span class="fl-lbl">Client</span><input class="fi" id="ad-client" list="ad-clients" autocomplete="off" value="'+String(a.client||'').replace(/"/g,'&quot;')+'" style="margin-bottom:12px;">'+_clientDatalistHTML('ad-clients')
       +'<span class="fl-lbl">Treatment</span><select class="fi" id="ad-tx" style="margin-bottom:12px;">'+txs.map(function(t){return '<option'+(t===a.tx?' selected':'')+'>'+_fileEsc(t)+'</option>';}).join('')+'</select>'
       +'<div style="display:flex;gap:10px;margin-bottom:16px;"><div style="flex:1;"><span class="fl-lbl">Date</span><input type="date" class="fi" id="ad-mdate" value="'+(a.date||'')+'" style=""></div><div style="flex:1;"><span class="fl-lbl">Time</span><input type="time" class="fi" id="ad-mtime" aria-label="Appointment time" value="'+_time24(a.time)+'" style=""></div></div>'
+      +_attApptNoteHTML(a.clientId&&CL[a.clientId]?a.clientId:_matchClientByName(a.client))
+      +_attWhoHTML().replace('Who asked to move it','If you change the day or time, who asked')
       +'<button class="btnp" style="border-radius:12px;" onclick="_manualApptSave('+_jsStr2(id)+')"><i class="ti ti-check"></i> Save changes</button>'
-      +'<button onclick="_manualApptDelete('+_jsStr2(id)+')" style="width:100%;margin-top:9px;background:var(--p-red-bg);border:1px solid var(--p-red-line);color:var(--p-red);border-radius:12px;padding:12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-trash"></i> Delete appointment</button>'
+      +((function(){var w=_apptWhen(a.date,a.time);return w&&w.getTime()<=Date.now();})()?'<button class="btng" style="width:100%;border-radius:12px;margin-top:9px;" onclick="_attMarkNoShow('+_jsStr2((a.clientId&&CL[a.clientId])?a.clientId:(_matchClientByName(a.client)||''))+','+_jsStr2(id)+','+((_apptWhen(a.date,a.time)||{getTime:function(){return 0;}}).getTime())+','+_jsStr2(a.tx||'')+',\'manual\')"><i class="ti ti-user-x" style="color:var(--p-red);"></i> Mark as no-show</button>':'')
+      +'<button onclick="_manualApptDelete('+_jsStr2(id)+')" style="width:100%;margin-top:9px;background:var(--p-red-bg);border:1px solid var(--p-red-line);color:var(--p-red);border-radius:12px;padding:12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-calendar-x"></i> Cancel or delete</button>'
       +'<button onclick="_closeApptSheet()" style="width:100%;margin-top:8px;background:none;border:none;color:var(--p-mut);font-size:16px;cursor:pointer;padding:6px;">Close</button>'
     );
   }
@@ -41052,18 +41091,26 @@ function _apptRescheduleSquare(id){
     if(!dv||!tv){if(typeof proToast==='function')proToast('Pick an available time');return;}
     try{var dt=new Date(dv+'T'+tv+':00');if(isNaN(dt))throw 0;startAt=dt.toISOString();}catch(e){if(typeof proToast==='function')proToast('That date/time looks invalid');return;}
   }
+  var _was=_sqApptById(id);var _who=_adWho;
   _apptSheetBusy('Rescheduling…');
   _sqFetch('/api/square/reschedule-booking',{method:'POST',body:{bookingId:id,startAt:startAt}}).then(function(){
+    // Into the client's history with who asked; the same id the Square check would make, so it is one entry.
+    try{var _cid=_was&&_sqBookingOwner(_was);var _to=Date.parse(startAt)||0;
+      if(_cid&&_was.at&&_to&&_to!==_was.at.getTime()){_attLog(_cid,{id:'sq-rs-'+id+'-'+_to,k:'reschedule',by:_who==='you'?'you':'client',ts:Date.now(),appt:_was.at.getTime(),to:_to,svc:_attUnesc(_was.tx==='Appointment'?'':_was.tx),src:'square',sqb:id},true);persistClientAttendance();}
+      var _sn=JSON.parse(localStorage.getItem('sc_sq_seen_start')||'{}')||{};_sn[id]=new Date(_to).toISOString();localStorage.setItem('sc_sq_seen_start',JSON.stringify(_sn));}catch(e){}
     _closeApptSheet();if(typeof proToast==='function')proToast('Appointment moved ✓');_loadSquareAppts(true);
   }).catch(function(e){_apptSheetError((e&&e.message)||'Could not reschedule');});
 }
 function _apptCancelSquare(id){
-  var go=function(){_doCancelSquare(id);};
-  confirmModal({title:'Cancel appointment?',body:'This cancels the booking in Square and notifies the client per your Square settings.',action:'Cancel appointment'},go);
+  var a=_sqApptById(id);var cid=a?_sqBookingOwner(a):'';
+  // Asks who called it off (Ashley, 2026-12-08), so it lands in the client's cancel history.
+  _attAskCancel({cid:cid,appt:a&&a.at?a.at.getTime():0},function(who){_doCancelSquare(id,who);});
 }
-function _doCancelSquare(id){
+function _doCancelSquare(id,who){
+  var a=_sqApptById(id);
   _apptSheetBusy('Cancelling…');
   _sqFetch('/api/square/cancel-booking',{method:'POST',body:{bookingId:id}}).then(function(){
+    try{var cid=a&&_sqBookingOwner(a);if(cid&&(who==='client'||who==='you')){_attLog(cid,{id:'sq-c-'+id,k:'cancel',by:who,ts:Date.now(),appt:a.at?a.at.getTime():0,svc:_attUnesc(a.tx==='Appointment'?'':a.tx),src:'square',sqb:id},true);persistClientAttendance();}}catch(e){}
     _closeApptSheet();if(typeof proToast==='function')proToast('Appointment cancelled');_loadSquareAppts(true);
   }).catch(function(e){_apptSheetError((e&&e.message)||'Could not cancel');});
 }
@@ -41072,7 +41119,10 @@ function _manualApptSave(id){
   var name=((document.getElementById('ad-client')||{}).value||'').trim();if(!name){if(typeof proToast==='function')proToast('Enter a client name');return;}
   var tx=(document.getElementById('ad-tx')||{}).value||'Treatment';
   var date=(document.getElementById('ad-mdate')||{}).value||a.date;var time=_time12((document.getElementById('ad-mtime')||{}).value||'')||a.time;
+  var _oldW=_apptWhen(a.date,a.time),_who=_adWho;
   var commit=function(){
+    try{var _nw=_apptWhen(date,time);var _cid=_matchClientByName(name)||((a.clientId&&CL[a.clientId])?a.clientId:'');
+      if(_cid&&_oldW&&_nw&&_nw.getTime()!==_oldW.getTime()){_attLog(_cid,{id:'ma-rs-'+id+'-'+_nw.getTime(),k:'reschedule',by:_who==='you'?'you':'client',ts:Date.now(),appt:_oldW.getTime(),to:_nw.getTime(),svc:tx==='Treatment'?'':tx,src:'manual'},true);persistClientAttendance();}}catch(e){}
     a.client=name;a.tx=tx;a.date=date;a.time=time;a.clientId=_matchClientByName(name)||undefined;a._ts=Date.now();   // newest edit wins the cross-device merge
     try{a.dateLabel=new Date(date+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});}catch(e){}
     _saveManualAppts();try{_rebuildCalendarFeed();}catch(e){}
@@ -41083,8 +41133,373 @@ function _manualApptSave(id){
   else commit();
 }
 function _manualApptDelete(id){
-  var go=function(){var i=(manualAppts||[]).findIndex(function(x){return x.id===id;});if(i>=0){manualAppts.splice(i,1);_apptDeleted(id);_saveManualAppts();try{_rebuildCalendarFeed();}catch(e){}try{_stampClientNextVisit(true);}catch(e){}}_closeApptSheet();if(typeof proToast==='function')proToast('Appointment deleted');renderCalendar();};
-  confirmModal({title:'Delete appointment?',body:'This removes it from your calendar and your synced Google/Apple feed.',action:'Delete'},go);
+  var _a=_manualApptById(id);var _cid=_a?((_a.clientId&&CL[_a.clientId])?_a.clientId:_matchClientByName(_a.client)):'';var _w=_a?_apptWhen(_a.date,_a.time):null;
+  _attAskCancel({cid:_cid,appt:_w?_w.getTime():0,manual:true},function(who){
+    if((who==='client'||who==='you')&&_cid){_attLog(_cid,{id:'ma-c-'+id,k:'cancel',by:who,ts:Date.now(),appt:_w?_w.getTime():0,svc:(_a&&_a.tx&&_a.tx!=='Treatment')?_a.tx:'',src:'manual'},true);persistClientAttendance();}
+    var i=(manualAppts||[]).findIndex(function(x){return x.id===id;});if(i>=0){manualAppts.splice(i,1);_apptDeleted(id);_saveManualAppts();try{_rebuildCalendarFeed();}catch(e){}try{_stampClientNextVisit(true);}catch(e){}}
+    _closeApptSheet();if(typeof proToast==='function')proToast(who==='mistake'?'Appointment deleted':(_cid?'Cancelled and added to their history':'Cancelled'));renderCalendar();
+  });
+}
+
+// ── Cancel & reschedule history (Ashley, 2026-12-08) ──
+// "add a function in client files to track reschedules/cancels. this is important for providers
+// especially if people are repeat offenders ... have it show reschedules, cancels, late cancels (under
+// 24 hours), etc." What the others do (researched 2026-12-08): Vagaro adds a no-show to the client's
+// total when it is marked and lets a cancel be added to their history; Mangomint has a late-cancel
+// window in hours and lets staff change the type afterwards; Fresha keeps cancel reasons and a
+// no-show/cancel report; Square sellers ask for exactly this and Square does not have it.
+//
+// sc_attendance = {clientId:[entry]}, provider-only (kv, never on the client record, so it can never
+// reach the client's app). An entry: {id, k:'cancel'|'no_show'|'reschedule', by:'client'|'you'|'',
+// ts (when it happened), appt (the appointment it was for), to (new time, reschedules), svc, src:
+// 'square'|'manual'|'hand', late (true/false when she set it, absent = worked out from her window),
+// ex (excused: shown, not counted), note, _ts (edit stamp), removed (soft delete)}.
+// Entries ACCUMULATE, so the key is in _CLIENT_MAP_LIST (union by entry, newest _ts wins). Taking one
+// off is a soft delete (removed:true with a new _ts), so the union never brings it back.
+// Ids made from Square are derived from the booking (sq-c-, sq-ns-, sq-rs-<id>-<new start>), so two
+// devices that both see the same cancel in Square write ONE entry (CLAUDE.md §0.9).
+let clientAttendance=(function(){try{const v=JSON.parse(localStorage.getItem('sc_attendance')||'{}');return (v&&typeof v==='object'&&!Array.isArray(v))?v:{};}catch(e){return {};}})();
+function loadClientAttendance(){try{const raw=localStorage.getItem('sc_attendance');if(raw){const v=JSON.parse(raw);if(v&&typeof v==='object'&&!Array.isArray(v))clientAttendance=v;}}catch(e){}}
+function persistClientAttendance(){try{(function(_v){localStorage.setItem('sc_attendance',_v);if(typeof _pushKeyNow==='function')_pushKeyNow('sc_attendance',_v);})(JSON.stringify(clientAttendance));}catch(e){}}
+// Her own numbers (§1f: never decide them for her). Start at what she asked for: under 24 hours is late.
+// Flag after 2, the "after 2 no-shows" line in her own policy forms. Both are on the history card.
+function _attLateHours(){const n=Number(bizInfo&&bizInfo.lateCancelHours);return (n>0&&n<=720)?n:24;}
+function _attFlagAt(){const v=bizInfo&&bizInfo.attendFlagAt;if(v===0||v==='0')return 0;const n=Number(v);return (n>=1&&n<=50)?Math.round(n):2;}
+function _attList(cid){const a=clientAttendance&&clientAttendance[cid];return Array.isArray(a)?a.filter(function(e){return e&&e.id&&!e.removed;}):[];}
+function _attFind(cid,eid){const a=clientAttendance&&clientAttendance[cid];return Array.isArray(a)?(a.find(function(e){return e&&e.id===eid;})||null):null;}
+function _attIsLate(e){
+  if(!e||e.k==='no_show')return false;
+  if(e.late===true||e.late===false)return e.late;
+  const ap=Number(e.appt)||0,at=Number(e.ts)||0;if(!ap||!at)return false;
+  return (ap-at)<_attLateHours()*3600000;
+}
+// What the entry is, in her words.
+function _attLabel(e){
+  if(!e)return '';
+  if(e.k==='no_show')return 'No-show';
+  // Her own change is never "late" against the client: it is listed, not counted.
+  if(e.by==='you')return e.k==='reschedule'?'You moved it':'You cancelled';
+  if(e.k==='reschedule')return _attIsLate(e)?'Late reschedule':'Rescheduled';
+  return _attIsLate(e)?'Late cancel':'Cancelled';
+}
+function _attCounts(cid){
+  const o={cancel:0,late_cancel:0,no_show:0,reschedule:0,late_reschedule:0,strikes:0,byYou:0,total:0};
+  _attList(cid).forEach(function(e){
+    if(e.by==='you'){o.byYou++;return;}
+    if(e.ex)return;
+    const late=_attIsLate(e);
+    if(e.k==='no_show')o.no_show++;
+    else if(e.k==='reschedule'){if(late)o.late_reschedule++;else o.reschedule++;}
+    else {if(late)o.late_cancel++;else o.cancel++;}
+    o.total++;
+  });
+  o.strikes=o.late_cancel+o.no_show+o.late_reschedule;
+  return o;
+}
+function _attFlagged(cid){const n=_attFlagAt();return n>0&&_attCounts(cid).strikes>=n;}
+function _attSummaryText(cnt){
+  const p=[];const pl=function(n,one,many){return n+' '+(n===1?one:many);};
+  if(cnt.late_cancel)p.push(pl(cnt.late_cancel,'late cancel','late cancels'));
+  if(cnt.no_show)p.push(pl(cnt.no_show,'no-show','no-shows'));
+  if(cnt.late_reschedule)p.push(pl(cnt.late_reschedule,'late reschedule','late reschedules'));
+  if(cnt.cancel)p.push(pl(cnt.cancel,'cancel','cancels'));
+  if(cnt.reschedule)p.push(pl(cnt.reschedule,'reschedule','reschedules'));
+  return p.join(', ');
+}
+// Add or update one entry. An entry that already exists (the same Square cancel seen again, on this
+// device or another) is left as she has it unless force: her own correction always stands.
+function _attLog(cid,entry,force){
+  if(!cid||!CL[cid]||!entry||!entry.id)return false;
+  if(!clientAttendance[cid]||!Array.isArray(clientAttendance[cid]))clientAttendance[cid]=[];
+  const list=clientAttendance[cid];
+  const i=list.findIndex(function(e){return e&&e.id===entry.id;});
+  if(i>=0&&!force)return false;
+  const e=Object.assign({},entry,{_ts:Date.now()});
+  if(!e.ts)e.ts=Date.now();
+  if(i>=0)list[i]=e;else list.unshift(e);
+  list.sort(function(p,q){return (Number(q&&q.ts)||0)-(Number(p&&p.ts)||0);});
+  return true;
+}
+// Square rows in memory carry HTML-escaped text (_sqMapAppts); keep the plain words, escape on drawing.
+function _attUnesc(s){return String(s||'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');}
+function _attFmtWhen(ms){
+  const d=new Date(Number(ms)||0);if(!ms||isNaN(d))return '';
+  return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:(d.getFullYear()!==new Date().getFullYear())?'numeric':undefined})+' · '+_apptTimeStr(d);
+}
+function _attNotice(e){
+  // "6 hours' notice" for a cancel or a move, so she sees how late, not just that it was.
+  if(!e||e.k==='no_show'||e.late===true||e.late===false)return '';
+  const ap=Number(e.appt)||0,at=Number(e.ts)||0;if(!ap||!at)return '';
+  const h=(ap-at)/3600000;
+  if(h<=0)return 'after it started';
+  if(h<1)return 'under an hour’s notice';
+  if(h<48)return Math.round(h)+' hour'+(Math.round(h)===1?'':'s')+'’ notice';
+  return Math.round(h/24)+' days’ notice';
+}
+
+// ── Picking it up from Square ──
+// Square already knows who cancelled (CANCELLED_BY_CUSTOMER / _BY_SELLER) and any no-show she marked
+// there; /api/square/appointments now returns those as `cancelled`. A booking that MOVED is seen as its
+// start time changing between two loads (device-only note of the last start times, sc_sq_seen_start).
+// Never during boot or before her list is read: CL then holds stale or starter data, and writing
+// would push a near-empty history over the account's (CLAUDE.md §3, boot write-backs).
+function _attNotReady(){
+  try{
+    if(typeof Cloud!=='undefined'&&Cloud&&Cloud.token&&(Cloud._booting||!Cloud._pulledOnce))return true;
+    if(typeof _rosterNotReadYet==='function'&&_rosterNotReadYet())return true;
+  }catch(e){}
+  return false;
+}
+let _attSqPending=[];
+function _attFromSquare(data,upcoming){
+  if(!data)return 0;
+  if(_attNotReady()){
+    _attSqPending.push([data,upcoming]);if(_attSqPending.length>20)_attSqPending.shift();
+    if(!_attFromSquare._t){let tries=0;_attFromSquare._t=setInterval(function(){tries++;if(_attNotReady()&&tries<120)return;clearInterval(_attFromSquare._t);_attFromSquare._t=0;if(_attNotReady())return;const p=_attSqPending;_attSqPending=[];p.forEach(function(x){try{_attFromSquare(x[0],x[1]);}catch(e){}});},1000);}
+    return 0;
+  }
+  let n=0;
+  const nm=function(s){return String(s||'').trim();};
+  const owner=function(a){try{return _sqChartFor(a.customerId||'',a.customerEmail||'',a.customerPhone||'',nm(a.customerName))||'';}catch(e){return '';}};
+  (Array.isArray(data.cancelled)?data.cancelled:[]).forEach(function(a){
+    if(!a||!a.id)return;
+    const cid=owner(a);if(!cid)return;
+    const ns=(a.status==='NO_SHOW');
+    const id=(ns?'sq-ns-':'sq-c-')+a.id;
+    if(_attFind(cid,id))return;   // already there, maybe corrected by her: leave it
+    // Already written another way for this Square booking: the client cancelled (or moved to a time she
+    // has to confirm) from their own "Change or cancel" link, which cancels in Square with HER
+    // connection, so Square calls it "by seller". The link's entry, by the client, is the true one.
+    if((clientAttendance[cid]||[]).some(function(e){return e&&e.sqb===a.id&&(e.k!=='reschedule'||e.sqGone);}))return;
+    const appt=Date.parse(a.startAt)||0;const upd=Date.parse(a.updatedAt)||0;
+    if(_attLog(cid,{id:id,k:ns?'no_show':'cancel',by:(a.status==='CANCELLED_BY_SELLER')?'you':'client',ts:ns?appt:(upd||Date.now()),appt:appt,svc:nm(a.serviceName),src:'square',sqb:a.id}))n++;
+  });
+  if(upcoming&&Array.isArray(data.appointments)){
+    let seen={};try{seen=JSON.parse(localStorage.getItem('sc_sq_seen_start')||'{}')||{};}catch(e){seen={};}
+    const next={};
+    data.appointments.forEach(function(a){
+      if(!a||!a.id||!a.startAt)return;next[a.id]=a.startAt;
+      const prev=seen[a.id];if(!prev||prev===a.startAt)return;
+      const cid=owner(a);if(!cid)return;
+      const to=Date.parse(a.startAt)||0;const id='sq-rs-'+a.id+'-'+to;
+      if(_attFind(cid,id))return;   // she moved it in SlickChart, already written with who asked
+      if((clientAttendance[cid]||[]).some(function(e){return e&&e.sqb===a.id&&e.k==='reschedule'&&Math.abs((Number(e.to)||0)-to)<60000;}))return;   // the client moved it from their link
+      if(_attLog(cid,{id:id,k:'reschedule',by:'',ts:Date.parse(a.updatedAt)||Date.now(),appt:Date.parse(prev)||0,to:to,svc:nm(a.serviceName),src:'square',sqb:a.id}))n++;
+    });
+    try{localStorage.setItem('sc_sq_seen_start',JSON.stringify(next));}catch(e){}
+  }
+  if(n){persistClientAttendance();try{if(_navCur&&_navCur.screen==='client'&&_navCur.data&&!document.getElementById('att-sheet'))renderClient(_navCur.data);}catch(e){}}
+  return n;
+}
+// Square has kept every cancel and no-show for years, so fill in the past year once per device and
+// account: a month at a time, a few seconds apart, in the background. Only the history is read from it.
+async function _attBackfillSquare(){
+  if(_attBackfillSquare._run)return;
+  let owner='';try{owner=localStorage.getItem('sc_login_email')||'';}catch(e){}
+  let done={};try{done=JSON.parse(localStorage.getItem('sc_att_backfill')||'{}')||{};}catch(e){done={};}
+  const key=owner||'me';if(done[key])return;
+  _attBackfillSquare._run=true;
+  let ok=true;const now=new Date();
+  for(let back=1;back<=12;back++){
+    const d=new Date(now.getFullYear(),now.getMonth()-back,1);
+    const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    try{const r=await _sqFetch('/api/square/appointments?from='+k+'-01&days='+(new Date(d.getFullYear(),d.getMonth()+1,0).getDate()+2));_attFromSquare(r,false);}
+    catch(e){ok=false;break;}
+    await new Promise(function(res){setTimeout(res,3000);});
+  }
+  _attBackfillSquare._run=false;
+  if(ok){done[key]=Date.now();try{localStorage.setItem('sc_att_backfill',JSON.stringify(done));}catch(e){}}
+}
+
+// ── In the client's file ──
+const _ATT_KIND_IC={cancel:['ti-calendar-x','var(--p-amber)'],late_cancel:['ti-calendar-x','var(--p-red)'],no_show:['ti-user-x','var(--p-red)'],reschedule:['ti-arrows-exchange','var(--p-blue)'],late_reschedule:['ti-arrows-exchange','var(--p-red)']};
+function _attKindKey(e){const l=_attIsLate(e);return e.k==='no_show'?'no_show':(e.k==='reschedule'?(l?'late_reschedule':'reschedule'):(l?'late_cancel':'cancel'));}
+// The heads-up at the top of the profile, only once she has reached her own flag number.
+function _attendanceFlagHTML(id){
+  try{
+    if(!_attFlagged(id))return '';
+    const cnt=_attCounts(id);
+    return '<div role="note" onclick="_attOpenHistory(\''+_jsAttr2(id)+'\')" style="margin:12px 16px 0;background:var(--p-amber-bg);border:1px solid var(--p-line-ctl);border-radius:12px;padding:11px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;">'
+      +'<i class="ti ti-calendar-x" aria-hidden="true" style="font-size:18px;color:var(--p-amber);flex-shrink:0;"></i>'
+      +'<div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-amber);">'+_fileEsc(_attSummaryText({late_cancel:cnt.late_cancel,no_show:cnt.no_show,late_reschedule:cnt.late_reschedule}))+'</div>'
+      +'<div style="font-size:14px;color:var(--p-mut);">You may want a deposit or card on file before their next booking.</div></div>'
+      +'<span style="font-size:14px;font-weight:700;color:var(--accent-strong);white-space:nowrap;">History <i class="ti ti-chevron-right" aria-hidden="true" style="font-size:14px;"></i></span></div>';
+  }catch(e){return '';}
+}
+function _attOpenHistory(id){
+  _setClientTab(id,'file');
+  setTimeout(function(){try{const el=document.getElementById('att-card-'+id);if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}},60);
+}
+function _attendanceHTML(id){
+  const c=CL[id]||{};const first=_fileEsc(String(c.name||'this client').split(' ')[0]);
+  const list=_attList(id);const cnt=_attCounts(id);const flagAt=_attFlagAt();
+  const chip=function(n,lbl,col){return '<div style="flex:1;min-width:64px;background:var(--surf2);border:1px solid var(--p-line);border-radius:10px;padding:8px 6px;text-align:center;"><div style="font-size:18px;font-weight:700;color:'+(n?col:'var(--p-mut)')+';">'+n+'</div><div style="font-size:12px;color:var(--p-mut);line-height:1.3;">'+lbl+'</div></div>';};
+  const rows=list.slice(0,_attendanceHTML._all===id?500:8).map(function(e){
+    const kk=_attKindKey(e);const ic=_ATT_KIND_IC[kk];const muted=(e.by==='you'||e.ex);
+    const sub=[];
+    if(e.appt)sub.push((e.k==='reschedule'?'Was ':'For ')+_attFmtWhen(e.appt));
+    if(e.k==='reschedule'&&e.to)sub.push('moved to '+_attFmtWhen(e.to));
+    const meta=[];
+    const nt=_attNotice(e);if(nt)meta.push(nt);
+    if(e.svc)meta.push(_fileEsc(e.svc));
+    meta.push(e.by==='you'?'Not counted':(e.by==='client'?(e.k==='no_show'?'':(e.src==='link'?'Client did it from their link':'Client asked')):(e.src==='square'?'Changed in Square':'')));
+    if(e.ex)meta.push('Excused, not counted');
+    return '<button onclick="_attEdit(\''+_jsAttr2(id)+'\',\''+_jsAttr2(e.id)+'\')" style="width:100%;text-align:left;background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;padding:10px 12px;margin-bottom:6px;display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-family:inherit;'+(muted?'opacity:.7;':'')+'">'
+      +'<i class="ti '+ic[0]+'" aria-hidden="true" style="font-size:18px;color:'+(muted?'var(--p-mut)':ic[1])+';margin-top:2px;flex-shrink:0;"></i>'
+      +'<div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">'+_attLabel(e)+'</div>'
+      +(sub.length?'<div style="font-size:14px;color:var(--p-mut);line-height:1.4;">'+_fileEsc(sub.join(', '))+'</div>':'')
+      +(meta.filter(Boolean).length?'<div style="font-size:14px;color:var(--p-mut2);line-height:1.4;">'+meta.filter(Boolean).join(' · ')+'</div>':'')
+      +(e.note?'<div style="font-size:14px;color:var(--p-ink);line-height:1.4;margin-top:2px;">'+_fileEsc(e.note)+'</div>':'')
+      +'</div><i class="ti ti-pencil" aria-hidden="true" style="font-size:16px;color:var(--p-mut);flex-shrink:0;margin-top:3px;"></i></button>';
+  }).join('');
+  return '<div id="att-card-'+_fileEsc(id)+'" class="sh" style="scroll-margin-top:150px;"><h2>Cancels &amp; reschedules</h2></div>'
+    +'<div style="padding:0 16px 14px;">'
+    +(_attFlagged(id)?'<div style="background:var(--p-amber-bg);border:1px solid var(--p-line-ctl);border-radius:10px;padding:9px 12px;margin-bottom:8px;font-size:16px;color:var(--p-amber);"><i class="ti ti-alert-triangle" aria-hidden="true"></i> '+first+' has '+cnt.strikes+' late change'+(cnt.strikes===1?'':'s')+' or no-show'+(cnt.strikes===1?'':'s')+'.</div>':'')
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">'
+      +chip(cnt.late_cancel,'Late cancels','var(--p-red)')+chip(cnt.no_show,'No-shows','var(--p-red)')+chip(cnt.cancel,'Cancels','var(--p-amber)')+chip(cnt.reschedule+cnt.late_reschedule,'Reschedules'+(cnt.late_reschedule?' ('+cnt.late_reschedule+' late)':''),'var(--p-blue)')
+    +'</div>'
+    +(rows||'<div style="font-size:16px;color:var(--p-mut);background:var(--surf2);border:1px dashed var(--p-line);border-radius:12px;padding:14px;text-align:center;margin-bottom:6px;">No cancels, no-shows or reschedules yet. They are added here when you cancel, move or mark a no-show, and from Square.</div>')
+    +((list.length>8&&_attendanceHTML._all!==id)?'<button onclick="_attendanceHTML._all=\''+_jsAttr2(id)+'\';renderClient(\''+_jsAttr2(id)+'\');_setClientTab(\''+_jsAttr2(id)+'\',\'file\')" style="width:100%;background:none;border:none;color:var(--accent-strong);font-size:16px;font-weight:600;cursor:pointer;padding:6px;font-family:inherit;">Show all '+list.length+'</button>':'')
+    +(cnt.byYou?'<div style="font-size:14px;color:var(--p-mut);margin:2px 0 6px;">Ones you cancelled or moved yourself are listed but not counted.</div>':'')
+    +'<div style="display:flex;gap:8px;margin-top:4px;">'
+      +'<button onclick="_attEdit(\''+_jsAttr2(id)+'\',\'\')" class="btng" style="flex:1;justify-content:center;"><i class="ti ti-plus" aria-hidden="true"></i> Add one</button>'
+      +'<button onclick="_attSettings(\''+_jsAttr2(id)+'\')" class="btng" style="flex:1;justify-content:center;"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> Late = under '+_attLateHours()+'h</button>'
+    +'</div>'
+    +'<div style="font-size:14px;color:var(--p-mut);margin-top:6px;display:flex;align-items:center;gap:4px;"><i class="ti ti-lock" aria-hidden="true" style="font-size:14px;"></i> Private to you, never shown to the client.'+(flagAt?' Flagged at '+flagAt+'.':' Flag off.')+'</div>'
+    +'</div>';
+}
+// One line on the appointment sheet, so the history is in front of her when she books or moves them.
+function _attApptNoteHTML(cid){
+  try{if(!cid)return '';const cnt=_attCounts(cid);if(!cnt.strikes&&!cnt.cancel&&!cnt.reschedule)return '';
+    const t=_attSummaryText(cnt);const fl=_attFlagged(cid);
+    return '<div style="font-size:14px;color:'+(fl?'var(--p-amber)':'var(--p-mut)')+';background:'+(fl?'var(--p-amber-bg)':'var(--surf2)')+';border:1px solid var(--p-line-ctl);border-radius:8px;padding:7px 10px;margin:-6px 0 12px;"><i class="ti ti-calendar-x" aria-hidden="true"></i> Before: '+_fileEsc(t)+'</div>';
+  }catch(e){return '';}
+}
+
+// ── Sheets ──
+function _attSheet(inner){
+  _attClose();
+  const m=document.createElement('div');m.id='att-sheet';
+  m.style.cssText='position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;width:var(--ov-w,390px);max-width:100%;z-index:330;display:flex;flex-direction:column;justify-content:flex-end;';
+  m.innerHTML='<div onclick="_attClose()" style="flex:1;background:rgba(0,0,0,.5);"></div>'
+    +'<div role="dialog" aria-modal="true" style="background:var(--surf1);border-radius:16px 16px 0 0;padding:18px 16px 26px;border-top:1px solid var(--p-line);max-height:90%;overflow:auto;"><div style="width:36px;height:4px;background:var(--p-chip);border-radius:2px;margin:0 auto 14px;"></div>'+inner+'</div>';
+  (document.querySelector('.shell')||document.body).appendChild(m);
+}
+function _attClose(){const m=document.getElementById('att-sheet');if(m)m.remove();}
+function _attChoice(name,opts,cur){
+  return '<div role="radiogroup" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">'+opts.map(function(o){const on=o[0]===cur;
+    return '<label style="display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border-radius:10px;border:1px solid '+(on?'var(--accent)':'var(--p-line-ctl)')+';background:'+(on?'var(--accent-tint)':'var(--surf2)')+';font-size:16px;color:var(--p-ink);cursor:pointer;"><input type="radio" name="'+name+'" value="'+o[0]+'"'+(on?' checked':'')+' onchange="_attPaintChoice(this)" style="width:18px;height:18px;margin:0;accent-color:var(--accent-strong);"> '+o[1]+'</label>';}).join('')+'</div>';
+}
+function _attPaintChoice(inp){try{document.querySelectorAll('input[name="'+inp.name+'"]').forEach(function(r){const l=r.parentNode;l.style.borderColor=r.checked?'var(--accent)':'var(--p-line-ctl)';l.style.background=r.checked?'var(--accent-tint)':'var(--surf2)';});}catch(e){}}
+function _attPicked(name){const r=document.querySelector('input[name="'+name+'"]:checked');return r?r.value:'';}
+function _attDT(ms){if(!ms)return ['',''];const d=new Date(Number(ms));if(isNaN(d))return ['',''];return [_calKey(d),String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')];}
+// Edit one entry, or add one by hand (eid ''), e.g. from her paper book.
+function _attEdit(cid,eid){
+  const c=CL[cid];if(!c)return;
+  const e=eid?_attFind(cid,eid):null;if(eid&&!e)return;
+  const kind=e?_attKindKey(e):'late_cancel';
+  const dt=_attDT(e?e.appt:Date.now());
+  _attSheet('<div style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:12px;">'+(e?'Edit':'Add to')+' '+_fileEsc(String(c.name||'').split(' ')[0])+'’s history</div>'
+    +'<span class="fl-lbl">What happened</span>'
+    +_attChoice('att-kind',[['cancel','Cancelled'],['late_cancel','Late cancel'],['no_show','No-show'],['reschedule','Rescheduled'],['late_reschedule','Late reschedule']],kind)
+    +'<span class="fl-lbl">Who asked</span>'
+    +_attChoice('att-by',[['client','The client'],['you','I did (not counted)']],(e&&e.by==='you')?'you':'client')
+    +'<span class="fl-lbl">Appointment it was for</span>'
+    +'<div style="display:flex;gap:10px;margin-bottom:12px;"><input type="date" class="fi" id="att-date" aria-label="Appointment date" value="'+dt[0]+'" style="flex:1;"><input type="time" class="fi" id="att-time" aria-label="Appointment time" value="'+dt[1]+'" style="flex:1;"></div>'
+    +'<label style="display:flex;align-items:center;gap:10px;font-size:16px;color:var(--p-ink);margin-bottom:12px;cursor:pointer;"><input type="checkbox" id="att-ex"'+((e&&e.ex)?' checked':'')+' style="width:20px;height:20px;accent-color:var(--accent-strong);"> Excused (sick, emergency). Keep it here but don’t count it.</label>'
+    +'<span class="fl-lbl">Note (optional)</span>'
+    +'<textarea class="fi" id="att-note" rows="2" placeholder="Fee charged, deposit kept, reason they gave…" style="margin-bottom:14px;">'+_fileEsc((e&&e.note)||'')+'</textarea>'
+    +'<button class="btnp" style="border-radius:12px;" onclick="_attEditSave(\''+_jsAttr2(cid)+'\',\''+_jsAttr2(eid||'')+'\')"><i class="ti ti-check" aria-hidden="true"></i> Save</button>'
+    +(e?'<button onclick="_attRemove(\''+_jsAttr2(cid)+'\',\''+_jsAttr2(eid)+'\')" style="width:100%;margin-top:9px;background:var(--p-red-bg);border:1px solid var(--p-red-line);color:var(--p-red);border-radius:12px;padding:12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-trash" aria-hidden="true"></i> Take it off the history</button>':'')
+    +'<button onclick="_attClose()" style="width:100%;margin-top:8px;background:none;border:none;color:var(--p-mut);font-size:16px;cursor:pointer;padding:6px;font-family:inherit;">Close</button>');
+}
+function _attEditSave(cid,eid){
+  const kind=_attPicked('att-kind')||'cancel';const by=_attPicked('att-by')||'client';
+  const dv=(document.getElementById('att-date')||{}).value||'';const tv=(document.getElementById('att-time')||{}).value||'12:00';
+  let appt=0;if(dv){const d=new Date(dv+'T'+tv+':00');if(!isNaN(d))appt=d.getTime();}
+  if(!appt){if(typeof proToast==='function')proToast('Pick the appointment date');return;}
+  const prev=eid?_attFind(cid,eid):null;
+  const k=kind==='no_show'?'no_show':(kind.indexOf('reschedule')>=0?'reschedule':'cancel');
+  const e=Object.assign({},prev||{id:'h-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),src:'hand',ts:appt},{
+    k:k,by:by,appt:appt,ex:!!(document.getElementById('att-ex')||{}).checked,note:String((document.getElementById('att-note')||{}).value||'').trim().slice(0,500)});
+  // Late is what she picked. On an entry the app worked out, keep working it out unless she changed it.
+  const wantLate=(kind==='late_cancel'||kind==='late_reschedule');
+  if(k==='no_show')delete e.late;
+  else if(!prev||prev.late===true||prev.late===false||_attIsLate(Object.assign({},prev,{appt:appt,k:k}))!==wantLate)e.late=wantLate;
+  if(!e.note)delete e.note;if(!e.ex)delete e.ex;
+  _attLog(cid,e,true);persistClientAttendance();_attClose();
+  if(typeof proToast==='function')proToast(prev?'Updated':'Added to their history');
+  _attRerender(cid);
+}
+function _attRemove(cid,eid){
+  const go=function(){const e=_attFind(cid,eid);if(!e)return;_attLog(cid,Object.assign({},e,{removed:true}),true);persistClientAttendance();_attClose();if(typeof proToast==='function')proToast('Taken off');_attRerender(cid);};
+  if(typeof confirmModal==='function')confirmModal({title:'Take this off the history?',body:'It won’t show or count any more, on any of your devices.',action:'Remove'},go);else go();
+}
+function _attRerender(cid){try{if(_navCur&&_navCur.screen==='client'&&_navCur.data===cid){renderClient(cid);_setClientTab(cid,'file');const el=document.getElementById('att-card-'+cid);if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'});}}catch(e){}}
+function _attSettings(cid){
+  const fa=_attFlagAt();
+  _attSheet('<div style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:6px;">Cancel &amp; no-show settings</div>'
+    +'<div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:14px;">These are yours to set and apply to every client.</div>'
+    +'<span class="fl-lbl">Late means less than this many hours’ notice</span>'
+    +'<input type="number" class="fi" id="att-hours" min="1" max="720" step="1" inputmode="numeric" value="'+_attLateHours()+'" style="margin-bottom:12px;">'
+    +'<span class="fl-lbl">Flag a client after this many late cancels, late reschedules or no-shows (0 = never)</span>'
+    +'<input type="number" class="fi" id="att-flag" min="0" max="50" step="1" inputmode="numeric" value="'+fa+'" style="margin-bottom:14px;">'
+    +'<button class="btnp" style="border-radius:12px;" onclick="_attSettingsSave(\''+_jsAttr2(cid||'')+'\')"><i class="ti ti-check" aria-hidden="true"></i> Save</button>'
+    +'<button onclick="_attClose()" style="width:100%;margin-top:8px;background:none;border:none;color:var(--p-mut);font-size:16px;cursor:pointer;padding:6px;font-family:inherit;">Close</button>');
+}
+function _attSettingsSave(cid){
+  const h=Number((document.getElementById('att-hours')||{}).value);const f=Number((document.getElementById('att-flag')||{}).value);
+  if(!(h>=1&&h<=720)){if(typeof proToast==='function')proToast('Enter hours between 1 and 720');return;}
+  if(!(f>=0&&f<=50)){if(typeof proToast==='function')proToast('Enter a number from 0 to 50');return;}
+  bizInfo.lateCancelHours=Math.round(h);bizInfo.attendFlagAt=Math.round(f);
+  try{saveBizInfo(true);}catch(e){}
+  _attClose();if(typeof proToast==='function')proToast('Saved');
+  if(cid)_attRerender(cid);
+}
+// A cancel or move the client made from the "Change or cancel" link in their confirmation email
+// (api/book-manage.js -> booking_change event). Tied to her Square booking when there is one (sqb), so
+// Square's own report of the same cancel (it says "by seller": the link uses her connection) and the
+// moved booking's new time are not written a second time.
+function _attFromBookingLink(cid,ev,old){
+  cid=cid&&CL[cid]?cid:'';if(!cid||!ev||!ev.payload)return false;
+  const p=ev.payload;const sqb=String((old&&old.squareBookingId)||'')||undefined;
+  const prevW=_apptWhen(p.prevDate||(old&&old.date)||'',p.prevTime||(old&&old.time)||'');const nowW=_apptWhen(p.date||'',p.time||'');
+  const ts=Number(ev.created_at)||Date.parse(ev.created_at)||Date.now();
+  const e=(p.action==='move')
+    ?{id:'bk-rs-'+ev.id,k:'reschedule',by:'client',ts:ts,appt:prevW?prevW.getTime():0,to:nowW?nowW.getTime():0,svc:String(p.treatment||''),src:'link'}
+    :{id:'bk-c-'+ev.id,k:'cancel',by:'client',ts:ts,appt:prevW?prevW.getTime():0,svc:String(p.treatment||''),src:'link'};
+  if(sqb){e.sqb=sqb;if(p.action==='move'&&!(p.confirmed&&p.squareDone))e.sqGone=true;}
+  if(!_attLog(cid,e))return false;
+  persistClientAttendance();return true;
+}
+// Asked when she cancels a booking: who called it off. A late one is named as late before she picks.
+// opts {cid, appt (ms), manual}. done(kind) with kind 'client' | 'you' | 'mistake' (manual only).
+function _attAskCancel(opts,done){
+  const late=opts.appt&&((opts.appt-Date.now())<_attLateHours()*3600000);
+  const nm=(opts.cid&&CL[opts.cid])?_fileEsc(String(CL[opts.cid].name||'').split(' ')[0]):'The client';
+  const b=function(k,ic,lbl,sub,red){return '<button onclick="_attAskPick(\''+k+'\')" style="width:100%;text-align:left;background:'+(red?'var(--p-red-bg)':'var(--surf2)')+';border:1px solid '+(red?'var(--p-red-line)':'var(--p-line-ctl)')+';border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:11px;cursor:pointer;font-family:inherit;"><i class="ti '+ic+'" aria-hidden="true" style="font-size:18px;color:'+(red?'var(--p-red)':'var(--accent-strong)')+';flex-shrink:0;"></i><span style="flex:1;min-width:0;"><span style="display:block;font-size:16px;font-weight:600;color:'+(red?'var(--p-red)':'var(--p-ink)')+';">'+lbl+'</span><span style="display:block;font-size:14px;color:var(--p-mut);">'+sub+'</span></span></button>';};
+  _attSheet('<div style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:4px;">'+(opts.manual?'Cancel or delete this appointment?':'Cancel this appointment?')+'</div>'
+    +'<div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:14px;">'+(opts.manual?'':'This cancels the booking in Square and notifies the client per your Square settings. ')+'Who called it off?</div>'
+    +b('client','ti-calendar-x',nm+' cancelled',late?('Late cancel: under '+_attLateHours()+' hours’ notice. Saved to their history.'):'Saved to their history.',!!late)
+    +b('you','ti-calendar-off','I cancelled it','Listed in their history, not counted against them.',false)
+    +(opts.manual?b('mistake','ti-trash','Delete it, it was a mistake','Nothing is added to their history.',false):'')
+    +'<button onclick="_attClose()" style="width:100%;margin-top:4px;background:none;border:none;color:var(--p-mut);font-size:16px;cursor:pointer;padding:6px;font-family:inherit;">Keep the appointment</button>');
+  _attAskCancel._done=done;
+}
+function _attAskPick(k){const d=_attAskCancel._done;_attAskCancel._done=null;_attClose();if(typeof d==='function')d(k);}
+// "Who asked to move it" on the reschedule sheets. Client is the usual case, so it starts there.
+let _adWho='client';
+function _attWhoHTML(){_adWho='client';return '<span class="fl-lbl">Who asked to move it</span>'+_attChoice('ad-who',[['client','The client'],['you','I did']],'client').replace(/onchange="_attPaintChoice\(this\)"/g,'onchange="_attPaintChoice(this);_adWho=this.value"');}
+// Mark a past booking as a no-show (Square cannot be told from here; it is kept in SlickChart).
+function _attMarkNoShow(cid,id,appt,svc,src){
+  if(!cid||!CL[cid]){if(typeof proToast==='function')proToast('Link this booking to a client first');return;}
+  const eid=(src==='square'?'sq-ns-':'ma-ns-')+id;
+  const ex=_attFind(cid,eid);
+  if(ex&&!ex.removed){if(typeof proToast==='function')proToast('Already marked as a no-show');return;}
+  _attLog(cid,{id:eid,k:'no_show',by:'client',ts:Number(appt)||Date.now(),appt:Number(appt)||0,svc:_attUnesc(svc),src:src,sqb:src==='square'?id:undefined},true);
+  persistClientAttendance();
+  try{_closeApptSheet();}catch(e){}
+  if(typeof proToast==='function')proToast('Marked as a no-show in '+_fileEsc(String(CL[cid].name||'').split(' ')[0])+'’s history');
 }
 
 // Quick-add appointment modal

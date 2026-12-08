@@ -7,6 +7,37 @@ break quietly if nobody touches it.
 ---
 
 
+### 2026-12-08: cancel & reschedule history in the client's file (thread "Track client reschedules and cancels"), build `2026-12-08a`
+
+Ashley: *"add a function in client files to track reschedules/cancels ... repeat offenders ... show
+reschedules, cancels, late cancels (under 24 hours), etc."* and *"research what [GlossGenius], vagaro, etc do"*.
+Research (2026-12-08): Vagaro adds a no-show to the client's total when marked and lets a cancel be
+"added to the customer's history"; Mangomint has a late-cancel window in hours and "Change Cancellation
+Type"; Fresha keeps cancel reasons plus a Cancellations & No-Show report; GlossGenius only suggests
+writing it in client notes; Square sellers are asking for a private reliability flag Square lacks.
+
+- **Data:** `sc_attendance` = {clientId:[entry]} (kv, provider-only, never on the client record). In
+  `_CLIENT_MAP_KEYS` and `_CLIENT_MAP_LIST` (entries accumulate; removal is a soft `removed:true` with a
+  newer `_ts`, so the union never resurrects). Ids derive from Square bookings (`sq-c-`, `sq-ns-`,
+  `sq-rs-<id>-<new start ms>`), the client's link event (`bk-c-`/`bk-rs-<event id>`) or the manual appt
+  (`ma-c-`, `ma-ns-`, `ma-rs-`). Client merges union it (`_mergeSideStores`). Settings are hers, on the
+  card: `bizInfo.lateCancelHours` (default 24) and `bizInfo.attendFlagAt` (default 2, 0 = off).
+- **Where entries come from:** Square's own CANCELLED_BY_CUSTOMER / _BY_SELLER / NO_SHOW (new additive
+  `cancelled` list + `updatedAt` on /api/square/appointments; DECLINED left out), a Square booking whose
+  start time changed between loads (device-only `sc_sq_seen_start`), a one-time per-device backfill of
+  the past 12 months (`sc_att_backfill`, device-only), the cancel sheet ("Who called it off?" client /
+  me / for manual appts "it was a mistake"), the reschedule sheets ("Who asked to move it"), "Mark as
+  no-show" on any appointment that has started (past Square rows now open a sheet), the client's own
+  "Change or cancel" link (`_attFromBookingLink` inside `_clientBookingChanges`; tied by `sqb` to the
+  Square booking so Square's "by seller" report of the same cancel is not a second entry), and "Add one"
+  by hand. Her corrections (who, late, excused, note) always win over a later Square read.
+- **Shown:** Their file tab "Cancels & reschedules" (counts + list, edit/excuse/remove), an amber heads-up
+  at the top of the profile once she reaches her flag number, and a "Before: ..." line on the
+  appointment sheet. Her own cancels/moves are listed, never counted.
+- Test: `scratchpad/test-attendance-history.mjs` 38/38 Chromium and WebKit (WebKit needs
+  `PLAYWRIGHT_BROWSERS_PATH` pointing at a webkit install; `SC_ENGINE=webkit`). Serves the app from the
+  repo inside the browser, no web server. Control: without the link hook the link case fails.
+
 ### 2026-12-07: ChatGPT referrals (thread "Get more sign-ups from ChatGPT")
 
 Second ChatGPT sign-up that day (Elizabeth Burton, landed on /). Asked signed-out ChatGPT "What is the

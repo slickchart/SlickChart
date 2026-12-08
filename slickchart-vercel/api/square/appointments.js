@@ -84,6 +84,11 @@ export default async function handler(req, res) {
     await unfiltered;
 
     const bookings = raw.filter(isLive);
+    // Cancelled and no-show bookings in the same window, for the client's cancel & reschedule history
+    // (Ashley, 2026-12-08: "track reschedules/cancels ... if people are repeat offenders"). Square keeps
+    // who cancelled (CANCELLED_BY_CUSTOMER / _BY_SELLER) and a no-show she marked in Square. A request
+    // she declined is not the client's doing, so DECLINED stays out. Added field; older builds ignore it.
+    const gone = raw.filter((b) => ['CANCELLED_BY_CUSTOMER', 'CANCELLED_BY_SELLER', 'NO_SHOW'].includes(b.status));
 
     // Resolve customer names. One request per unique customer, all at once, used to run straight into
     // Square's rate limit on a busy calendar: every lookup it refused came back as "Client", and the app
@@ -91,7 +96,7 @@ export default async function handler(req, res) {
     // first-visit prompt (Ashley, 2026-11-05: a returning client booked online and was not in her list).
     // Square's bulk lookup takes 100 ids per request; anyone it does not return is tried on their own,
     // a few at a time, with one retry.
-    const ids = [...new Set(bookings.map(b => b.customer_id).filter(Boolean))];
+    const ids = [...new Set(bookings.concat(gone).map(b => b.customer_id).filter(Boolean))];
     const cust = {};
     const keep = (id, c) => {
       if (!c) return;
@@ -127,7 +132,7 @@ export default async function handler(req, res) {
     // resolve; a failure just leaves the names blank and the app falls back to its generic label.
     const svcName = {};
     try {
-      const varIds = [...new Set(bookings
+      const varIds = [...new Set(bookings.concat(gone)
         .map((b) => ((b.appointment_segments || [])[0] || {}).service_variation_id)
         .filter(Boolean))];
       if (varIds.length) {
@@ -136,8 +141,7 @@ export default async function handler(req, res) {
       }
     } catch (e) { /* names unavailable — the app shows its generic label rather than nothing */ }
 
-    const appointments = bookings
-      .map((b) => {
+    const shape = (b) => {
         const seg = (b.appointment_segments || [])[0] || {};
         return {
           id: b.id,
@@ -156,12 +160,17 @@ export default async function handler(req, res) {
           durationMinutes: seg.duration_minutes || null,
           serviceVariationId: seg.service_variation_id || '',
           serviceName: svcName[seg.service_variation_id] || '',
-          teamMemberId: seg.team_member_id || ''
+          teamMemberId: seg.team_member_id || '',
+          // When the booking last changed: for a cancelled one, about when it was cancelled; for a moved
+          // one, about when it was moved. Lets the app tell a late cancel from an early one.
+          updatedAt: b.updated_at || ''
         };
-      })
-      .sort((a, b) => (a.startAt || '').localeCompare(b.startAt || ''));
+    };
+    const byStart = (a, b) => (a.startAt || '').localeCompare(b.startAt || '');
+    const appointments = bookings.map(shape).sort(byStart);
+    const cancelled = gone.map(shape).sort(byStart);
 
-    res.status(200).json({ count: appointments.length, appointments });
+    res.status(200).json({ count: appointments.length, appointments, cancelled });
   } catch (e) {
     res.status(e.status || 500).json({ error: e.message, details: e.squareErrors || null });
   }

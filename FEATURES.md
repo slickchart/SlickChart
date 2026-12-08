@@ -52,6 +52,22 @@ saved anywhere", not "does this always call that".
 | `_assembleClientData` | `/api/square/orders` | via `_autoHomecareFromPurchases` |
 | `_assembleClientData` | `/api/square/pay-config` | via `_addCardOnFile` |
 | `_assembleClientData` | `/api/square/save-card` | via `_addCardOnFile` |
+| `_attBackfillSquare` | `/api/square/appointments` | direct |
+| `_attEditSave` | `/api/square/charge-card` | via `_loadClientCards` |
+| `_attEditSave` | `/api/square/loyalty` | via `_loadClientLoyalty` |
+| `_attEditSave` | `/api/square/orders` | via `_autoHomecareFromPurchases` |
+| `_attEditSave` | `/api/square/pay-config` | via `_addCardOnFile` |
+| `_attEditSave` | `/api/square/save-card` | via `_addCardOnFile` |
+| `_attRemove` | `/api/square/charge-card` | via `_loadClientCards` |
+| `_attRemove` | `/api/square/loyalty` | via `_loadClientLoyalty` |
+| `_attRemove` | `/api/square/orders` | via `_autoHomecareFromPurchases` |
+| `_attRemove` | `/api/square/pay-config` | via `_addCardOnFile` |
+| `_attRemove` | `/api/square/save-card` | via `_addCardOnFile` |
+| `_attSettingsSave` | `/api/square/charge-card` | via `_loadClientCards` |
+| `_attSettingsSave` | `/api/square/loyalty` | via `_loadClientLoyalty` |
+| `_attSettingsSave` | `/api/square/orders` | via `_autoHomecareFromPurchases` |
+| `_attSettingsSave` | `/api/square/pay-config` | via `_addCardOnFile` |
+| `_attSettingsSave` | `/api/square/save-card` | via `_addCardOnFile` |
 | `_attnGateCheck` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_attnTilesHTML` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_autoHomecareFromPurchases` | `/api/square/orders` | direct |
@@ -419,10 +435,7 @@ saved anywhere", not "does this always call that".
 | `_loadRemovedPhotos` | `/api/guide-file` | via `_getGuideFile` |
 | `_loadSessions` | `/api/sessions` | direct |
 | `_loadSquareAppts` | `/api/square/appointments` | direct |
-| `_loadSquareHistory` | `/api/consult-slug` | via `_loadConsultLink` |
 | `_loadSquareHistory` | `/api/square/appointments` | direct |
-| `_loadSquareHistory` | `/api/square/booking-options` | via `openSquareBook` |
-| `_loadSquareHistory` | `/api/square/connect` | via `_sqConnect` |
 | `_loadTotpState` | `/api/totp-setup` | via `_beginTotpEnroll` |
 | `_loadTotpState` | `/api/totp-verify` | via `_confirmDisableTotp` |
 | `_logInPersonForm` | `/api/clients` | via `_syncSpecificClientsToServer` |
@@ -1036,10 +1049,6 @@ saved anywhere", not "does this always call that".
 | `onboardToggleProf` | `/api/feedback` | via `_sendBetaFeedback` |
 | `onboardToggleProf` | `/api/square/connect` | via `_sqConnect` |
 | `onboardToggleProf` | `/api/square/connection` | via `_sqConnState` |
-| `openApptDetail` | `/api/square/appointments` | via `_loadSquareAppts` |
-| `openApptDetail` | `/api/square/availability` | via `_adLoadSlots` |
-| `openApptDetail` | `/api/square/cancel-booking` | via `_doCancelSquare` |
-| `openApptDetail` | `/api/square/reschedule-booking` | via `_apptRescheduleSquare` |
 | `openBetaFeedback` | `/api/feedback` | via `_sendBetaFeedback` |
 | `openClientCleanup` | `/api/clients` | via `_tidySaveToAccount` |
 | `openClientCleanup` | `/api/square/connect` | via `_sqConnect` |
@@ -1455,10 +1464,10 @@ stale device can wipe newer data from another one (CLAUDE.md §0.6).
 `sc_affiliate_custom`, `sc_courses_custom`, `sc_hide_sample`, `sc_orphan_dismissed`, `sc_photorelease_migrated`, `sc_protocols_custom`, `sc_service_menu_custom`
 
 **per-client map (_mergeClientMap)**  
-`sc_body_maps`, `sc_client_homecare`, `sc_client_recs`, `sc_healing_stage`, `sc_note_drafts`, `sc_photo_index`, `sc_pro_vc_invites`, `sc_rec_reasons`, `sc_session_summaries`, `sc_summary_guides`
+`sc_attendance`, `sc_body_maps`, `sc_client_homecare`, `sc_client_recs`, `sc_healing_stage`, `sc_note_drafts`, `sc_photo_index`, `sc_pro_vc_invites`, `sc_rec_reasons`, `sc_session_summaries`, `sc_summary_guides`
 
 **per-client map whose entries ACCUMULATE (_CLIENT_MAP_LIST)**  
-`sc_photo_index`, `sc_session_summaries`
+`sc_attendance`, `sc_photo_index`, `sc_session_summaries`
 
 **Special-cased in `Cloud.pull()`**  
 `sc_affiliate_links`, `sc_attn_seen`, `sc_availability`, `sc_bizinfo`, `sc_bookings`, `sc_brand_colors`, `sc_captured_photos`, `sc_clients`, `sc_courses`, `sc_forms`, `sc_import_batches`, `sc_manual_appts`, `sc_msgstore`, `sc_pro_vc_subs`, `sc_resources`, `sc_seen_events`, `sc_sent_routines`, `sc_service_menu`, `sc_suggested_forms`, `sc_summary_drafts`, `sc_threads`, `sc_workspace`
