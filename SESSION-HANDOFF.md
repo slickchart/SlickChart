@@ -6,6 +6,23 @@ break quietly if nobody touches it.
 
 ---
 
+
+### 2026-12-07: ChatGPT referrals (thread "Get more sign-ups from ChatGPT")
+
+Second ChatGPT sign-up that day (Elizabeth Burton, landed on /). Asked signed-out ChatGPT "What is the
+best app for a solo esthetician? I need booking, client charts and consent forms": it named Vagaro,
+GlossGenius, Fresha and cited ONLY their own pricing pages. "GlossGenius alternatives for a solo
+esthetician" named Vagaro, Fresha, Square Appointments, Acuity, Mangomint. "App made by an esthetician
+for estheticians" named SlickChart first. So: (1) new `/pricing` page (main 60aca7d; sitemap + footer
+via release f590cf5); (2) `best-software-solo-esthetician` retitled "Best app for a solo esthetician in
+2026", competitor prices re-checked 2026-12-07, and it no longer says SlickChart "isn't a booking
+system / needs Square"; 64 other posts no longer imply Square is required (1e7d822); (3) DRAFT
+`glossgenius-alternatives-solo-esthetician.md` waits for her OK; (4) listing requests emailed from
+ashley@slickchart.app to info@ gitnux.org, zipdo.co, wifitalents.com, worldmetrics.org (their "apply for
+a listing" addresses); any paid offer goes to her first. G2/Capterra/GetApp/Software Advice were already
+done in the "Boost SEO" thread. AlternativeTo skipped on purpose: no salon/esthetician apps are on it
+(Vagaro isn't), so it isn't a source for these questions.
+
 ### 2026-12-05: Meta is told when a provider finishes signing up (/welcome), not only "opened checkout"
 
 Ashley's Ads Manager (30 days): 7 "Initiate checkout" from her two reels, ~$89, and no way to see how
