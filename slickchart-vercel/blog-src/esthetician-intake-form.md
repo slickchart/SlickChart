@@ -87,6 +87,6 @@ Your board and your insurer are the right places to check anything regulatory.
 
 ## Use this form with your clients
 
-SlickChart has this exact esthetician intake form built in for subscribers. It goes to the client's phone to fill in before the first visit, or they sign on your device in the room, and any health item they check is flagged for you in their chart. It works alongside the Square account you already have. You can see every form in the collection on the [esthetician forms](/esthetician-forms) page.
+SlickChart has this exact esthetician intake form built in for subscribers. It goes to the client's phone to fill in before the first visit, or they sign on your device in the room, and any health item they check is flagged for you in their chart. It has its own booking and payments, or works alongside Square if you already use it. You can see every form in the collection on the [esthetician forms](/esthetician-forms) page.
 
 Prefer paper? The printable esthetician intake and consent forms are in my [Etsy shop](https://slickchart.etsy.com/listing/4594121111), ready to print or edit in free Canva.

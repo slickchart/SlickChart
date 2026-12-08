@@ -52,6 +52,6 @@ None of that adds a single hour in the treatment room. It does take some time at
 
 You can stitch this together from a DM inbox, a Google Form, a PDF tool and a list of links. Plenty of people start that way. The trouble is that the photos, the advice, the products and the follow up end up in five places, and none of it is attached to the client's record.
 
-That is why I built these into [SlickChart](/slickchart): photo and product consults with a public consult link, a guide and course builder, and homecare plans where every pick is shoppable in office, through your shop, your vendor affiliate links or Amazon. It all sits on the client's record next to their charts, and SlickChart never takes a cut of what you sell. It connects to the Square account you already use.
+That is why I built these into [SlickChart](/slickchart): photo and product consults with a public consult link, a guide and course builder, and homecare plans where every pick is shoppable in office, through your shop, your vendor affiliate links or Amazon. It all sits on the client's record next to their charts, and SlickChart never takes a cut of what you sell. It has its own booking and payments, and connects to Square in one click if you already use it.
 
 Whatever you use, start small. One consult type, one guide, one product list. The skill you are selling is the one you already have.

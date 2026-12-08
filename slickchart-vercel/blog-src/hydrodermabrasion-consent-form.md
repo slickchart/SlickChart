@@ -70,6 +70,6 @@ Consent requirements and scope of practice vary by state, so check with your sta
 
 ## Making it easy
 
-SlickChart has this exact form and aftercare built in for esthetician subscribers. It goes to the client's phone to sign before the visit, or they sign on your device in the room, and any checked contraindication is flagged for you. The aftercare lands in the client's own app, styled with your logo, and it all works alongside the Square account you already have. If that would save you paperwork, [try SlickChart](/slickchart).
+SlickChart has this exact form and aftercare built in for esthetician subscribers. It goes to the client's phone to sign before the visit, or they sign on your device in the room, and any checked contraindication is flagged for you. The aftercare lands in the client's own app, styled with your logo, and it has its own booking and payments, or works alongside Square if you already use it. If that would save you paperwork, [try SlickChart](/slickchart).
 
 Prefer paper? The printable hydrodermabrasion set, with the consent form, protocol and aftercare, is in my [Etsy shop](https://slickchart.etsy.com/listing/4594141985), ready to print or edit in free Canva.
