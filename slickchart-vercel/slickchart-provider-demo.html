@@ -15199,9 +15199,9 @@ function _openFaceChart(id){
   _fcClientId=id;_fcDraft={marks:ex?ex.marks.map(m=>Object.assign({},m)):[],type:'acne'};
   _fcDraft._orig=JSON.stringify(_fcDraft.marks);
   const ov=document.createElement('div');ov.id='face-chart-ov';
-  ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px;';
+  ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px));';
   ov.onclick=e=>{if(e.target===ov)_fcClose();};
-  ov.innerHTML=`<div style="background:var(--surf1);border:1px solid var(--p-line);border-radius:16px;padding:16px;width:380px;max-width:100%;max-height:94vh;overflow:auto;">
+  ov.innerHTML=`<div style="background:var(--surf1);border:1px solid var(--p-line);border-radius:16px;padding:16px;width:380px;max-width:100%;max-height:100%;overflow:auto;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Face chart</div><button aria-label="Close" onclick="_fcClose()" style="border:none;background:none;color:var(--p-mut);font-size:22px;cursor:pointer;">✕</button></div>
     <div id="fc-body"></div></div>`;
   (document.querySelector('.shell')||document.body).appendChild(ov);
@@ -41380,9 +41380,11 @@ function _attApptNoteHTML(cid){
 function _attSheet(inner){
   _attClose();
   const m=document.createElement('div');m.id='att-sheet';
-  m.style.cssText='position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;width:var(--ov-w,390px);max-width:100%;z-index:330;display:flex;flex-direction:column;justify-content:flex-end;';
-  m.innerHTML='<div onclick="_attClose()" style="flex:1;background:rgba(0,0,0,.5);"></div>'
-    +'<div role="dialog" aria-modal="true" style="background:var(--surf1);border-radius:16px 16px 0 0;padding:18px 16px 26px;border-top:1px solid var(--p-line);max-height:90%;overflow:auto;"><div style="width:36px;height:4px;background:var(--p-chip);border-radius:2px;margin:0 auto 14px;"></div>'+inner+'</div>';
+  m.style.cssText='position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;width:var(--ov-w,390px);max-width:100%;z-index:330;background:rgba(0,0,0,.5);display:flex;flex-direction:column;justify-content:flex-end;';
+  // Tap outside to close on the sheet itself, like every other sheet: a separate backdrop div with an
+  // onclick became an unlabelled role=button reaching under the notch (2026-12-08 sweep).
+  m.onclick=function(e){if(e.target===m)_attClose();};
+  m.innerHTML='<div role="dialog" aria-modal="true" style="background:var(--surf1);border-radius:16px 16px 0 0;padding:18px 16px 26px;border-top:1px solid var(--p-line);max-height:90%;overflow:auto;"><div style="width:36px;height:4px;background:var(--p-chip);border-radius:2px;margin:0 auto 14px;"></div>'+inner+'</div>';
   (document.querySelector('.shell')||document.body).appendChild(m);
 }
 function _attClose(){const m=document.getElementById('att-sheet');if(m)m.remove();}
