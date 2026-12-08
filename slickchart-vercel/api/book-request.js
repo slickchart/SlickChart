@@ -170,6 +170,7 @@ export default async function handler(req, res) {
     const logged = await logEventOnce(prov.id, clientId, 'booking', {
       treatment, date, dateLabel: lbl, time, dur: mins,
       note, via: 'booking-link', autoConfirmed: confirmed,
+      depositAmount: serviceDeposit(svc, cfg) || undefined,
       squareBookingId: squareBookingId || undefined
     }, bkKey);
     const firstTime = !!(logged && logged.inserted);
@@ -180,7 +181,7 @@ export default async function handler(req, res) {
     // must not cost her the appointment — she can chase it herself.
     let depositUrl = '', depositAmount = serviceDeposit(svc, cfg);
     if (depositAmount > 0) {
-      try { depositUrl = await depositLinkFor(prov.id, { amount: depositAmount, serviceName: treatment, email, clientId }); }
+      try { depositUrl = await depositLinkFor(prov.id, { amount: depositAmount, serviceName: treatment, email, clientId, idem: logged && logged.id }); }
       catch (e) { depositUrl = ''; }
     }
     const depositLabel = depositUrl

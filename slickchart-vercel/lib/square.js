@@ -488,6 +488,11 @@ export async function listBookableServices(token) {
           durationMinutes: durMs ? Math.round(durMs / 60000) : 60,
           price: p,
           teamMemberIds: Array.isArray(vd.team_member_ids) ? vd.team_member_ids : [],
+          // Square's own deposit rules need these (lib/booking.js squareBookingRules): Square takes a
+          // deposit only on a FIXED-price service that can be booked online.
+          variablePrice: vd.pricing_type === 'VARIABLE_PRICING' || p == null,
+          bookableOnline: vd.available_for_booking === true,
+          priceNote: String(vd.price_description || '').trim().slice(0, 200),
           // What she wrote about it in Square, so her booking page can say what it is (Kristen,
           // 2026-11-17: "descriptions ... so people can read what they're getting"). Plain text only.
           description: String(o.item_data.description_plaintext || '').replace(/\s+/g, ' ').trim().slice(0, 600)
@@ -558,5 +563,41 @@ export async function sqContext(req, res) {
   // their OWN Square, so one account can never touch another's Square directory.
   // Words that fit every screen this reaches (refunds, gift cards, checkout, catalog), not only the client sync.
   res.status(401).json({ error: 'Square isn\u2019t connected. Connect your Square account in Settings, then try again.', code: 'nosquare' });
+  return null;
+}
+
+// ── Her Square booking RULES (Ashley, 2026-12-07) ──────────────────────────────────────────────────
+// "slickchart should just always mirror deposit rules + any other rules that someone has set up in
+// their square." The business booking profile is where Square keeps them: whether a deposit is taken
+// online (online_payment_mode), how much notice and how far ahead, whether she approves each booking,
+// and her cancellation window. Read with HER token only; the caller scopes it to her own connection.
+// Returns null when it cannot be read, so callers fall back to her SlickChart settings, never to a
+// guess.
+export async function getSquareBookingProfile(token) {
+  if (!token) return null;
+  const d = await squareFetch('/v2/bookings/business-booking-profile', {}, token);
+  const p = d && d.business_booking_profile;
+  return (p && typeof p === 'object') ? p : null;
+}
+
+// Square does not hand its deposit AMOUNT to apps (the profile says only that a deposit is taken). The
+// amount is what she tells her clients in Square: her cancellation policy and each service's price
+// note ("$50 booking deposit goes toward cost of treatment"). The most-mentioned figure wins; a
+// percentage ("25% deposit") is returned as {percent}. Only a number written right before the word
+// "deposit" counts, so "$95 remaining balance" can never be read as one.
+export function parseDepositMention(texts) {
+  const amounts = new Map(), pcts = new Map();
+  (Array.isArray(texts) ? texts : []).forEach(t => {
+    const s = String(t || '');
+    const reA = /\$\s?(\d{1,5}(?:\.\d{1,2})?)\s*(?:usd\s*)?(?:non[- ]?refundable\s+)?(?:booking\s+|appointment\s+)?deposit/gi;
+    const reP = /(\d{1,3})\s?%\s*(?:non[- ]?refundable\s+)?(?:booking\s+|appointment\s+)?deposit/gi;
+    let m;
+    while ((m = reA.exec(s))) { const v = Math.round(parseFloat(m[1]) * 100) / 100; if (v > 0 && v <= 10000) amounts.set(v, (amounts.get(v) || 0) + 1); }
+    while ((m = reP.exec(s))) { const v = parseInt(m[1], 10); if (v > 0 && v <= 100) pcts.set(v, (pcts.get(v) || 0) + 1); }
+  });
+  const top = mp => { let best = null, n = 0; mp.forEach((c, v) => { if (c > n || (c === n && v > best)) { best = v; n = c; } }); return { v: best, n }; };
+  const a = top(amounts), pc = top(pcts);
+  if (a.v != null && a.n >= pc.n) return { amount: a.v };
+  if (pc.v != null) return { percent: pc.v };
   return null;
 }

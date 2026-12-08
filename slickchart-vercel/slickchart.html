@@ -399,7 +399,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-06a';
+const APP_BUILD='2026-12-07a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -19650,12 +19650,51 @@ function _bookSvcAdd(){
   });
 }
 // Deposits need somewhere for the money to land, and the only rail a provider has is her own Square.
+// The booking rules her linked Square enforces, which SlickChart now follows everywhere with no switch
+// (Ashley, 2026-12-07: "slickchart should just always mirror deposit rules + any other rules that
+// someone has set up in their square"). null = not read yet / unreadable, else the server's answer.
+let _bookSqRules=null;
 async function _bookCheckSquare(){
   if(_bookSquare!==null)return _bookSquare;
-  try{const st=(typeof _sqConnState==='function')?await _sqConnState():null;_bookSquare=!!(st&&st.oauth);}
-  catch(e){_bookSquare=false;}
+  try{
+    const tok=(typeof Cloud!=='undefined'&&Cloud&&Cloud.token)||'';
+    const r=await fetch('/api/square/connection?rules=1',{headers:tok?{'Authorization':'Bearer '+tok}:{}});
+    const st=await r.json();
+    _bookSquare=!!(st&&st.oauth);
+    _bookSqRules=(_bookSquare&&st&&st.rules&&typeof st.rules==='object')?st.rules:null;
+  }catch(e){_bookSquare=false;_bookSqRules=null;}
   try{ if(_navCur&&_navCur.screen==='booking-link')renderBookingLink(); }catch(e){}
   return _bookSquare;
+}
+function _bkHoursTxt(h){h=Number(h)||0;if(!h)return 'No minimum';if(h%168===0)return (h/168)+(h===168?' week':' weeks');if(h%24===0)return (h/24)+(h===24?' day':' days');return h+(h===1?' hour':' hours');}
+function _bkDaysTxt(d){d=Number(d)||0;if(d>=365)return '1 year';if(d%30===0)return (d/30)+(d===30?' month':' months');if(d%7===0)return (d/7)+(d===7?' week':' weeks');return d+' days';}
+function _bkMoney(v){v=Number(v)||0;return '$'+(Math.round(v)===v?String(v):v.toFixed(2));}
+// What her Square enforces, read-only, in plain words. Change it in Square and this follows.
+function _bookSqRulesHTML(){
+  const r=_bookSqRules;if(!_bookSquare||!r)return '';
+  const row=function(label,val,sub){return `<div style="display:flex;align-items:flex-start;gap:11px;padding:11px 14px;border-top:1px solid var(--p-line2);">
+    <div style="flex:1;min-width:0;"><div style="font-size:16px;color:var(--p-ink);">${label}</div>${sub?`<div style="font-size:14px;color:var(--p-mut);line-height:1.45;margin-top:2px;">${sub}</div>`:''}</div>
+    <div style="font-size:16px;color:var(--accent-strong);font-weight:600;text-align:right;flex-shrink:0;max-width:45%;">${val}</div></div>`;};
+  const svc=Array.isArray(r.services)?r.services:[];
+  const withDep=svc.filter(function(x){return x&&x.deposit>0;});
+  const without=svc.filter(function(x){return x&&!(x.deposit>0);});
+  let dep='';
+  if(r.depositMode==='deposit'||r.depositMode==='full'){
+    const amt=r.depositMode==='full'?'Full price':(r.depositAmount>0?_bkMoney(r.depositAmount):(r.depositPercent>0?(r.depositPercent+'%'):(bookCfg.depositAmount>0?_bkMoney(bookCfg.depositAmount):'')));
+    const sub=(withDep.length?('Charged when a client books '+_fileEsc(withDep.map(function(x){return x.name;}).slice(0,12).join(', '))+(withDep.length>12?' and more':'')+'. ')
+      :'')+(without.length?('No deposit on '+_fileEsc(without.map(function(x){return x.name;}).slice(0,12).join(', '))+(without.length>12?' and more':'')+', because Square only takes one on fixed-price services clients can book online.'):'');
+    dep=amt?row('Booking deposit',amt,sub)
+      :row('Booking deposit','Amount needed','Square takes a deposit but doesn\u2019t share the amount with other apps. <span role="button" tabindex="0" onclick="_bookDepositAmount()" style="color:var(--accent-strong);cursor:pointer;font-weight:600;text-decoration:underline;">Enter it once</span> and clients are charged the same.');
+  }else dep=row('Booking deposit','None','Your Square doesn\u2019t take a deposit online.');
+  return `<div id="bk-sq-rules" style="background:var(--surf2);border:1px solid var(--accent);border-radius:12px;overflow:hidden;margin-bottom:16px;">
+    <div style="padding:13px 14px;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);display:flex;align-items:center;gap:7px;"><i class="ti ti-circle-check" style="font-size:18px;color:var(--accent-strong);"></i> Following your Square</div>
+    <div style="font-size:14px;color:var(--p-mut);line-height:1.5;margin-top:4px;">Your booking link and your clients\u2019 app use the same booking rules you set in Square. Change them in Square and SlickChart follows.</div></div>
+    ${dep}
+    ${r.leadHours!=null?row('Least notice',_bkHoursTxt(r.leadHours),''):''}
+    ${r.horizonDays!=null?row('How far ahead',_bkDaysTxt(r.horizonDays),''):''}
+    ${r.requiresAcceptance?row('New bookings','You approve each one',''):''}
+    ${r.allowCancel===false?row('Changes and cancellations','Clients contact you',r.cancelHours!=null?('Your policy window: '+_bkHoursTxt(r.cancelHours)+' before.'):''):(r.cancelHours!=null?row('Changes and cancellations','Up to '+_bkHoursTxt(r.cancelHours)+' before',''):'')}
+  </div>`;
 }
 function _bookDepositToggle(){
   if(!bookCfg.depositOn&&_bookSquare===false){
@@ -19674,7 +19713,10 @@ function _bookDepositAmount(){
     value:(bookCfg.depositAmount>0?String(bookCfg.depositAmount):''),action:'Save'},function(v){
     const n=Math.abs(_typedNum(v));
     bookCfg.depositAmount=(isFinite(n)&&n>0)?Math.round(n*100)/100:0;
-    saveBookCfg();renderBookingLink();
+    saveBookCfg();
+    // The Square card shows the per-service amounts the server worked out: ask again once it is saved.
+    if(_bookSqRules){setTimeout(function(){_bookSquare=null;_bookCheckSquare();},2500);}
+    renderBookingLink();
   });
 }
 function _bookOpenPreview(){
@@ -19962,15 +20004,16 @@ function renderBookingLink(){
       </div>
     </div>
     ${_bookSquareCardHTML()}
+    ${_bookSqRulesHTML()}
     ${(bookCfg.on&&!bookCfg.squareUrl)?`
     <div style="font-size:14px;font-weight:500;color:var(--p-mut);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">When someone picks a time</div>
-    ${modeCard('request','Ask me first','They ask for a day and time inside your hours. It lands in Booking Requests and you confirm, suggest another time, or decline — the same as when a client books from their app.','')}
-    ${modeCard('instant','Book it instantly','They see your genuinely free times and the appointment is made straight away. Less back and forth for both of you.','Heads up: this shows when you’re already booked. Anyone with the link can see which times are taken, though never who with.')}
+    ${(_bookSqRules&&_bookSqRules.requiresAcceptance)?`<div style="font-size:14px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">You approve each booking, the same as in your Square. New ones land in Booking Requests.</div>`:`${modeCard('request','Ask me first','They ask for a day and time inside your hours. It lands in Booking Requests and you confirm, suggest another time, or decline — the same as when a client books from their app.','')}
+    ${modeCard('instant','Book it instantly','They see your genuinely free times and the appointment is made straight away. Less back and forth for both of you.','Heads up: this shows when you’re already booked. Anyone with the link can see which times are taken, though never who with.')}`}
     <div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;overflow:hidden;margin:14px 0 16px;">
       ${numRow('Default appointment length','slotMins',[[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'1 hour'],[90,'1½ hours'],[120,'2 hours'],[180,'3 hours']])}
       ${numRow('Gap between appointments','bufferMins',[[0,'None'],[5,'5 min'],[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min'],[45,'45 min'],[60,'1 hour']])}
-      ${numRow('Least notice you’ll take','leadHours',[[0,'None'],[2,'2 hours'],[12,'12 hours'],[24,'1 day'],[48,'2 days'],[72,'3 days'],[168,'1 week']])}
-      ${numRow('How far ahead they can book','horizonDays',[[14,'2 weeks'],[30,'1 month'],[60,'2 months'],[90,'3 months'],[180,'6 months']])}
+      ${(_bookSqRules&&_bookSqRules.leadHours!=null)?'':numRow('Least notice you’ll take','leadHours',[[0,'None'],[2,'2 hours'],[12,'12 hours'],[24,'1 day'],[48,'2 days'],[72,'3 days'],[168,'1 week']])}
+      ${(_bookSqRules&&_bookSqRules.horizonDays!=null)?'':numRow('How far ahead they can book','horizonDays',[[14,'2 weeks'],[30,'1 month'],[60,'2 months'],[90,'3 months'],[180,'6 months']])}
       <div style="display:flex;align-items:center;gap:11px;padding:12px 14px;border-bottom:1px solid var(--p-line2);">
         <div style="flex:1;min-width:0;font-size:16px;color:var(--p-ink);">Require a phone number</div>
         ${togBtn(bookCfg.requirePhone!==false,'_bookSet(\'requirePhone\',!(bookCfg.requirePhone!==false))','Require a phone number')}
@@ -19998,13 +20041,13 @@ function renderBookingLink(){
           <button onclick="_bookSvcRemove(${i})" aria-label="Remove ${_jsAttr(sv.name)}" style="border:none;background:none;color:var(--p-mut);cursor:pointer;font-size:18px;flex-shrink:0;padding:2px 4px;"><i class="ti ti-x"></i></button>`
           :`<span style="font-size:14px;color:var(--p-mut);flex-shrink:0;">${bookCfg.slotMins} min</span>`}
         </div>
-        ${(own&&bookCfg.depositOn)?`<div onclick="_bookSvcDeposit(${i})" style="font-size:14px;color:var(--accent-strong);margin-top:5px;cursor:pointer;">${sv.deposit>0?('Deposit $'+sv.deposit):(sv.deposit===0?'No deposit':('Deposit $'+(bookCfg.depositAmount||0)+' (your usual)'))} \u00b7 change</div>`:''}
+        ${(own&&bookCfg.depositOn&&!(_bookSqRules&&_bookSqRules.depositMode&&_bookSqRules.depositMode!=='none'))?`<div onclick="_bookSvcDeposit(${i})" style="font-size:14px;color:var(--accent-strong);margin-top:5px;cursor:pointer;">${sv.deposit>0?('Deposit $'+sv.deposit):(sv.deposit===0?'No deposit':('Deposit $'+(bookCfg.depositAmount||0)+' (your usual)'))} \u00b7 change</div>`:''}
       </div>`;}).join('')}
       </div>
       ${own?`<button class="btng" style="width:100%;margin-bottom:16px;" onclick="_bookSvcAdd()"><i class="ti ti-plus"></i> Add a service</button>`
       :`<div style="font-size:14px;color:var(--p-mut);line-height:1.55;margin-bottom:16px;">These come from your <b>Service menu</b>. To give each one its own length or deposit, <span onclick="_bookUseMenu()" style="color:var(--accent-strong);cursor:pointer;font-weight:600;">set them up here</span>.</div>`}`;
     })()}
-    <div style="font-size:14px;font-weight:500;color:var(--p-mut);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Deposits</div>
+    ${(_bookSqRules&&_bookSqRules.depositMode&&_bookSqRules.depositMode!=='none')?'':`<div style="font-size:14px;font-weight:500;color:var(--p-mut);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Deposits</div>
     <div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;overflow:hidden;margin-bottom:16px;">
       <div style="display:flex;align-items:center;gap:11px;padding:13px 14px;${bookCfg.depositOn?'border-bottom:1px solid var(--p-line2);':''}">
         <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Ask for a deposit</div>
@@ -20015,8 +20058,8 @@ function renderBookingLink(){
         <div style="flex:1;min-width:0;font-size:16px;color:var(--p-ink);">Usual deposit</div>
         <div style="font-size:16px;color:var(--accent-strong);font-weight:600;">$${_fileEsc(String(bookCfg.depositAmount||0))}</div>
         <i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);"></i></div>`:''}
-    </div>
-    <div style="font-size:14px;font-weight:500;color:var(--p-mut);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Changes and cancellations</div>
+    </div>`}
+    ${(_bookSqRules&&(_bookSqRules.allowCancel!=null||_bookSqRules.cancelHours!=null))?'':`<div style="font-size:14px;font-weight:500;color:var(--p-mut);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Changes and cancellations</div>
     <div id="bk-changes" style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;overflow:hidden;margin-bottom:16px;">
       <div style="display:flex;align-items:center;gap:11px;padding:13px 14px;${bookCfg.clientChanges!==false?'border-bottom:1px solid var(--p-line2);':''}">
         <div style="flex:1;min-width:0;"><div style="font-size:16px;color:var(--p-ink);">Let them change or cancel</div>
@@ -20024,7 +20067,7 @@ function renderBookingLink(){
         ${togBtn(bookCfg.clientChanges!==false,'_bookSet(\'clientChanges\',!(bookCfg.clientChanges!==false))','Let them change or cancel')}
       </div>
       ${bookCfg.clientChanges!==false?numRow('Up to how long before','changeHours',[[0,'Any time before'],[2,'2 hours'],[12,'12 hours'],[24,'1 day'],[48,'2 days'],[72,'3 days'],[168,'1 week']]):''}
-    </div>
+    </div>`}
     <div style="font-size:14px;font-weight:500;color:var(--p-mut);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Confirmation emails</div>
     <div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;overflow:hidden;margin-bottom:10px;">
       <div style="display:flex;align-items:center;gap:11px;padding:13px 14px;border-bottom:1px solid var(--p-line2);">
@@ -37272,6 +37315,9 @@ async function syncClientEvents(){
         const b={id:ev.id,clientId:cid,client:name,treatment:payload.treatment||'Appointment',
           date:payload.date||'',dateLabel:payload.dateLabel||'',time:payload.time||'',
           note:payload.note||'',status:'pending',created:ev.created_at||Date.now()};
+        // The deposit her Square takes, asked for when they booked (and the link they were given).
+        {const _da=Number(payload.depositAmount);if(isFinite(_da)&&_da>0){b.depositAmount=_da;
+          const _du=String(payload.depositUrl||'');if(_du.slice(0,8)==='https://')b.depositUrl=_du.slice(0,500);}}
         // Booked INSTANTLY by her booking link: the person was already told "Booked", so it is a
         // confirmed visit on her calendar, not a request waiting on her (it used to sit as pending).
         const _instant=!!(payload.autoConfirmed===true);
@@ -39658,6 +39704,13 @@ function declineBooking(id){
   suggestOpenFor=null;
   renderRequests();
 }
+// Copy the deposit link a client was given when they booked, to send again if they have not paid.
+function _copyDepositLink(id){
+  let b=null;try{b=(SlickBridge.getBookings()||[]).find(x=>x&&x.id===id);}catch(e){}
+  const u=b&&b.depositUrl;if(!u)return;
+  const done=function(){if(typeof proToast==='function')proToast('Deposit link copied');};
+  try{navigator.clipboard.writeText(u).then(done,function(){if(typeof proToast==='function')proToast(u,0);});}catch(e){if(typeof proToast==='function')proToast(u,0);}
+}
 function openSuggest(id){suggestOpenFor=suggestOpenFor===id?null:id;renderRequests();}
 function sendSuggestion(id){
   const all=SlickBridge.getBookings();const b=all.find(x=>x.id===id);if(!b)return;
@@ -39704,6 +39757,7 @@ function requestCard(b){
           <div style="font-size:16px;font-weight:600;color:var(--p-ink);">${_clientNameLink(b.clientId,b.client,{color:'var(--p-ink)'})}</div>
           <div style="font-size:16px;color:var(--accent-strong);margin-top:1px;">${_fileEsc(b.treatment)}</div>
           <div style="display:flex;align-items:center;gap:6px;font-size:16px;color:var(--p-mut);margin-top:6px;"><i class="ti ti-calendar" style="font-size:16px;color:var(--p-mut);"></i> ${_fileEsc(fmtBookingDate(b))} · ${_fileEsc(b.time)}</div>
+          ${b.depositAmount>0?`<div style="display:flex;align-items:center;gap:6px;font-size:14px;color:var(--p-mut);margin-top:5px;"><i class="ti ti-credit-card" style="font-size:15px;color:var(--p-mut);"></i> $${_fileEsc(String(b.depositAmount))} deposit link sent${b.depositUrl?` · <span role="button" tabindex="0" onclick="event.stopPropagation();_copyDepositLink('${_fileEsc(b.id)}')" style="color:var(--accent-strong);cursor:pointer;text-decoration:underline;">copy link</span>`:''}</div>`:''}
           ${b.note?`<div style="margin-top:8px;background:var(--p-surf);border-radius:8px;padding:8px 10px;font-size:16px;color:var(--p-mut);line-height:1.5;"><i class="ti ti-quote" style="font-size:14px;color:var(--p-mut2);"></i> ${_fileEsc(b.note)}</div>`:''}
         </div>
       </div>

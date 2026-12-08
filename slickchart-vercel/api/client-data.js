@@ -5,7 +5,7 @@
 // payloads once a provider had more than a few clients).
 import { dbEnabled, getKVValue } from '../lib/db.js';
 import { ensureClientTables, getClientByToken, markOpened, latestMyProducts } from '../lib/clients.js';
-import { getBookingConfig, listServices } from '../lib/booking.js';
+import { getBookingConfig, listServices, serviceDeposit } from '../lib/booking.js';
 
 export default async function handler(req, res) {
   if (!dbEnabled()) { res.status(404).json({ error: 'Not found' }); return; }
@@ -70,6 +70,13 @@ export default async function handler(req, res) {
       const svcCfg = await getBookingConfig(c.provider_id);
       const svc = await listServices(c.provider_id, svcCfg);
       data.services = (svc || []).map(s => String((s && s.name) || '').trim()).filter(Boolean);
+      // What each one needs up front, so the booking screen says so before they pick a time (the same
+      // amounts her own public booking page already shows anyone). Only services that take one.
+      try {
+        const dep = {};
+        (svc || []).forEach(s => { const n = String((s && s.name) || '').trim(); const d = n ? serviceDeposit(s, svcCfg) : 0; if (d > 0) dep[n] = d; });
+        if (Object.keys(dep).length) data.serviceDeposits = dep;
+      } catch (e) {}
       // Her own Square booking page, when she chose it: the client's Book button opens it there.
       if (svcCfg.squareUrl) data.squareBookingUrl = svcCfg.squareUrl;
     } catch (e) { /* Square or the menu unreadable — the client app shows its empty state */ }

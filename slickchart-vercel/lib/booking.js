@@ -19,7 +19,7 @@
 // be an enumeration oracle for her client list. Free/busy is reduced to start+end times before it
 // leaves this module; the appointments it was computed from never go over the wire.
 import { sql, getKVValue, logSquareCreate } from './db.js';
-import { getConnection, squareFetch, listBookableServices, matchSquareService, resolveLocationId, resolveLocationTz, resolveLocationCurrency, zonedDayRange, zonedDateKey, zonedMinutes, zonedWallToUtc, squareIdemKey } from './square.js';
+import { getConnection, squareFetch, listBookableServices, getSquareBookingProfile, parseDepositMention, matchSquareService, resolveLocationId, resolveLocationTz, resolveLocationCurrency, zonedDayRange, zonedDateKey, zonedMinutes, zonedWallToUtc, squareIdemKey } from './square.js';
 import { getGoogleConnection, googleBusyMinutes } from './google-cal.js';
 
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -115,6 +115,78 @@ export async function getBookingConfig(providerId) {
       }
     }
   } catch (e) { /* unreadable settings must never take the page down — defaults are safe (off) */ }
+  // Her linked Square's own rules win over the matching SlickChart ones, always, with no switch
+  // (Ashley, 2026-12-07). Never fatal: unreadable rules leave her SlickChart settings as they are.
+  try { applySquareRules(cfg, await squareBookingRules(providerId)); } catch (e) {}
+  return cfg;
+}
+
+// ── HER SQUARE'S BOOKING RULES, MIRRORED (Ashley, 2026-12-07) ─────────────────────────────────────
+// "my slickchart needs to be charging people a booking deposit just like I do in square" and then
+// "slickchart should just always mirror deposit rules + any other rules that someone has set up in
+// their square if they have any setup and have linked their square". Not a setting: when her Square
+// is linked, what Square enforces on its own booking site is what SlickChart enforces too, on the
+// public link AND in her clients' app:
+//   deposit taken online   -> the same deposit, on the same services (fixed price, bookable online)
+//   minimum notice         -> leadHours          maximum ahead     -> horizonDays
+//   "I approve each one"   -> request mode (never instant)
+//   clients may not cancel -> no "Change or cancel" link; cancellation window -> changeHours
+// Cached per PROVIDER ID for a minute (one account's rules are never served to another, CLAUDE.md 0.1);
+// read with her own connection only.
+const _rulesCache = new Map();
+const RULES_TTL_MS = 60000;
+export async function squareBookingRules(providerId) {
+  if (!providerId) return null;
+  const hit = _rulesCache.get(providerId);
+  if (hit && (Date.now() - hit.at) < RULES_TTL_MS) return hit.rules;
+  let rules = null;
+  try {
+    const conn = await getConnection(providerId);
+    if (conn && conn.token) {
+      const prof = await getSquareBookingProfile(conn.token);
+      if (prof) rules = rulesFromProfile(prof, await squareServices(providerId));
+    }
+  } catch (e) { rules = null; }
+  if (_rulesCache.size > 500) _rulesCache.clear();
+  _rulesCache.set(providerId, { at: Date.now(), rules });
+  return rules;
+}
+
+// Pure, so the suite can drive it with any profile shape.
+export function rulesFromProfile(prof, services) {
+  const st = (prof && prof.business_appointment_settings) || {};
+  const pm = String(st.online_payment_mode || '').toUpperCase();
+  // Square names the deposit mode DEPOSIT; anything that says FULL/PREPAY takes the whole price up front.
+  const depositMode = pm === 'DEPOSIT' ? 'deposit' : (/FULL|PREPAY/.test(pm) ? 'full' : 'none');
+  const r = { depositMode, depositAmount: 0, depositPercent: 0, needsAmount: false };
+  if (depositMode === 'deposit') {
+    const sv = (services || []).filter(x => x && x.bookableOnline && !x.variablePrice);
+    const texts = [st.cancellation_policy_text].concat(sv.map(x => x.priceNote), sv.map(x => x.desc));
+    const m = parseDepositMention(texts);
+    if (m && m.amount) r.depositAmount = m.amount;
+    else if (m && m.percent) r.depositPercent = m.percent;
+    else r.needsAmount = true;
+  }
+  const lead = Number(st.min_booking_lead_time_seconds);
+  if (isFinite(lead) && lead >= 0 && st.min_booking_lead_time_seconds != null) r.leadHours = Math.min(720, Math.ceil(lead / 3600));
+  const maxLead = Number(st.max_booking_lead_time_seconds);
+  if (isFinite(maxLead) && maxLead > 0) r.horizonDays = Math.max(1, Math.min(365, Math.floor(maxLead / 86400)));
+  if (prof.booking_policy === 'REQUIRES_ACCEPTANCE') r.requiresAcceptance = true;
+  if (prof.allow_user_cancel === false) r.allowCancel = false;
+  else if (prof.allow_user_cancel === true) r.allowCancel = true;
+  const win = Number(st.cancellation_window_seconds);
+  if (isFinite(win) && win >= 0 && st.cancellation_window_seconds != null) r.cancelHours = Math.min(720, Math.ceil(win / 3600));
+  return r;
+}
+
+export function applySquareRules(cfg, rules) {
+  if (!cfg || !rules) return cfg;
+  cfg.square = rules;
+  if (rules.leadHours != null) cfg.leadHours = rules.leadHours;
+  if (rules.horizonDays != null) cfg.horizonDays = rules.horizonDays;
+  if (rules.requiresAcceptance) cfg.mode = 'request';
+  if (rules.allowCancel === false) cfg.clientChanges = false;
+  if (rules.cancelHours != null) cfg.changeHours = rules.cancelHours;
   return cfg;
 }
 
@@ -159,7 +231,10 @@ export async function squareServices(providerId) {
     if (conn && conn.token) {
       const svc = await listBookableServices(conn.token);
       if (Array.isArray(svc) && svc.length) {
-        list = svc.map(s => ({ name: String(s.name || '').trim(), mins: s.durationMinutes || 60, desc: String(s.description || '').trim() }))
+        list = svc.map(s => ({ name: String(s.name || '').trim(), mins: s.durationMinutes || 60, desc: String(s.description || '').trim(),
+                               // Square's deposit rule reads these (serviceDeposit); never sent to a client as-is.
+                               fromSquare: true, price: (typeof s.price === 'number' ? s.price : null),
+                               variablePrice: !!s.variablePrice, bookableOnline: !!s.bookableOnline, priceNote: String(s.priceNote || '') }))
                   .filter(s => s.name);
       }
     }
@@ -212,7 +287,24 @@ export function pickService(services, name) {
 // How long this service takes, and what it needs up front.
 export function serviceMins(svc, cfg) { return (svc && svc.mins) || (cfg && cfg.slotMins) || 60; }
 export function serviceDeposit(svc, cfg) {
-  if (!cfg || !cfg.depositOn) return 0;
+  if (!cfg) return 0;
+  // Her Square takes a deposit online: take the SAME one here. Square's own rule is that a deposit
+  // applies to fixed-price services booked online, so a variable-price service (permanent jewelry,
+  // priced per inch) and one Square will not book online (an LED drop-in) carry none here either. It
+  // never exceeds the price. With no amount anywhere in her Square, her SlickChart usual is used.
+  const r = cfg.square;
+  if (r && r.depositMode && r.depositMode !== 'none' && svc && svc.fromSquare) {
+    if (svc.variablePrice || !svc.bookableOnline) return 0;
+    const price = (typeof svc.price === 'number' && svc.price > 0) ? svc.price : null;
+    let d = 0;
+    if (r.depositMode === 'full') d = price || 0;
+    else if (r.depositAmount > 0) d = r.depositAmount;
+    else if (r.depositPercent > 0 && price) d = Math.round(price * r.depositPercent) / 100;
+    else if (cfg.depositAmount > 0) d = cfg.depositAmount;
+    if (price != null && d > price) d = price;
+    return d > 0 ? Math.round(d * 100) / 100 : 0;
+  }
+  if (!cfg.depositOn) return 0;
   const own = (svc && svc.deposit != null) ? svc.deposit : null;
   const d = (own != null) ? own : (cfg.depositAmount || 0);
   return d > 0 ? d : 0;
@@ -612,7 +704,7 @@ export { DAY_KEYS };
 // she can see in Square what each payment was for. Failure is never fatal: the booking still stands
 // and she can chase the deposit herself, which is far better than losing the appointment because a
 // payment link could not be created.
-export async function depositLinkFor(providerId, { amount, serviceName, email, clientId }) {
+export async function depositLinkFor(providerId, { amount, serviceName, email, clientId, idem }) {
   const cents = Math.round((parseFloat(amount) || 0) * 100);
   if (!cents || cents <= 0) return '';
   let conn = null;
@@ -624,7 +716,8 @@ export async function depositLinkFor(providerId, { amount, serviceName, email, c
     let locId = conn.locationId || null; if (!locId) { try { locId = await resolveLocationId(conn.token, null); } catch (e) {} }
     let currency = 'USD'; try { currency = await resolveLocationCurrency(conn.token, locId); } catch (e) {}
     const body = {
-      idempotency_key: 'sc-dep-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10),
+      // A retried booking (same event) gets the SAME link back from Square, not a second one.
+      idempotency_key: idem ? ('sc-dep-' + String(idem).replace(/[^A-Za-z0-9_-]/g, '').slice(-40)) : ('sc-dep-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10)),
       quick_pay: {
         name: ('Deposit — ' + (serviceName || 'Appointment')).slice(0, 255),
         price_money: { amount: cents, currency },
@@ -640,4 +733,15 @@ export async function depositLinkFor(providerId, { amount, serviceName, email, c
 // Can she offer deposits at all? The settings screen asks this so it can explain, not just refuse.
 export async function depositsPossible(providerId) {
   try { const c = await getConnection(providerId); return !!(c && c.token); } catch (e) { return false; }
+}
+
+// The deposit for a service a client picked BY NAME, from her live catalog. Exact match only: a name
+// that is not in her catalog any more is charged nothing rather than whatever the first service costs.
+export async function depositForService(providerId, serviceName) {
+  const want = String(serviceName || '').trim();
+  if (!providerId || !want) return { amount: 0, cfg: null };
+  const cfg = await getBookingConfig(providerId);
+  const list = await listServices(providerId, cfg);
+  const svc = (list || []).find(x => x && x.name === want);
+  return { amount: svc ? serviceDeposit(svc, cfg) : 0, cfg, svc: svc || null };
 }

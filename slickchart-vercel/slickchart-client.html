@@ -5337,8 +5337,13 @@ function _svcShort(name){
   if(tail.split(/\s+/).length<3)return full;   // a variant like "30 min" or "Add on", not a description
   return m[1].trim();
 }
+// The deposit her Square takes for this service, said BEFORE they send (never a surprise after).
+function _rbDeposit(name){try{var m=(activeProvider()||{}).serviceDeposits||{};var v=Number(m[name]);return (isFinite(v)&&v>0)?v:0;}catch(e){return 0;}}
+function _rbMoney(v){return '$'+(Math.round(v)===v?String(v):v.toFixed(2));}
+function _rbDepositLineHTML(name){var d=_rbDeposit(name);return d?`<div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;color:var(--c-mut);line-height:1.5;"><i class="ti ti-credit-card" aria-hidden="true" style="font-size:15px;margin-top:1px;color:var(--accent-ink-lt);"></i><span>A <strong style="color:var(--c-ink);">${_rbMoney(d)} deposit</strong> holds this appointment and goes toward your treatment. You can pay it right after you send this.</span></div>`:'';}
 function selectRebookService(v){
   rebookState.treatment=v;
+  try{var _dl=document.getElementById('rebook-dep');if(_dl)_dl.innerHTML=_rbDepositLineHTML(v);}catch(e){}
   refreshRebookTimes();   // her Square rules are per service, so the open times change with it
 }
 function selectRebookDate(key){
@@ -5443,6 +5448,7 @@ function renderRebook(){
     <select id="rebook-svc" aria-label="Preferred service" onchange="selectRebookService(this.value)" style="width:100%;border:1.5px solid var(--c-line-ctl);background:var(--c-card);color:var(--c-ink);border-radius:12px;padding:13px 38px 13px 14px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;background-image:url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"%23808b88\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"6 9 12 15 18 9\"/></svg>');background-repeat:no-repeat;background-position:right 13px center;">
       ${treatments.map(function(s){return '<option value="'+_jsAttr(s)+'"'+(rebookState.treatment===s?' selected':'')+'>'+_txt(_svcShort(s))+'</option>';}).join('')}
     </select>
+    <div id="rebook-dep">${_rbDepositLineHTML(rebookState.treatment)}</div>
   </div>`}
 
   <!-- Date picker -->
@@ -5519,7 +5525,15 @@ function submitRebook(){
     created:Date.now(),
   };
   lastBookingId=booking.id;
-  const _showRebookSent=()=>{
+  const _showRebookSent=(res)=>{
+    // Her Square takes a deposit for this service: the link to pay it, straight away. Only an https
+    // address from our own server is ever turned into a button.
+    const _dUrl=(res&&typeof res.depositUrl==='string'&&res.depositUrl.slice(0,8)==='https://')?res.depositUrl:'';
+    const _dAmt=(res&&Number(res.depositAmount)>0)?Number(res.depositAmount):0;
+    const _depHTML=_dAmt?`<div id="rebook-deposit" style="width:100%;max-width:300px;background:var(--c-surf3);border:1.5px solid #f0e2c8;border-radius:12px;padding:12px 14px;margin:4px 0 8px;text-align:left;">
+        <div style="font-size:13px;color:var(--c-ink);line-height:1.55;margin-bottom:${_dUrl?'10':'0'}px;">${_txt((res&&res.depositLabel)||('A '+_rbMoney(_dAmt)+' deposit holds this appointment and goes toward your treatment.'))}${_dUrl?'':' '+_txt(client.providerFirst)+' will send you a link to pay it.'}</div>
+        ${_dUrl?`<a href="${_urlAttr(_dUrl)}" target="_blank" rel="noopener" class="btnp" style="display:flex;justify-content:center;align-items:center;gap:8px;border-radius:10px;text-decoration:none;"><i class="ti ti-credit-card" aria-hidden="true"></i> Pay the ${_rbMoney(_dAmt)} deposit</a>`:''}
+      </div>`:'';
     if(rebookState._sugg){try{localStorage.setItem('sc_suggestion_handled',rebookState._sugg);}catch(e){}client._suggestedBooking=null;delete rebookState._sugg;}
     S.innerHTML=`
     <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70vh;padding:24px;text-align:center;">
@@ -5531,6 +5545,7 @@ function submitRebook(){
       <div id="rebook-status" style="background:var(--c-surf3);border:1.5px solid #f0e2c8;border-radius:10px;padding:10px 14px;margin:12px 0;font-size:13px;color:var(--c-mut);line-height:1.5;display:flex;align-items:center;gap:8px;">
         <i class="ti ti-clock" style="font-size:15px;"></i> Waiting for ${_txt(client.providerFirst)} to confirm… you'll get a notification when it's booked.
       </div>
+      ${_depHTML}
       <div style="display:flex;flex-direction:column;gap:8px;width:100%;max-width:260px;margin-top:12px;">
         <button class="btnp" style="border-radius:10px;" onclick="nav('home')">Back to home</button>
       </div>
@@ -5549,7 +5564,7 @@ function submitRebook(){
     _clientSubmit('booking',{treatment:booking.treatment,date:booking.date,dateLabel:booking.dateLabel,time:booking.time,note:booking.note,client:client.name,_idem:_bkStableIdem(booking)})
       .then(function(res){
         if(res&&res.duplicate)return;
-        if(res&&res.ok!==false){try{_bkClearIdem(booking);}catch(e){}_showRebookSent();}
+        if(res&&res.ok!==false){try{_bkClearIdem(booking);}catch(e){}_showRebookSent(res);}
         else S.innerHTML=_submitFailedHTML('submitRebook()',"Couldn't send your request");
       });
     return;
@@ -7195,6 +7210,8 @@ function _applyRealClientData(j){
   // published under the owner because the owner is the account holder.
   p.animals=Array.isArray(d.animals)?d.animals:[];
   p.services=Array.isArray(d.services)?d.services:[];   // provider's real service menu (for the request-appointment picker)
+  // What each service needs up front (her Square's deposit, mirrored server-side). Numbers only.
+  p.serviceDeposits={};try{if(d.serviceDeposits&&typeof d.serviceDeposits==='object')Object.keys(d.serviceDeposits).forEach(function(k){var v=Number(d.serviceDeposits[k]);if(isFinite(v)&&v>0&&v<=10000)p.serviceDeposits[k]=v;});}catch(e){}
   // Her own Square booking page, when she chose to take bookings there (prepayment, several services).
   p.squareBookingUrl=(typeof d.squareBookingUrl==='string'&&/^https:\/\/([a-z0-9-]+\.)*(squareup\.com|square\.site|square\.online|squareupsandbox\.com)(\/|$)/i.test(d.squareBookingUrl))?d.squareBookingUrl:'';
   // Store availability PER PROVIDER (like services) — it used to live on one global client field that

@@ -22,7 +22,23 @@ export default async function handler(req, res) {
     if (providerId && !hasOwn) { try { exp = await connectionExpiry(providerId); } catch (e) {} }
     // "Connected" means this account has its OWN Square OAuth connection — nothing else. There is no
     // deployment-wide/shared token anymore, so an account is never reported connected off someone else's.
+    // ?rules=1: the booking rules her OWN Square enforces, which SlickChart mirrors (lib/booking.js),
+    // plus what each of her services needs up front, so her Booking link screen can show her exactly
+    // what is being followed. Her own connection only; nothing here reads another account.
+    let rules;
+    if (hasOwn && req.query && req.query.rules) {
+      try {
+        const bk = await import('../../lib/booking.js');
+        const r = await bk.squareBookingRules(providerId);
+        if (r) {
+          const bcfg = await bk.getBookingConfig(providerId);
+          const list = await bk.listServices(providerId, bcfg);
+          rules = Object.assign({}, r, { services: (list || []).filter(x => x && x.fromSquare).slice(0, 60).map(x => ({ name: x.name, deposit: bk.serviceDeposit(x, bcfg), variablePrice: !!x.variablePrice, bookableOnline: !!x.bookableOnline })) });
+        } else rules = null;
+      } catch (e) { rules = null; }
+    }
     res.status(200).json({
+      rules,
       connected: hasOwn,
       oauth: hasOwn,
       oauthConfigured,

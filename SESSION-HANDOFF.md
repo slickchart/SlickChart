@@ -11544,3 +11544,41 @@ on Square? Use the account you have" and a referral-reward disclosure (FTC). Lin
 - Square's legal "Referral Program" T&C (Dec 2025, sales-rep lead program) bars using Square's
   trademarks/domains in website or blog marketing; the self-serve referral link's help article lists
   sharing "elsewhere" with no such rule, and the link was already on `index.html`. Flagged to Ashley.
+
+## 2026-12-07 — build 2026-12-07a: SlickChart follows the provider's linked Square booking rules, deposits first
+
+**Ashley's report (observed):** her Square charges a $50 booking deposit (toward the treatment) on every
+online booking except Permanent Jewelry and the LED drop-in; bookings made through SlickChart never
+charged it, and she lost those deposits. Then: *"dont make that a setting for everyone! I meant that
+slickchart should just always mirror deposit rules + any other rules that someone has set up in their
+square if they have any setup and have linked their square to slickchart."*
+
+**What was wrong:** deposits existed only on the public `/book/<slug>` link and only when the provider
+had switched on SlickChart's own "Ask for a deposit" (off by default). Bookings from the CLIENT APP
+(`api/client-submit.js` kind `booking`), which is how her clients book, never asked for one at all.
+
+**What it does now (no switch):** `getBookingConfig()` reads the provider's own Square business booking
+profile (`lib/square.js getSquareBookingProfile`, her token, cached 1 min per provider id) and
+`applySquareRules()` mirrors it: `online_payment_mode` DEPOSIT -> deposit; `min_booking_lead_time` ->
+leadHours; `max_booking_lead_time` -> horizonDays; `REQUIRES_ACCEPTANCE` -> request mode (never
+instant); `allow_user_cancel:false` -> no Change-or-cancel link; `cancellation_window` -> changeHours.
+Unreadable profile (old scope, outage) = her SlickChart settings unchanged.
+- **The amount:** Square's API does not expose the deposit amount (checked the SDK types; only the mode
+  is returned, as the undocumented `online_payment_mode`). `parseDepositMention()` reads it from what she
+  tells clients in Square: the cancellation policy and the services' price notes/descriptions, only a
+  number immediately before "deposit" (so "$95 remaining" never counts), `%` supported. Ashley's = $50
+  from her own text. If Square says DEPOSIT and no amount is written anywhere, her Booking link screen
+  asks her for it once (stored as `depositAmount`); nothing is invented.
+- **Which services:** Square's help page: "The deposit applies to every fixed-price service when a
+  customer books online." So variable-price (Permanent Jewelry) and not-bookable-online (LED Drop-In)
+  carry none, and a deposit never exceeds the price. `serviceDeposit()`.
+- **Client app:** `client-data` sends `serviceDeposits` (name -> amount); the booking screen says
+  "A $50 deposit holds this appointment" before they send; `client-submit` mints the Square payment
+  link (idempotent on the client's key, so a retry gets the same link) and the Request sent screen has
+  "Pay the $50 deposit". Her request card shows "$50 deposit link sent · copy link".
+- **Her screen:** Booking link shows "Following your Square" (deposit, which services, notice, how far
+  ahead, approve each one, cancellations) and hides the controls Square now decides.
+Tests: `scratchpad/test-square-deposit-mirror.mjs` (server, 34 checks, in CI; CONTROL=1 fails) and
+`scratchpad/test-deposit-ui.mjs` (both apps, phone + computer, 27 checks, Chromium only: WebKit is not
+installed in this container). Still not built: checking that the link was actually PAID before the
+visit (Square does not link payments to bookings via the API).

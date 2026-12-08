@@ -88,36 +88,40 @@ saved anywhere", not "does this always call that".
 | `_billingHTML` | `/api/create-portal-session` | via `_openBillingPortal` |
 | `_billingHTML` | `/api/feedback` | via `_cancelAskSend` |
 | `_bookCheckSquare` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_bookCheckSquare` | `/api/square/connection` | via `_sqConnState` |
+| `_bookCheckSquare` | `/api/square/connection` | direct |
 | `_bookDepositAmount` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_bookDepositAmount` | `/api/square/connection` | via `_sqConnState` |
+| `_bookDepositAmount` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookDepositToggle` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_bookDepositToggle` | `/api/square/connection` | via `_sqConnState` |
+| `_bookDepositToggle` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookNote` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_bookNote` | `/api/square/connection` | via `_sqConnState` |
+| `_bookNote` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookOpenPreview` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `_bookOpenPreview` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookOpenPreview` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookQrSheet` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `_bookQrSheet` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookQrSheet` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSet` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_bookSet` | `/api/square/connection` | via `_sqConnState` |
+| `_bookSet` | `/api/square/connection` | via `_bookCheckSquare` |
+| `_bookSqRulesHTML` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookSqRulesHTML` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSquareCardHTML` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_bookSquareCardHTML` | `/api/square/connection` | via `_sqConnState` |
+| `_bookSquareCardHTML` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSquareUrl` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_bookSquareUrl` | `/api/square/connection` | via `_sqConnState` |
+| `_bookSquareUrl` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcAdd` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_bookSvcAdd` | `/api/square/connection` | via `_sqConnState` |
+| `_bookSvcAdd` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcDeposit` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_bookSvcDeposit` | `/api/square/connection` | via `_sqConnState` |
+| `_bookSvcDeposit` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcMins` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_bookSvcMins` | `/api/square/connection` | via `_sqConnState` |
+| `_bookSvcMins` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcRemove` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_bookSvcRemove` | `/api/square/connection` | via `_sqConnState` |
+| `_bookSvcRemove` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookToggle` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `_bookToggle` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_bookToggle` | `/api/square/connection` | via `_sqConnState` |
+| `_bookToggle` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookUseMenu` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_bookUseMenu` | `/api/square/connection` | via `_sqConnState` |
+| `_bookUseMenu` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_buildResumeCheck` | `/api/build-id` | via `_checkForNewBuild` |
 | `_calBookLinkRowHTML` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_calGo` | `/api/consult-slug` | via `_loadConsultLink` |
@@ -225,6 +229,7 @@ saved anywhere", not "does this always call that".
 | `_confirmTotpEnroll` | `/api/totp-verify` | direct |
 | `_consultLinkCardHTML` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `_consultLinkCardHTML` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_consultLinkCardHTML` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_coursesTabHTML` | `/api/course-versions` | via `_cvMarkDeleted` |
 | `_cvFetchList` | `/api/course-versions` | direct |
 | `_cvKnownCourseIds` | `/api/course-versions` | via `_cvFetchList` |
@@ -718,7 +723,7 @@ saved anywhere", not "does this always call that".
 | `_setClientFilter` | `/api/square/customers` | via `_autoSyncCustomers` |
 | `_setConsultSlug` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `_setConsultSlug` | `/api/consult-slug` | direct |
-| `_setConsultSlug` | `/api/square/connection` | via `_sqConnState` |
+| `_setConsultSlug` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_setDepositMode` | `/api/square/appointments` | via `_sqLoadAppointments` |
 | `_setDepositMode` | `/api/square/catalog` | via `_sqLoadCatalog` |
 | `_setDepositMode` | `/api/square/connect` | via `_sqConnect` |
@@ -1078,7 +1083,7 @@ saved anywhere", not "does this always call that".
 | `renderBookingLink` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `renderBookingLink` | `/api/consult-slug` | via `_setConsultSlug` |
 | `renderBookingLink` | `/api/square/appointments` | via `_loadSquareAppts` |
-| `renderBookingLink` | `/api/square/connection` | via `_sqConnState` |
+| `renderBookingLink` | `/api/square/connection` | via `_bookCheckSquare` |
 | `renderBrief` | `/api/ai` | via `_aiComplete` |
 | `renderChat` | `/api/ai` | via `_aiComplete` |
 | `renderChat` | `/api/clients` | via `_syncSpecificClientsToServer` |

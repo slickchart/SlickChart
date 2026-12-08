@@ -77,7 +77,28 @@ export default async function handler(req, res) {
     // retried submission that already committed doesn't create a second event.
     const idem = payload && payload._idem;
     if (payload && payload._idem) { delete payload._idem; }
-    const stored = kind === 'my_products' ? cleanMyProducts(payload) : payload;
+    let stored = kind === 'my_products' ? cleanMyProducts(payload) : payload;
+    // A booking from the client's own app takes the same deposit her Square takes online (Ashley,
+    // 2026-12-07: "any appointment booked ... is charging the $50 booking deposit"). The provider and
+    // the catalog come from the TOKEN's row, never from the request (CLAUDE.md 0.1, 0.3). Never fatal.
+    let dep = null, depositUrl = '', depositAmount = 0, depositLabel = '';
+    if (kind === 'booking' && c.provider_id) {
+      try {
+        const { depositForService, depositLinkFor } = await import('../lib/booking.js');
+        dep = await depositForService(c.provider_id, payload && payload.treatment);
+        if (dep && dep.amount > 0) {
+          depositAmount = dep.amount;
+          // Keyed on the client's own idempotency key, so a retried submit gets the SAME link back.
+          try {
+            depositUrl = await depositLinkFor(c.provider_id, { amount: dep.amount, serviceName: String((payload && payload.treatment) || '').slice(0, 120), email: c.email || '', clientId: c.id, idem: idem ? ('cs' + String(c.id).slice(-12) + String(idem)) : '' });
+          } catch (e) { depositUrl = ''; }
+          if (String(depositUrl).slice(0, 8) !== 'https://') depositUrl = '';
+          depositLabel = (dep.cfg && dep.cfg.depositLabel) || ('A $' + dep.amount + ' deposit holds this appointment and goes toward your treatment.');
+          // Her copy of the request says a deposit was asked for, and carries the link to resend.
+          stored = Object.assign({}, payload, { depositAmount: dep.amount, depositUrl: depositUrl || undefined });
+        }
+      } catch (e) { dep = null; }
+    }
     const id = await logEvent(c.provider_id, c.id, kind, stored, idem);
     // Best-effort: tell the provider's devices that a client did something worth a look.
     // Never let a push failure affect the client's submit result.
@@ -117,6 +138,8 @@ export default async function handler(req, res) {
       // Still never fails the client's submit, but no longer vanishes.
       console.error('[client-submit] push failed for kind=' + kind + ':', (e && e.stack) || e);
     }
-    res.status(200).json({ ok: true, id });
+    const out = { ok: true, id };
+    if (depositAmount > 0) { out.depositAmount = depositAmount; out.depositUrl = depositUrl; out.depositLabel = depositLabel; }
+    res.status(200).json(out);
   } catch (e) { console.error('[client-submit] failed:', e && e.stack || e); res.status(e.status || 500).json({ error: 'Something went wrong. Please try again.' }); }
 }
