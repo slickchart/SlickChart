@@ -82,6 +82,6 @@ For another add-on with its own marks and risks, see my [cupping therapy consent
 
 ## Use this form with your clients
 
-SlickChart has this exact hot stone consent and aftercare built in for subscribers. The form goes to the client's phone to sign before the visit, or they sign on your device at the table, and any contraindication they check is flagged for you. The aftercare lands in the client's own app, styled with your logo, and it all works alongside the Square account you already have. If that would save you paperwork, [try SlickChart](/slickchart).
+SlickChart has this exact hot stone consent and aftercare built in for subscribers. The form goes to the client's phone to sign before the visit, or they sign on your device at the table, and any contraindication they check is flagged for you. The aftercare lands in the client's own app, styled with your logo, and it has its own booking and payments, or works alongside Square if you already use it. If that would save you paperwork, [try SlickChart](/slickchart).
 
 Prefer paper? The printable massage therapist set, with this hot stone consent, the protocol and the aftercare, is in my [Etsy shop](https://slickchart.etsy.com/listing/4616699660), ready to print or edit in free Canva.

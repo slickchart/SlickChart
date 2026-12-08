@@ -78,6 +78,6 @@ When your client comes back for gaps, use my [tattoo touch-up form](/blog/tattoo
 
 ## Use this form with your clients
 
-SlickChart has this exact fine line consent and aftercare built in for subscribers. The form goes to the client's phone to sign before the session, or they sign on your device at your station, and any contraindication they check is flagged for you. The aftercare lands in the client's own app, styled with your logo, and it all works alongside the Square account you already have. If that would save you paperwork, [try SlickChart](/slickchart).
+SlickChart has this exact fine line consent and aftercare built in for subscribers. The form goes to the client's phone to sign before the session, or they sign on your device at your station, and any contraindication they check is flagged for you. The aftercare lands in the client's own app, styled with your logo, and it has its own booking and payments, or works alongside Square if you already use it. If that would save you paperwork, [try SlickChart](/slickchart).
 
 Prefer paper? The printable tattoo artist set, with this fine line consent, the protocol and the aftercare, is in my [Etsy shop](https://slickchart.etsy.com/listing/4616761826), ready to print or edit in free Canva.

@@ -61,6 +61,6 @@ Paper face charts work, and many artists love them. The trouble is everything ar
 
 What helps is having the intake, the allergy questions, the photos and the look notes on the same client record, and having the client fill in their skin and allergy questions before the appointment, not on the morning of a wedding.
 
-That is the kind of record [SlickChart](/slickchart) keeps. It has a makeup artist record built around exactly these sections (consultation, products and shades, technique, result and feedback), intake and skin and allergy forms clients can fill in on their phone ahead of time, and photos saved to the client's record instead of your camera roll. It connects to the Square account you already book through, so you do not have to move your calendar to use it.
+That is the kind of record [SlickChart](/slickchart) keeps. It has a makeup artist record built around exactly these sections (consultation, products and shades, technique, result and feedback), intake and skin and allergy forms clients can fill in on their phone ahead of time, and photos saved to the client's record instead of your camera roll. It has its own booking, and if you already book through Square it connects in one click, so you do not have to move your calendar to use it.
 
 If you run a large team with a dedicated bridal coordinator, an all-in-one platform built around group bookings may suit you better. But for a solo artist, the question is simpler: when a bride asks for "exactly what we did at the trial," can you find it in under a minute?

@@ -64,6 +64,6 @@ Whichever way you lean, these questions sort it out:
 
 ## Where SlickChart fits
 
-That gap is why I built SlickChart, and it is a best-of-breed tool on purpose. It is the charting, forms, photos and aftercare part, and it connects to the Square account you already use for booking and payments, so your clients, appointments and history are already there. You keep what works and add what was missing. If that sounds like your situation, you can see how it works at [SlickChart](/slickchart).
+That gap is why I built SlickChart, and it is a best-of-breed tool on purpose. It is the charting, forms, photos and aftercare part, and if you already use Square for booking and payments it connects in one click, so your clients, appointments and history are already there. (It has its own booking and payments too, if you don't.) You keep what works and add what was missing. If that sounds like your situation, you can see how it works at [SlickChart](/slickchart).
 
 If your situation is the other kind, where nothing is working and you are starting fresh, a full platform may suit you better. The point is to decide from what is actually broken, not from a bad week with one screen.

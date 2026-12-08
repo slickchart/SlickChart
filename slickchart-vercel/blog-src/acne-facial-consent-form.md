@@ -74,6 +74,6 @@ Consent requirements and scope of practice vary by state, so check with your sta
 
 ## Using it digitally
 
-SlickChart has this exact form and aftercare built in for esthetician subscribers. The client signs on their phone before the visit, or on your device in the room, and any checked contraindication is flagged for you. The aftercare goes to the client's own app, styled with your logo, and it works alongside the Square account you already have. If that sounds easier than paper, [try SlickChart](/slickchart).
+SlickChart has this exact form and aftercare built in for esthetician subscribers. The client signs on their phone before the visit, or on your device in the room, and any checked contraindication is flagged for you. The aftercare goes to the client's own app, styled with your logo, and it has its own booking and payments, or works alongside Square if you already use it. If that sounds easier than paper, [try SlickChart](/slickchart).
 
 Prefer paper? The printable acne facial set, with the consent form, protocol and aftercare, is in my [Etsy shop](https://slickchart.etsy.com/listing/4594141313), ready to print or edit in free Canva.

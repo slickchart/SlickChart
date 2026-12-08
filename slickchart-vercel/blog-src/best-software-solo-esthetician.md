@@ -1,23 +1,32 @@
 ---
-title: Best software for a solo esthetician
-h1: Best software for a solo esthetician in 2026: an honest category breakdown
-description: Four kinds of software, what each is really built for, and prices I checked myself in October 2026. The honest version, not a ranking.
+title: Best app for a solo esthetician in 2026
+h1: Best app for a solo esthetician in 2026: an honest category breakdown
+description: Four kinds of software, what each is really built for, and prices I checked on each company's own page in December 2026. Honest, not a ranking.
 date: 2026-10-12
-keywords: best esthetician software, solo esthetician software, esthetician charting software, esthetician software pricing 2026, esthetician software comparison
+updated: 2026-12-07
+keywords: best app for estheticians, best esthetician software, solo esthetician software, esthetician charting software, esthetician software pricing 2026, esthetician software comparison
 draft: false
 ---
 
 Every "best software" roundup I've read has the same flaw. It ranks products that aren't trying to do the same job — a booking platform and a clinical records system end up on the same list, one of them wins, and you still have no idea whether the winner solves *your* problem.
 
-So instead of a ranking, here are the four kinds of software a solo esthetician actually chooses between, what each is genuinely built for, and what it costs. **I checked every price below on the company's own pricing page on 12 October 2026.** Pricing in this category changes constantly and plans get renamed, so check it yourself before you pay anyone.
+So instead of a ranking, here are the four kinds of software a solo esthetician actually chooses between, what each is genuinely built for, and what it costs. **I checked every price below on the company's own pricing page on 7 December 2026** (first written in October, updated because several prices and plans changed). Pricing in this category changes constantly and plans get renamed, so check it yourself before you pay anyone.
+
+**The short answer, as of December 2026:**
+
+- **Vagaro:** $30 a month for one location ($23.99 for the first six months), with forms a $10 a month add-on. 30-day free trial.
+- **GlossGenius:** $28 a month (Standard) or $56 (Gold); forms and waivers start on Gold. 14-day free trial.
+- **Mangomint:** $120 a month per location plus $10 per user, forms and charting included.
+- **GlossGenius medspa plans:** from $168 a month, for practices with charting, photo markup and medical sign-off.
+- **SlickChart** (the app I built): $17 a month or $170 a year, one plan with booking, charting, before and after photos, consent forms and payments included. 14-day free trial. Square is optional.
 
 ## 1. The all-in-one booking platforms
 
 Built around the calendar: booking site, reminders, payments, marketing, and a client record hanging off the appointment.
 
-**Vagaro** lists one location at $30 a month, with $23.99 for the first six months, plus $10 for each bookable calendar up to seven. Notably, its pricing page says **SOAP notes are included with every plan**. For a solo pro who wants structured visit notes on a small budget, that's a genuinely strong offer, and I'd rather say so than pretend otherwise. Forms are listed as a feature but aren't priced on the page, so ask what that costs.
+**Vagaro** lists one location at $30 a month, with $23.99 for the first six months, and up to 7 extra calendars at $10 each. Every plan starts with a 30-day free trial. Notably, its pricing page says **SOAP notes are included with every plan**. For a solo pro who wants structured visit notes on a small budget, that's a genuinely strong offer, and I'd rather say so than pretend otherwise. Custom SOAP notes and forms are the Forms add-on at $10 a month, and text marketing starts at $20 a month, so a solo setup with forms is about $40 a month once the intro rate ends.
 
-**GlossGenius** lists Standard at $28 a month and Gold at $56 ($24 and $48 billed annually), with **forms and waivers starting on Gold**, not Standard. Processing is a flat 2.6%. It's the most polished booking experience in the category for a one-person business, and that's not nothing when you're using it forty times a week.
+**GlossGenius** lists Standard at $28 a month and Gold at $56 ($24 and $48 billed annually), with **forms and waivers starting on Gold**, not Standard. Processing is 2.4% + 15c tapped in person, and 3.4% + 15c for card-on-file, online or keyed-in payments, which is what deposits are. It's the most polished booking experience in the category for a one-person business, and that's not nothing when you're using it forty times a week.
 
 **The free-to-start platforms** are a real option too. If one is free, the only question that matters is how it earns instead: a subscription later, your processing rate, or a fee on each new client it sends you. Get that number *per booking* before you commit, because it's the part that grows as you do.
 
@@ -41,9 +50,11 @@ Then there's the option most roundups leave out, because it isn't a platform at 
 
 If your booking and payments already work — for a lot of us that's Square — then what you're actually short of is the chart. Square Appointments has a tier aimed at solo professionals and it does the diary and the money well. What it gives you per client is a **profile**: contact details, appointment history, a notes box. That isn't the same thing as a per-visit record with photos, strengths, reactions and the aftercare you sent. I wrote about [why a profile and a chart are different jobs](/blog/square-appointments-client-charting) separately.
 
-That gap is the whole reason [SlickChart](/esthetician-app) exists. It connects to the Square account you already have instead of replacing it, so your calendar, your booking link and your payments stay exactly where they are and your clients never see a change. You add the chart that was missing.
+That gap is the whole reason [SlickChart](/esthetician-app) exists. If you use Square, it connects to the account you already have in one click instead of replacing it, so your calendar, your booking link and your payments stay exactly where they are and your clients never see a change. You add the chart that was missing.
 
-The limits, plainly: it isn't a booking system, so if booking is your broken part this won't fix it, and it needs Square. And if you're on Vagaro and happy, you already have SOAP notes. Stay where you are.
+It also works without Square. SlickChart has its own booking, invoicing and payments, so a new esthetician can run the whole business from it: charting, before and after photos, consent forms with contraindications flagged, a free client app, and virtual consults and homecare plans that earn outside the room. It's $17 a month or $170 a year, one plan, everything included.
+
+The limits, plainly: it's built for one-person businesses, not a salon with a front desk and a team schedule. And if you're on Vagaro and happy, you already have SOAP notes. Stay where you are.
 
 ## How to actually decide
 
