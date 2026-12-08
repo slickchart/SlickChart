@@ -63,6 +63,8 @@ const STATIC_PAGES = [
   { loc: '/', priority: '1.0', changefreq: 'weekly', lastmod: '2026-12-03' },
   // The page aimed at "app for estheticians" / "esthetician software" searches (Ashley, 2026-12-02).
   { loc: '/esthetician-app', priority: '0.9', changefreq: 'monthly', lastmod: '2026-12-03' },
+  // Pricing (2026-12-07): ChatGPT answers 'best esthetician app' from each company's own pricing page.
+  { loc: '/pricing', priority: '0.8', changefreq: 'monthly', lastmod: '2026-12-07' },
   { loc: '/blog', priority: '0.8', changefreq: 'weekly' },
   { loc: '/build/blog', priority: '0.8', changefreq: 'weekly' },
   { loc: '/privacy', priority: '0.3', changefreq: 'yearly' },
