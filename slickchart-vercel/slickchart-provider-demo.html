@@ -665,7 +665,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-09c';
+const APP_BUILD='2026-12-09d';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -10546,13 +10546,13 @@ const _GUIDES={
   'take-payment':{title:'Take a payment',steps:[
     {go:()=>{const c=_guideClient();if(c)nav('client',c);},sel:`button[onclick^="nav('checkout'"]`,say:'Open any client and tap Take payment.',tap:true},
     {sel:'#co-amt',say:'Type the amount, or add services and products. Nothing is charged until you pick how they pay.'},
-    {sel:'#co-result',say:'Then pick how they pay: a QR code, a payment link, an invoice, a card on file, or cash and Venmo.'}]},
+    {sel:`button[onclick^="_coQr("]`,say:'Then pick how they pay: a QR code, a payment link, an invoice, a card on file, or cash and Venmo.'}]},
   'send-all':{title:'Message all your clients',steps:[
     {go:()=>nav('messages'),sel:'[onclick="_composeBroadcast()"]',say:'Tap Send to clients.',tap:true},
     {sel:'#ss-msg',say:'Write your message. Put {client_name} in it and each client sees their own name.'},
     {sel:'[onclick="_ssSelectAll()"]',say:'Tap Select all, or tick just the clients you want. Then tap Send.'}]},
   'booking-link':{title:'Turn on your booking link',steps:[
-    {go:()=>nav('booking-link'),sel:'[onclick="_bookToggle()"]',say:'Turn on "Take bookings from this link". Clients can only pick times inside your hours.'},
+    {go:()=>nav('booking-link'),sel:'[onclick="_setConsultSlug()"],[onclick="_bookToggle()"]',say:'Turn on "Take bookings from this link". The first time, you pick your link name. Clients can only pick times inside your hours.'},
     {sel:`[onclick^="_copyToClipboard("]`,say:'Copy your link and put it in your Instagram bio, texts and emails.'}]},
   'practice-visit':{title:'A practice visit',steps:[
     {go:()=>{const c=CL['maya']?'maya':_guideClient();if(c)nav('room',c);},sel:`[onclick^="takePhoto("]`,say:'When a client arrives, take a before photo here. Photos are saved to their file, never your camera roll.'},
@@ -10560,13 +10560,31 @@ const _GUIDES={
     {sel:`[onclick^="_summaryFrom='room'"]`,say:'At the end, send a visit summary with aftercare and the products you picked. It invites them to rebook.'}]}
 };
 let _gd=null;
+// Short "Watch" videos of each guide (2026-12-09, phase 3), recorded from the DEMO by
+// scratchpad/guide-videos/record.mjs, which plays the guide itself, so the words on screen are the guide's
+// own. Seconds per video; a guide missing here simply has no Watch button. Re-record after its screen or words change.
+const _GUIDE_VIDEOS={'add-client':17,'take-payment':19,'send-all':15,'booking-link':15,'practice-visit':19};
+function openGuideVideo(id){
+  if(!_GUIDE_VIDEOS[id]||!_GUIDES[id])return;
+  closeGuideVideo();
+  try{_alAdd('guide-video',id);}catch(e){}
+  const ov=document.createElement('div');ov.id='guide-video-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-label',_GUIDES[id].title);
+  ov.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(9,48,40,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;box-sizing:border-box;';
+  ov.onclick=function(e){if(e.target===ov)closeGuideVideo();};
+  ov.innerHTML='<button onclick="closeGuideVideo()" aria-label="Close" style="position:absolute;top:14px;right:16px;width:40px;height:40px;border:none;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;"><i class="ti ti-x"></i></button>'
+    +'<video id="guide-video" src="/assets/guides/'+id+'.mp4" poster="/assets/guides/'+id+'-poster.jpg" controls playsinline muted preload="metadata" style="max-height:74vh;max-width:100%;border-radius:16px;background:#000;"></video>'
+    +'<button onclick="closeGuideVideo();startGuide(\''+id+'\')" data-guide-video-try="'+id+'" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:12px;padding:12px 20px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;"><i class="ti ti-hand-finger" aria-hidden="true"></i> Now try it with me</button>';
+  (document.querySelector('.shell')||document.body).appendChild(ov);
+  try{const v=document.getElementById('guide-video');const p=v&&v.play&&v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}
+}
+function closeGuideVideo(){const ov=document.getElementById('guide-video-ov');if(!ov)return;try{const v=document.getElementById('guide-video');if(v)v.pause();}catch(e){}ov.remove();}
 // "Show me how" list, used on the setup checklist and in Help.
 function _guideListHTML(){
   const ic={'add-client':'ti-user-plus','take-payment':'ti-cash','send-all':'ti-send','booking-link':'ti-calendar-share','practice-visit':'ti-armchair'};
   const ids=Object.keys(_GUIDES).filter(id=>id!=='practice-visit'||(typeof CL!=='undefined'&&CL['maya']&&!_sampleHidden()));
   return `<div data-guide-list="1" style="margin:0 16px 12px;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;overflow:hidden;">
     <div style="padding:11px 14px;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--p-mut2);">Show me how</div>
-    ${ids.map(id=>{let d=false;try{d=localStorage.getItem('scguide_'+id)==='done';}catch(e){}return `<div onclick="startGuide('${id}')" data-guide-start="${id}" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--p-line3);cursor:pointer;"><i class="ti ${ic[id]||'ti-hand-finger'}" aria-hidden="true" style="font-size:20px;color:var(--accent-strong);"></i><span style="flex:1;font-size:16px;font-weight:600;color:var(--p-ink);">${_fileEsc(_GUIDES[id].title)}</span>${d?'<i class="ti ti-circle-check" aria-label="Done" style="font-size:18px;color:var(--p-green);"></i>':''}<span style="font-size:14px;color:var(--p-mut2);">${_GUIDES[id].steps.length} steps</span></div>`;}).join('')}
+    ${ids.map(id=>{let d=false;try{d=localStorage.getItem('scguide_'+id)==='done';}catch(e){}return `<div onclick="startGuide('${id}')" data-guide-start="${id}" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--p-line3);cursor:pointer;"><i class="ti ${ic[id]||'ti-hand-finger'}" aria-hidden="true" style="font-size:20px;color:var(--accent-strong);"></i><span style="flex:1;font-size:16px;font-weight:600;color:var(--p-ink);">${_fileEsc(_GUIDES[id].title)}</span>${d?'<i class="ti ti-circle-check" aria-label="Done" style="font-size:18px;color:var(--p-green);"></i>':''}<span style="font-size:14px;color:var(--p-mut2);">${_GUIDES[id].steps.length} steps</span>${_GUIDE_VIDEOS[id]?`<button onclick="event.stopPropagation();openGuideVideo('${id}')" data-guide-video="${id}" aria-label="Watch a ${_GUIDE_VIDEOS[id]} second video: ${_fileEsc(_GUIDES[id].title)}" style="background:var(--surf2);border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:10px;padding:7px 10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;"><i class="ti ti-player-play" aria-hidden="true"></i> ${_GUIDE_VIDEOS[id]}s</button>`:''}</div>`;}).join('')}
   </div>`;
 }
 function startGuide(id){
@@ -33519,6 +33537,89 @@ function _svcSet(i,k,v){if(_svcMenu[i]){_svcMenu[i][k]=v;_svcMenu[i]._ts=Date.no
 function _svcTaxToggle(i){const sv=_svcMenu[i];if(!sv)return;_svcSet(i,'taxable',(sv.taxable===false));renderServiceMenu();}
 function _svcDelDo(i){const _gone=_svcMenu[i];try{if(_gone&&typeof _libForget==='function')_libForget('sc_service_menu',_gone);}catch(e){}_svcMenu.splice(i,1);_markSvcMenuCustom();_saveSvcMenu();renderServiceMenu();}
 function _svcDel(i){const sv=_svcMenu[i];if(sv&&String(sv.name||'').trim()&&typeof confirmModal==='function'){confirmModal({title:'Delete this service?',body:'Remove “'+String(sv.name).trim()+'” from your service menu.',action:'Delete'},function(){_svcDelDo(i);});}else{_svcDelDo(i);}}
+// ── Services from a photo of her price list (2026-12-09, onboarding phase 2) ──
+// Typing a whole menu is the slowest setup step on a phone. She snaps her printed menu (or picks a PDF),
+// the AI reads the service names and prices, and she ticks which to keep before anything is saved: the
+// same review step Teya uses for menu import, because a photo can misread a stylised price. Starter
+// services are replaced only when she has never edited her menu, and only if she leaves that box ticked.
+function _svcPhotoPick(){
+  if(!aiEnabled){proToast('Turn on AI features in Settings → AI features to read a price list');return;}
+  const f=document.getElementById('svc-photo-file');if(f){f.value='';f.click();}
+}
+function _svcPhotoPrompt(){
+  return 'This is a beauty or wellness provider’s own price list or service menu. List every service a client can book, with its price, exactly as written.\n'
+  +'Output ONLY lines in this format, nothing else, no markdown:\n'
+  +'S|<service name>|<price as a plain number, no currency sign>\n'
+  +'Rules:\n- Keep her exact service names. Do not invent services or prices.\n'
+  +'- A price range or "from" price: use the lowest number.\n- No price shown: use 0.\n'
+  +'- Leave out products for sale, gift cards, policies, headings, addresses, phone numbers and web addresses.\n'
+  +'- Add-ons are services too: keep them, named as written.\n- Never use the | character inside a name.';
+}
+function _svcParsePhoto(text){
+  const out=[],seen={};
+  String(text||'').replace(/```[a-z]*|```/gi,'').split(/\r?\n/).forEach(function(line){
+    const p=line.trim().split('|').map(function(x){return x.trim();});
+    if((p[0]||'').toUpperCase()!=='S'||!p[1])return;
+    const name=p[1].replace(/\s+/g,' ').slice(0,120);const key=name.toLowerCase();if(!name||seen[key])return;seen[key]=1;
+    const price=Math.max(0,Math.round((parseFloat(String(p[2]||'').replace(/[^0-9.]/g,''))||0)*100)/100);
+    out.push({name:name,price:price>100000?0:price});
+  });
+  return out.slice(0,150);
+}
+async function _svcPhotoFile(input){
+  const file=input&&input.files&&input.files[0];if(!file)return;
+  const isPdf=/pdf$/i.test(file.type||'')||/\.pdf$/i.test(file.name||'');
+  const isImg=/^image\//i.test(file.type||'');
+  if(!isPdf&&!isImg){proToast('Pick a photo or a PDF of your price list');return;}
+  if(isPdf&&file.size>_FB_IMPORT_MAX){proToast('That PDF is too big. Try one under 2.5 MB, or a photo');return;}
+  const btn=document.getElementById('svc-photo-btn');if(btn){btn.disabled=true;btn.style.opacity='.6';}
+  proToast('Reading your price list. This can take up to a minute');
+  try{
+    const b64=isPdf?await _fbFileToB64(file):await _fbShrinkImage(file);
+    const block=isPdf?{type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}}:{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}};
+    const text=await _aiComplete([{role:'user',content:[block,{type:'text',text:_svcPhotoPrompt()}]}],4000,'claude-haiku-4-5-20251001');
+    const got=_svcParsePhoto(text);
+    if(!got.length){proToast('I couldn’t find any services in that. Try a clearer photo');return;}
+    _svcPhotoReview(got);
+  }catch(e){
+    const m=String((e&&e.message)||'');
+    proToast(/disabled/.test(m)?'AI isn’t available right now':/413/.test(m)?'That file is too big. Try a smaller one':/429/.test(m)?'Too many tries in a row. Wait a minute and try again':'I couldn’t read that. Try again, or a clearer photo');
+  }finally{if(btn){btn.disabled=false;btn.style.opacity='1';}if(input)input.value='';}
+}
+let _svcPhotoGot=[];
+function _svcPhotoClose(){const sh=document.getElementById('svc-photo-sheet');if(sh&&sh.parentNode)sh.parentNode.removeChild(sh);}
+function _svcPhotoReview(items){
+  _svcPhotoGot=items;
+  const starter=!_svcMenuIsCustom()&&(_svcMenu||[]).length>0;
+  // Starter services are about to be taken off, so a match with one of them is not "already on your menu".
+  const have={};if(!starter)(_svcMenu||[]).forEach(function(s){have[String(s.name||'').toLowerCase().trim()]=1;});
+  _svcPhotoClose();
+  const ov=document.createElement('div');ov.id='svc-photo-sheet';
+  ov.style.cssText='position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;width:var(--ov-w,390px);max-width:100%;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;';
+  ov.onclick=function(e){if(e.target===ov)_svcPhotoClose();};
+  ov.innerHTML=`<div style="width:100%;max-height:88vh;display:flex;flex-direction:column;background:var(--p-surf);border-radius:18px 18px 0 0;box-sizing:border-box;">
+    <div style="padding:18px 18px 8px;"><div style="font-size:18px;font-weight:600;color:var(--p-ink);margin-bottom:4px;">Found ${items.length} service${items.length===1?'':'s'}</div><div style="font-size:16px;color:var(--p-mut);line-height:1.5;">Untick anything that is wrong. You can change names and prices after.</div></div>
+    <div style="overflow-y:auto;padding:0 18px;flex:1;">${items.map(function(it,i){const dup=have[it.name.toLowerCase()];return `<label data-svc-photo-row="${i}" style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--p-line3);cursor:pointer;"><input type="checkbox" class="svc-photo-pick" data-i="${i}" ${dup?'':'checked'} style="width:18px;height:18px;accent-color:var(--accent-strong);flex-shrink:0;"><span style="flex:1;min-width:0;font-size:16px;color:var(--p-ink);">${_fileEsc(it.name)}${dup?' <span style="font-size:14px;color:var(--p-mut);">(already on your menu)</span>':''}</span><span style="font-size:16px;font-weight:600;color:var(--p-ink);">$${it.price.toFixed(it.price%1?2:0)}</span></label>`;}).join('')}</div>
+    <div style="padding:12px 18px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--p-line3);">
+      ${starter?`<label style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;cursor:pointer;"><input type="checkbox" id="svc-photo-replace" checked style="width:18px;height:18px;margin-top:2px;accent-color:var(--accent-strong);flex-shrink:0;"><span style="font-size:16px;color:var(--p-ink);line-height:1.45;">Take off the ${(_svcMenu||[]).length} starter services SlickChart filled in</span></label>`:''}
+      <button onclick="_svcPhotoAdd()" data-svc-photo-add="1" class="btnp" style="width:100%;justify-content:center;border-radius:12px;margin-bottom:4px;"><i class="ti ti-check"></i> Add to my services</button>
+      <button onclick="_svcPhotoClose()" style="width:100%;background:none;border:none;color:var(--p-mut);font-size:16px;padding:10px;cursor:pointer;font-family:inherit;">Cancel</button>
+    </div></div>`;
+  (document.querySelector('.shell')||document.body).appendChild(ov);
+}
+function _svcPhotoAdd(){
+  const picks=[...document.querySelectorAll('.svc-photo-pick')].filter(function(b){return b.checked;}).map(function(b){return _svcPhotoGot[+b.dataset.i];}).filter(Boolean);
+  const repl=document.getElementById('svc-photo-replace');
+  if(!picks.length){proToast('Tick at least one service');return;}
+  if(repl&&repl.checked){(_svcMenu||[]).forEach(function(g){try{if(typeof _libForget==='function')_libForget('sc_service_menu',g);}catch(e){}});_svcMenu.length=0;}
+  const have={};_svcMenu.forEach(function(s){have[String(s.name||'').toLowerCase().trim()]=1;});
+  let n=0;const t=Date.now();
+  picks.forEach(function(it,k){if(have[it.name.toLowerCase()])return;have[it.name.toLowerCase()]=1;_svcMenu.push({id:'svc_'+t.toString(36)+'_'+k,name:it.name,price:it.price,_ts:t});n++;});
+  _markSvcMenuCustom();_saveSvcMenu();
+  _svcPhotoClose();
+  renderServiceMenu();
+  proToast('Added '+n+' service'+(n===1?'':'s')+' ✨');
+}
 function _svcAdd(){_svcMenu.push({id:'svc_'+Date.now().toString(36),name:'',price:0,_ts:Date.now()});_markSvcMenuCustom();_saveSvcMenu();renderServiceMenu();}
 
 
@@ -34094,6 +34195,7 @@ function renderServiceMenu(){
     <i class="ti ti-chevron-right" aria-hidden="true" style="font-size:16px;color:#4a7a64;"></i>
   </button>
   <div style="margin:2px 16px 12px;background:var(--surf1);border:1px solid var(--p-line3);border-radius:12px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Default sales tax</div><div style="font-size:14px;color:var(--p-mut);">Added to payment links &amp; manual records. Square invoices use your Square tax settings. Leave 0 if you use Square\u2019s tax.</div></div><div style="display:flex;align-items:center;gap:5px;flex-shrink:0;"><input value="${_taxRate||''}" inputmode="decimal" onchange="_saveTaxRate(this.value)" placeholder="0" style="width:56px;background:var(--p-surf);border:1px solid var(--p-line-ctl);border-radius:8px;padding:7px;color:var(--p-ink);font-size:16px;font-family:inherit;text-align:right;"><span style="color:var(--p-mut);font-size:16px;">%</span></div></div>
+  <div style="margin:0 16px 12px;"><input type="file" id="svc-photo-file" accept="image/*,application/pdf" style="display:none;" onchange="_svcPhotoFile(this)"><button id="svc-photo-btn" data-svc-photo="1" onclick="_svcPhotoPick()" style="width:100%;background:var(--accent-tint);border:1.5px solid var(--accent);color:var(--p-ink);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;font-family:inherit;text-align:left;"><i class="ti ti-camera" aria-hidden="true" style="font-size:22px;color:var(--accent-strong);flex-shrink:0;"></i><span style="flex:1;min-width:0;"><span style="display:block;font-size:16px;font-weight:600;">Snap your price list</span><span style="display:block;font-size:14px;color:var(--p-mut2);">A photo or PDF of your menu fills in your services and prices. You check them first.</span></span></button></div>
   ${_svcMenu.length?rows:`<div style="margin:10px 16px;text-align:center;color:var(--p-mut);font-size:16px;padding:24px 16px;background:var(--surf1);border:1px solid var(--p-line3);border-radius:12px;">No services yet \u2014 add your first one below.</div>`}
   <div style="padding:6px 16px 24px;"><button onclick="_svcAdd()" style="width:100%;background:var(--surf1);border:1px dashed var(--p-line-ctl);color:var(--p-ink);border-radius:12px;padding:12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-plus"></i> Add a service</button></div>`;
 }
@@ -35545,7 +35647,7 @@ function _setupSteps(){
       t:'Your Square is synced',s:'Clients, services and appointments come in from Square on their own.',act:"nav('square-sync')"},
     {id:'clients',grp:'core',icon:'ti-users',done:gs.realCount>0,t:'Bring your clients over',
       s:gs.realCount>0?(gs.realCount+' client'+(gs.realCount===1?'':'s')+' in SlickChart'):'A short walkthrough for moving your list from your old app',act:"nav('setup-clients')",guide:'add-client'},
-    {id:'services',grp:'core',icon:'ti-list-details',done:svc,t:'Add your services and prices',s:'What clients can book and what you charge',act:"nav('service-menu')"},
+    {id:'services',grp:'core',icon:'ti-list-details',done:svc,t:'Add your services and prices',s:'What clients can book and what you charge. Or snap a photo of your price list',act:"nav('service-menu')"},
     {id:'hours',grp:'core',icon:'ti-clock',done:gs.hours,t:'Set your working hours',s:'Clients can only request times you are open',act:"nav('biz-info')"},
     {id:'booking',grp:'core',icon:'ti-calendar-share',done:book,t:'Turn on your booking link',s:'One link for Instagram and texts, clients book or request a time',act:"nav('booking-link')",guide:'booking-link'},
     {id:'forms',grp:'extra',icon:'ti-clipboard-check',done:gs.anyForms||_setupFlag('forms'),t:'Check your intake and consent forms',s:'Ready made for your profession, edit anything you like',act:"_setupMark('forms');nav('forms')"},
@@ -35615,7 +35717,7 @@ function renderDataSetup(){
   const next=(focus==='pay'&&!(_setupSq()&&_setupSq().oauth)&&steps.find(s=>s.id==='pay'))||steps.find(s=>!s.done);
   const card=(icon,ic,bg,title,desc,onclick)=>`<div onclick="${onclick}" style="margin:0 16px 12px;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;"><div style="width:44px;height:44px;border-radius:12px;background:${bg};display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ${icon}" style="font-size:22px;color:${ic};"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">${title}</div><div style="font-size:16px;color:var(--p-mut);line-height:1.45;margin-top:2px;">${desc}</div></div><i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div>`;
   const nextBody=!next?'':next.id==='pay'?_setupPayCard()
-    :`<div style="font-size:16px;color:var(--p-mut2);line-height:1.55;margin-bottom:12px;">${next.s}</div><button onclick="${next.act}" data-setup-next="${next.id}" style="width:100%;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">${next.t} →</button>${next.guide&&_GUIDES[next.guide]?`<button onclick="startGuide('${next.guide}')" data-setup-guide="${next.guide}" style="width:100%;margin-top:8px;background:none;border:1px solid var(--accent);color:var(--accent-strong);border-radius:12px;padding:11px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-hand-finger" aria-hidden="true"></i> Show me how</button>`:''}`;
+    :`<div style="font-size:16px;color:var(--p-mut2);line-height:1.55;margin-bottom:12px;">${next.s}</div><button onclick="${next.act}" data-setup-next="${next.id}" style="width:100%;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">${next.t} →</button>${next.guide&&_GUIDES[next.guide]?`<div style="display:flex;gap:8px;margin-top:8px;"><button onclick="startGuide('${next.guide}')" data-setup-guide="${next.guide}" style="flex:1;background:none;border:1px solid var(--accent);color:var(--accent-strong);border-radius:12px;padding:11px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-hand-finger" aria-hidden="true"></i> Show me how</button>${_GUIDE_VIDEOS[next.guide]?`<button onclick="openGuideVideo('${next.guide}')" data-setup-video="${next.guide}" style="flex:0 0 auto;background:none;border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:12px;padding:11px 14px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-player-play" aria-hidden="true"></i> Watch</button>`:''}</div>`:''}`;
   const row=s=>`<div data-setup-step="${s.id}" data-done="${s.done?1:0}" onclick="${s.act}" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--p-line3);cursor:pointer;">
       <div style="width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:${s.done?'var(--p-green)':'var(--p-surf3)'};border:1.5px solid ${s.done?'var(--p-green)':'var(--p-chip)'};">${s.done?'<i class="ti ti-check" style="font-size:16px;color:#fff;"></i>':`<i class="ti ${s.icon}" style="font-size:16px;color:var(--accent-strong);"></i>`}</div>
       <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">${s.t}</div><div style="font-size:14px;color:var(--p-mut);line-height:1.45;margin-top:1px;">${s.s}</div></div>
@@ -36438,6 +36540,7 @@ function renderHelp(){
   <div style="padding:12px 16px 8px;">
     <div style="position:relative;"><i class="ti ti-search" aria-hidden="true" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--p-mut);"></i><input id="help-q" oninput="_renderHelpResults(this.value)" placeholder="Search for anything…" style="width:100%;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:11px 12px 11px 36px;font-size:16px;color:var(--p-ink);font-family:inherit;box-sizing:border-box;outline:none;"></div>
   </div>
+  ${_helpAskBoxHTML()}
   ${_setupWalkthroughCard()}
   ${_guideListHTML()}
   <div id="help-results"></div>
@@ -36447,7 +36550,7 @@ function renderHelp(){
 function _renderHelpResults(q){
   const box=document.getElementById('help-results');if(!box)return;
   const results=_searchHelp(q);
-  if(!results.length){ box.innerHTML=`<div style="margin:0 16px;padding:24px;text-align:center;color:var(--p-mut);font-size:16px;">No results for "${(q||'').replace(/</g,'&lt;')}"</div>`; return; }
+  if(!results.length){ box.innerHTML=`<div style="margin:0 16px;padding:24px;text-align:center;color:var(--p-mut);font-size:16px;">No results for "${(q||'').replace(/</g,'&lt;')}"${aiEnabled?`<div style="margin-top:12px;"><button onclick="_helpAsk(document.getElementById('help-q').value)" data-help-ask-from-search="1" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:10px;padding:10px 16px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;">Ask it as a question</button></div>`:''}</div>`; return; }
   if(q&&q.trim()){
     box.innerHTML=`<div style="padding:0 16px;">${results.map(a=>_helpRowHTML(a)).join('')}</div>`;
     return;
@@ -36458,6 +36561,61 @@ function _renderHelpResults(q){
 }
 function _helpRowHTML(a){
   return `<div class="card" onclick="nav('help-article','${a.id}')"><div class="row"><div style="width:36px;height:36px;border-radius:8px;background:var(--accent-tint);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-help-circle" style="font-size:18px;color:var(--accent-strong);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">${a.title}</div></div><i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);"></i></div></div>`;
+}
+// ── Ask a question (2026-12-09, onboarding phase 2) ──
+// Answers ONLY from the help articles above and names the article it used, so every answer can be checked
+// in one tap. When the articles do not cover it, it says so and offers Share feedback rather than guessing
+// (a company is liable for what its bot says: Moffatt v. Air Canada, 2024). Questions about billing,
+// cancelling, lost data or health never go to the AI: they get the matching articles and a person.
+// Each question that the articles could not answer is noted in this device's launch log (scrubbed of
+// emails and numbers) so the daily brief can write the missing article.
+const _HELP_ASK_HUMAN=/\b(refund|charged?|billing|bill|invoice me|subscription|cancel(l?ing)? (my )?(account|subscription|plan)|delete (my )?account|lost|missing|gone|disappear|deleted my|hipaa|medical|diagnos|prescri|lawsuit|legal)\b/i;
+function _helpAskBoxHTML(){
+  if(!aiEnabled)return '';
+  return `<div data-help-ask="1" style="margin:0 16px 12px;background:var(--accent-tint);border:1.5px solid var(--accent);border-radius:14px;padding:13px 14px;">
+    <div style="font-size:16px;font-weight:700;color:var(--p-ink);margin-bottom:8px;">Ask a question</div>
+    <div style="display:flex;gap:8px;"><input id="help-ask-q" maxlength="300" placeholder="How do I send a form before a visit?" onkeydown="if(event.key==='Enter')_helpAsk(this.value)" style="flex:1;min-width:0;background:var(--p-surf);border:1px solid var(--p-line-ctl);border-radius:10px;padding:10px 12px;font-size:16px;color:var(--p-ink);font-family:inherit;box-sizing:border-box;"><button onclick="_helpAsk(document.getElementById('help-ask-q').value)" data-help-ask-go="1" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:10px;padding:10px 14px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">Ask</button></div>
+    <div id="help-ask-out" aria-live="polite"></div>
+  </div>`;
+}
+function _helpPlain(h){return String(h||'').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\u2022/g,'-');}
+function _helpAskOut(html){
+  let o=document.getElementById('help-ask-out');
+  if(!o){const box=document.getElementById('help-results');if(box){box.insertAdjacentHTML('beforebegin','<div style="margin:0 16px 12px;" id="help-ask-out"></div>');o=document.getElementById('help-ask-out');}}
+  if(o)o.innerHTML=html?`<div style="margin-top:10px;background:var(--p-surf);border:1px solid var(--p-line-ctl);border-radius:12px;padding:12px 13px;">${html}</div>`:'';
+}
+function _helpArticleLink(a){return `<button onclick="nav('help-article','${a.id}')" data-help-ask-src="${a.id}" style="display:block;margin-top:8px;background:none;border:none;padding:0;color:var(--accent-strong);font-size:16px;font-weight:600;text-decoration:underline;cursor:pointer;font-family:inherit;text-align:left;">${_fileEsc(a.title)}</button>`;}
+const _helpHumanHTML=`<button onclick="openBetaFeedback()" data-help-ask-human="1" style="margin-top:10px;background:var(--surf2);border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:10px;padding:9px 14px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-message-2" aria-hidden="true"></i> Ask Ashley</button>`;
+async function _helpAsk(q){
+  q=String(q||'').trim().slice(0,300);
+  if(q.length<3){proToast('Type your question first');return;}
+  const list=_helpList();
+  const words=q.toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>3);
+  const matches=list.filter(a=>words.some(w=>(a.title+' '+a.kw).toLowerCase().includes(w))).slice(0,3);
+  if(_HELP_ASK_HUMAN.test(q)){
+    try{_alAdd('help-human',_alScrub(q).slice(0,100));}catch(e){}
+    _helpAskOut(`<div data-help-ask-answer="human" style="font-size:16px;color:var(--p-ink);line-height:1.5;">This one is best answered by a person, so it goes straight to Ashley.${matches.length?' These might help in the meantime:':''}</div>${matches.map(_helpArticleLink).join('')}${_helpHumanHTML}`);
+    return;
+  }
+  _helpAskOut('<div style="font-size:16px;color:var(--p-mut);"><i class="ti ti-loader-2" aria-hidden="true"></i> Looking that up…</div>');
+  const corpus=list.map(a=>'['+a.id+'] '+a.title+'\n'+_helpPlain(a.body)).join('\n\n');
+  const prompt='You answer questions from beauty and wellness providers about the SlickChart app, using ONLY the help articles below. Never use anything you know from elsewhere, never guess a menu path or a feature that is not written below.\n'
+    +'Reply in exactly this format:\nARTICLE|<the id in [brackets] of the one article that answers it>\n<the answer in at most 4 short, plain sentences, the way the article says it>\n'
+    +'If the articles do not clearly answer the question, reply with only the word NONE.\n\nHELP ARTICLES:\n'+corpus+'\n\nQUESTION: '+q;
+  let text='';
+  try{text=await _aiComplete([{role:'user',content:prompt}],400,'claude-haiku-4-5-20251001');}
+  catch(e){_helpAskOut(`<div style="font-size:16px;color:var(--p-ink);line-height:1.5;">I can’t look that up right now.${matches.length?' These might help:':''}</div>${matches.map(_helpArticleLink).join('')}${_helpHumanHTML}`);return;}
+  const lines=String(text||'').trim().split(/\r?\n/);
+  const m=/^ARTICLE\|\s*\[?([a-z0-9-]+)\]?/i.exec((lines[0]||'').trim());
+  const art=m&&list.find(a=>a.id===m[1]);
+  const ans=lines.slice(1).join(' ').replace(/\s+/g,' ').trim();
+  if(!art||!ans||/^NONE\b/i.test(String(text).trim())){
+    try{_alAdd('help-miss',_alScrub(q).slice(0,100));}catch(e){}
+    _helpAskOut(`<div data-help-ask-answer="none" style="font-size:16px;color:var(--p-ink);line-height:1.5;">I’m not sure about that one, and I would rather not guess. Ashley can answer it.${matches.length?' These might help too:':''}</div>${matches.map(_helpArticleLink).join('')}${_helpHumanHTML}`);
+    return;
+  }
+  try{_alAdd('help-ask',art.id);}catch(e){}
+  _helpAskOut(`<div data-help-ask-answer="${art.id}" style="font-size:16px;color:var(--p-ink);line-height:1.55;">${_fileEsc(ans.slice(0,700))}</div><div style="font-size:14px;color:var(--p-mut);margin-top:8px;">From the help article:</div>${_helpArticleLink(art)}`);
 }
 function renderHelpArticle(id){
   const a=_helpList().find(x=>x.id===id);

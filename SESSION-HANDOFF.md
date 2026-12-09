@@ -8,6 +8,40 @@ break quietly if nobody touches it.
 
 
 
+### 2026-12-09: new-provider setup phase 2 and 3: guides, videos, invite all, price-list photo, help helper, "aha" numbers, setup emails (thread "Perfect provider onboarding and tutorials"), builds `2026-12-09c` and `2026-12-09d`
+
+Ashley: *"how about both for the getting it. go ahead and do phase 2"*, then *"do all recommendations for however
+many phasses you need"*. Everything in the plan doc is now built.
+- **"Getting it" = both** (`/api/admin/new-providers` `aha`): `firstSummary`/`daysToFirstSummary` (device report
+  `summaryFirstAt`, the earliest visit summary for a non-sample client) and `firstBooking`/`daysToFirstBooking`
+  (`client_events` kind `booking`, owner-scoped). Brief step 1e6.
+- **"Show me how" guides** (`_GUIDES`, `startGuide`, `_guideStep`, `_guideDraw`): add-client, take-payment,
+  send-all, booking-link, practice-visit. Rings the real button, tap steps move on when she taps it, a missing
+  button shows the words without the ring after 2.5 s so a guide never strands her. Overlay z-index 2147483000
+  (above sheets). Listed in Help and on the checklist; the checklist's next card has "Show me how" when its step
+  has `guide`. `scguide_<id>` started/done (device).
+- **Watch videos** (`_GUIDE_VIDEOS` id -> seconds, `openGuideVideo`): `assets/guides/<id>.mp4` + `-poster.jpg`,
+  15-19 s, 270-470 KB, H.264. Made by `scratchpad/guide-videos/record.mjs`, which PLAYS each guide on the provider
+  demo and frames every step, so the words in the video are the guide's own. **Re-run it after a guide's screen or
+  words change**, then update the seconds in `_GUIDE_VIDEOS` (`test-guide-videos` fails if they drift by 1.5 s).
+  It waits 7 s after load because boot redraws the screen once and cleared a typed amount in the first attempt.
+- **Invite everyone at once** (`_inviteAllSheet`, `_doBulkInvite` sends `moved`): "we moved to SlickChart" note,
+  on by default during setup. `api/client-invite.js` `moved===true` changes the subject and adds one paragraph.
+- **Services from a photo of her price list** (`_svcPhotoPick` -> haiku `S|name|price` -> review sheet ->
+  `_svcPhotoAdd`): replaces the starter menu only when she ticks it; on her own menu duplicates are unticked.
+- **Help "Ask a question"** (`_helpAsk`): haiku with ONLY the help articles, must answer `ARTICLE|<id>` + text, an
+  id that is not a real article or NONE becomes "not sure, Ashley can answer it" (never a guess). Money, account,
+  lost work, HIPAA/medical and legal questions (`_HELP_ASK_HUMAN`) never reach the AI: matching articles + Ask
+  Ashley. Launch log events `help-ask`, `help-miss`, `help-human`, `guide-video`; brief 1e6 writes an article for
+  each miss. Hidden when AI is off.
+- **Setup emails follow where she stopped** (`lib/nurture.js`): `providerFacts` adds booking, services, summaries,
+  ready, next, done (her own kv + her device reports only). Day 2/6/9 skip when already done; appended
+  `setupNudge` steps 3 and 7 days in name her next step (PROVIDER_SEQUENCE is append-only).
+- Tests (Chromium AND WebKit): `test-show-me-how`, `test-guide-videos`, `test-invite-all`, `test-svc-photo`,
+  `test-help-ask`, `test-setup-checklist`, `test-onboard-resume`, `test-growth-nurture`.
+- Seen, not fixed: in the demo the boot redraw ~2-4 s after load re-renders the current screen (Take payment lost a
+  typed amount). Only matters if someone types in the first seconds after opening the app.
+
 ### 2026-12-09: new-provider setup shortened, two-part checklist, first-time tips, stuck report (thread "Perfect provider onboarding and tutorials"), build `2026-12-09a`
 
 Ashley: *"make sure it is as easy as possible for providers when they sign up to get set up perfectly and get to

@@ -316,7 +316,7 @@ export async function providerFacts(q, providerId) {
     const kv = await q`SELECT k, v FROM kv WHERE owner = ${String(providerId)} AND k IN ('sc_booking_page', 'sc_service_menu_custom', 'sc_session_summaries') AND length(v) < 2000000`;
     for (const r of kv) {
       if (r.k === 'sc_booking_page') { try { const o = JSON.parse(r.v); f.booking = !!(o && o.on); } catch (e) {} }
-      if (r.k === 'sc_service_menu_custom') f.services = String(r.v || '').length > 2;
+      if (r.k === 'sc_service_menu_custom') f.services = /1|true/.test(String(r.v || ''));
       if (r.k === 'sc_session_summaries') { try { const o = JSON.parse(r.v) || {}; f.summaries = Object.keys(o).some(id => !/^(maya|sophie|priya)$/.test(id) && Array.isArray(o[id]) && o[id].length); } catch (e) {} }
     }
   } catch (e) {}

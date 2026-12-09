@@ -362,10 +362,6 @@ saved anywhere", not "does this always call that".
 | `_growPause` | `/api/create-portal-session` | direct |
 | `_growUnpause` | `/api/billing-status` | via `_loadBillingStatus` |
 | `_growUnpause` | `/api/create-portal-session` | direct |
-| `_guideClient` | `/api/automation-claim` | via `_ssSend` |
-| `_guideClient` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_guideClient` | `/api/square/connection` | via `_sqConnState` |
-| `_guideClient` | `/api/square/customers` | via `_pushClientToSquare` |
 | `_handleAuthParams` | `/api/account-setup` | via `_setupLoad` |
 | `_handleAuthParams` | `/api/app-launch` | via `_alSend` |
 | `_handleAuthParams` | `/api/billing-status` | via `_checkBillingBanner` |
@@ -385,6 +381,10 @@ saved anywhere", not "does this always call that".
 | `_hcPickerButtonHTML` | `/api/square/orders` | via `_hcFetchBought` |
 | `_hcPickerSheet` | `/api/square/orders` | via `_hcFetchBought` |
 | `_hcStepSheet` | `/api/square/orders` | via `_hcFetchBought` |
+| `_helpArticleLink` | `/api/feedback` | via `_sendBetaFeedback` |
+| `_helpAsk` | `/api/ai` | via `_aiComplete` |
+| `_helpAsk` | `/api/feedback` | via `_sendBetaFeedback` |
+| `_helpAskBoxHTML` | `/api/ai` | via `_aiComplete` |
 | `_hydrateVcSubs` | `/api/guide-file` | via `_getGuideFile` |
 | `_impUndo` | `/api/clients` | via `_serverDeleteClients` |
 | `_impUndoGo` | `/api/clients` | via `_serverDeleteClients` |
@@ -670,6 +670,7 @@ saved anywhere", not "does this always call that".
 | `_removeSessionPhoto` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_removeSessionPhoto` | `/api/guide-file` | via `_putFileBody` |
 | `_renderFvpClients` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_renderHelpResults` | `/api/ai` | via `_aiComplete` |
 | `_renderLessonFile` | `/api/guide-file` | via `_getGuideFile` |
 | `_renderPhotosView` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_renderStorageBody` | `/api/course-versions` | via `_cvFetchList` |
@@ -861,8 +862,13 @@ saved anywhere", not "does this always call that".
 | `_stopAftercareDrip` | `/api/aftercare-drip` | via `_postAftercareDrip` |
 | `_stopAftercareDrip` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_storeSummary` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_svcAdd` | `/api/ai` | via `_aiComplete` |
+| `_svcDelDo` | `/api/ai` | via `_aiComplete` |
 | `_svcFormsSoon` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_svcFormsSweep` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_svcPhotoAdd` | `/api/ai` | via `_aiComplete` |
+| `_svcPhotoFile` | `/api/ai` | via `_aiComplete` |
+| `_svcTaxToggle` | `/api/ai` | via `_aiComplete` |
 | `_syncClientsToServer` | `/api/clients` | direct |
 | `_syncClientsToServer` | `/api/provider-message` | via `_sendProviderMessageToClient` |
 | `_syncInventoryFromSquare` | `/api/square/inventory` | direct |
@@ -1134,6 +1140,7 @@ saved anywhere", not "does this always call that".
 | `renderForms` | `/api/collection-pdf` | via `_downloadCollectionPdf` |
 | `renderForms` | `/api/course-versions` | via `_cvMarkDeleted` |
 | `renderGuidePreview` | `/api/guide-file` | via `_getGuideFile` |
+| `renderHelp` | `/api/ai` | via `_aiComplete` |
 | `renderIntegrations` | `/api/google-cal` | via `_gcalStatus` |
 | `renderIntegrations` | `/api/square/connection` | via `_sqConnState` |
 | `renderInventory` | `/api/square/inventory` | via `_syncInventoryFromSquare` |
@@ -1180,6 +1187,7 @@ saved anywhere", not "does this always call that".
 | `renderRoom` | `/api/transcribe` | via `_probeWhisper` |
 | `renderRoutineBuilder` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `renderRoutineBuilder` | `/api/square/catalog` | via `_autoSyncCatalog` |
+| `renderServiceMenu` | `/api/ai` | via `_aiComplete` |
 | `renderSessionDetail` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `renderSetupClients` | `/api/square/connect` | via `_sqConnect` |
 | `renderSetupClients` | `/api/square/connection` | via `_sqConnState` |
