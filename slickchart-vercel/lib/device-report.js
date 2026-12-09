@@ -20,12 +20,15 @@ export async function ensureDeviceReportsTable() {
 }
 
 // Only these fields, only these shapes. Anything else is dropped, so a report can never carry text.
-const NUM = ['summaryClients', 'summaryEntries', 'summariesOpen', 'homecareClients', 'clientsSaved', 'clientsOpen', 'storageKB', 'unsent', 'unsentStale', 'memOnly', 'dupesMerged', 'dupesLeft', 'evPollStatus', 'evPollFails', 'evPollOkAgoMin'];
-const BOOL = ['logo', 'idbWorks', 'standalone', 'native'];
+const NUM = ['summaryClients', 'summaryEntries', 'summariesOpen', 'homecareClients', 'clientsSaved', 'clientsOpen', 'storageKB', 'unsent', 'unsentStale', 'memOnly', 'dupesMerged', 'dupesLeft', 'evPollStatus', 'evPollFails', 'evPollOkAgoMin', 'diskFreeMB', 'diskQuotaMB'];
+const BOOL = ['logo', 'idbWorks', 'idbOff', 'standalone', 'native'];
 // clientsGone: the last few clients this device took off her list and why, as ids (never names).
+// idbWhy/idbOff/diskFreeMB/diskQuotaMB: why the phone's big-item storage failed and how full it is. The app
+// sent these from 2026-11 but they were not on this list, so every storage alert said nothing about why
+// (found 2026-12-08). memKeys: the NAMES of saved items a full phone holds only in memory, a client id masked.
 // pushPerm/pushPost/pushEnds: whether the phone is linked for alerts; pushEnds is the LAST 6 characters
 // of its push address only, enough to match it against native_push_tokens, never the address itself.
-const STR = { build: 24, kind: 24, platform: 24, offloaded: 300, reloadFails: 300, email: 120, clientsGone: 1200, pushPerm: 16, pushPost: 120, pushEnds: 6, dupesWhy: 200 };
+const STR = { build: 24, kind: 24, platform: 24, offloaded: 300, reloadFails: 300, email: 120, clientsGone: 1200, pushPerm: 16, pushPost: 120, pushEnds: 6, dupesWhy: 200, idbWhy: 140, memKeys: 260 };
 export function cleanReport(r) {
   const out = {};
   if (!r || typeof r !== 'object') return out;

@@ -121,6 +121,8 @@ export function storageWhy(p) {
   if (w) bits.push('the phone said: ' + w);
   else if (p && p.idbWhy === '') bits.push('no error given');
   if (p && p.idbOff) bits.push('switched off for this session after 3 failed opens');
+  if (p && p.memKeys) bits.push('held in memory: ' + String(p.memKeys).slice(0, 120));
+  if (p && p.storageKB != null && (p.memOnly || 0) > 0) bits.push('settings box ' + p.storageKB + ' KB');
   if (p && p.diskFreeMB != null && p.diskQuotaMB) bits.push(p.diskFreeMB + ' MB free of ' + p.diskQuotaMB + ' MB' + (Number(p.diskFreeMB) < 50 ? ' (nearly full)' : ''));
   return bits.length ? ' (' + bits.join('; ') + ')' : '';
 }

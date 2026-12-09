@@ -59,7 +59,7 @@ for (const [k, e, plat, events] of logs) await db.query(`INSERT INTO app_launch_
 await db.query(`INSERT INTO app_launch_logs (device_key, email, platform, build, events, updated_at) VALUES ('dev_stale','happyprovider@gmail.com','ios','x','[{"t":1,"e":"error","d":"ancient"}]'::jsonb, now() - interval '3 days')`);
 const { ensureDeviceReportsTable } = await import(pathToFileURL(path.join(dir, 'lib/device-report.js')));
 await ensureDeviceReportsTable();
-await db.query(`INSERT INTO device_reports VALUES ('p_big','dev_big',$1::jsonb, now())`, [JSON.stringify({ platform: 'ios', kind: 'app', memOnly: 1, idbWorks: false, unsent: 7 })]);
+await db.query(`INSERT INTO device_reports VALUES ('p_big','dev_big',$1::jsonb, now())`, [JSON.stringify({ platform: 'ios', kind: 'app', memOnly: 1, idbWorks: false, unsent: 7, memKeys: 'sc_room_draft_…', storageKB: 5100 })]);
 await db.query(`INSERT INTO device_reports VALUES ('p_ok','dev_ok',$1::jsonb, now())`, [JSON.stringify({ platform: 'ios', kind: 'app', unsent: 1, idbWorks: true })]);
 // New builds say how many changes have waited over 5 minutes. 6 still going up at launch is a phone saving fine;
 // 6 waiting over 5 minutes is not.
@@ -85,6 +85,8 @@ ok(find('script-error', 'new')[0]?.level === 'fix', 'script error on a computer 
 ok(find('launch-cut-off', 'new').length === 0, 'a closed browser tab is not a crash');
 ok(find('camera', 'new').length === 1 && find('camera', 'new')[0].count === 1, 'camera failure flagged; her closing the camera herself is not counted');
 ok(find('storage', 'ros').length === 1 && find('not-saving', 'ros').length === 1, 'device report: storage broken + 7 unsaved flagged');
+// 2026-12-08: a full phone says WHICH items it is holding and how big its settings box is, so nobody has to ask.
+ok(/held in memory: sc_room_draft_…/.test((find('storage', 'ros')[0] || {}).detail || '') && /settings box 5100 KB/.test((find('storage', 'ros')[0] || {}).detail || ''), 'device report: names the held items and the settings box size', find('storage', 'ros'));
 ok(find('not-saving', 'tra').length === 0, '6 changes still going up at launch (none older than 5 min) is not flagged');
 ok(find('not-saving', 'stu').length === 1, '6 changes waiting over 5 minutes is flagged');
 ok(find('failed-sign-in', 'stu')[0]?.level === 'urgent', '4 failed sign-ins in the window is urgent');

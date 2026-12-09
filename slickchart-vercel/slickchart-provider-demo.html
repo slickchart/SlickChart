@@ -7024,6 +7024,9 @@ async function _sendDeviceReport(){
       // saves are still on their way up, so the plain count flagged a phone that was saving fine (provider watch 2026-11-20).
       unsentStale:(function(){try{const k=_outboxRead().keys,t=Date.now();return Object.keys(k).filter(x=>t-(+k[x]||t)>300000).length;}catch(e){return 0;}})(),
       memOnly:(function(){try{return Object.keys(Cloud._mem||{}).filter(function(k){return !(Cloud._offloaded&&Cloud._offloaded[k]);}).length;}catch(e){return 0;}})(),
+      // WHICH saved items those are (names only, a client id at the end masked), so a full phone can be read
+      // without asking anyone (two devices reported 1 such item on 2026-12-08 with nothing to say which).
+      memKeys:(function(){try{return Object.keys(Cloud._mem||{}).filter(function(k){return !(Cloud._offloaded&&Cloud._offloaded[k]);}).slice(0,6).map(function(k){return String(k).replace(/_(?=[A-Za-z-]*[0-9])[A-Za-z0-9-]{6,}$/,'_…').slice(0,40);}).join(',');}catch(e){return '';}})(),
       evPollStatus:(window._evPoll&&window._evPoll.status)||0,evPollFails:(window._evPoll&&window._evPoll.fails)||0,evPollOkAgoMin:(window._evPoll&&window._evPoll.okAt)?Math.round((Date.now()-window._evPoll.okAt)/60000):undefined,
       reloadFails:(typeof _reloadFails!=='undefined'&&Array.isArray(_reloadFails))?_reloadFails.join(' | '):'',
       // Is THIS phone linked for alerts? Permission, how the last save went, and the last 6 characters
@@ -38450,7 +38453,7 @@ function _recoverDeviceLines(j){
     L.push('    summaries: '+(r.summaryEntries||0)+' on this device ('+(r.summaryClients||0)+' clients), '+acctEntries+' on the account ('+acctClients+' clients)'+(short?'  <<< THIS DEVICE IS SHOWING LESS THAN THE ACCOUNT':''));
     L.push('    logo: '+(r.logo?'yes':'no')+' · clients open: '+(r.clientsOpen||0)+' · homecare: '+(r.homecareClients||0)+' clients · phone storage (IndexedDB): '+(r.idbWorks?'works':'NOT WORKING'+(r.idbWhy?' ('+r.idbWhy+')':''))+(r.diskFreeMB!=null?' · space the app may use: '+r.diskFreeMB+' MB free of '+r.diskQuotaMB+' MB':''));
     if(r.unsent)L.push('    changes waiting to reach the account: '+r.unsent+' (sent automatically next time it opens with signal)');
-    if(r.memOnly)L.push('    >>> phone storage FULL: '+r.memOnly+' saved items could not be kept on this device (they reload from the account each launch)');
+    if(r.memOnly)L.push('    >>> phone storage FULL: '+r.memOnly+' saved items could not be kept on this device (they reload from the account each launch)'+(r.memKeys?': '+r.memKeys:'')+(r.storageKB!=null?' · settings box '+r.storageKB+' KB':''));
     if(r.reloadFails)L.push('    failed to reload: '+r.reloadFails);
     // Which clients this device took off her list, and why (newest last).
     if(r.clientsGone){try{const nm={};(j.clients||[]).forEach(function(c){nm[c.id]=c.name;});
