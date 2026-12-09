@@ -30,6 +30,9 @@ export default async function handler(req, res) {
   const origin = safeLinkOrigin(_bodyOrigin);   // only one of OUR origins, never the caller's choice
   const studio = String(body.studio || '').trim();
   const fromName = String(body.from || 'Your provider').trim();
+  // "I've moved" (2026-12-09): a provider switching apps can tell her clients in the same email, like the
+  // switch announcements Mangomint and Booksy send for new providers. Fixed wording, no free text.
+  const moved = body.moved === true;
   try {
     const all = await listClients(provider);
     const targets = all.filter(c => c.email && (!ids || ids.includes(c.id)));
@@ -37,7 +40,7 @@ export default async function handler(req, res) {
       const link = origin + '/client?c=' + encodeURIComponent(c.token);
       const first = esc((c.name || 'there').split(' ')[0]);
       const who = esc(fromName) + (studio ? (' at ' + esc(studio)) : '');
-      const subject = studio ? ('Your space at ' + studio) : 'Your client app is ready';
+      const subject = moved ? ((studio || fromName) + ' has a new home for your visits') : (studio ? ('Your space at ' + studio) : 'Your client app is ready');
       const ASSETS = 'https://slickchart.app/assets';
       const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:8px;color:#1a1a1a;">
         <div style="background:linear-gradient(160deg,#0e2b2b 0%,#0a1719 55%,#07130f 100%);background-color:#0a1719;border-radius:16px;padding:30px 22px 26px;text-align:center;color:#eaf6f4;border:1px solid #16332f;">
@@ -46,6 +49,7 @@ export default async function handler(req, res) {
           <div style="font-size:13px;color:#8fd7c4;letter-spacing:.02em;">Your personal client space</div>
         </div>
         <p style="font-size:15px;line-height:1.7;margin:22px 4px 0;">Hi ${first},</p>
+        ${moved ? `<p style="font-size:15px;line-height:1.7;margin:12px 4px;color:#2c3a36;">Good news: ${who} has moved to SlickChart for booking, forms and aftercare. From now on, this is where you will find everything for your visits.</p>` : ''}
         <p style="font-size:15px;line-height:1.7;margin:12px 4px;color:#2c3a36;">${who} set up a private space just for you. See your visit summaries, aftercare, forms, and rebook anytime, all in one place. No app store, no download.</p>
         <p style="text-align:center;margin:26px 0;"><a href="${link}" style="background:linear-gradient(135deg,#19b8bf 0%,#2bc7a2 52%,#6fdca6 100%);background-color:#26c1b0;color:#03201e;text-decoration:none;font-weight:700;padding:14px 30px;border-radius:11px;display:inline-block;font-size:15px;box-shadow:0 8px 22px -10px rgba(43,199,172,.6);">Open your app &rarr;</a></p>
         <p style="font-size:12px;color:#8a9a94;line-height:1.6;margin:0 4px;">This link is private and just for you. Please don't share it. If you weren't expecting this, you can ignore this email.</p>
@@ -54,7 +58,7 @@ export default async function handler(req, res) {
           <div style="font-size:11px;color:#a2b4ae;margin-top:6px;">Client charting &amp; care, powered by SlickChart</div>
         </div>
       </div>`;
-      const text = `Hi ${(c.name || 'there').split(' ')[0]}, ${fromName}${studio ? (' at ' + studio) : ''} set up your personal client space. Open it: ${link}`;
+      const text = `Hi ${(c.name || 'there').split(' ')[0]}, ${moved ? (fromName + (studio ? (' at ' + studio) : '') + ' has moved to SlickChart for booking, forms and aftercare. ') : ''}${fromName}${studio ? (' at ' + studio) : ''} set up your personal client space. Open it: ${link}`;
       await sendEmail({ to: c.email, subject, html, text });
     }));
     // Only mark clients whose email actually went out (results are index-aligned with targets).

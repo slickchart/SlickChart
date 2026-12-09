@@ -362,6 +362,10 @@ saved anywhere", not "does this always call that".
 | `_growPause` | `/api/create-portal-session` | direct |
 | `_growUnpause` | `/api/billing-status` | via `_loadBillingStatus` |
 | `_growUnpause` | `/api/create-portal-session` | direct |
+| `_guideClient` | `/api/automation-claim` | via `_ssSend` |
+| `_guideClient` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_guideClient` | `/api/square/connection` | via `_sqConnState` |
+| `_guideClient` | `/api/square/customers` | via `_pushClientToSquare` |
 | `_handleAuthParams` | `/api/account-setup` | via `_setupLoad` |
 | `_handleAuthParams` | `/api/app-launch` | via `_alSend` |
 | `_handleAuthParams` | `/api/billing-status` | via `_checkBillingBanner` |
@@ -401,6 +405,11 @@ saved anywhere", not "does this always call that".
 | `_instantBookingsOut` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_instantBookingsOut` | `/api/square/book` | via `_reqSyncOut` |
 | `_instantBookingsOut` | `/api/square/booking-options` | via `_reqSyncOut` |
+| `_inviteAllCardHTML` | `/api/client-invite` | via `_doBulkInvite` |
+| `_inviteAllSend` | `/api/client-invite` | via `_doBulkInvite` |
+| `_inviteAllSend` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_inviteAllSheet` | `/api/client-invite` | via `_doBulkInvite` |
+| `_inviteAllSheet` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_inviteResetDefault` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_inviteResetDefault` | `/api/logout` | via `_doLogout` |
 | `_inviteResetDefault` | `/api/native-push` | via `_doLogout` |

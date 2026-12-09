@@ -10,6 +10,7 @@ fs.writeFileSync(dir + '/package.json', '{"type":"module"}');
 for (const f of ['nurture.js', 'referral.js', 'founder-settings.js', 'stripe-safe.js', 'pricing.js', 'growth.js']) fs.copyFileSync(SRC + '/lib/' + f, dir + '/lib/' + f);
 fs.writeFileSync(dir + '/lib/db.js', `export function dbEnabled(){return true;} export async function ensureProvidersTable(){}
 export function sql(){ return async (strs, ...v) => { let t=''; strs.forEach((s,i)=>{t+=s+(i<v.length?'$'+(i+1):'');}); return (await globalThis.__db.query(t, v)).rows; }; }`);
+fs.writeFileSync(dir + '/lib/build-sales.js', `export function buildSourceChannel(){ return ''; }`);
 fs.writeFileSync(dir + '/lib/email.js', `export const SENT=[]; export async function sendEmail(m){ SENT.push(m); return {ok:true}; } export function appOrigin(){return 'https://slickchart.app';}`);
 process.env.NURTURE_START = '2026-01-01';
 process.env.STRIPE_SECRET_KEY = 'sk_test';
@@ -19,6 +20,7 @@ const ago = d => new Date(now - d * DAY).toISOString();
 await db.exec(`CREATE TABLE providers (id text PRIMARY KEY, email text, name text, created_at timestamptz);
 CREATE TABLE kv (owner text, k text, v text, updated_at timestamptz DEFAULT now(), PRIMARY KEY(owner,k));
 CREATE TABLE square_connections (provider_id text PRIMARY KEY, access_token text);
+CREATE TABLE device_reports (provider_id text, device_key text, report jsonb, updated_at timestamptz DEFAULT now(), PRIMARY KEY(provider_id, device_key));
 CREATE TABLE client_events (id text PRIMARY KEY, client_id text, provider_id text, kind text, payload jsonb, created_at bigint);
 CREATE TABLE trial_outcomes (sub_id text PRIMARY KEY, email text, trial_start timestamptz, trial_end timestamptz, outcome text, first_paid_at timestamptz, plan_amount int, plan_interval text, canceled_at timestamptz, ended_at timestamptz);
 CREATE TABLE IF NOT EXISTS announcements (id bigserial PRIMARY KEY, title text NOT NULL, body text, ts timestamptz DEFAULT now());
@@ -41,8 +43,8 @@ await ensureNurtureTables(q);
 await db.exec(`INSERT INTO nurture_sends (email,seq,step,sent_at) VALUES ('d4a@x.com','founder',0,now()-interval '2 days'),('d4b@x.com','founder',0,now()-interval '2 days');`);
 
 let fail = 0; const ok = (c, n, d) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' :: ' + d)); if (!c) fail++; };
-const newIdx = PROVIDER_SEQUENCE.length - 1;
-ok(PROVIDER_SEQUENCE[newIdx].day === 1 && PROVIDER_SEQUENCE[0].day === 2 && PROVIDER_SEQUENCE.length === 5, 'the new step is APPENDED (old step ids unchanged)', PROVIDER_SEQUENCE.map(s => s.day).join(','));
+const newIdx = 4;
+ok(PROVIDER_SEQUENCE[newIdx].day === 1 && PROVIDER_SEQUENCE[0].day === 2 && PROVIDER_SEQUENCE.length === 7 && PROVIDER_SEQUENCE[5].day === 3 && PROVIDER_SEQUENCE[6].day === 7, 'the new step is APPENDED (old step ids unchanged)', PROVIDER_SEQUENCE.map(s => s.day).join(','));
 
 // The step's real start date is today (2026-11-16); move it back so these test sign-ups count as after it.
 const realSince = PROVIDER_SEQUENCE[newIdx].since;
@@ -212,5 +214,21 @@ ok(!row3.paused_until && !row3.pause_starts_at, 'resumed: her row is clear');
   ok(SENT.slice(b5).filter(m => m.to === 'wb9@x.com').length === 0, 'her setting "trial leavers too" off: they get nothing');
 }
 
+
+// ── Setup help sent only while a "Ready to see clients" step is open (2026-12-09) ──
+for (const k of [5, 6]) PROVIDER_SEQUENCE[k].since = now - 30 * DAY;
+await db.query(`INSERT INTO providers VALUES ('s1','stuck@x.com','Sue Stuck',$1),('s2','ready@x.com','Rae Ready',$1),('s3','unknown@x.com','Uma Unknown',$1)`, [ago(3.3)]);
+// days 1 and 2 already went to all three, so day 3 is the one due
+await db.exec(`INSERT INTO nurture_sends (email,seq,step,sent_at) SELECT e,'founder',g,now()-interval '2 days' FROM (VALUES ('stuck@x.com'),('ready@x.com'),('unknown@x.com')) v(e), (VALUES (0),(4)) w(g);`);
+await db.query(`INSERT INTO kv (owner,k,v) VALUES ('s1','sc_clients',$1),('s2','sc_clients',$1),('s3','sc_clients',$1)`, [clients(5)]);
+await db.query(`INSERT INTO device_reports (provider_id,device_key,report) VALUES ('s1','d1',$1),('s2','d2',$2)`, [JSON.stringify({ setupCore: 4, setupCoreOf: 6, setupNext: 'booking', setupDone: 'account,clients,hours,services' }), JSON.stringify({ setupCore: 6, setupCoreOf: 6, setupNext: 'forms', setupDone: 'account,pay,clients,services,hours,booking' })]);
+SENT.length = 0; await runNurture();
+const st1 = to('stuck@x.com')[0] || {};
+ok(/One step left/.test(st1.subject || '') && /Turn on your booking link/.test(st1.html || '') && /n=go&amp;i=data-setup|n=go&i=data-setup/.test(st1.html || ''), 'stuck at booking link, day 3: one email naming that step, linking the checklist', st1.subject);
+ok(to('ready@x.com').length === 0, 'ready to see clients: the setup email is skipped, nothing sent', JSON.stringify(to('ready@x.com').map(m => m.subject)));
+const un = to('unknown@x.com')[0] || {};
+ok(/One step left/.test(un.subject || '') && /Add your services and prices/.test(un.html || ''), 'no device report yet: account copy names the next step (no services yet)', un.subject);
+const f2 = await (await import(pathToFileURL(dir + '/lib/nurture.js'))).providerFacts(q, 's2');
+ok(f2 && f2.ready === true && f2.next === 'forms', 'facts read her furthest device', JSON.stringify(f2));
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASS');
 process.exit(fail ? 1 : 0);

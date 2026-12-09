@@ -128,6 +128,9 @@ export const LEAD_SEQUENCE = [
 export const PROVIDER_SEQUENCE = [
   {
     day: 2,
+    // 2026-12-09: only once she has clients, and not if she is already charting.
+    facts: true,
+    skip: (f) => !!f && (f.summaries || (!f.clients && !f.square)),
     subject: () => 'Chart your next client with your voice',
     html: (c) => wrap(`
       <p>Hi ${esc(c.first)},</p>
@@ -151,6 +154,9 @@ export const PROVIDER_SEQUENCE = [
   },
   {
     day: 6,
+    // 2026-12-09: extras wait until the must-haves are done (a stuck provider gets the setup help instead).
+    facts: true,
+    skip: (f) => !!f && f.ready === false,
     subject: () => 'Turn your recommendations into income',
     html: (c) => wrap(`
       <p>Hi ${esc(c.first)},</p>
@@ -162,6 +168,9 @@ export const PROVIDER_SEQUENCE = [
   },
   {
     day: 9,
+    // 2026-12-09: never ask a favor of someone who has not got going yet.
+    facts: true,
+    skip: (f) => !!f && !f.clients && !f.square && !f.summaries,
     subject: () => 'A favor (and an invite for a friend)',
     html: (c) => wrap(`
       <p>Hi ${esc(c.first)},</p>
@@ -190,7 +199,36 @@ export const PROVIDER_SEQUENCE = [
       <p>No file yet? In your old app, look for <strong>Export clients</strong> or <strong>Download clients</strong>. That gives you the file to pick.</p>`, c.email),
     text: (c) => `Hi ${c.first},\n\nSlickChart feels like home once your clients are in it. Two quick ways:\n1. Use Square? Connect it and your clients and bookings come in on their own.\n2. Coming from another app or a spreadsheet? Tap Import clients and pick the file. It reads the columns for you.\n\nImport my clients: ${SITE}/slickchart?n=go&i=import-clients\n\nNo file yet? In your old app, look for Export clients or Download clients. That gives you the file to pick.\n\nWith love,\nAshley${footerText(c.email)}`,
   },
+  // ── Added 2026-12-09 (Ashley: "as hands off for me as possible"): setup help sent ONLY while a
+  // "Ready to see clients" step is still open, naming that one step. Skipped (marked done, nothing sent)
+  // once she is ready, so a provider who sets up fast never gets them. APPEND ONLY, as above.
+  setupNudge(3, 'One step left to get ready'),
+  setupNudge(7, 'Want a hand with your setup?'),
 ];
+
+// The one step her checklist says is next, in the words the checklist uses.
+const SETUP_STEP_WORDS = {
+  pay: ['Set up card payments', 'Open Get set up and tap Set up Square payments. Your first $1,000 in card sales is processed free. Only take cash or Venmo? Tap "I only take cash, Venmo or Zelle" and it ticks off.'],
+  clients: ['Bring your clients over', 'Open Get set up and tap Bring your clients over. Pick the app you used before and it shows you how to move your list. Or add your first client with just a name.'],
+  services: ['Add your services and prices', 'Open Get set up and tap Add your services and prices. Clients see these when they book.'],
+  hours: ['Set your working hours', 'Open Get set up and tap Set your working hours. Clients can only ask for times you are open.'],
+  booking: ['Turn on your booking link', 'Open Get set up and tap Turn on your booking link. Then put the link in your Instagram bio and texts. Tap Show me how and the app walks you through it.'],
+};
+function setupNudge(day, subj) {
+  const words = (c) => SETUP_STEP_WORDS[(c.facts && c.facts.next) || ''] || null;
+  return {
+    day, since: Date.parse('2026-12-09T08:00:00Z'), facts: true,
+    skip: (f) => !f || f.ready !== false && f.ready !== null || !SETUP_STEP_WORDS[f.next],
+    subject: () => subj,
+    html: (c) => { const w = words(c) || SETUP_STEP_WORDS.clients; return wrap(`
+      <p>Hi ${esc(c.first)},</p>
+      <p>${day > 5 ? 'I noticed your setup is not quite done yet, so here is the next step. It only takes a minute.' : 'You are close to ready to see clients in SlickChart. Your next step is:'}</p>
+      <p style="margin:0 0 4px;"><strong>${esc(w[0])}</strong><br>${esc(w[1])}</p>
+      ${btn(SITE + '/slickchart?n=go&i=data-setup', 'Open my setup checklist')}
+      ${day > 5 ? '<p>Stuck on something? Just reply to this email and tell me where. I read every one.</p>' : ''}`, c.email); },
+    text: (c) => { const w = words(c) || SETUP_STEP_WORDS.clients; return `Hi ${c.first},\n\n${day > 5 ? 'I noticed your setup is not quite done yet, so here is the next step. It only takes a minute.' : 'You are close to ready to see clients in SlickChart. Your next step is:'}\n\n${w[0]}\n${w[1]}\n\n${SITE}/slickchart?n=go&i=data-setup${day > 5 ? '\n\nStuck on something? Just reply to this email and tell me where. I read every one.' : ''}\n\nWith love,\nAshley${footerText(c.email)}`; },
+  };
+}
 
 // ─── TRIAL ENDING ───────────────────────────────────────────────────────────────
 // One email, a few days before a free trial ends (her setting grow_trial_end_days). Few clients and no
@@ -253,7 +291,7 @@ export function trialEndEmail(c) {
 // walking, never from a request). Any read that fails leaves that fact unknown (null), and an unknown
 // fact never skips an email: the step is sent as it always was.
 export async function providerFacts(q, providerId) {
-  const f = { clients: 0, square: false, formsBack: 0 };
+  const f = { clients: 0, square: false, formsBack: 0, booking: false, services: false, summaries: false, ready: null, next: '', done: [] };
   if (!providerId) return null;
   try {
     const r = (await q`SELECT v FROM kv WHERE owner = ${String(providerId)} AND k = 'sc_clients' AND length(v) < 8000000`)[0];
@@ -271,6 +309,33 @@ export async function providerFacts(q, providerId) {
     const r = await q`SELECT count(*)::int AS n FROM client_events WHERE provider_id = ${String(providerId)} AND kind IN ('form', 'checkin')`;
     f.formsBack = (r[0] && r[0].n) || 0;
   } catch (e) { f.formsBack = 0; }
+  // Setup facts (2026-12-09): her own device reports her checklist as step ids (lib/device-report.js); the
+  // furthest device wins. The account copy fills in when no device has reported yet. Values read are hers
+  // only (owner = her id) and only small ones; nothing here is sent anywhere but into her own email.
+  try {
+    const kv = await q`SELECT k, v FROM kv WHERE owner = ${String(providerId)} AND k IN ('sc_booking_page', 'sc_service_menu_custom', 'sc_session_summaries') AND length(v) < 2000000`;
+    for (const r of kv) {
+      if (r.k === 'sc_booking_page') { try { const o = JSON.parse(r.v); f.booking = !!(o && o.on); } catch (e) {} }
+      if (r.k === 'sc_service_menu_custom') f.services = String(r.v || '').length > 2;
+      if (r.k === 'sc_session_summaries') { try { const o = JSON.parse(r.v) || {}; f.summaries = Object.keys(o).some(id => !/^(maya|sophie|priya)$/.test(id) && Array.isArray(o[id]) && o[id].length); } catch (e) {} }
+    }
+  } catch (e) {}
+  try {
+    const d = await q`SELECT report FROM device_reports WHERE provider_id = ${String(providerId)} ORDER BY updated_at DESC LIMIT 12`;
+    const best = d.map(r => r.report || {}).filter(r => Number(r.setupCoreOf) > 0)
+      .sort((a, b) => (b.setupCore || 0) - (a.setupCore || 0))[0];
+    if (best) {
+      f.ready = (best.setupCore || 0) >= best.setupCoreOf;
+      f.next = String(best.setupNext || '');
+      f.done = String(best.setupDone || '').split(',').filter(Boolean);
+    }
+    if (d.some(r => Number((r.report || {}).summaryFirstAt) > 0)) f.summaries = true;
+  } catch (e) {}
+  if (f.ready === null) {
+    // No device has reported its checklist yet: the account copy is enough to name the likely next step.
+    f.next = !f.square && !f.clients ? 'clients' : !f.services && !f.square ? 'services' : !f.booking ? 'booking' : '';
+    f.ready = !f.next ? true : null;
+  }
   return f;
 }
 

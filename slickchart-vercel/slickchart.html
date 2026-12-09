@@ -399,7 +399,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-09b';
+const APP_BUILD='2026-12-09c';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -6740,6 +6740,8 @@ async function _sendDeviceReport(){
       platform:/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':'other',
       native:!!native,standalone:standalone,idbWorks:idbWorks,idbWhy:idbWhy,idbOff:idbOff,diskFreeMB:diskFreeMB,diskQuotaMB:diskQuotaMB,clientsGone:(function(){try{return (JSON.parse(localStorage.getItem('scl_clients_gone')||'[]')||[]).slice(-12).map(function(x){return x.id+'|'+x.why+'|'+x.at;}).join(';');}catch(e){return '';}})(),
       summaryClients:Object.keys(ss).length,summaryEntries:ent,
+      // When her FIRST visit summary was saved (ms), for the daily "she gets it" count. Time only, no content.
+      summaryFirstAt:(function(){let m=0;Object.keys(ss).forEach(function(c){if(typeof _SAMPLE_IDS!=='undefined'&&_SAMPLE_IDS.indexOf(c)>=0)return;(Array.isArray(ss[c])?ss[c]:[]).forEach(function(e){const t=e&&(+e.ts||+e._ts||Date.parse(e.date||e.at||''))||0;if(t>0&&(!m||t<m))m=t;});});return m||undefined;})(),
       summariesOpen:(typeof sessionSummaries!=='undefined'&&sessionSummaries)?Object.keys(sessionSummaries).length:0,
       homecareClients:Object.keys(hc).length,
       clientsSaved:cl?(Array.isArray(cl)?cl.length:Object.keys(cl).length):0,
@@ -10235,9 +10237,9 @@ function nav(screen,data){
 const _FIRST_TIPS={
   clients:{t:'Your client list',s:'Tap a name to open their file. Notes, photos, forms and payments all live there. Coming from another app? Bring your whole list over at once.',b:['Bring my clients over',"nav('setup-clients')"]},
   calendar:{t:'Your calendar',s:'See your day and week, add or move appointments, and confirm booking requests from clients.',b:null},
-  messages:{t:'Messages',s:'Chat with any client here. To send one message to everyone, tap Send to clients, then Select all.',b:['Show me how',"nav('help-article','msg-all')"]},
+  messages:{t:'Messages',s:'Chat with any client here. To send one message to everyone, tap Send to clients, then Select all.',b:['Show me how',"startGuide('send-all')"]},
   forms:{t:'Your forms are ready',s:'Intake and consent forms for your profession are already here. Tap one to change anything you like.',b:null},
-  payments:{t:'Getting paid',s:'To charge a client, open them and tap Take payment. Pick a QR code, a payment link, an invoice, a card on file, or cash and Venmo.',b:['Show me how',"nav('help-article','pay-take')"]},
+  payments:{t:'Getting paid',s:'To charge a client, open them and tap Take payment. Pick a QR code, a payment link, an invoice, a card on file, or cash and Venmo.',b:['Show me how',"startGuide('take-payment')"]},
   client:{t:'This is their file',s:'When they arrive, tap Start session. Photos, notes, products and checkout are all in one place.',b:null}
 };
 function _firstTipsOn(){try{return localStorage.getItem('schints_on')==='1';}catch(e){return false;}}
@@ -10260,6 +10262,112 @@ function _firstTipPut(screen){
     <div style="font-size:16px;color:var(--p-mut2);line-height:1.5;margin-bottom:10px;">${tip.s}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">${btn}<button onclick="_firstTipDone('${screen}')" style="background:var(--p-surf3);color:var(--p-ink);border:1px solid var(--p-line-ctl);border-radius:10px;padding:9px 14px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;">Got it</button></div>
   </div>`);
+}
+
+// ── "Show me how" guides (2026-12-09, phase 2) ──
+// Short guides she STARTS herself (a button on a tip, a checklist step or Help), never popped up: tours a
+// person starts are finished 67% of the time against 31% for ones that appear on their own (Chameleon), and
+// doing the task teaches better than reading about it (Apple HIG). Each step rings the real button on the real
+// screen; a "tap" step moves on when she taps it, a "next" step when she taps Next. If a button is not on the
+// screen (a different layout, a sheet still opening) the words show without the ring, so a guide never
+// strands her. Nothing is sent or saved by the guide itself.
+function _guideClient(){try{const real=Object.keys(CL).filter(id=>_SAMPLE_IDS.indexOf(id)<0&&CL[id]);if(real.length)return real[0];if(CL['maya'])return 'maya';return Object.keys(CL)[0]||'';}catch(e){return '';}}
+const _GUIDES={
+  'add-client':{title:'Add a client',steps:[
+    {go:()=>nav('clients'),sel:`button[onclick="nav('new-client')"]`,say:'Tap New client.',tap:true},
+    {sel:'#nc-name',say:'Type their name. That is all you need to start a chart. A phone or email lets you send them forms.'},
+    {sel:'button[onclick="ncSaveBasic()"]',say:'Tap Save client. Their file opens, ready for notes, photos and forms.',tap:true}]},
+  'take-payment':{title:'Take a payment',steps:[
+    {go:()=>{const c=_guideClient();if(c)nav('client',c);},sel:`button[onclick^="nav('checkout'"]`,say:'Open any client and tap Take payment.',tap:true},
+    {sel:'#co-amt',say:'Type the amount, or add services and products. Nothing is charged until you pick how they pay.'},
+    {sel:'#co-result',say:'Then pick how they pay: a QR code, a payment link, an invoice, a card on file, or cash and Venmo.'}]},
+  'send-all':{title:'Message all your clients',steps:[
+    {go:()=>nav('messages'),sel:'[onclick="_composeBroadcast()"]',say:'Tap Send to clients.',tap:true},
+    {sel:'#ss-msg',say:'Write your message. Put {client_name} in it and each client sees their own name.'},
+    {sel:'[onclick="_ssSelectAll()"]',say:'Tap Select all, or tick just the clients you want. Then tap Send.'}]},
+  'booking-link':{title:'Turn on your booking link',steps:[
+    {go:()=>nav('booking-link'),sel:'[onclick="_bookToggle()"]',say:'Turn on "Take bookings from this link". Clients can only pick times inside your hours.'},
+    {sel:`[onclick^="_copyToClipboard("]`,say:'Copy your link and put it in your Instagram bio, texts and emails.'}]},
+  'practice-visit':{title:'A practice visit',steps:[
+    {go:()=>{const c=CL['maya']?'maya':_guideClient();if(c)nav('room',c);},sel:`[onclick^="takePhoto("]`,say:'When a client arrives, take a before photo here. Photos are saved to their file, never your camera roll.'},
+    {sel:`[onclick^="_notesFrom='room';nav('notes'"]`,say:'Write your treatment notes here, or tap Dictate to talk them through.'},
+    {sel:`[onclick^="_summaryFrom='room'"]`,say:'At the end, send a visit summary with aftercare and the products you picked. It invites them to rebook.'}]}
+};
+let _gd=null;
+// "Show me how" list, used on the setup checklist and in Help.
+function _guideListHTML(){
+  const ic={'add-client':'ti-user-plus','take-payment':'ti-cash','send-all':'ti-send','booking-link':'ti-calendar-share','practice-visit':'ti-armchair'};
+  const ids=Object.keys(_GUIDES).filter(id=>id!=='practice-visit'||(typeof CL!=='undefined'&&CL['maya']&&!_sampleHidden()));
+  return `<div data-guide-list="1" style="margin:0 16px 12px;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;overflow:hidden;">
+    <div style="padding:11px 14px;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--p-mut2);">Show me how</div>
+    ${ids.map(id=>{let d=false;try{d=localStorage.getItem('scguide_'+id)==='done';}catch(e){}return `<div onclick="startGuide('${id}')" data-guide-start="${id}" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--p-line3);cursor:pointer;"><i class="ti ${ic[id]||'ti-hand-finger'}" aria-hidden="true" style="font-size:20px;color:var(--accent-strong);"></i><span style="flex:1;font-size:16px;font-weight:600;color:var(--p-ink);">${_fileEsc(_GUIDES[id].title)}</span>${d?'<i class="ti ti-circle-check" aria-label="Done" style="font-size:18px;color:var(--p-green);"></i>':''}<span style="font-size:14px;color:var(--p-mut2);">${_GUIDES[id].steps.length} steps</span></div>`;}).join('')}
+  </div>`;
+}
+function startGuide(id){
+  const g=_GUIDES[id];if(!g)return;
+  endGuide();
+  _gd={id,i:0,timer:null,tapH:null};
+  try{if(localStorage.getItem('scguide_'+id)!=='done')localStorage.setItem('scguide_'+id,'started');}catch(e){}
+  _guideStep();
+}
+function endGuide(done){
+  if(!_gd)return;
+  try{if(done)localStorage.setItem('scguide_'+_gd.id,'done');}catch(e){}
+  clearInterval(_gd.timer);if(_gd.tapH)document.removeEventListener('click',_gd.tapH,true);
+  const o=document.getElementById('guide-ov');if(o)o.remove();
+  _gd=null;
+}
+function _guideNext(){
+  if(!_gd)return;const g=_GUIDES[_gd.id];
+  if(_gd.tapH){document.removeEventListener('click',_gd.tapH,true);_gd.tapH=null;}
+  _gd.i++;
+  if(_gd.i>=g.steps.length){const t=g.title;endGuide(true);try{proToast('Nice, that’s it! ✨');}catch(e){}return;}
+  _guideStep();
+}
+function _guideStep(){
+  if(!_gd)return;
+  const g=_GUIDES[_gd.id],st=g.steps[_gd.i];
+  if(st.go)try{st.go();}catch(e){}
+  clearInterval(_gd.timer);
+  const t0=Date.now();
+  const draw=()=>{
+    if(!_gd)return;
+    let el=null;try{el=document.querySelector(st.sel);}catch(e){}
+    if(el&&!(el.offsetWidth||el.offsetHeight))el=null;
+    if(!el&&Date.now()-t0<2500)return;          // wait a moment for the screen or sheet to draw
+    // Redraw only when something moved, so a tap on Next is never lost to a redraw under the finger.
+    const r=el?el.getBoundingClientRect():null,k=_gd.i+'|'+(r?[r.left,r.top,r.width,r.height].map(Math.round).join(','):'-')+'|'+innerWidth+'x'+innerHeight;
+    if(k===_gd.k&&document.getElementById('guide-ov'))return;
+    _gd.k=k;
+    _guideDraw(g,st,el);
+  };
+  draw();_gd.timer=setInterval(draw,300);
+  if(st.tap){
+    _gd.tapH=function(e){let el=null;try{el=document.querySelector(st.sel);}catch(x){}if(el&&el.contains(e.target)){const me=_gd&&_gd.i;setTimeout(()=>{if(_gd&&_gd.i===me)_guideNext();},450);}};
+    document.addEventListener('click',_gd.tapH,true);
+  }
+}
+function _guideDraw(g,st,el){
+  let o=document.getElementById('guide-ov');
+  const shell=document.querySelector('.shell')||document.body;
+  if(!o){o=document.createElement('div');o.id='guide-ov';o.setAttribute('data-no-esc','1');o.style.cssText='position:fixed;inset:0;z-index:2147483000;pointer-events:none;';document.body.appendChild(o);}
+  const n=g.steps.length,i=_gd.i;
+  let ring='',top=null;
+  if(el){
+    if(!_gd.scrolled||_gd.scrolled!==i){try{el.scrollIntoView({block:'center',behavior:'instant'});}catch(e){try{el.scrollIntoView();}catch(x){}}_gd.scrolled=i;}
+    const r=el.getBoundingClientRect();
+    ring=`<div data-guide-ring="1" style="position:fixed;left:${r.left-6}px;top:${r.top-6}px;width:${r.width+12}px;height:${r.height+12}px;border-radius:14px;border:3px solid var(--accent);box-shadow:0 0 0 9999px rgba(9,30,26,.45);pointer-events:none;transition:all .15s;"></div>`;
+    top=(r.bottom+170<innerHeight)?r.bottom+14:Math.max(12,r.top-14-150);
+  }
+  const sr=shell.getBoundingClientRect();
+  const left=Math.max(8,sr.left+12),w=Math.min(sr.width,innerWidth)-24;
+  const pos=top==null?`left:${left}px;width:${w}px;bottom:${24}px;`:`left:${left}px;width:${w}px;top:${top}px;`;
+  const nextBtn=st.tap&&el?'':`<button onclick="_guideNext()" data-guide-next="1" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:10px;padding:9px 16px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">${i===n-1?'Done':'Next'}</button>`;
+  o.innerHTML=ring+`<div data-guide-bubble="${_gd.id}" data-guide-step="${i}" role="dialog" aria-label="${_fileEsc(g.title)}" style="position:fixed;${pos}box-sizing:border-box;max-width:440px;background:var(--p-surf);border:1.5px solid var(--accent);border-radius:16px;padding:14px 15px;box-shadow:0 10px 30px rgba(0,0,0,.25);pointer-events:auto;">
+    <div style="font-size:14px;font-weight:700;color:var(--accent-strong);letter-spacing:.04em;margin-bottom:4px;">${_fileEsc(g.title.toUpperCase())} · STEP ${i+1} OF ${n}</div>
+    <div style="font-size:16px;color:var(--p-ink);line-height:1.5;margin-bottom:11px;">${_fileEsc(st.say)}</div>
+    <div style="display:flex;gap:8px;align-items:center;">${nextBtn}<button onclick="endGuide()" data-guide-end="1" style="margin-left:auto;background:none;border:none;color:var(--p-mut);font-size:16px;cursor:pointer;font-family:inherit;padding:8px;">End guide</button></div>
+  </div>`;
 }
 
 // ── HOME ──
@@ -25420,6 +25528,7 @@ function renderInviteClients(){
   S.innerHTML=`
   <div style="padding:14px 16px 4px;"><div style="font-size:18px;font-weight:600;color:var(--p-ink);margin-bottom:4px;">Invite your clients</div><div style="font-size:16px;color:var(--p-mut);line-height:1.5;">Each client gets their own private link to see summaries, aftercare, forms, and rebook. Tap a client to send it your way \u2014 email, text, or copy the link.</div></div>
   <div style="margin:10px 16px;background:var(--p-blue-bg);border:1px solid var(--p-blue-line);border-radius:12px;padding:11px 13px;font-size:16px;color:var(--p-blue);line-height:1.55;"><i class="ti ti-lock" style="font-size:16px;"></i> Every link is private and unique to one client. No one can see another client's information.</div>
+  ${_inviteAllCardHTML(ids)}
   ${ids.length>6?_searchBar('Search clients\u2026','.inv-cli','inv-nores'):''}
   ${ids.length?ids.map(id=>{const c=CL[id];return`<div class="inv-cli" data-id="${id}" data-search="${((c.name||'')+' '+(c.email||'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/['\u2018\u2019`"]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}" onclick="inviteClientToApp('${id}')" style="margin:0 16px 8px;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:11px 13px;display:flex;align-items:center;gap:11px;cursor:pointer;"><div style="width:36px;height:36px;border-radius:8px;background:${c.bg||'var(--p-chip)'};display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500;color:${c.tc||'var(--p-ink)'};flex-shrink:0;">${_cIni(c)}</div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">${_fileEsc(c.name)}</div><div style="font-size:16px;color:var(--p-mut);overflow-wrap:anywhere;">${c.email?_fileEsc(c.email):'No email on file \u2014 text or copy the link'}${c.appInvited?' \u00b7 invited':''}</div></div><i class="ti ti-send" aria-hidden="true" style="font-size:18px;color:var(--accent-strong);flex-shrink:0;"></i></div>`;}).join(''):`<div style="text-align:center;color:var(--p-mut);font-size:16px;padding:30px 24px;line-height:1.6;">No clients yet. Add a client, then invite them here.</div>`}
   ${_noRes('inv-nores','No clients match your search.')}
@@ -25433,6 +25542,41 @@ function _inviteToggle(id){
   const row=document.querySelector('.inv-cli[data-id="'+id+'"]');
   if(row){row.style.borderColor=on?'var(--accent-tint2)':'var(--p-chip)';const box=row.querySelector('.inv-box');if(box){box.style.border='1.5px solid '+(on?'var(--accent)':'#315249');box.style.background=on?'var(--accent)':'transparent';box.innerHTML=on?'<i class="ti ti-check" style="font-size:16px;color:var(--accent-ink);"></i>':'';}}
   _inviteUpdateCount();
+}
+// "Invite everyone at once" (2026-12-09). Setup's invite step promised one tap for the whole list, and the
+// list here only invited one client at a time. Clients with an email who have not been invited yet, one
+// confirm, and an optional "I've moved to SlickChart" line in the same email (on by default for a provider
+// who is new to the app). Only her own clients, through the same /api/client-invite as before.
+function _inviteAllIds(){return Object.keys(CL).filter(id=>{const c=CL[id];return c&&_SAMPLE_IDS.indexOf(id)<0&&c.email&&!c.appInvited&&!c._token;});}
+function _inviteAllCardHTML(){
+  const n=_inviteAllIds().length;if(!n)return '';
+  return `<div data-invite-all="1" style="margin:10px 16px 12px;background:var(--accent-tint);border:1.5px solid var(--accent);border-radius:14px;padding:14px;">
+    <div style="font-size:16px;font-weight:700;color:var(--p-ink);margin-bottom:4px;">Invite everyone at once</div>
+    <div style="font-size:16px;color:var(--p-mut2);line-height:1.5;margin-bottom:11px;">${n} client${n===1?'':'s'} with an email ha${n===1?'s':'ve'} not been invited yet. Each gets their own private link by email.</div>
+    <button onclick="_inviteAllSheet()" data-invite-all-btn="1" class="btnp" style="width:100%;justify-content:center;border-radius:12px;"><i class="ti ti-send"></i> Invite ${n} client${n===1?'':'s'}</button>
+  </div>`;
+}
+function _inviteAllSheet(){
+  const ids=_inviteAllIds();if(!ids.length){proToast('Everyone with an email has been invited');return;}
+  const newish=_setupFlag('started');
+  const ov=document.createElement('div');ov.id='invite-all-sheet';
+  ov.style.cssText='position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;width:var(--ov-w,390px);max-width:100%;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;';
+  ov.onclick=e=>{if(e.target===ov)ov.remove();};
+  ov.innerHTML=`<div style="width:100%;background:var(--p-surf);border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box;">
+    <div style="font-size:18px;font-weight:600;color:var(--p-ink);margin-bottom:6px;">Email ${ids.length} client${ids.length===1?'':'s'} their link?</div>
+    <div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">Each email has their own private link to summaries, aftercare, forms and rebooking.</div>
+    <label style="display:flex;gap:10px;align-items:flex-start;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:12px;margin-bottom:14px;cursor:pointer;"><input type="checkbox" id="inv-moved" ${newish?'checked':''} style="width:18px;height:18px;margin-top:2px;accent-color:var(--accent-strong);flex-shrink:0;"><span style="font-size:16px;color:var(--p-ink);line-height:1.45;">Tell them I’ve moved to SlickChart<br><span style="font-size:14px;color:var(--p-mut);">Adds: “Good news: ${_fileEsc((typeof _providerFirstName==='function'&&_providerFirstName())||'Your provider')} has moved to SlickChart for booking, forms and aftercare.”</span></span></label>
+    <button onclick="_inviteAllSend()" data-invite-all-send="1" class="btnp" style="width:100%;justify-content:center;border-radius:12px;margin-bottom:6px;"><i class="ti ti-send"></i> Send ${ids.length} invite${ids.length===1?'':'s'}</button>
+    <button onclick="document.getElementById('invite-all-sheet').remove()" style="width:100%;background:none;border:none;color:var(--p-mut);font-size:16px;padding:10px;cursor:pointer;font-family:inherit;">Not now</button>
+  </div>`;
+  (document.querySelector('.shell')||document.body).appendChild(ov);
+}
+function _inviteAllSend(){
+  const ids=_inviteAllIds();
+  window._inviteMoved=!!(document.getElementById('inv-moved')||{}).checked;
+  window._inviteSel={};ids.forEach(id=>{window._inviteSel[id]=true;});
+  const sh=document.getElementById('invite-all-sheet');if(sh)sh.remove();
+  _doBulkInvite();
 }
 function _inviteToggleAll(){
   const withEmail=Object.keys(CL).filter(id=>CL[id].email);
@@ -25463,7 +25607,7 @@ async function _doBulkInvite(){
   try{
     await _syncSpecificClientsToServer(ids,{});
     clearTimeout(_slowTimer);
-    const r=await fetch('/api/client-invite',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},body:JSON.stringify({ids:ids,studio:((typeof bizInfo!=='undefined'&&bizInfo&&bizInfo.name)||''),from:((typeof _providerFirstName==='function'&&_providerFirstName())||'Your provider'),origin:_clientLinkBase()})});
+    const r=await fetch('/api/client-invite',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},body:JSON.stringify({ids:ids,moved:!!window._inviteMoved,studio:((typeof bizInfo!=='undefined'&&bizInfo&&bizInfo.name)||''),from:((typeof _providerFirstName==='function'&&_providerFirstName())||'Your provider'),origin:_clientLinkBase()})});
     const j=await r.json();
     if(j&&j.ok){ const invited=Array.isArray(j.invitedIds)?j.invitedIds:(j.failed?[]:ids); invited.forEach(id=>{if(CL[id])CL[id].appInvited=true;}); try{saveClients();}catch(e){} const failed=(+j.failed||0); confirmModal({title:failed?'Some invites didn’t send':'Invites sent',body:'Emailed '+j.sent+' client'+(j.sent===1?'':'s')+' their personal link.'+(failed?(' '+failed+' didn’t go through, check those emails and try again.'):''),action:'Done'},function(){renderInviteClients();}); }
     else proToast((j&&j.error)||'Could not send invites');
@@ -35134,10 +35278,10 @@ function _setupSteps(){
     {id:'square',grp:'core',icon:'ti-refresh',done:sqOn,hidden:!sqOn,
       t:'Your Square is synced',s:'Clients, services and appointments come in from Square on their own.',act:"nav('square-sync')"},
     {id:'clients',grp:'core',icon:'ti-users',done:gs.realCount>0,t:'Bring your clients over',
-      s:gs.realCount>0?(gs.realCount+' client'+(gs.realCount===1?'':'s')+' in SlickChart'):'A short walkthrough for moving your list from your old app',act:"nav('setup-clients')"},
+      s:gs.realCount>0?(gs.realCount+' client'+(gs.realCount===1?'':'s')+' in SlickChart'):'A short walkthrough for moving your list from your old app',act:"nav('setup-clients')",guide:'add-client'},
     {id:'services',grp:'core',icon:'ti-list-details',done:svc,t:'Add your services and prices',s:'What clients can book and what you charge',act:"nav('service-menu')"},
     {id:'hours',grp:'core',icon:'ti-clock',done:gs.hours,t:'Set your working hours',s:'Clients can only request times you are open',act:"nav('biz-info')"},
-    {id:'booking',grp:'core',icon:'ti-calendar-share',done:book,t:'Turn on your booking link',s:'One link for Instagram and texts, clients book or request a time',act:"nav('booking-link')"},
+    {id:'booking',grp:'core',icon:'ti-calendar-share',done:book,t:'Turn on your booking link',s:'One link for Instagram and texts, clients book or request a time',act:"nav('booking-link')",guide:'booking-link'},
     {id:'forms',grp:'extra',icon:'ti-clipboard-check',done:gs.anyForms||_setupFlag('forms'),t:'Check your intake and consent forms',s:'Ready made for your profession, edit anything you like',act:"_setupMark('forms');nav('forms')"},
     {id:'logo',grp:'extra',icon:'ti-photo',done:logo,t:'Add your logo',s:'Goes on your forms and your clients’ app',act:"nav('business-branding')"},
     {id:'invite',grp:'extra',icon:'ti-send',done:gs.anyInvited,t:'Invite your clients to their app',s:'A private link to summaries, aftercare, forms and rebooking',act:"nav('invite-clients')"},
@@ -35205,7 +35349,7 @@ function renderDataSetup(){
   const next=(focus==='pay'&&!(_setupSq()&&_setupSq().oauth)&&steps.find(s=>s.id==='pay'))||steps.find(s=>!s.done);
   const card=(icon,ic,bg,title,desc,onclick)=>`<div onclick="${onclick}" style="margin:0 16px 12px;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;"><div style="width:44px;height:44px;border-radius:12px;background:${bg};display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ${icon}" style="font-size:22px;color:${ic};"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">${title}</div><div style="font-size:16px;color:var(--p-mut);line-height:1.45;margin-top:2px;">${desc}</div></div><i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div>`;
   const nextBody=!next?'':next.id==='pay'?_setupPayCard()
-    :`<div style="font-size:16px;color:var(--p-mut2);line-height:1.55;margin-bottom:12px;">${next.s}</div><button onclick="${next.act}" data-setup-next="${next.id}" style="width:100%;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">${next.t} →</button>`;
+    :`<div style="font-size:16px;color:var(--p-mut2);line-height:1.55;margin-bottom:12px;">${next.s}</div><button onclick="${next.act}" data-setup-next="${next.id}" style="width:100%;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">${next.t} →</button>${next.guide&&_GUIDES[next.guide]?`<button onclick="startGuide('${next.guide}')" data-setup-guide="${next.guide}" style="width:100%;margin-top:8px;background:none;border:1px solid var(--accent);color:var(--accent-strong);border-radius:12px;padding:11px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-hand-finger" aria-hidden="true"></i> Show me how</button>`:''}`;
   const row=s=>`<div data-setup-step="${s.id}" data-done="${s.done?1:0}" onclick="${s.act}" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--p-line3);cursor:pointer;">
       <div style="width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:${s.done?'var(--p-green)':'var(--p-surf3)'};border:1.5px solid ${s.done?'var(--p-green)':'var(--p-chip)'};">${s.done?'<i class="ti ti-check" style="font-size:16px;color:#fff;"></i>':`<i class="ti ${s.icon}" style="font-size:16px;color:var(--accent-strong);"></i>`}</div>
       <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">${s.t}</div><div style="font-size:14px;color:var(--p-mut);line-height:1.45;margin-top:1px;">${s.s}</div></div>
@@ -35228,7 +35372,7 @@ function renderDataSetup(){
   </div>`;}).join('')}
   <div class="sh"><h2>Learn the app</h2></div>
   ${_setupWalkthroughCard()}
-  ${(typeof _sampleHidden==='function'&&!_sampleHidden()&&typeof CL!=='undefined'&&CL['maya'])?card('ti-armchair','var(--accent-strong)','var(--accent-tint)','Try a practice visit','Open a visit with the sample client Maya: photos, notes, products and checkout. Nothing is sent.',"nav('room','maya')"):''}
+  ${_guideListHTML()}
   ${card('ti-compass','var(--p-purple)','var(--p-purple-bg)','Take the full walkthrough','Every feature, one card each. Tap any card to jump in.',"nav('walkthrough')")}
   ${card('ti-help-circle','var(--p-blue)','var(--p-blue-bg)','Search help','How do I…? Type a word like payment, invite or forms.',"nav('help')")}
   <div class="sh"><h2>More ways to bring things in</h2></div>
@@ -36029,6 +36173,7 @@ function renderHelp(){
     <div style="position:relative;"><i class="ti ti-search" aria-hidden="true" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--p-mut);"></i><input id="help-q" oninput="_renderHelpResults(this.value)" placeholder="Search for anything…" style="width:100%;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:11px 12px 11px 36px;font-size:16px;color:var(--p-ink);font-family:inherit;box-sizing:border-box;outline:none;"></div>
   </div>
   ${_setupWalkthroughCard()}
+  ${_guideListHTML()}
   <div id="help-results"></div>
   <div style="margin:10px 16px 20px;background:var(--p-blue-bg);border:1px solid var(--p-blue-line);border-radius:12px;padding:11px 13px;font-size:16px;color:var(--p-blue);line-height:1.5;">Can't find what you need? Use "Share feedback" in More to ask us directly.</div>`;
   _renderHelpResults('');

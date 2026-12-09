@@ -69,6 +69,20 @@ export default async function handler(req, res) {
       if (best) one.setup = { ready: (best.setupCore || 0) + ' of ' + best.setupCoreOf, readyToSeeClients: (best.setupCore || 0) >= best.setupCoreOf,
         next: best.setupNext || '', done: String(best.setupDone || '').split(',').filter(Boolean) };
     } catch (e) { one.devices = '?'; }
+    // The two "she gets it" moments (Ashley 2026-12-09: "how about both"): her first saved visit summary
+    // (charted a real visit) and her first booking from a client (her booking link or the client app).
+    try {
+      const devs = Array.isArray(one.devices) ? one.devices : [];
+      const reported = devs.some(r => Number(r.summaryFirstAt) > 0 || r.setupCoreOf);
+      const firstAt = devs.map(r => Number(r.summaryFirstAt) || 0).filter(n => n > 0).sort((a, b) => a - b)[0] || 0;
+      const kvSum = Array.isArray(one.saved && one.saved.names) && one.saved.names.some(n => /^sc_session_summaries:(\d+)$/.test(n) && Number(n.split(':')[1]) > 2);
+      const b = await q`SELECT min(created_at) AS first, count(*) AS n FROM client_events WHERE provider_id = ${pid} AND kind = 'booking'`;
+      const firstB = b.length && b[0].first ? Number(b[0].first) : 0;
+      const made = new Date(p.created_at).getTime();
+      const days = t => t ? Math.max(0, Math.round((t - made) / 86400000)) : null;
+      one.aha = { firstSummary: firstAt > 0 || (!reported && kvSum), firstSummaryAt: firstAt ? T(new Date(firstAt)) : null, daysToFirstSummary: days(firstAt),
+        firstBooking: !!firstB, firstBookingAt: firstB ? T(new Date(firstB)) : null, daysToFirstBooking: days(firstB), bookings: b.length ? Number(b[0].n) || 0 : 0 };
+    } catch (e) { one.aha = '?'; }
     try {
       await ensureAppLaunchTable();
       const l = await q`SELECT device_key, platform, os, build, events, updated_at FROM app_launch_logs WHERE provider_id = ${pid} ORDER BY updated_at DESC LIMIT 8`;

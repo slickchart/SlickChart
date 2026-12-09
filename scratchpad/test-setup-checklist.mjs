@@ -180,7 +180,7 @@ for (const width of [390,1280]) {
     nav('payments'); await w(200);
     const pbtn=document.querySelector('[data-first-tip="payments"] button');
     if(pbtn)pbtn.click(); await w(200);
-    const art=_navCur.screen==='help-article'&&_navCur.data==='pay-take';
+    const art=!!(_gd&&_gd.id==='take-payment');endGuide();
     nav('payments'); await w(200);
     return {oldProvider,seen,again,gone,after,art,payGone:!document.querySelector('[data-first-tip="payments"]'),ov:document.getElementById('S').scrollWidth>document.getElementById('S').clientWidth+1};
   });
@@ -188,7 +188,7 @@ for (const width of [390,1280]) {
   ok(Object.values(r.seen).every(Boolean), 'tips: each main screen shows one tip the first time ('+Object.keys(r.seen).filter(k=>r.seen[k]).join(',')+')');
   ok(/Send to clients, then Select all/.test(r.seen.messages) && /Take payment/.test(r.seen.payments), 'tips name the features cancellers could not find (send to all, take payment)');
   ok(r.again && r.gone && !r.after, 'tips: shows at most twice, Got it ends it for good');
-  ok(r.art && r.payGone, 'tips: Show me how opens the help article and ends that tip');
+  ok(r.art && r.payGone, 'tips: Show me how starts the take-a-payment guide and ends that tip');
   ok(!r.ov, 'tips: no overflow');
   await ctx.close(); }
 // the device report carries her checklist as step ids, so the daily brief can see where she stopped
