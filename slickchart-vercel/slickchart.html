@@ -399,7 +399,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-09a';
+const APP_BUILD='2026-12-09b';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -19744,7 +19744,8 @@ function _bookSvcFollowUps(i){
     <select id="fu-svc" style="${sel}">${others.map(function(n){return '<option value="'+esc(n)+'"'+(n===(fu.svc||'')?' selected':'')+'>'+esc(n)+'</option>';}).join('')}</select>
     <div style="${lab}">Time between visits, in weeks</div>
     <div style="display:flex;align-items:center;gap:8px;"><select id="fu-min" aria-label="At least this many weeks" style="${sel}">${opt(1,26,fu.minW||4)}</select><span style="color:var(--p-mut);">to</span><select id="fu-max" aria-label="At most this many weeks" style="${sel}">${opt(1,26,fu.maxW||6)}</select></div>
-    <div style="font-size:14px;color:var(--p-mut);line-height:1.5;margin:10px 0 16px;">Tip: add a shorter service for the follow-ups (like "Follow-up, 30 min") with + Add a service, then pick it here.</div>
+    <label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0 4px;font-size:16px;color:var(--p-ink);line-height:1.4;cursor:pointer;"><input type="checkbox" id="fu-only" style="width:20px;height:20px;margin-top:2px;flex-shrink:0;"${(function(){const t=list.find(function(x){return x.name===fu.svc;});return t&&t.fuOnly?' checked':'';})()}> Only offer that service as a follow-up (hide it from the main list)</label>
+    <div style="font-size:14px;color:var(--p-mut);line-height:1.5;margin:6px 0 16px;">Tip: if the follow-ups are part of the bundle price, add a service just for them (like "Bundle follow-up, 30 min") with + Add a service, pick it here and tick the box above. Booking link services carry no price.</div>
     <div style="display:flex;gap:8px;">
       <button id="fu-cancel" class="btng" style="flex:1;border-radius:12px;padding:11px;">Cancel</button>
       <button id="fu-ok" style="flex:1;border:1px solid var(--btn-edge);border-radius:12px;padding:11px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;background:var(--accent);color:var(--accent-ink);">Save</button>
@@ -19756,10 +19757,18 @@ function _bookSvcFollowUps(i){
     let a=parseInt(ov.querySelector('#fu-min').value,10)||1,b=parseInt(ov.querySelector('#fu-max').value,10)||a;
     if(b<a){const t=a;a=b;b=t;}
     const nm=ov.querySelector('#fu-svc').value;
+    const only=!!ov.querySelector('#fu-only').checked;
     close();
     if(n>0&&nm)svc.fu={n:n,svc:nm,minW:a,maxW:b};else delete svc.fu;
+    // "Only as a follow-up" lives on the follow-up service itself (a $0 bundle follow-up should not be
+    // bookable on its own). Turning follow-ups off leaves it alone: another bundle may still use it.
+    if(n>0&&nm){const t=list.find(function(x){return x.name===nm;});if(t&&t!==svc){if(only)t.fuOnly=true;else delete t.fuOnly;}}
     bookCfg.services=list;saveBookCfg();renderBookingLink();
   };
+}
+function _bookSvcFuOnlyOff(i){
+  const list=(bookCfg.services||[]).slice();if(!list[i])return;delete list[i].fuOnly;
+  bookCfg.services=list;saveBookCfg();renderBookingLink();
 }
 function _bookSvcRemove(i){
   const list=(bookCfg.services||[]).slice();const gone=list[i]&&list[i].name;list.splice(i,1);
@@ -20167,6 +20176,7 @@ function renderBookingLink(){
           :`<span style="font-size:14px;color:var(--p-mut);flex-shrink:0;">${bookCfg.slotMins} min</span>`}
         </div>
         ${own?`<div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:5px;font-size:14px;">
+          ${sv.fuOnly?`<span onclick="_bookSvcFuOnlyOff(${i})" role="button" tabindex="0" style="color:var(--p-mut);cursor:pointer;">Only as a follow-up \u00b7 show it</span>`:''}
           <span onclick="_bookSvcDesc(${i})" role="button" tabindex="0" style="color:var(--accent-strong);cursor:pointer;">${sv.desc?'What it includes \u00b7 edit':'+ What it includes'}</span>
           <span onclick="_bookSvcFollowUps(${i})" role="button" tabindex="0" style="color:var(--accent-strong);cursor:pointer;">${sv.fu&&sv.fu.n>0?_fileEsc(_bookFuText(sv.fu))+' \u00b7 change':'+ Follow-up visits'}</span>
         </div>${sv.desc?`<div style="font-size:14px;color:var(--p-mut);line-height:1.45;margin-top:4px;white-space:pre-line;">${_fileEsc(sv.desc)}</div>`:''}`:''}

@@ -33,13 +33,18 @@ res.push(['description shows on the row', /Then two 30 minute check-ins/.test(aw
 // follow-ups
 await p.click('text=+ Follow-up visits >> nth=0'); await p.waitForTimeout(200);
 await p.selectOption('#fu-n', '2'); await p.selectOption('#fu-svc', 'Follow-up consult'); await p.selectOption('#fu-min', '6'); await p.selectOption('#fu-max', '4');
+await p.check('#fu-only');
 await p.click('#fu-ok'); await p.waitForTimeout(400);
 s = await saved();
+res.push(['"only as a follow-up" is saved on the follow-up service and shown on its row', s[1].fuOnly === true && !s[0].fuOnly && /Only as a follow-up/.test(await p.evaluate(() => document.body.innerText)), JSON.stringify(s)]);
 res.push(['follow-ups saved, a backwards window is put the right way round', JSON.stringify(s[0].fu) === JSON.stringify({ n: 2, svc: 'Follow-up consult', minW: 4, maxW: 6 }), JSON.stringify(s[0].fu)]);
 const body = await p.evaluate(() => document.body.innerText);
 res.push(['the row says what it does', /2 follow-ups \(Follow-up consult\), 4 to 6 weeks apart/.test(body)]);
 res.push(['no sideways scroll at phone width', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)]);
 await p.screenshot({ path: '/tmp/claude-0/booking-link-fu.png', fullPage: true });
+// "show it" turns it back off
+await p.click('text=Only as a follow-up · show it'); await p.waitForTimeout(300);
+res.push(['"show it" puts it back in the main list', !(await saved())[1].fuOnly]);
 // None turns it off
 await p.click('text=2 follow-ups (Follow-up consult), 4 to 6 weeks apart'); await p.waitForTimeout(200);
 await p.selectOption('#fu-n', '0'); await p.click('#fu-ok'); await p.waitForTimeout(300);

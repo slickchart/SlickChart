@@ -41,6 +41,16 @@ couldn't get to work").
   behaviour-triggered setup emails replacing timed ones, "I've moved" client invite note, services from a photo of
   her price list, a help helper answering only from help articles, one daily "aha" number.
 
+### 2026-12-09: "only offer that service as a follow-up" (Naiomy round 2), build `2026-12-09b`
+
+Naiomy: "It worked!" Then: her follow-ups are included in the bundle price, but the service she picked is
+a separate paid one; does she need a $0 service? Booking link services carry no price (only length and
+deposit), so a separate "Bundle follow-up" service is the answer. New: the follow-up sheet has "Only
+offer that service as a follow-up", stored as `fuOnly:true` on the follow-up service; the public page
+leaves it out of the main list (only while a service uses it as a follow-up, and never all of them) and
+puts it back for the follow-up step. "Only as a follow-up · show it" on its row turns it off. Not
+covered: the client app's own booking screen still lists it. Tests: the two test-booking-followups files.
+
 ### 2026-12-08: booking link follow-up visits, service descriptions, phantom "1 message" (Naiomy, new provider), build `2026-12-08b`
 
 Naiomy (int…@yahoo.com, signed up 2026-12-08 via the sign-up help email; Android app + a browser; virtual

@@ -121,6 +121,8 @@ export async function getBookingConfig(providerId) {
             const svc = String(fu.svc || '').trim().slice(0, 120);
             if (n && a && b && svc) out.fu = { n, svc, minW: Math.min(a, b), maxW: Math.max(a, b) };
           }
+          // Only bookable as someone's follow-up, not from the main list (2026-12-08, Naiomy: a $0 bundle follow-up).
+          if (x && x.fuOnly === true) out.fuOnly = true;
           return out;
         }).filter(Boolean).slice(0, 40);
         // A follow-up must name a service she still offers.
@@ -297,6 +299,13 @@ export async function getServices(providerId, cfg) {
 export function followUpsFor(cfg, name) {
   const sv = ((cfg && cfg.services) || []).find(s => s && s.name === name);
   return (sv && sv.fu) ? sv.fu : null;
+}
+// A service she offers only as a follow-up: left out of the page's main list. Never ALL of them.
+export function followUpOnly(cfg, name) {
+  const list = (cfg && cfg.services) || [];
+  const sv = list.find(s => s && s.name === name);
+  if (!(sv && sv.fuOnly)) return false;
+  return list.some(s => s && s.fu && s.fu.svc === name);   // only while some service actually uses it
 }
 // How far ahead a booking of this service may be. A service other services book as their follow-up may
 // sit past her usual limit: the last of n follow-ups lands up to n x maxW weeks after the first visit.
