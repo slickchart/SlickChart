@@ -101,6 +101,26 @@ for (const mode of ['request', 'instant']) {
   res.push(['a service with no follow-ups books once and shows the usual done screen', posts.length === 1 && /will confirm Fri at 10:00 AM/.test(await p.evaluate(() => document.body.innerText))]);
   await ctx.close();
 }
+// A follow-up offered ONLY as a follow-up (Naiomy: a $0 bundle follow-up) is not in the main list,
+// but is booked for the follow-up step. With nothing using it as a follow-up, it shows normally.
+for (const used of [true, false]) {
+  const svcs = [{ name: 'Consult bundle', mins: 60, fu: used ? { n: 1, svc: 'Bundle follow-up', minW: 4, maxW: 6 } : undefined }, { name: 'Bundle follow-up', mins: 30, fuOnly: true }, { name: 'Follow-up consult', mins: 30 }];
+  const { html, lib } = await render('request', { services: svcs });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage(); const posts = []; const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.route('**/api/book-request**', r => { posts.push(JSON.parse(r.request().postData())); r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"confirmed":false,"when":"Mon at 10:00 AM"}' }); });
+  await p.route('http://ib.test/**', r => r.request().url().includes('/api/') ? r.fallback() : r.fulfill({ status: 200, contentType: 'text/html', body: html }));
+  await p.goto('http://ib.test/book/ib'); await p.waitForTimeout(600);
+  const opts = await p.$$eval('#f-svc option', a => a.map(o => o.value));
+  if (!used) { res.push(['follow-up-only with no bundle using it still shows', opts.includes('Bundle follow-up'), JSON.stringify(opts)]); await ctx.close(); continue; }
+  const cfg = await lib.getBookingConfig('p1');
+  res.push(['config keeps "only as a follow-up"', cfg.services.find(s => s.name === 'Bundle follow-up').fuOnly === true]);
+  res.push(['the follow-up-only service is not in the main list', JSON.stringify(opts) === JSON.stringify(['Consult bundle', 'Follow-up consult']), JSON.stringify(opts)]);
+  await p.fill('#f-name', 'A'); await p.fill('#f-email', 'a@b.co'); await p.fill('#f-phone', '1'); await p.fill('#f-time', '10:00'); await p.click('#go'); await p.waitForTimeout(400);
+  res.push(['its follow-up step books it', await p.inputValue('#f-svc') === 'Bundle follow-up', await p.inputValue('#f-svc')]);
+  await p.fill('#f-time', '10:00'); await p.click('#go'); await p.waitForTimeout(400);
+  res.push(['the follow-up is sent as the follow-up-only service', posts.length === 2 && posts[1].service === 'Bundle follow-up' && !errs.length, JSON.stringify(posts.map(x => x.service)) + errs.join('|')]);
+  await ctx.close();
+}
 // Names and descriptions are hers, but they land on a public page: they must stay text.
 {
   const X = '<img src=x onerror="window.__x=1">';

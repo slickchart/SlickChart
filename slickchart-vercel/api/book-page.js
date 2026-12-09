@@ -7,7 +7,7 @@
 import { dbEnabled } from '../lib/db.js';
 import { getProviderBySlug } from '../lib/consult.js';
 import { readBrand, brandVars, brandRowHtml, BRAND_CSS, esc, jsonForScript } from '../lib/public-brand.js';
-import { getBookingConfig, getServices, getHours, openDayKeys, toMins, DAY_KEYS, serviceMins, serviceDeposit, providerTz, followUpsFor } from '../lib/booking.js';
+import { getBookingConfig, getServices, getHours, openDayKeys, toMins, DAY_KEYS, serviceMins, serviceDeposit, providerTz, followUpsFor, followUpOnly } from '../lib/booking.js';
 
 // JSON.stringify escapes quotes but NOT `<`, so a business name containing `</script>` would break
 // out of the inline script. Escape the terminator so provider-controlled text can never inject.
@@ -114,7 +114,7 @@ export default async function handler(req, res) {
     <select class="f" id="f-svc" onchange="onSvc()">${services.map(sv => {
       const mins = serviceMins(sv, cfg), dep = serviceDeposit(sv, cfg);
       const bits = [mins + ' min']; if (dep > 0) bits.push('$' + dep + ' deposit');
-      return `<option value="${esc(sv.name)}">${esc(sv.name)} \u00b7 ${esc(bits.join(' \u00b7 '))}</option>`;
+      return `<option value="${esc(sv.name)}"${followUpOnly(cfg, sv.name) && !services.every(x => followUpOnly(cfg, x.name)) ? ' data-fuonly="1"' : ''}>${esc(sv.name)} \u00b7 ${esc(bits.join(' \u00b7 '))}</option>`;
     }).join('')}</select>
     <div id="svcdesc" class="muted" style="display:none;margin:-8px 0 14px;line-height:1.5;white-space:pre-line;"></div>
     </div>
@@ -168,8 +168,12 @@ function nice(v){try{return new Date(v+'T12:00:00').toLocaleDateString('en-US',{
 var FUP=null, DONE=[];
 function btnText(){return (MODE==='instant'?'Book this ':'Request this ')+(FUP?'follow-up':'time');}
 function fuWin(){return FUP?{a:addDays(FUP.prev,FUP.minW*7),b:addDays(FUP.prev,FUP.maxW*7)}:null;}
+// Follow-up-only services are taken out of the main list on load and put back for their follow-up step.
+var FUONLY={};
+(function(){var o=document.querySelectorAll('#f-svc option[data-fuonly]');for(var i=0;i<o.length;i++){FUONLY[o[i].value]=o[i];o[i].parentNode.removeChild(o[i]);}})();
 function followStep(){
   var w=fuWin(), k=FUP.i+1;
+  if(FUONLY[FUP.svc]&&!FUONLY[FUP.svc].parentNode)$('f-svc').appendChild(FUONLY[FUP.svc]);
   $('who').style.display='none'; $('fu-skip').style.display='';
   $('f-svc').value=FUP.svc;
   document.querySelector('#form h1').textContent='Pick your follow-up visit'+(FUP.n>1?(' '+k+' of '+FUP.n):'');

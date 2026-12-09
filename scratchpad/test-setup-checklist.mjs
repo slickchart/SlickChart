@@ -42,10 +42,10 @@ for (const width of [390,1280]) {
   const {ctx,page} = await open(NOSQ,width);
   const r = await readSetup(page);
   const ids=r.steps.map(s=>s.id).join(',');
-  ok(ids==='pay,clients,services,hours,booking,forms,logo,invite,app', `${width}: checklist in order (${ids})`);
+  ok(ids==='account,pay,clients,services,hours,booking,forms,logo,invite,app', `${width}: checklist in order (${ids})`);
   ok(r.next==='pay' && /first \$1,000 in card sales, processed free/.test(r.nextText) && /run through your own Square account/.test(r.nextText) && /first \$1,000/.test(r.nextText), `${width}: next step is payments, says Square is needed, names $1,000`);
   ok(r.signup===REF, `${width}: payments button is the referral link`);
-  ok(/of 9 done/.test(r.count||''), `${width}: progress count shown (${r.count})`);
+  ok(/1 of 10 done/.test(r.count||''), `${width}: progress count shown (${r.count})`);
   ok(!r.overflow, `${width}: no overflow`);
   await ctx.close();
 }
@@ -69,7 +69,7 @@ for (const width of [390,1280]) {
 { const {ctx,page} = await open(SQ);
   await readSetup(page); await page.waitForTimeout(500);
   const r = await readSetup(page);
-  ok(r.steps[0].id==='pay'&&r.steps[0].done, 'Square connected: payments ticked');
+  ok(r.steps.some(s=>s.id==='pay'&&s.done), 'Square connected: payments ticked');
   ok(r.steps.some(s=>s.id==='square'&&s.done), 'Square connected: "Your Square is synced" step shows');
   ok(r.next!=='pay' && !r.signup, 'Square connected: no sign-up pitch');
   await ctx.close(); }
@@ -128,12 +128,80 @@ for (const width of [390,1280]) {
 { const {ctx,page} = await open(NOSQ);
   const r = await page.evaluate(async()=>{
     const w=ms=>new Promise(r=>setTimeout(r,ms));
-    showOnboarding(); onboardStep=ONBOARD_STEPS.indexOf('done'); renderOnboard(); await w(200);
+    showOnboarding(); onboardStep=ONBOARD_STEPS.indexOf('install'); renderOnboard(); await w(200);
     const t=document.querySelector('#onboard-overlay [data-ob-primary]').textContent.trim();
     document.querySelector('#onboard-overlay [data-ob-primary]').click(); await w(500);
     return {t, scr:_navCur&&_navCur.screen, started:localStorage.getItem('scsetup_started')};
   });
   ok(r.t==='Start my setup checklist →' && r.scr==='data-setup' && r.started==='1', 'wizard end: "Start my setup checklist" opens the checklist');
+  await ctx.close(); }
+// two groups, account pre-ticked, a one-time "ready" moment when the first group is done
+{ const {ctx,page} = await open(NOSQ);
+  const r = await page.evaluate(async()=>{
+    const w=ms=>new Promise(r=>setTimeout(r,ms));
+    nav('data-setup'); await w(300);
+    const groups=[...document.querySelectorAll('[data-setup-group]')].map(g=>g.dataset.setupGroup+':'+[...g.querySelectorAll('[data-setup-step]')].map(e=>e.dataset.setupStep).join('/'));
+    const acct=document.querySelector('[data-setup-step="account"]').dataset.done;
+    const learn=/Learn the app/.test(document.getElementById('S').textContent)&&/Take the full walkthrough/.test(document.getElementById('S').textContent);
+    const ready0=!!document.querySelector('[data-setup-ready]');
+    // finish the core group from real data
+    _setupMark('cash'); CL['c1']={id:'c1',name:'Real Client'};
+    _svcMenuIsCustom=()=>true; _bookHasOpenHours=()=>true; bookCfg.on=true; bookCfg.squareUrl='https://example.com/b';
+    nav('data-setup'); await w(300);
+    const ready1=!!document.querySelector('[data-setup-ready]'), title=document.getElementById('S').textContent;
+    const next1=(document.querySelector('[data-setup-nextcard]')||{dataset:{}}).dataset.setupNextcard;
+    nav('data-setup'); await w(300);
+    const ready2=!!document.querySelector('[data-setup-ready]');
+    return {groups,acct,learn,ready0,ready1,ready2,heading:/You’re ready to see clients/.test(title),next1,ov:document.getElementById('S').scrollWidth>document.getElementById('S').clientWidth+1};
+  });
+  ok(r.groups[0]==='core:account/pay/clients/services/hours/booking' && r.groups[1]==='extra:forms/logo/invite/app', 'two groups: Ready to see clients, Make it yours ('+r.groups.join(' | ')+')');
+  ok(r.acct==='1', '"Your account is ready" is already ticked');
+  ok(r.learn, 'Learn the app section: walkthrough card');
+  ok(!r.ready0 && r.ready1 && !r.ready2, 'ready moment shows once, when the first group is done, never again');
+  ok(r.heading && r.next1==='forms', 'after the first group: heading says ready, next step moves to Make it yours');
+  ok(!r.ov, 'groups: no overflow');
+  await ctx.close(); }
+// first-time tips: only for providers who set up from this build, once per screen, Got it ends it
+{ const {ctx,page} = await open(NOSQ);
+  const r = await page.evaluate(async()=>{
+    const w=ms=>new Promise(r=>setTimeout(r,ms));
+    nav('messages'); await w(200);
+    const oldProvider=!!document.querySelector('[data-first-tip]');
+    localStorage.setItem('schints_on','1');
+    const seen={};
+    for(const s of ['clients','calendar','messages','forms','payments']){nav(s);await w(1100);const t=document.querySelector('[data-first-tip="'+s+'"]');seen[s]=t?t.textContent.replace(/\s+/g,' ').trim():'';}
+    nav('messages'); await w(200);
+    const again=!!document.querySelector('[data-first-tip="messages"]');
+    document.querySelector('[data-first-tip="messages"] button:last-child').click(); await w(100);
+    const gone=!document.querySelector('[data-first-tip="messages"]');
+    nav('home'); await w(100); nav('messages'); await w(200);
+    const after=!!document.querySelector('[data-first-tip="messages"]');
+    // the "Show me how" button opens the help article and ends the tip
+    nav('payments'); await w(200);
+    const pbtn=document.querySelector('[data-first-tip="payments"] button');
+    if(pbtn)pbtn.click(); await w(200);
+    const art=_navCur.screen==='help-article'&&_navCur.data==='pay-take';
+    nav('payments'); await w(200);
+    return {oldProvider,seen,again,gone,after,art,payGone:!document.querySelector('[data-first-tip="payments"]'),ov:document.getElementById('S').scrollWidth>document.getElementById('S').clientWidth+1};
+  });
+  ok(!r.oldProvider, 'tips: a provider who set up before this build sees none');
+  ok(Object.values(r.seen).every(Boolean), 'tips: each main screen shows one tip the first time ('+Object.keys(r.seen).filter(k=>r.seen[k]).join(',')+')');
+  ok(/Send to clients, then Select all/.test(r.seen.messages) && /Take payment/.test(r.seen.payments), 'tips name the features cancellers could not find (send to all, take payment)');
+  ok(r.again && r.gone && !r.after, 'tips: shows at most twice, Got it ends it for good');
+  ok(r.art && r.payGone, 'tips: Show me how opens the help article and ends that tip');
+  ok(!r.ov, 'tips: no overflow');
+  await ctx.close(); }
+// the device report carries her checklist as step ids, so the daily brief can see where she stopped
+{ const {ctx,page} = await open(NOSQ);
+  let body=null; await page.route('**/api/device-report*', r=>{body=JSON.parse(r.request().postData()||'{}');r.fulfill({status:200,contentType:'application/json',body:'{"ok":true}'});});
+  await page.evaluate(async()=>{CL['c9']={id:'c9',name:'R'};try{Cloud.token=Cloud.token||'TESTTOKEN';}catch(e){} _devRepAt=0; await _sendDeviceReport();});
+  await page.waitForTimeout(300);
+  const rep=body&&body.report||{};
+  ok(rep.setupDone==='account,clients' && rep.setupNext==='pay' && rep.setupCore===2 && rep.setupCoreOf===6, 'device report: setupDone '+rep.setupDone+', next '+rep.setupNext+', core '+rep.setupCore+'/'+rep.setupCoreOf);
+  const fs=await import('fs');const src=fs.readFileSync(new URL('../slickchart-vercel/lib/device-report.js',import.meta.url),'utf8').replace(/^import .*$/mg,'');
+  const {cleanReport}=await import('data:text/javascript,'+encodeURIComponent(src));
+  const c=cleanReport({setupDone:'account,<b>Jane</b> Doe,pay',setupNext:'Booking!',setupCore:3,setupCoreOf:6});
+  ok(c.setupDone==='account,bjanebdoe,pay'&&c.setupNext==='booking'&&c.setupCore===3, 'server keeps only lowercase letters and commas ('+c.setupDone+')');
   await ctx.close(); }
 ok(!errs.length, 'no page errors'+(errs.length?': '+errs.slice(0,3).join(' | '):''));
 await browser.close();

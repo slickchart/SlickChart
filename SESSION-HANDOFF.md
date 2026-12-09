@@ -8,6 +8,49 @@ break quietly if nobody touches it.
 
 
 
+### 2026-12-09: new-provider setup shortened, two-part checklist, first-time tips, stuck report (thread "Perfect provider onboarding and tutorials"), build `2026-12-09a`
+
+Ashley: *"make sure it is as easy as possible for providers when they sign up to get set up perfectly and get to
+know the features ... deep research ... as hands off for me as possible"*. Plan + research (sources):
+Claude Doc "New provider setup and tutorials: research and plan". Read first (new-providers, 30 days): 20 of 23
+finished setup, 5 of 20 turned on the booking link, 4 of 20 saved a visit summary, only 5 of 19 ever opened the
+checklist; 3 cancel reasons were features that existed but were not found (direct pay, send to all, "options I
+couldn't get to work").
+- **Wizard 11 -> 6 screens** (`ONBOARD_STEPS` welcome, profession, business, availability, square, install;
+  "Step x of N"; install is the last screen and hands over to the checklist; in the phone app square is last).
+  beta/invite/tips/explore/done removed. `_OB_OLD_STEPS` maps a device mid-way through the old setup (beta ->
+  profession, later -> finish to the checklist). Chameleon: 3-4 step tours ~72% finish, 7+ ~16%; NN/g: tip decks
+  made apps feel harder.
+- **Checklist** (`_setupSteps`): new pre-ticked `account` step; `grp` core (account, pay, square when connected,
+  clients, services, hours, booking) and extra (forms, logo, invite, app) shown as "Ready to see clients" /
+  "Make it yours" with per-group counts; one-time "You're ready to see clients!" (`scsetup_ready_seen`, device);
+  "Learn the app" section (walkthrough video card, practice visit with Maya when sample shown, full walkthrough, help).
+  `_setupDone()` also returns coreN/coreOf.
+- **First-time tips** (`_FIRST_TIPS`, `_firstTip(screen)` called from `nav()`): clients, calendar, messages, forms,
+  payments, client. Only when `schints_on` (set by `finishOnboarding`, so existing providers never see them);
+  `schint_<screen>` counts shows (max 2) or 'done' (Got it / its button). Re-put once at 900 ms for screens that
+  redraw (Calendar). Messages names "Send to clients, then Select all"; Payments names "Take payment".
+- **Stuck report**: device report sends `setupDone` (ids), `setupNext`, `setupCore`, `setupCoreOf`
+  (`lib/device-report.js` keeps a-z and commas only); `/api/admin/new-providers` adds `setup` {ready, readyToSeeClients,
+  next, done} from the furthest device. Daily brief step 1e5 (routine-prompt.md) reports where they stop and fixes a
+  step 3+ stopped at.
+- Tests: `test-onboard-resume` (rewritten for 6 screens + old-step resume), `test-setup-checklist` (groups, ready
+  moment, tips, device report), `test-onboard-square-step`, `test-new-provider-wide` — all pass Chromium AND WebKit
+  (WebKit installed at /tmp/pwb with `install-deps webkit`). founder-push set + ui-* pass; all CI check scripts pass.
+- Next (phase 2, in the doc): "Show me how" 3-step guides she starts, auto-recorded 30-60 s clips from the demo,
+  behaviour-triggered setup emails replacing timed ones, "I've moved" client invite note, services from a photo of
+  her price list, a help helper answering only from help articles, one daily "aha" number.
+
+### 2026-12-09: "only offer that service as a follow-up" (Naiomy round 2), build `2026-12-09b`
+
+Naiomy: "It worked!" Then: her follow-ups are included in the bundle price, but the service she picked is
+a separate paid one; does she need a $0 service? Booking link services carry no price (only length and
+deposit), so a separate "Bundle follow-up" service is the answer. New: the follow-up sheet has "Only
+offer that service as a follow-up", stored as `fuOnly:true` on the follow-up service; the public page
+leaves it out of the main list (only while a service uses it as a follow-up, and never all of them) and
+puts it back for the follow-up step. "Only as a follow-up · show it" on its row turns it off. Not
+covered: the client app's own booking screen still lists it. Tests: the two test-booking-followups files.
+
 ### 2026-12-08: booking link follow-up visits, service descriptions, phantom "1 message" (Naiomy, new provider), build `2026-12-08b`
 
 Naiomy (int…@yahoo.com, signed up 2026-12-08 via the sign-up help email; Android app + a browser; virtual

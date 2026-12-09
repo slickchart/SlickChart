@@ -133,6 +133,8 @@ saved anywhere", not "does this always call that".
 | `_bookSvcDesc` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcFollowUps` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_bookSvcFollowUps` | `/api/square/connection` | via `_bookCheckSquare` |
+| `_bookSvcFuOnlyOff` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookSvcFuOnlyOff` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcMins` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_bookSvcMins` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcRemove` | `/api/consult-slug` | via `_setConsultSlug` |
@@ -496,7 +498,6 @@ saved anywhere", not "does this always call that".
 | `_noteEditCancel` | `/api/provider-message` | via `_sendProviderMessageToClient` |
 | `_noteEditCancel` | `/api/square/catalog` | via `_autoSyncCatalog` |
 | `_notifyBookingClient` | `/api/provider-message` | via `_sendProviderMessageToClient` |
-| `_obSqSignup` | `/api/feedback` | via `_sendBetaFeedback` |
 | `_obSqSignup` | `/api/square/connect` | via `_sqConnect` |
 | `_obSqSignup` | `/api/square/connection` | via `_sqConnState` |
 | `_offerCourseRecovery` | `/api/course-versions` | via `_cvFetchList` |
@@ -1036,21 +1037,16 @@ saved anywhere", not "does this always call that".
 | `ncSaveBasic` | `/api/square/connection` | via `_sqConnState` |
 | `ncSaveBasic` | `/api/square/customers` | via `_pushClientToSquare` |
 | `onSend` | `/api/clients` | via `_syncSpecificClientsToServer` |
-| `onboardBack` | `/api/feedback` | via `_sendBetaFeedback` |
 | `onboardBack` | `/api/square/connect` | via `_sqConnect` |
 | `onboardBack` | `/api/square/connection` | via `_sqConnState` |
 | `onboardConnectSquare` | `/api/square/connect` | via `_sqConnect` |
 | `onboardConnectSquare` | `/api/square/connection` | via `_sqConnState` |
-| `onboardCopyHoursToAll` | `/api/feedback` | via `_sendBetaFeedback` |
 | `onboardCopyHoursToAll` | `/api/square/connect` | via `_sqConnect` |
 | `onboardCopyHoursToAll` | `/api/square/connection` | via `_sqConnState` |
-| `onboardNext` | `/api/feedback` | via `_sendBetaFeedback` |
 | `onboardNext` | `/api/square/connect` | via `_sqConnect` |
 | `onboardNext` | `/api/square/connection` | via `_sqConnState` |
-| `onboardToggleDay` | `/api/feedback` | via `_sendBetaFeedback` |
 | `onboardToggleDay` | `/api/square/connect` | via `_sqConnect` |
 | `onboardToggleDay` | `/api/square/connection` | via `_sqConnState` |
-| `onboardToggleProf` | `/api/feedback` | via `_sendBetaFeedback` |
 | `onboardToggleProf` | `/api/square/connect` | via `_sqConnect` |
 | `onboardToggleProf` | `/api/square/connection` | via `_sqConnState` |
 | `openBetaFeedback` | `/api/feedback` | via `_sendBetaFeedback` |
@@ -1150,7 +1146,6 @@ saved anywhere", not "does this always call that".
 | `renderNewClient` | `/api/square/customers` | via `_pushClientToSquare` |
 | `renderNotes` | `/api/square/catalog` | via `_autoSyncCatalog` |
 | `renderNotes` | `/api/transcribe` | via `_probeWhisper` |
-| `renderOnboard` | `/api/feedback` | via `_sendBetaFeedback` |
 | `renderOnboard` | `/api/square/connect` | via `_sqConnect` |
 | `renderOnboard` | `/api/square/connection` | via `_sqConnState` |
 | `renderPasswordSecurity` | `/api/change-email` | via `_drawLoginEmail` |
@@ -1268,7 +1263,6 @@ saved anywhere", not "does this always call that".
 | `showDemoInfo` | `/api/square/orders` | via `_autoHomecareFromPurchases` |
 | `showDemoInfo` | `/api/square/pay-config` | via `_addCardOnFile` |
 | `showDemoInfo` | `/api/square/save-card` | via `_addCardOnFile` |
-| `showOnboarding` | `/api/feedback` | via `_sendBetaFeedback` |
 | `showOnboarding` | `/api/square/connect` | via `_sqConnect` |
 | `showOnboarding` | `/api/square/connection` | via `_sqConnState` |
 | `startProductDictate` | `/api/transcribe` | via `_probeWhisper` |
