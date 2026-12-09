@@ -1389,6 +1389,7 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 | `/api/cron-orphan-checkout` | — | founder, cron | Scheduled PAID-BUT-NO-ACCOUNT rescue — invoked by Vercel Cron (see vercel.json). |
 | `/api/cron-provider-reminders` | — | cron | Scheduled sender for PROVIDER reminders — the thing that makes her reminder arrive when the app is |
 | `/api/cron-reminders` | — | cron | Scheduled reminder sender — invoked by Vercel Cron (see vercel.json). Walks every |
+| `/api/cron-ship` | — | cron | Nightly "start the overnight update" — invoked by Vercel Cron (see vercel.json). |
 | `/api/delete-account` | POST | provider session | POST /api/delete-account  (provider session Bearer token) |
 | `/api/device-report` | POST | **public** | POST /api/device-report — provider-authed. The app sends a small health report about the device it is |
 | `/api/feedback` | GET, POST | founder, provider session | POST /api/feedback  { message, rating?, kind?, timeSaved? }  → logs a provider's beta feedback |

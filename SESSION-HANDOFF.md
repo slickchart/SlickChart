@@ -11736,3 +11736,14 @@ account, but no payment is under that email" (no near-match payment).
 - Tests: `scratchpad/test-signup-rescue-pg.mjs` (real Postgres) 39/39. The UI test's new checkbox line
   was added but could not be run in that session (local server start was refused).
 - The morning's person got the same words as a Gmail draft (link fixed in the Gmail page).
+
+## 2026-12-09 Nightly update starter (api/cron-ship.js)
+
+Ashley: "push it live. why do these keep not going out at midnihgt" -> "yes do that". GitHub's schedule for
+deploy-at-2am.yml fired once a day between ~8am and noon Pacific for two weeks (outside the midnight-6am
+window), and the 12:15am Claude task was refused by its own permissions on Dec 8 and Dec 9. So Vercel Cron
+now calls `/api/cron-ship` at 07:10/08:10/09:10 UTC; between 12:00 and 5:59am Pacific, if `release` is ahead
+of `main`, it presses Run workflow (POST .../dispatches {"ref":"main"}). The workflow's own green-check and
+fast-forward gates still decide. Needs `GITHUB_DEPLOY_TOKEN` in Vercel (fine-grained, this repo only,
+Actions read+write, Contents read). Without it the health sweep's scheduled-jobs check says so in words.
+Tests: `scripts/check-cron-ship.mjs` (CI). Crons only run on production, so it starts working once live.

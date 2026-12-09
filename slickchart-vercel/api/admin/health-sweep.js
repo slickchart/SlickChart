@@ -40,7 +40,7 @@ const SHRINK_KEYS = ['sc_clients', 'sc_session_summaries', 'sc_client_recs', 'sc
 // Settings that once saved as the literal text `null` and reset a provider's hours/branding (§2q).
 const SETTINGS_KEYS = ['sc_availability', 'sc_bizinfo', 'sc_brand_colors', 'sc_business_hours', 'sc_workspace', 'sc_forms'];
 // Each scheduled job and the most time that may pass without a successful run (2-3x its schedule).
-const CRONS = { 'cron-reminders': 45, 'cron-provider-reminders': 45, 'cron-checkins': 150, 'cron-automations': 150, 'cron-events': 150, 'cron-nurture': 150, 'cron-orphan-checkout': 150 };
+const CRONS = { 'cron-reminders': 45, 'cron-provider-reminders': 45, 'cron-checkins': 150, 'cron-automations': 150, 'cron-events': 150, 'cron-nurture': 150, 'cron-orphan-checkout': 150, 'cron-ship': 1560 };
 
 const buildDate = b => { const m = /^(\d{4}-\d{2}-\d{2})/.exec(String(b || '')); return m ? Date.parse(m[1] + 'T00:00:00Z') : 0; };
 const tail = id => '…' + String(id || '').slice(-4);
@@ -472,7 +472,9 @@ export async function runSweep(q) {
       if (!r) { if (anyRecorded && !stuck[name]) { items.push(name + ': no run recorded'); level = 'alert'; } continue; }
       const mins = Math.round((Date.now() - new Date(r.finished_at).getTime()) / 60000);
       if (mins > maxMin) { items.push(name + ': last ran ' + mins + ' minutes ago'); level = 'alert'; }
-      if (!r.ok) { items.push(name + ': last run failed (status ' + r.status + ')'); if (level === 'ok') level = 'warn'; }
+      const sm = (r.summary && typeof r.summary === 'object') ? r.summary : {};
+      if (!r.ok && name === 'cron-ship' && sm.noToken) { items.push('cron-ship: the nightly update starter has no GitHub key yet (GITHUB_DEPLOY_TOKEN in Vercel), so approved changes wait for GitHub\'s own late schedule'); if (level === 'ok') level = 'warn'; }
+      else if (!r.ok) { items.push(name + ': last run failed (status ' + r.status + ')'); if (level === 'ok') level = 'warn'; }
       const f = lastOk[name] && Number(lastOk[name].fails);
       if (f > 2) items.push(name + ': ' + f + ' failed runs in the last day');
     }
