@@ -665,7 +665,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-08b';
+const APP_BUILD='2026-12-09a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -7011,6 +7011,12 @@ async function _sendDeviceReport(){
       clientsSaved:cl?(Array.isArray(cl)?cl.length:Object.keys(cl).length):0,
       clientsOpen:(typeof CL!=='undefined'&&CL)?Object.keys(CL).length:0,
       logo:!!br.logoDataUrl,storageKB:Math.round(lsBytes/1024),
+      // Her setup checklist as STEP IDS only (2026-12-09), so the daily brief can say where new providers
+      // stop without anyone asking them: e.g. setupDone "account,clients,hours", setupNext "pay".
+      setupDone:(function(){try{return _setupSteps().filter(function(x){return x.done;}).map(function(x){return x.id;}).join(',');}catch(e){return '';}})(),
+      setupNext:(function(){try{const n=_setupSteps().find(function(x){return !x.done;});return n?n.id:'';}catch(e){return '';}})(),
+      setupCore:(function(){try{return _setupDone().coreN;}catch(e){return undefined;}})(),
+      setupCoreOf:(function(){try{return _setupDone().coreOf;}catch(e){return undefined;}})(),
       // The last automatic duplicate merge on this device: how many went, how many were left and why
       // (field names such as "notes", never a client's name).
       dupesMerged:(function(){const d=js('sc_dupes_last');return d?Number(d.merged)||0:0;})(),
@@ -10463,6 +10469,7 @@ function nav(screen,data){
     if(!_navBacking){if(_navCur&&(_navCur.screen!==screen||_navCur.data!==data)){try{_navCur.y=_navScrollY();const _sb=_navSearchBox();_navCur.q=_sb?_sb.value:'';}catch(e){}_navStack.push(_navCur);if(_navStack.length>40)_navStack.shift();}}
     _navCur={screen,data};
     fn();
+    try{_firstTip(screen);}catch(e){}
     try{_a11yEnhanceClickables(S);}catch(e){}
     // A conversation opens at the newest message, like every messaging app; every other screen at the top.
     S.scrollTop=(screen==='chat')?S.scrollHeight:0;
@@ -10478,6 +10485,44 @@ function nav(screen,data){
       if(target){target.setAttribute('tabindex','-1');target.focus({preventScroll:true});}
     });
   }
+}
+
+// ── First-time tips (2026-12-09) ──
+// One plain sentence the first time a new provider opens each main screen, instead of a tour up front.
+// Help shown at the moment it is needed beats a tutorial before it (NN/g "pull revelations"; Apple HIG
+// onboarding: "context-specific tips instead of a single onboarding flow"). Two of the features cancellers
+// said were missing (direct pay, one message to all clients) already existed, so those tips name them.
+// Only for providers who went through setup from this build on (schints_on, set by finishOnboarding), so
+// nobody already using the app is interrupted. Device marks, not sc_ keys: a place in a tour, not data.
+// A tip shows at most twice (a re-render can drop it) and never again once she taps Got it or its button.
+const _FIRST_TIPS={
+  clients:{t:'Your client list',s:'Tap a name to open their file. Notes, photos, forms and payments all live there. Coming from another app? Bring your whole list over at once.',b:['Bring my clients over',"nav('setup-clients')"]},
+  calendar:{t:'Your calendar',s:'See your day and week, add or move appointments, and confirm booking requests from clients.',b:null},
+  messages:{t:'Messages',s:'Chat with any client here. To send one message to everyone, tap Send to clients, then Select all.',b:['Show me how',"nav('help-article','msg-all')"]},
+  forms:{t:'Your forms are ready',s:'Intake and consent forms for your profession are already here. Tap one to change anything you like.',b:null},
+  payments:{t:'Getting paid',s:'To charge a client, open them and tap Take payment. Pick a QR code, a payment link, an invoice, a card on file, or cash and Venmo.',b:['Show me how',"nav('help-article','pay-take')"]},
+  client:{t:'This is their file',s:'When they arrive, tap Start session. Photos, notes, products and checkout are all in one place.',b:null}
+};
+function _firstTipsOn(){try{return localStorage.getItem('schints_on')==='1';}catch(e){return false;}}
+function _firstTipSeen(k){try{const v=localStorage.getItem('schint_'+k);return v==='done'||(+v||0)>=2;}catch(e){return true;}}
+function _firstTipDone(k){try{localStorage.setItem('schint_'+k,'done');}catch(e){}const el=document.querySelector('[data-first-tip="'+k+'"]');if(el)el.remove();}
+function _firstTip(screen){
+  const tip=_FIRST_TIPS[screen];
+  if(!tip||!_firstTipsOn()||_firstTipSeen(screen)||document.getElementById('onboard-overlay')||!S)return;
+  try{localStorage.setItem('schint_'+screen,String((+localStorage.getItem('schint_'+screen)||0)+1));}catch(e){}
+  _firstTipPut(screen);
+  // Some screens draw again a moment later (Calendar fills in once appointments load): put it back once.
+  setTimeout(()=>{try{if(_navCur&&_navCur.screen===screen&&!_firstTipSeenDone(screen)&&!document.querySelector('[data-first-tip="'+screen+'"]'))_firstTipPut(screen);}catch(e){}},900);
+}
+function _firstTipSeenDone(k){try{return localStorage.getItem('schint_'+k)==='done';}catch(e){return true;}}
+function _firstTipPut(screen){
+  const tip=_FIRST_TIPS[screen];if(!tip||!S)return;
+  const btn=tip.b?`<button onclick="_firstTipDone('${screen}');${tip.b[1]}" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:10px;padding:9px 14px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;">${tip.b[0]}</button>`:'';
+  S.insertAdjacentHTML('afterbegin',`<div data-first-tip="${screen}" role="note" style="margin:12px 16px 4px;background:var(--accent-tint);border:1.5px solid var(--accent);border-radius:14px;padding:13px 14px;">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><i class="ti ti-bulb" aria-hidden="true" style="font-size:18px;color:var(--accent-strong);"></i><span style="font-size:16px;font-weight:700;color:var(--p-ink);">${tip.t}</span></div>
+    <div style="font-size:16px;color:var(--p-mut2);line-height:1.5;margin-bottom:10px;">${tip.s}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">${btn}<button onclick="_firstTipDone('${screen}')" style="background:var(--p-surf3);color:var(--p-ink);border:1px solid var(--p-line-ctl);border-radius:10px;padding:9px 14px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;">Got it</button></div>
+  </div>`);
 }
 
 // ── HOME ──
@@ -29914,7 +29959,16 @@ function renderAccount(){
 
 // ── NEW PROVIDER BETA ONBOARDING ──
 let onboardStep=0;
-const ONBOARD_STEPS=['welcome','beta','profession','business','availability','square','install','invite','tips','explore','done'];
+// Six screens, not eleven (2026-12-09, Ashley: "make sure it is as easy as possible for providers when they
+// sign up to get set up perfectly and get to know the features"). Tours of 3-4 steps are finished about 72% of
+// the time and 7+ steps about 16% (Chameleon), and swipe-through tip cards made apps feel HARDER without
+// helping (NN/g, 70 users). So only the questions the app needs before it opens stay here; "what's included",
+// "invite", "handy tricks" and "explore" moved to where they are used: the setup checklist (invite) and a
+// one-time tip the first time each screen opens (_firstTip). The last screen hands over to the checklist.
+const ONBOARD_STEPS=['welcome','profession','business','availability','square','install'];
+// A device that was part-way through the old eleven-screen setup resumes at the nearest screen that still
+// exists; anything past the phone-app screen means only the hand-over to the checklist was left.
+const _OB_OLD_STEPS={beta:'profession',invite:'_finish',tips:'_finish',explore:'_finish',done:'_finish'};
 let onboardData={
   biz:{name:'',owner:''},
   // Per-day hours (each day its own open/start/end) so providers can set e.g. Sat 10–2 while
@@ -29946,9 +30000,11 @@ function _obRestore(){
   try{
     const p=JSON.parse(localStorage.getItem(_OB_KEY)||'null');
     if(!p||!p.step||(p.who||'')!==_obWho()||!(Date.now()-(+p.at||0)<30*86400000))return false;
-    let i=ONBOARD_STEPS.indexOf(p.step);if(i<0)return false;
-    // She left from "Add SlickChart to your phone" to install it: the app she just opened is the result.
-    if(p.step==='install'&&i<ONBOARD_STEPS.length-1)i++;
+    const st=_OB_OLD_STEPS[p.step]||p.step;
+    let i=st==='_finish'?ONBOARD_STEPS.length:ONBOARD_STEPS.indexOf(st);if(i<0)return false;
+    // She left from "Get the SlickChart app" to install it: the app she just opened is the result, and that
+    // was the last screen, so what is left is her checklist.
+    if(st==='install')i=ONBOARD_STEPS.length;
     if(p.data&&p.data.biz)onboardData.biz={name:String(p.data.biz.name||''),owner:String(p.data.biz.owner||'')};
     if(p.data&&p.data.avail)try{onboardData.avail=normalizeAvail(p.data.avail);}catch(e){}
     if(Array.isArray(p.profs)&&p.profs.length)selectedProfessions=p.profs.slice();
@@ -29962,6 +30018,8 @@ function showOnboarding(resume){
   const existingAvail=SlickBridge.getAvailability();
   if(existingAvail)onboardData.avail=normalizeAvail(existingAvail); // always per-day shape
   if(resume===true)_obRestore();else _obClear();
+  // Nothing left but the hand-over: save what was answered and open her checklist.
+  if(onboardStep>=ONBOARD_STEPS.length){onboardStep=ONBOARD_STEPS.length-1;setTimeout(()=>{try{finishOnboarding();}catch(e){}},0);return;}
   renderOnboard();
 }
 function replayOnboarding(){localStorage.removeItem('sc_onboarded');showOnboarding();}
@@ -29984,6 +30042,7 @@ function onboardNext(){
   if(step==='profession'||step==='business'||step==='availability')_persistOnboarding();
   onboardStep++;
   if(ONBOARD_STEPS[onboardStep]==='install'&&_isNativeApp())onboardStep++;   // already in the app
+  if(onboardStep>=ONBOARD_STEPS.length){onboardStep=ONBOARD_STEPS.length-1;finishOnboarding();return;}
   renderOnboard();
 }
 // Persist everything the wizard collected (profession, business/owner name, availability) — the half of
@@ -30004,6 +30063,7 @@ function _persistOnboarding(){
 function finishOnboarding(dest,data){
   _persistOnboarding();
   try{_setupMark('started');}catch(e){}
+  try{localStorage.setItem('schints_on','1');}catch(e){}   // first-time tips are for providers who set up from here on
   localStorage.setItem('sc_onboarded','1');_obClear();
   closeOnboard();
   nav(dest||'data-setup',data);
@@ -30708,8 +30768,10 @@ function renderOnboard(){
   m.id='onboard-overlay';
   m.style.cssText='position:absolute;inset:0;background:var(--p-surf);z-index:400;display:flex;flex-direction:column;overflow-y:auto;';
 
-  const dots=`<div style="display:flex;justify-content:center;gap:6px;margin:8px 0 18px;">
-    ${ONBOARD_STEPS.map((_,i)=>`<div style="width:${i===onboardStep?22:7}px;height:7px;border-radius:4px;background:${i<=onboardStep?'var(--accent)':'var(--p-chip)'};transition:all .25s;"></div>`).join('')}
+  const _obSteps=ONBOARD_STEPS.filter(x=>!(x==='install'&&_isNativeApp()));
+  const _obAt=Math.max(0,_obSteps.indexOf(step));
+  const dots=`<div data-ob-count="1" style="text-align:center;font-size:14px;font-weight:600;color:var(--p-mut2);margin:6px 0 2px;">Step ${_obAt+1} of ${_obSteps.length}</div><div style="display:flex;justify-content:center;gap:6px;margin:6px 0 14px;">
+    ${_obSteps.map((_,i)=>`<div style="width:${i===_obAt?22:7}px;height:7px;border-radius:4px;background:${i<=_obAt?'var(--accent)':'var(--p-chip)'};transition:all .25s;"></div>`).join('')}
   </div>`;
 
   let body='',primaryLabel='Next',primaryAction='onboardNext()',showSkip=true,showBack=onboardStep>0;
@@ -30720,32 +30782,10 @@ function renderOnboard(){
     <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 26px 12px;text-align:center;">
       <div style="font-size:74px;margin-bottom:22px;line-height:1;">✨</div>
       <div style="font-size:26px;font-weight:600;color:var(--p-ink);margin-bottom:12px;line-height:1.25;">Welcome to SlickChart</div>
-      <div style="font-size:16px;color:var(--p-mut);line-height:1.7;max-width:290px;">Let's get your practice set up — it takes about a minute.</div>
+      <div style="font-size:16px;color:var(--p-mut);line-height:1.7;max-width:290px;">A few quick questions and you are in. It takes about a minute.</div>
+      <div style="font-size:14px;color:var(--p-mut);line-height:1.6;max-width:300px;margin-top:18px;">Some features use AI to draft suggestions. You can turn AI off any time in Settings, AI features.</div>
     </div>`;
     primaryLabel='Get started';
-  }
-
-  else if(step==='beta'){
-    const items=[
-      ['ti-users','var(--p-blue-bg)','var(--p-blue)','Clients & smart briefs','Charts, SOAP notes, photos, AI pre-visit briefs'],
-      ['ti-calendar-plus','var(--p-surf2)','var(--p-green)','Booking requests','Clients request, you confirm, right from their app'],
-      ['ti-file-text','var(--p-purple-bg)','var(--p-purple)','Forms & check-ins','Consents and pre-visit forms on autopilot'],
-      ['ti-shopping-bag','var(--accent-tint)','var(--accent)','Earn while you work','Affiliate links and product bundles in your notes'],
-    ];
-    body=`
-    <div style="padding:30px 24px 8px;">
-      <div style="font-size:22px;font-weight:600;color:var(--p-ink);margin-bottom:6px;">What's included</div>
-      <div style="font-size:16px;color:var(--p-mut);line-height:1.6;margin-bottom:18px;">Everything below is live. We're adding more every week, and you'll help shape it.</div>
-      ${items.map(([ic,bg,c,t,s])=>`
-      <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:13px;">
-        <div style="width:40px;height:40px;border-radius:12px;background:${bg};display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ${ic}" style="font-size:18px;color:${c};"></i></div>
-        <div style="flex:1;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">${t}</div><div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-top:1px;">${s}</div></div>
-      </div>`).join('')}
-      <div style="margin-top:6px;background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;padding:12px 13px;display:flex;gap:9px;align-items:flex-start;">
-        <i class="ti ti-info-circle" style="font-size:16px;color:var(--accent-strong);flex-shrink:0;margin-top:1px;"></i>
-        <span style="font-size:16px;color:var(--p-mut);line-height:1.6;">Some features use AI to draft suggestions, you can turn AI off anytime in Settings → AI features. If anything ever feels off, tap <strong style="color:var(--accent-strong);">Share feedback</strong> anytime to tell me.</span>
-      </div>
-    </div>`;
   }
 
   else if(step==='profession'){
@@ -30855,6 +30895,7 @@ function renderOnboard(){
       <div style="font-size:14px;color:var(--p-mut);line-height:1.55;">Square also brings in your clients, services and appointments if you already use it. Only take cash, Venmo or Zelle? You can skip this and still record those payments. You can set up Square any time from Take payment.</div>
     </div>`;
     primaryLabel='Skip for now';primaryAction='onboardNext()';showSkip=false;
+    if(_isNativeApp())primaryLabel='Skip for now, go to my checklist';
     // Already connected (replaying setup, or back from Square): say so instead of asking again.
     setTimeout(async()=>{
       let st=null;try{st=await _sqConnState();}catch(e){}
@@ -30881,125 +30922,7 @@ function renderOnboard(){
       ${isA?play+apple:isI?apple+play:apple+play}
       <div style="margin-top:12px;background:var(--p-surf2);border:1px solid var(--p-green-line);border-radius:12px;padding:11px 13px;display:flex;gap:9px;align-items:flex-start;"><i class="ti ti-bell" style="font-size:16px;color:var(--p-green);flex-shrink:0;margin-top:1px;"></i><span style="font-size:16px;color:var(--p-mut2);line-height:1.6;">The app sends you alerts for new bookings, client messages and reminders.</span></div>
     </div>`;
-  }
-
-  else if(step==='invite'){
-    body=`
-    <div style="padding:30px 24px 8px;">
-      <div style="font-size:22px;font-weight:600;color:var(--p-ink);margin-bottom:6px;">Invite your clients</div>
-      <div style="font-size:16px;color:var(--p-mut);line-height:1.6;margin-bottom:18px;">Once your clients are in SlickChart (next, on the "Get set up" screen), each one gets their own private link to see summaries, aftercare, forms, and rebook \u2014 no app download needed.</div>
-      <div style="border:1.5px solid var(--accent-tint2);background:var(--accent-tint);border-radius:16px;padding:16px;">
-        <div style="display:flex;align-items:center;gap:11px;margin-bottom:9px;"><div style="width:42px;height:42px;border-radius:12px;background:var(--p-purple-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-send" style="font-size:22px;color:var(--p-purple);"></i></div><div style="flex:1;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Bulk-invite everyone at once</div><div style="font-size:16px;color:var(--accent-strong);">One tap once your list is in</div></div></div>
-        <div style="font-size:16px;color:var(--p-mut);line-height:1.6;margin-bottom:12px;">Every client with an email on file is pre-selected for you, so the first time is easy \u2014 just review the list and send.</div>
-        <button onclick="finishOnboarding('invite-clients')" style="width:100%;background:var(--accent);border:1px solid var(--btn-edge);border-radius:12px;padding:12px;font-size:16px;font-weight:600;color:var(--accent-ink);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;"><i class="ti ti-arrow-right" style="font-size:16px;"></i> Take me there now</button>
-      </div>
-      <div style="margin-top:12px;background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;padding:12px 13px;display:flex;gap:9px;align-items:flex-start;">
-        <i class="ti ti-info-circle" style="font-size:16px;color:var(--accent-strong);flex-shrink:0;margin-top:1px;"></i>
-        <span style="font-size:16px;color:var(--p-mut);line-height:1.6;">No rush \u2014 you'll always find this under <strong style="color:var(--p-mut);">Account \u2192 Invite your clients</strong> once you've added people.</span>
-      </div>
-    </div>`;
-  }
-
-  else if(step==='tips'){
-    const tips=[
-      ['ti-calendar','Your calendar is in the bottom bar','Tap Calendar to see your day, add or reschedule appointments, and confirm booking requests. If you use Square, only real open times show, so you never double-book. Everything syncs out to your Google or Apple calendar.'],
-      ['ti-arrow-left','Swipe to tidy up','Swipe any alert on your home screen, booking requests, check-ins, reminders, to the left and tap DONE to clear it once you\u2019ve handled it. Cleared it by mistake? Just tap Undo.'],
-      ['ti-bell','Tap to act','Tap a notification or alert card to jump straight to what it\u2019s about, a client\u2019s file, a check-in, or a booking to confirm.'],
-      ['ti-device-mobile-check','Preview the client app','Curious what your clients see? On your home screen, tap \u201cSee what your clients see\u201d anytime.']
-    ];
-    body=`
-    <div style="padding:32px 24px 8px;">
-      <div style="font-size:22px;font-weight:600;color:var(--p-ink);margin-bottom:6px;">A couple of handy tricks</div>
-      <div style="font-size:16px;color:var(--p-mut);line-height:1.6;margin-bottom:20px;">Little gestures that keep your screens tidy and fast.</div>
-      ${tips.map(([ic,t,s])=>`
-      <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:16px;">
-        <div style="width:42px;height:42px;border-radius:12px;background:var(--accent-tint);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ${ic}" aria-hidden="true" style="font-size:22px;color:var(--accent-strong);"></i></div>
-        <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">${t}</div><div style="font-size:16px;color:var(--p-mut);line-height:1.55;margin-top:2px;">${s}</div></div>
-      </div>`).join('')}
-      <div style="background:var(--surf1);border:1px solid var(--p-line3);border-radius:12px;padding:13px 14px;margin-top:4px;display:flex;align-items:center;gap:10px;">
-        <div style="position:relative;width:56px;height:34px;flex-shrink:0;">
-          <div style="position:absolute;inset:0;background:var(--p-surf2);border:1px solid var(--p-green-line);border-radius:8px;"></div>
-          <div style="position:absolute;top:0;bottom:0;right:0;width:22px;background:var(--p-green-bg);border-radius:0 7px 7px 0;display:flex;align-items:center;justify-content:center;"><i class="ti ti-check" style="font-size:16px;color:var(--p-green);"></i></div>
-          <div style="position:absolute;top:7px;left:6px;font-size:12px;color:var(--p-mut2);">alert</div>
-        </div>
-        <div style="font-size:16px;color:var(--p-mut);line-height:1.5;">Swipe left \u2192 tap the green <strong style="color:var(--p-green);">DONE</strong> to clear.</div>
-      </div>
-    </div>`;
-    primaryLabel='Got it';
-  }
-
-  else if(step==='explore'){
-    // A single, skippable "what else can this do" screen — core-first, grouped, not a wall of forced steps.
-    // Tapping Next skips the whole thing; the one "Try it" deep-link jumps into a live demo session.
-    const sampleId=(typeof CL!=='undefined'&&CL['maya'])?'maya':'';
-    const sections=[
-      ['In the treatment room','var(--accent-strong)',[
-        ['ti-armchair','Start a session','One hub per visit: pull up history, take before/after photos, write notes, apply protocols, and check out — all in one place.',sampleId?['room',sampleId]:null],
-        ['ti-file-text','Notes your way','Write SOAP or your own format — sections come pre-filled for your profession, so charting is a few taps.',null],
-        ['ti-sparkles','AI pre-visit brief','Before each visit we can draft a quick brief: last treatment, notes, cautions. AI is optional — turn it off anytime in Settings → AI.',null]
-      ]],
-      ['Get paid & grow','var(--p-green)',[
-        ['ti-receipt','Checkout & invoices','Take payment or send an itemized invoice when a visit wraps; balances and tips roll into your Payments tab.',null],
-        ['ti-shopping-bag','Recommend products & earn','Add products or affiliate links to a client’s summary and earn on what they buy.',null],
-        ['ti-calendar-heart','Auto-rebook','Every session summary invites the client to rebook, so your chair stays full.',null]
-      ]],
-      ['Behind the scenes','var(--p-purple)',[
-        ['ti-clipboard-check','Forms & check-ins on autopilot','Send consents and pre-visit check-ins automatically; flagged answers surface before the visit.',null],
-        ['ti-message-2','Messages & automations','Message clients right in the app and set reminders and follow-ups to send themselves.',null],
-        ['ti-package','Inventory, reports & branding','Track stock, export your sales and client list, and put your logo and colors on everything clients see.',null]
-      ]]
-    ];
-    body=`
-    <div style="padding:30px 24px 8px;">
-      <div style="font-size:22px;font-weight:600;color:var(--p-ink);margin-bottom:6px;">What else can SlickChart do?</div>
-      <div style="font-size:16px;color:var(--p-mut);line-height:1.6;margin-bottom:6px;">A quick peek at what’s waiting for you inside. No need to learn it all now — just tap Next to jump in, and come back to explore anytime.</div>
-      ${sections.map(([title,col,rows])=>`
-        <div style="font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${col};margin:20px 2px 10px;">${title}</div>
-        ${rows.map(([ic,t,s,jump])=>`
-        <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:13px;">
-          <div style="width:40px;height:40px;border-radius:12px;background:var(--accent-tint);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ${ic}" aria-hidden="true" style="font-size:18px;color:var(--accent-strong);"></i></div>
-          <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">${t}</div><div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-top:1px;">${s}</div>${jump?`<button onclick="finishOnboarding('${jump[0]}','${jump[1]}')" style="margin-top:6px;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:6px 12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;">Try it now →</button>`:''}</div>
-        </div>`).join('')}
-      `).join('')}
-      <div style="margin-top:6px;background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;padding:12px 13px;display:flex;gap:9px;align-items:flex-start;">
-        <i class="ti ti-map-2" style="font-size:16px;color:var(--accent-strong);flex-shrink:0;margin-top:1px;"></i>
-        <span style="font-size:16px;color:var(--p-mut);line-height:1.6;">Everything here lives under the <strong style="color:var(--p-mut);">More</strong> tab. You can replay this whole tour anytime from <strong style="color:var(--p-mut);">More → Replay Setup Tour</strong>.</span>
-      </div>
-    </div>`;
-    primaryLabel='Sounds good →';
-  }
-
-  else if(step==='done'){
-    showSkip=false;showBack=false;
-    const profNames=allProfessions.filter(p=>selectedProfessions.includes(p.id)).map(p=>p.name).join(', ');
-    const openDays=DAY_DEFS.filter(([k])=>onboardData.avail[k]&&onboardData.avail[k].open).length;
-    body=`
-    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 26px 12px;text-align:center;">
-      <div style="width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,var(--accent-tint),var(--accent-tint2));display:flex;align-items:center;justify-content:center;margin-bottom:22px;">
-        <i class="ti ti-circle-check" style="font-size:44px;color:var(--accent-strong);"></i>
-      </div>
-      <div style="font-size:26px;font-weight:600;color:var(--p-ink);margin-bottom:10px;">You're in! 🎉</div>
-      <div style="font-size:16px;color:var(--p-mut);line-height:1.7;max-width:290px;margin-bottom:18px;">${onboardData.biz.name||'Your studio'} is ready. We set you up for <strong style="color:var(--p-mut);">${profNames||'your services'}</strong>, open ${openDays} day${openDays>1?'s':''} a week.</div>
-      ${!_sampleHidden()?`
-      <div style="width:100%;max-width:300px;background:linear-gradient(135deg,var(--accent-tint),var(--accent-tint2));border:1px solid var(--accent-a30,var(--p-line3));border-radius:12px;padding:16px;text-align:left;margin-bottom:14px;">
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><i class="ti ti-armchair" style="font-size:16px;color:var(--accent-strong);"></i><span style="font-size:16px;font-weight:600;color:var(--p-ink);">See it in action</span></div>
-        <div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">Start a demo session with our sample client Maya to try before/after photos, protocols, treatment notes, and product recommendations, exactly how a real visit works.</div>
-        <button onclick="finishOnboarding('room','maya')" style="width:100%;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:10px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;">Start demo session \u2192</button>
-      </div>`:''}
-      <div style="width:100%;max-width:300px;background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;padding:14px;text-align:left;">
-        <div style="font-size:16px;font-weight:600;color:var(--accent-strong);margin-bottom:9px;letter-spacing:.04em;">NEXT: YOUR SETUP CHECKLIST</div>
-        <div style="font-size:16px;color:var(--p-mut2);line-height:1.55;margin-bottom:8px;">Next is a short checklist that gets you ready to see clients. Each step ticks itself off:</div>
-        ${['Card payments: your first $1,000 processed free','Bring your clients over','Your services and prices','Your booking link','Intake and consent forms','Your logo','Invite your clients'].map(t=>`<div style="display:flex;align-items:center;gap:9px;padding:4px 0;"><i class="ti ti-circle" style="font-size:16px;color:var(--accent-strong);"></i><span style="font-size:16px;color:var(--p-ink);">${t}</span></div>`).join('')}
-        <div onclick="finishOnboarding('account')" style="display:flex;align-items:center;gap:9px;padding:5px 0;cursor:pointer;"><i class="ti ti-eraser" style="font-size:16px;color:var(--p-mut);"></i><span style="font-size:16px;color:var(--p-mut);">Remove sample data once you're ready</span><i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);margin-left:auto;"></i></div>
-      </div>
-      <button onclick="finishOnboarding('walkthrough')" style="width:100%;max-width:300px;margin-top:14px;background:var(--surf2);border:1px solid var(--accent-tint2);color:var(--p-ink);border-radius:12px;padding:12px 14px;cursor:pointer;font-family:inherit;text-align:left;display:flex;align-items:center;gap:11px;">
-        <div style="width:38px;height:38px;border-radius:12px;background:var(--accent-tint);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-compass" style="font-size:18px;color:var(--accent-strong);"></i></div>
-        <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Take the full walkthrough</div><div style="font-size:14px;color:var(--p-mut2);line-height:1.4;">A guided tour of everything, at your own pace</div></div>
-        <i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut2);flex-shrink:0;"></i>
-      </button>
-      <button onclick="openBetaFeedback()" style="margin-top:14px;background:none;border:1px solid var(--accent-tint2);color:var(--accent-strong);border-radius:8px;padding:9px 16px;font-size:16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;"><i class="ti ti-message-2" style="font-size:16px;"></i> Share feedback</button>
-    </div>`;
-    primaryLabel='Start my setup checklist →';primaryAction='finishOnboarding()';
+    primaryLabel='Start my setup checklist \u2192';primaryAction='finishOnboarding()';
   }
 
   // The Next button stays in view while she scrolls a long step (the profession list ran 20+ cards past
@@ -35451,25 +35374,32 @@ function _setupSteps(){
   let book=false;try{book=!!(bookCfg&&bookCfg.on&&(_consultSlug||bookCfg.squareUrl));}catch(e){}
   let logo=false;try{logo=!!(brandColors&&brandColors.logoDataUrl);}catch(e){}
   let app=false;try{app=(typeof _isNativeApp==='function'&&_isNativeApp())||!!window.slickchartDesktop||!!localStorage.getItem('sc_getapp_dismissed');}catch(e){}
+  // Two groups (2026-12-09): "Ready to see clients" is what a first real visit needs, "Make it yours" is the
+  // polish after. Checklists average 19% completion (Userpilot, 188 companies), so the part that matters is
+  // short and first. The account step is already done on purpose: a card that starts with stamps on it is
+  // finished far more often (Nunes & Dreze: 34% vs 19%).
   return [
-    {id:'pay',icon:'ti-credit-card',done:sqOn||_setupFlag('cash'),
+    {id:'account',grp:'core',icon:'ti-user-check',done:true,t:'Your account is ready',s:'Your profession, practice name and hours are saved',act:"nav('biz-info')"},
+    {id:'pay',grp:'core',icon:'ti-credit-card',done:sqOn||_setupFlag('cash'),
       t:'Set up card payments',
       s:sqOn?'Square is connected. Card payments, links, invoices and deposits are ready.':_setupFlag('cash')?'You chose cash, Venmo or Zelle only. Set up Square any time.':'🎉 Your first $1,000 in card sales processed free with a new Square account',
       act:sqOn?"nav('square-guide')":"nav('data-setup','pay')"},
-    {id:'square',icon:'ti-refresh',done:sqOn,hidden:!sqOn,
+    {id:'square',grp:'core',icon:'ti-refresh',done:sqOn,hidden:!sqOn,
       t:'Your Square is synced',s:'Clients, services and appointments come in from Square on their own.',act:"nav('square-sync')"},
-    {id:'clients',icon:'ti-users',done:gs.realCount>0,t:'Bring your clients over',
+    {id:'clients',grp:'core',icon:'ti-users',done:gs.realCount>0,t:'Bring your clients over',
       s:gs.realCount>0?(gs.realCount+' client'+(gs.realCount===1?'':'s')+' in SlickChart'):'A short walkthrough for moving your list from your old app',act:"nav('setup-clients')"},
-    {id:'services',icon:'ti-list-details',done:svc,t:'Add your services and prices',s:'What clients can book and what you charge',act:"nav('service-menu')"},
-    {id:'hours',icon:'ti-clock',done:gs.hours,t:'Set your working hours',s:'Clients can only request times you are open',act:"nav('biz-info')"},
-    {id:'booking',icon:'ti-calendar-share',done:book,t:'Turn on your booking link',s:'One link for Instagram and texts, clients book or request a time',act:"nav('booking-link')"},
-    {id:'forms',icon:'ti-clipboard-check',done:gs.anyForms||_setupFlag('forms'),t:'Check your intake and consent forms',s:'Ready made for your profession, edit anything you like',act:"_setupMark('forms');nav('forms')"},
-    {id:'logo',icon:'ti-photo',done:logo,t:'Add your logo',s:'Goes on your forms and your clients’ app',act:"nav('business-branding')"},
-    {id:'invite',icon:'ti-send',done:gs.anyInvited,t:'Invite your clients to their app',s:'A private link to summaries, aftercare, forms and rebooking',act:"nav('invite-clients')"},
-    {id:'app',icon:'ti-device-mobile',done:app,t:'Get the SlickChart phone app',s:'Alerts for new bookings and messages',act:'_setupGetApp()'}
+    {id:'services',grp:'core',icon:'ti-list-details',done:svc,t:'Add your services and prices',s:'What clients can book and what you charge',act:"nav('service-menu')"},
+    {id:'hours',grp:'core',icon:'ti-clock',done:gs.hours,t:'Set your working hours',s:'Clients can only request times you are open',act:"nav('biz-info')"},
+    {id:'booking',grp:'core',icon:'ti-calendar-share',done:book,t:'Turn on your booking link',s:'One link for Instagram and texts, clients book or request a time',act:"nav('booking-link')"},
+    {id:'forms',grp:'extra',icon:'ti-clipboard-check',done:gs.anyForms||_setupFlag('forms'),t:'Check your intake and consent forms',s:'Ready made for your profession, edit anything you like',act:"_setupMark('forms');nav('forms')"},
+    {id:'logo',grp:'extra',icon:'ti-photo',done:logo,t:'Add your logo',s:'Goes on your forms and your clients’ app',act:"nav('business-branding')"},
+    {id:'invite',grp:'extra',icon:'ti-send',done:gs.anyInvited,t:'Invite your clients to their app',s:'A private link to summaries, aftercare, forms and rebooking',act:"nav('invite-clients')"},
+    {id:'app',grp:'extra',icon:'ti-device-mobile',done:app,t:'Get the SlickChart phone app',s:'Alerts for new bookings and messages',act:'_setupGetApp()'}
   ].filter(s=>!s.hidden);
 }
-function _setupDone(){const st=_setupSteps();return {n:st.filter(s=>s.done).length,of:st.length,steps:st};}
+function _setupDone(){const st=_setupSteps(),core=st.filter(s=>s.grp==='core');return {n:st.filter(s=>s.done).length,of:st.length,steps:st,coreN:core.filter(s=>s.done).length,coreOf:core.length};}
+// The moment the "Ready to see clients" group is finished is worth marking once (per device, not synced).
+function _setupReadyMoment(){try{if(localStorage.getItem('scsetup_ready_seen')==='1')return false;localStorage.setItem('scsetup_ready_seen','1');return true;}catch(e){return false;}}
 function _setupGetApp(){
   const APPLE='https://apps.apple.com/app/id6792418818',PLAY='https://play.google.com/store/apps/details?id=com.slickchart.app';
   const ov=document.createElement('div');ov.id='setup-app-sheet';
@@ -35521,7 +35451,9 @@ function renderDataSetup(){
   _setupMark('started');
   _setupSqRefresh();
   if(typeof _consultSlug!=='undefined'&&_consultSlug===null&&!renderDataSetup._slugAsked){renderDataSetup._slugAsked=1;try{_loadBookingSlug().then(()=>{if(_navCur&&_navCur.screen==='data-setup')renderDataSetup();});}catch(e){}}
-  const {n,of,steps}=_setupDone();
+  const {n,of,steps,coreN,coreOf}=_setupDone();
+  const coreDone=coreN>=coreOf;
+  const celebrate=coreDone&&_setupReadyMoment();
   const focus=(_navCur&&_navCur.screen==='data-setup'&&_navCur.data)||'';
   const next=(focus==='pay'&&!(_setupSq()&&_setupSq().oauth)&&steps.find(s=>s.id==='pay'))||steps.find(s=>!s.done);
   const card=(icon,ic,bg,title,desc,onclick)=>`<div onclick="${onclick}" style="margin:0 16px 12px;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;"><div style="width:44px;height:44px;border-radius:12px;background:${bg};display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ${icon}" style="font-size:22px;color:${ic};"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">${title}</div><div style="font-size:16px;color:var(--p-mut);line-height:1.45;margin-top:2px;">${desc}</div></div><i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div>`;
@@ -35533,20 +35465,25 @@ function renderDataSetup(){
       <i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div>`;
   S.innerHTML=`
   <div style="padding:14px 16px 6px;">
-    <div style="font-size:18px;font-weight:600;color:var(--p-ink);margin-bottom:4px;">${next?'Get ready to see clients':'You’re all set up ✨'}</div>
-    <div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:10px;">${next?'Everything your practice needs, one step at a time. Each step ticks itself off when it is done, and you can come back here any time from Home.':'Every step is done. You can change any of it whenever you like.'}</div>
+    <div style="font-size:18px;font-weight:600;color:var(--p-ink);margin-bottom:4px;">${!next?'You’re all set up ✨':coreDone?'You’re ready to see clients':'Get ready to see clients'}</div>
+    <div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:10px;">${!next?'Every step is done. You can change any of it whenever you like.':coreDone?'The must-haves are done. The steps below make SlickChart yours, whenever you have a minute.':'Everything your practice needs, one step at a time. Each step ticks itself off when it is done, and you can come back here any time from Home.'}</div>
     <div style="display:flex;align-items:center;gap:10px;"><div style="flex:1;height:8px;border-radius:4px;background:var(--p-chip);overflow:hidden;"><div style="width:${Math.round(n/of*100)}%;height:100%;background:var(--accent);"></div></div><span data-setup-count style="font-size:14px;font-weight:700;color:var(--p-mut2);">${n} of ${of} done</span></div>
   </div>
+  ${celebrate?`<div data-setup-ready="1" style="margin:12px 16px 2px;background:var(--p-green-bg);border:1.5px solid var(--p-green-line);border-radius:16px;padding:15px;display:flex;gap:12px;align-items:center;"><div style="font-size:34px;line-height:1;">🎉</div><div style="flex:1;min-width:0;"><div style="font-size:17px;font-weight:700;color:var(--p-ink);">You’re ready to see clients!</div><div style="font-size:16px;color:var(--p-mut2);line-height:1.5;margin-top:2px;">Payments, clients, services, hours and your booking link are all set.</div></div></div>`:''}
   ${next?`<div data-setup-nextcard="${next.id}" style="margin:12px 16px 14px;background:var(--accent-tint);border:1.5px solid var(--accent);border-radius:16px;padding:15px;">
     <div style="font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-strong);margin-bottom:6px;">Next step</div>
     <div style="font-size:18px;font-weight:600;color:var(--p-ink);margin-bottom:8px;">${next.t}</div>
     ${nextBody}
   </div>`:''}
-  <div style="margin:0 16px 14px;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;overflow:hidden;">
-    <div style="padding:11px 14px;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--p-mut2);">Your setup checklist</div>
-    ${steps.map(row).join('')}
-  </div>
+  ${[['core','Ready to see clients'],['extra','Make it yours']].map(([g,label])=>{const gs=steps.filter(s=>s.grp===g),gn=gs.filter(s=>s.done).length;return `<div data-setup-group="${g}" style="margin:0 16px 14px;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;overflow:hidden;">
+    <div style="padding:11px 14px;display:flex;align-items:center;gap:8px;"><span style="font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--p-mut2);">${label}</span><span style="margin-left:auto;font-size:14px;font-weight:700;color:${gn>=gs.length?'var(--p-green)':'var(--p-mut2)'};">${gn} of ${gs.length}</span></div>
+    ${gs.map(row).join('')}
+  </div>`;}).join('')}
+  <div class="sh"><h2>Learn the app</h2></div>
   ${_setupWalkthroughCard()}
+  ${(typeof _sampleHidden==='function'&&!_sampleHidden()&&typeof CL!=='undefined'&&CL['maya'])?card('ti-armchair','var(--accent-strong)','var(--accent-tint)','Try a practice visit','Open a visit with the sample client Maya: photos, notes, products and checkout. Nothing is sent.',"nav('room','maya')"):''}
+  ${card('ti-compass','var(--p-purple)','var(--p-purple-bg)','Take the full walkthrough','Every feature, one card each. Tap any card to jump in.',"nav('walkthrough')")}
+  ${card('ti-help-circle','var(--p-blue)','var(--p-blue-bg)','Search help','How do I…? Type a word like payment, invite or forms.',"nav('help')")}
   <div class="sh"><h2>More ways to bring things in</h2></div>
   ${card('ti-shopping-bag','var(--accent)','var(--accent-tint)','Import your product list','Upload a CSV of the products you sell or recommend.',"nav('import-products')")}
   ${card('ti-arrows-exchange','var(--p-blue)','var(--p-blue-bg)','Switching from another app?','What comes over from Booksy, GlossGenius, Vagaro and others, and what moving to Square takes.',"nav('switch-app')")}

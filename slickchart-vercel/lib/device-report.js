@@ -20,15 +20,18 @@ export async function ensureDeviceReportsTable() {
 }
 
 // Only these fields, only these shapes. Anything else is dropped, so a report can never carry text.
-const NUM = ['summaryClients', 'summaryEntries', 'summariesOpen', 'homecareClients', 'clientsSaved', 'clientsOpen', 'storageKB', 'unsent', 'unsentStale', 'memOnly', 'dupesMerged', 'dupesLeft', 'evPollStatus', 'evPollFails', 'evPollOkAgoMin'];
+const NUM = ['summaryClients', 'summaryEntries', 'summariesOpen', 'homecareClients', 'clientsSaved', 'clientsOpen', 'storageKB', 'unsent', 'unsentStale', 'memOnly', 'dupesMerged', 'dupesLeft', 'evPollStatus', 'evPollFails', 'evPollOkAgoMin', 'setupCore', 'setupCoreOf'];
 const BOOL = ['logo', 'idbWorks', 'standalone', 'native'];
 // clientsGone: the last few clients this device took off her list and why, as ids (never names).
 // pushPerm/pushPost/pushEnds: whether the phone is linked for alerts; pushEnds is the LAST 6 characters
 // of its push address only, enough to match it against native_push_tokens, never the address itself.
 const STR = { build: 24, kind: 24, platform: 24, offloaded: 300, reloadFails: 300, email: 120, clientsGone: 1200, pushPerm: 16, pushPost: 120, pushEnds: 6, dupesWhy: 200 };
+// Setup checklist step ids (2026-12-09): lowercase words and commas only, so it can never carry text.
+const IDS = { setupDone: 160, setupNext: 24 };
 export function cleanReport(r) {
   const out = {};
   if (!r || typeof r !== 'object') return out;
+  for (const k of Object.keys(IDS)) if (typeof r[k] === 'string') out[k] = r[k].toLowerCase().replace(/[^a-z,]/g, '').slice(0, IDS[k]);
   for (const k of NUM) { const n = Number(r[k]); if (Number.isFinite(n) && n >= 0 && n < 1e9) out[k] = Math.round(n); }
   for (const k of BOOL) if (typeof r[k] === 'boolean') out[k] = r[k];
   for (const k of Object.keys(STR)) if (typeof r[k] === 'string') out[k] = r[k].slice(0, STR[k]);

@@ -62,6 +62,12 @@ export default async function handler(req, res) {
       await ensureDeviceReportsTable();
       const d = await q`SELECT device_key, report, updated_at FROM device_reports WHERE provider_id = ${pid} ORDER BY updated_at DESC LIMIT 12`;
       one.devices = d.map(r => { const rep = { ...(r.report || {}) }; delete rep.email; return { device: String(r.device_key).slice(-6), updated: T(r.updated_at), ...rep }; });
+      // Where her setup stands, from the device that has got furthest (2026-12-09). "Ready to see clients"
+      // is the core group of the in-app checklist; `next` is the first step still open on that device.
+      const best = d.map(r => r.report || {}).filter(r => Number.isFinite(r.setupCoreOf) && r.setupCoreOf > 0)
+        .sort((a, b) => (b.setupCore || 0) - (a.setupCore || 0) || String(b.setupDone || '').length - String(a.setupDone || '').length)[0];
+      if (best) one.setup = { ready: (best.setupCore || 0) + ' of ' + best.setupCoreOf, readyToSeeClients: (best.setupCore || 0) >= best.setupCoreOf,
+        next: best.setupNext || '', done: String(best.setupDone || '').split(',').filter(Boolean) };
     } catch (e) { one.devices = '?'; }
     try {
       await ensureAppLaunchTable();

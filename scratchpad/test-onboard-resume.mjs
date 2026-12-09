@@ -22,32 +22,39 @@ await p.addInitScript(() => { try { if (!localStorage.getItem('sc_token')) { loc
 await p.goto('http://localhost:' + PORT + '/slickchart'); await p.waitForTimeout(8000);
 const stepNow = () => p.evaluate(() => document.getElementById('onboard-overlay') ? ONBOARD_STEPS[onboardStep] : 'none');
 ok(await stepNow() === 'welcome', 'a new account opens on setup');
-for (let i = 0; i < 2; i++) await p.evaluate(() => onboardNext());
-ok(await stepNow() === 'profession', 'reaches profession');
+ok(await p.evaluate(() => /Step 1 of 6/.test(document.getElementById('onboard-overlay').innerText)), 'shows "Step 1 of 6" (six screens, not eleven)');
+await p.evaluate(() => onboardNext());
+ok(await stepNow() === 'profession', 'reaches profession straight after welcome');
 await p.evaluate(() => { selectedProfessions = ['massage']; onboardNext(); });
 await p.fill('#onboard-overlay input >> nth=0', 'BP Massage and Esthetics');
 await p.evaluate(() => onboardNext()); await p.evaluate(() => onboardNext()); await p.evaluate(() => onboardNext());
-ok(await stepNow() === 'install', 'walks to "Get the SlickChart app"');
+ok(await stepNow() === 'install', 'walks to "Get the SlickChart app", the last screen');
 ok(await p.evaluate(() => { const a = [...document.querySelectorAll('#onboard-overlay a')].map(x => x.href); return a.some(h => h.includes('apps.apple.com/app/id6792418818')) && a.some(h => h.includes('play.google.com/store/apps/details?id=com.slickchart.app')) && !/Add to Home Screen|Install app/.test(document.getElementById('onboard-overlay').innerText); }), 'the step links the real App Store and Google Play apps, no home-screen shortcut steps');
+ok(await p.evaluate(() => /Start my setup checklist/.test(document.querySelector('[data-ob-primary]').textContent)), 'its button hands over to the setup checklist');
 await p.waitForTimeout(1500);
 ok(/BP Massage and Esthetics/.test(posted), 'her business name is already saved to her account before setup ends');
 // She installs it; the home-screen app opens as a fresh page on the same phone.
 await relaunch();
-ok(await stepNow() === 'invite', 'the installed app picks up at the step after install, not the first screen (got ' + await stepNow() + ')');
-ok(await p.evaluate(() => onboardData.biz.name === 'BP Massage and Esthetics' && selectedProfessions.join() === 'massage'), 'her answers are still there');
-await p.evaluate(() => onboardBack()); await relaunch();
-ok(await stepNow() === 'invite', 'a reload on any step lands on that same step (install counts as done)');
-await p.evaluate(() => { onboardStep = ONBOARD_STEPS.indexOf('square'); renderOnboard(); }); await relaunch();
+ok(await p.evaluate(() => !document.getElementById('onboard-overlay') && localStorage.getItem('sc_onboarded') === '1' && _navCur && _navCur.screen === 'data-setup'), 'the installed app opens on her setup checklist, not the first screen (got ' + await stepNow() + ')');
+ok(await p.evaluate(() => bizInfo.name === 'BP Massage and Esthetics' && selectedProfessions.join() === 'massage'), 'her answers are still there');
+// A reload on a step lands on that same step.
+await p.evaluate(() => { localStorage.removeItem('sc_onboarded'); showOnboarding(); onboardStep = ONBOARD_STEPS.indexOf('square'); renderOnboard(); }); await relaunch();
 ok(await stepNow() === 'square', 'a crash mid-setup resumes on the step she was on');
 await p.evaluate(() => { onboardStep = ONBOARD_STEPS.indexOf('install'); renderOnboard(); const a = [...document.querySelectorAll('#onboard-overlay a')].find(x => /play.google/.test(x.href)); a.removeAttribute('target'); a.removeAttribute('href'); a.click(); });
 ok(await p.evaluate(() => localStorage.getItem('sc_onboarded') === '1' && !localStorage.getItem('scob_progress')), 'tapping a store button counts setup as done, so the app never opens on setup again');
-await p.evaluate(() => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {} }; onboardStep = ONBOARD_STEPS.indexOf('square'); onboardNext(); });
-ok(await p.evaluate(() => ONBOARD_STEPS[onboardStep] === 'invite'), 'inside the app the store step is skipped');
-await p.evaluate(() => { onboardBack(); });
-ok(await p.evaluate(() => ONBOARD_STEPS[onboardStep] === 'square'), 'and Back skips it too');
+await p.evaluate(() => { localStorage.removeItem('sc_onboarded'); window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: {} }; showOnboarding(); onboardStep = ONBOARD_STEPS.indexOf('square'); renderOnboard(); });
+ok(await p.evaluate(() => /Step 5 of 5/.test(document.getElementById('onboard-overlay').innerText)), 'inside the app the store screen is not counted (Step 5 of 5)');
+await p.evaluate(() => onboardNext()); await p.waitForTimeout(400);
+ok(await p.evaluate(() => !document.getElementById('onboard-overlay') && localStorage.getItem('sc_onboarded') === '1' && _navCur.screen === 'data-setup'), 'inside the app, Next on payments finishes setup and opens the checklist');
 await p.evaluate(() => { delete window.Capacitor; });
-await p.evaluate(() => finishOnboarding('home')); await p.waitForTimeout(300);
-ok(await p.evaluate(() => !localStorage.getItem('scob_progress')), 'finishing clears the saved place');
+ok(await p.evaluate(() => !localStorage.getItem('scob_progress') && localStorage.getItem('schints_on') === '1'), 'finishing clears the saved place and turns on first-time tips');
+// A phone part-way through the OLD eleven-screen setup.
+await p.evaluate(() => { localStorage.removeItem('sc_onboarded'); localStorage.setItem('scob_progress', JSON.stringify({ who: 'new@spa.com', at: Date.now(), step: 'beta', data: onboardData, profs: ['massage'] })); });
+await relaunch();
+ok(await stepNow() === 'profession', 'old "what\'s included" screen resumes at profession');
+await p.evaluate(() => { localStorage.setItem('scob_progress', JSON.stringify({ who: 'new@spa.com', at: Date.now(), step: 'tips', data: onboardData, profs: ['massage'] })); });
+await relaunch();
+ok(await p.evaluate(() => !document.getElementById('onboard-overlay') && localStorage.getItem('sc_onboarded') === '1' && _navCur.screen === 'data-setup'), 'old "tips" screen goes straight to her checklist');
 // Another account on the same phone starts its own setup from the beginning.
 await p.evaluate(() => { localStorage.removeItem('sc_onboarded'); onboardStep = 4; _obSave(); localStorage.setItem('sc_login_email', 'other@spa.com'); });
 await relaunch();
