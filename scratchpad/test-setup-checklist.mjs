@@ -186,7 +186,7 @@ for (const width of [390,1280]) {
   });
   ok(!r.oldProvider, 'tips: a provider who set up before this build sees none');
   ok(Object.values(r.seen).every(Boolean), 'tips: each main screen shows one tip the first time ('+Object.keys(r.seen).filter(k=>r.seen[k]).join(',')+')');
-  ok(/Send to clients, then Select all/.test(r.seen.messages) && /Take payment/.test(r.seen.payments), 'tips name the features cancellers could not find (send to all, take payment)');
+  ok(/Send to clients, then Select all/.test(r.seen.messages) && /Take a payment/.test(r.seen.payments), 'tips name the features cancellers could not find (send to all, take payment)');
   ok(r.again && r.gone && !r.after, 'tips: shows at most twice, Got it ends it for good');
   ok(r.art && r.payGone, 'tips: Show me how starts the take-a-payment guide and ends that tip');
   ok(!r.ov, 'tips: no overflow');

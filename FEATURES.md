@@ -316,6 +316,8 @@ saved anywhere", not "does this always call that".
 | `_ffPickFolder` | `/api/collection-pdf` | via `_downloadCollectionPdf` |
 | `_fillGcalPill` | `/api/google-cal` | via `_gcalStatus` |
 | `_finalizeGuideFiles` | `/api/guide-file` | via `_deleteGuideFileFromServer` |
+| `_findBoxHTML` | `/api/feedback` | via `_sendBetaFeedback` |
+| `_findRender` | `/api/feedback` | via `_sendBetaFeedback` |
 | `_firstVisitNudgeHTML` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_flagAckHome` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_flushAllPendingProviderMsgs` | `/api/provider-message` | via `_sendProviderMessageToClient` |
@@ -1216,6 +1218,8 @@ saved anywhere", not "does this always call that".
 | `renderVirtualClient` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `renderVirtualClient` | `/api/consult-slug` | via `_loadConsultLink` |
 | `renderVirtualClient` | `/api/provider-message` | via `_sendProviderMessageToClient` |
+| `renderWalkthrough` | `/api/feedback` | via `_sendBetaFeedback` |
+| `renderWalkthrough` | `/api/square/giftcard` | via `_checkGiftCard` |
 | `renderWeekAppts` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `renderWeekAppts` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `renderWeekAppts` | `/api/square/connect` | via `_sqConnect` |

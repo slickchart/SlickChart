@@ -13,7 +13,7 @@ const TMP = '/tmp/guide-frames/';
 fs.mkdirSync(OUT,{recursive:true}); fs.rmSync(TMP,{recursive:true,force:true}); fs.mkdirSync(TMP,{recursive:true});
 const b = await pw.chromium.launch({executablePath:'/opt/pw-browsers/chromium'});
 // What a provider would type on the steps that ask for typing (made-up, no real person).
-const TYPE = {'add-client':{1:['#nc-name','Jamie Rivera']},'take-payment':{1:['#co-amt','95']},'send-all':{1:['#ss-msg','Hi {client_name}! Holiday gift cards are here. Reply to grab one.']}};
+const TYPE = {'add-client':{1:['#nc-name','Jamie Rivera']},'take-payment':{2:['#co-amt','95']},'send-all':{1:['#ss-msg','Hi {client_name}! Holiday gift cards are here. Reply to grab one.']}};
 // Steps where the video also does the thing it describes, so the next frame shows the result.
 const CLICK = {'booking-link':{0:'[onclick="_bookToggle()"]'}};
 // Set-up the demo needs first so the video shows the finished screen (a link name; never a real one).

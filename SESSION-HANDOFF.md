@@ -8,6 +8,26 @@ break quietly if nobody touches it.
 
 
 
+### 2026-12-09: UX sweep for switching providers: Take a payment on Payments, "Find a setting or tool", 44px top bar, Remove moved (thread "Make SlickChart easiest to switch to"), build `2026-12-09e`
+
+Ashley: *"make it as user friendly and intuitive as possible ... research my closest competitors ... when new providers
+switch ... so simple, easy, fast that they fall in love"* and *"research what peoples main complaints are about the
+other companies and make sure slickchart has a solution"*. Research + sweep + ranked next steps: Claude Doc "Make
+SlickChart the easiest beauty app to switch to: research and plan".
+- **Take a payment** (`_payTakeOpen`, `_payTakeIds`): first button on Payments; today's clients first (`_apptsToday`),
+  then everyone, search via `_clientPickerBody`; lands on `checkout`. Answers the cancel reason "doesn't have direct
+  pay options". The take-payment guide now starts there (4 steps; video re-recorded, 26 s).
+- **Find a setting or tool** (`_FIND_INDEX`, 44 entries `[label, words, target or call]`, `_findMatches`,
+  `_findRender`, `_findBoxHTML`) on More and Settings; also matches clients and help articles. Launch log `find` /
+  `find-miss`; brief 1e6 adds missed words to the index. **A new screen or setting should get a line in
+  `_FIND_INDEX`** (`test-ux-sweep` opens every target).
+- Top bar back/bell/settings 34 -> 44 px; tab icons 16 -> 22 px, labels 11 -> 12 px (ORDER UNCHANGED on purpose:
+  competitors' top complaint is updates that move things); 44 px hit areas for Home card close buttons and service
+  delete icons. Settings screen titled "Settings" (was "Account").
+- Remove client moved from the top of every client to the bottom of Their file; help article `cl-remove`.
+- Test: `test-ux-sweep` (Chromium + WebKit). Sweep script used for the measurement: 23 screens on the demo,
+  targets/text size/labels/overflow/errors (in this entry's doc; re-run weekly is a recommendation).
+
 ### 2026-12-09: new-provider setup phase 2 and 3: guides, videos, invite all, price-list photo, help helper, "aha" numbers, setup emails (thread "Perfect provider onboarding and tutorials"), builds `2026-12-09c` and `2026-12-09d`
 
 Ashley: *"how about both for the getting it. go ahead and do phase 2"*, then *"do all recommendations for however
