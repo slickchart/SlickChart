@@ -15,7 +15,7 @@ This exact form is built into [SlickChart](/slickchart): send it to your client'
 
 My form opens with a short "about this service" box. A single-use hand blade places fine, hair-like strokes of pigment just under the skin. The appointment runs about 2 to 3 hours, and results usually last 1 to 3 years.
 
-The same box carries the line that saves the most heartache: very oily or large-pore skin blurs strokes and often suits powder brows better. My intake form backs it up with a yes or no question about large pores in the area, so you know before the consult whether to talk about [powder brows](/blog/powder-brows-consent-form) instead.
+The same box carries the line that saves the most heartache: very oily or large-pore skin blurs strokes and often suits powder brows better. My [PMU intake form](/blog/pmu-intake-form) backs it up with a yes or no question about large pores in the area, so you know before the consult whether to talk about [powder brows](/blog/powder-brows-consent-form) instead.
 
 ## The touch-up is part of the service
 
