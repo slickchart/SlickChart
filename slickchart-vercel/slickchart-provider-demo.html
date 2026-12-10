@@ -22806,7 +22806,9 @@ function persistWorkspace(){
   // recommended products, per-product reasons, custom products, in-office flags, and the recommended routine
   try{
     const inOffice={};affiliateLinks.forEach(a=>{inOffice[a.id]=!!a.inOffice;});
-    const codes={};affiliateLinks.forEach(a=>{if(a.siteCode||a.urlCode||a.amazonCode)codes[a.id]={siteCode:a.siteCode||'',urlCode:a.urlCode||'',amazonCode:a.amazonCode||''};});
+    // Every product gets an entry, empty when it has no code: a cleared code must be the account's value,
+    // or _mergeWorkspace reads the gap as "only the device has it" and a stale device puts it back (sweep 2026-12-10).
+    const codes={};affiliateLinks.forEach(a=>{if(a&&a.id)codes[a.id]={siteCode:a.siteCode||'',urlCode:a.urlCode||'',amazonCode:a.amazonCode||''};});
     const _wv=JSON.stringify({
       clientRecs,recReasons,clientHomecare,
       customProducts:affiliateLinks.filter(a=>a.custom),

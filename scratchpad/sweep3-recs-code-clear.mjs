@@ -3,6 +3,9 @@
 import { results, check, sleep, makeServer, launch, device, flush, resync, report } from './sweep-dup-xdevice-lib.mjs';
 const prod = { id: 'p1', name: 'Glow Serum', brand: 'Acme', icon: '🧴', custom: true, active: true, site: 'shop.example.com/serum', siteCode: 'GLOW10', url: '', urlCode: '', amazon: '', amazonCode: '', inOffice: false, _ts: 1000 };
 const ws = { clientRecs: {}, recReasons: {}, clientHomecare: {}, customProducts: [prod], inOffice: { p1: false }, codes: { p1: { siteCode: 'GLOW10', urlCode: '', amazonCode: '' } } };
+// Since 2026-12-10 the blob keeps an EMPTY entry for a cleared code (so the account's value wins over a
+// stale device); missing or all-empty both mean "no code".
+const noCode = c => !c || (typeof c === 'string' ? !c : !(c.siteCode || c.urlCode || c.amazonCode));
 const srv = makeServer({ sc_affiliate_links: JSON.stringify([prod]), sc_affiliate_custom: '1', sc_workspace: JSON.stringify(ws) });
 const b = await launch();
 const A = await device(b, srv, 'A');
@@ -15,12 +18,12 @@ await A.evaluate(() => { document.getElementById('af-site-code').value = ''; con
 await flush(A);
 check('A: code cleared locally', (await A.evaluate(() => affiliateLinks.find(a => a.id === 'p1').siteCode)) === '');
 check('server sc_affiliate_links has code cleared', JSON.parse(srv.kv.sc_affiliate_links).find(a => a.id === 'p1').siteCode === '');
-check('server sc_workspace.codes has no p1', !JSON.parse(srv.kv.sc_workspace).codes.p1, JSON.parse(srv.kv.sc_workspace).codes);
+check('server sc_workspace.codes has no code for p1', noCode(JSON.parse(srv.kv.sc_workspace).codes.p1), JSON.parse(srv.kv.sc_workspace).codes);
 // B comes to the foreground and resyncs.
 await resync(B);
 const bCode = await B.evaluate(() => affiliateLinks.find(a => a.id === 'p1').siteCode);
 check('B: cleared code stays cleared after resync', bCode === '', 'B siteCode=' + bCode);
-check('server sc_workspace.codes still has no p1 after B resync', !JSON.parse(srv.kv.sc_workspace).codes.p1, JSON.parse(srv.kv.sc_workspace).codes);
+check('server sc_workspace.codes still has no code for p1 after B resync', noCode(JSON.parse(srv.kv.sc_workspace).codes.p1), JSON.parse(srv.kv.sc_workspace).codes);
 await resync(A);
 const aCode = await A.evaluate(() => affiliateLinks.find(a => a.id === 'p1').siteCode);
 check('A: cleared code stays cleared after its next resync', aCode === '', 'A siteCode=' + aCode);
