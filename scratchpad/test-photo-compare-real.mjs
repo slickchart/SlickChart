@@ -15,7 +15,7 @@ const PORT = process.env.PORT || 8900, ENGINE = process.env.PW_ENGINE || process
 const b = ENGINE === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch();
 let fail = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++; };
 const svg = c => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400" fill="${c}"/></svg>`);
-for (const [size, vp] of [['phone', { width: 390, height: 844 }], ['ipad', { width: 1032, height: 1376 }]]) {
+for (const [size, vp] of [['se', { width: 320, height: 568 }], ['phone', { width: 390, height: 844 }], ['ipad', { width: 1032, height: 1376 }]]) {
   const ctx = await b.newContext({ viewport: vp, serviceWorkers: 'block' });
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', e => errs.push(String(e.message).slice(0, 160)));
@@ -41,6 +41,12 @@ for (const [size, vp] of [['phone', { width: 390, height: 844 }], ['ipad', { wid
   ok(st.sess === '2', `B ${size}: 2 sessions (${st.sess})`);
   ok(st.chips.length === 3 && st.chips.every(c => c >= 4.5), `F ${size}: picked chips readable ` + JSON.stringify(st.chips));
   await p.screenshot({ path: `/tmp/claude-0/pcr-${ENGINE}-${size}.png`, fullPage: true });
+  // H (sweep area 9, 2026-12-10): the picked label ("Nov 10 · Before") showed as "Nov 10 · Bef..." on a phone.
+  // The text must fit inside the picker, leaving 22px for the native drop-down arrow.
+  st = await p.evaluate(() => [...document.querySelectorAll('select[aria-label^="Choose "]')].map(s => { const cs = getComputedStyle(s); const c = document.createElement('canvas').getContext('2d');
+    c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; const t = s.options[s.selectedIndex].text;
+    return { t, need: Math.ceil(c.measureText(t).width), room: Math.floor(s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 22) }; }));
+  ok(st.length === 2 && st.every(x => x.need <= x.room), `H ${size}: each picker shows its whole label ` + JSON.stringify(st));
   await p.selectOption('select[aria-label="Choose right photo"]', 'ph_b'); await p.waitForTimeout(400);
   st = await p.evaluate(() => { const s = [...document.querySelectorAll('img[alt*=" photo, "]')].map(i => i.src); return { n: s.length, right: s[1] === capturedPhotos.c_t[1].url }; });
   ok(st.n === 2 && st.right, `C ${size}: right picker redraws ` + JSON.stringify(st));
