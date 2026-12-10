@@ -588,8 +588,10 @@ itself). Run anything touching storage, sync, boot or the native app in BOTH eng
 
 ## 4. The weekly blog drafts — RE-POINT THESE IN A NEW SESSION
 
-**ONE Routine now does both blogs, and more (2026-11-23).** "Weekly SEO content + What's new"
-`trig_01GN5iBCRCLfFHwjx3jcF1mc`, Mondays 5:43am Pacific, bound to the "Weekly SEO content" thread's
+**DAILY since 2026-12-10 (Ashley, 2026-12-09: "every day until you feel like they are getting thin then we can do the mon - thurs").** One focus a day, rotating app / forms / beauty build / any-business build (days since 2026-12-10 mod 4), each with one post, one Google Business post + image + link, and one website update; Mondays also carry What's new, the demo reel list and the $20 boost reminder. If a focus runs thin, the task says so and recommends Mon-Thu; she decides.
+
+**ONE Routine now does both blogs, and more (2026-11-23).** "Daily SEO content + What's new"
+`trig_01GN5iBCRCLfFHwjx3jcF1mc`, daily 5:43am Pacific (was Mondays), bound to the "Weekly SEO content" thread's
 session `session_018kjEUQyJdHYnctcSnJ6aj9`. It writes both blog drafts (`blog-src/` -> `/blog`,
 `build-blog-src/` -> `/build/blog`), asks Ashley 1-2 questions per post, sends the demo reel feature
 list and the in-app What's new draft for her OK, and after her answers publishes, writes the Google
