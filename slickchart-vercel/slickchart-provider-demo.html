@@ -10572,10 +10572,12 @@ function openGuideVideo(id){
   if(!_GUIDE_VIDEOS[id]||!_GUIDES[id])return;
   closeGuideVideo();
   try{_alAdd('guide-video',id);}catch(e){}
+  // Close and the video clear the iPhone notch and home bar in the home-screen app (2026-12-11 sweep: the
+  // close button sat at 14px, under the notch; the setup walkthrough below had the same button).
   const ov=document.createElement('div');ov.id='guide-video-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-label',_GUIDES[id].title);
-  ov.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(9,48,40,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;box-sizing:border-box;';
+  ov.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(9,48,40,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px));box-sizing:border-box;';
   ov.onclick=function(e){if(e.target===ov)closeGuideVideo();};
-  ov.innerHTML='<button onclick="closeGuideVideo()" aria-label="Close" style="position:absolute;top:14px;right:16px;width:40px;height:40px;border:none;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;"><i class="ti ti-x"></i></button>'
+  ov.innerHTML='<button onclick="closeGuideVideo()" aria-label="Close" style="position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));width:40px;height:40px;border:none;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;"><i class="ti ti-x"></i></button>'
     +'<video id="guide-video" src="/assets/guides/'+id+'.mp4" poster="/assets/guides/'+id+'-poster.jpg" controls playsinline muted preload="metadata" style="max-height:74vh;max-width:100%;border-radius:16px;background:#000;"></video>'
     +'<button onclick="closeGuideVideo();startGuide(\''+id+'\')" data-guide-video-try="'+id+'" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:12px;padding:12px 20px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;"><i class="ti ti-hand-finger" aria-hidden="true"></i> Now try it with me</button>';
   (document.querySelector('.shell')||document.body).appendChild(ov);
@@ -35619,9 +35621,9 @@ function _setupWalkthroughCard(){
 function openSetupWalkthrough(){
   closeSetupWalkthrough();
   var ov=document.createElement('div');ov.id='setup-walkthrough-ov';
-  ov.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(9,48,40,.86);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;';
+  ov.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(9,48,40,.86);display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px));box-sizing:border-box;';
   ov.onclick=function(e){if(e.target===ov)closeSetupWalkthrough();};
-  ov.innerHTML='<button onclick="closeSetupWalkthrough()" aria-label="Close" style="position:absolute;top:14px;right:16px;width:40px;height:40px;border:none;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:1;line-height:1;"><i class="ti ti-x"></i></button>'
+  ov.innerHTML='<button onclick="closeSetupWalkthrough()" aria-label="Close" style="position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));width:40px;height:40px;border:none;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:1;line-height:1;"><i class="ti ti-x"></i></button>'
     +'<video id="setup-walkthrough-video" src="/assets/setup-walkthrough.mp4" poster="/assets/setup-walkthrough-poster.jpg" controls playsinline preload="metadata" style="max-height:82vh;max-width:100%;border-radius:16px;background:#000;"></video>';
   (document.querySelector('.shell')||document.body).appendChild(ov);
   try{var v=document.getElementById('setup-walkthrough-video');if(v&&v.play){var p=v.play();if(p&&p.catch)p.catch(function(){});}}catch(e){}

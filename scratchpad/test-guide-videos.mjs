@@ -54,5 +54,26 @@ for (const width of [390,1280]) {
   ok(await page.evaluate(()=>document.getElementById('S').scrollWidth<=document.getElementById('S').clientWidth+1), `${width}: no overflow`);
   await ctx.close();
 }
+// iPhone home-screen app: the notch takes 47px and the home bar 34px (env() set as on a phone, as the
+// sweep does). The close buttons and "Now try it with me" must sit clear of them (2026-12-11 sweep).
+{ const ctx = await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+  const page = await ctx.newPage(); page.on('pageerror',e=>errs.push(e.message));
+  await page.addInitScript(()=>{localStorage.setItem('sc_token','T');localStorage.setItem('sc_onboarded','1');});
+  await page.route('**/api/**',r=>r.fulfill({status:200,contentType:'application/json',body:'{"ok":true,"data":{},"clients":[],"events":[]}'}));
+  await page.route('**/slickchart.html',async r=>{const res=await r.fetch();const body=(await res.text()).replace(/env\(\s*safe-area-inset-top\s*(,[^)]*)?\)/g,'47px').replace(/env\(\s*safe-area-inset-bottom\s*(,[^)]*)?\)/g,'34px').replace(/env\(\s*safe-area-inset-(left|right)\s*(,[^)]*)?\)/g,'0px');r.fulfill({response:res,body});});
+  await page.goto('http://localhost:8899/slickchart.html',{waitUntil:'load'}); await page.waitForTimeout(2600);
+  await page.evaluate(()=>{const ls=document.getElementById('login-screen');if(ls)ls.remove();});
+  for (const id of ['add-client','take-payment']) {
+    await page.evaluate(id=>openGuideVideo(id),id); await page.waitForTimeout(300);
+    const r = await page.evaluate(()=>{const ov=document.getElementById('guide-video-ov');const c=ov.querySelector('[aria-label=Close]').getBoundingClientRect();const t=ov.querySelector('[data-guide-video-try]').getBoundingClientRect();return {ct:Math.round(c.top),tb:Math.round(t.bottom),h:innerHeight};});
+    ok(r.ct>=47, `notch: ${id} video close button clears the notch (top ${r.ct}, notch 47)`);
+    ok(r.tb<=r.h-34, `notch: ${id} "Now try it with me" clears the home bar (bottom ${r.tb} of ${r.h}, bar 34)`);
+    await page.evaluate(()=>closeGuideVideo());
+  }
+  await page.evaluate(()=>openSetupWalkthrough()); await page.waitForTimeout(300);
+  const w = await page.evaluate(()=>{const ov=document.getElementById('setup-walkthrough-ov');return Math.round(ov.querySelector('[aria-label=Close]').getBoundingClientRect().top);});
+  ok(w>=47, `notch: setup walkthrough close button clears the notch (top ${w}, notch 47)`);
+  await page.evaluate(()=>closeSetupWalkthrough());
+  await ctx.close(); }
 ok(!errs.length,'no page errors'+(errs.length?': '+errs.slice(0,3).join(' | '):''));
 await browser.close(); console.log(fails?`\n${fails} FAILED`:'\nALL PASS'); process.exit(fails?1:0);
