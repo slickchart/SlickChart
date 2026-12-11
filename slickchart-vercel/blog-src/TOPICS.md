@@ -56,7 +56,7 @@ Gaps found in the 2026-12-02 SEO sweep (Ashley: "do anything you can to increase
 - [ ] Tattoo artist booking software: deposits, design consults and consent in one place (link /tattoo-artist-forms)
 - [ ] Head spa software: scalp analysis photos, consent and rebooking (link /head-spa-forms)
 - [x] Lash extension intake form: what to ask before the first full set (2026-12-07, `lash-extension-intake-form.md`, draft, weekly forms post) (link /lash-brow-forms)
-- [ ] Nail client intake form: allergies, nail health and the questions that prevent lifting (link /nail-tech-forms)
+- [x] Nail client intake form (2026-12-11, `nail-client-intake-form.md`, published, daily forms post): allergies, nail health and the questions that prevent lifting (link /nail-tech-forms)
 - [x] PMU intake form: medical screening before microblading, lip blush and eyeliner (2026-12-09, `pmu-intake-form.md`, published, daily forms post) (link /pmu-forms)
 - [ ] Hair salon client consultation form: what to record before color (link /hair-salon-forms)
 - [ ] Aftercare instructions template: how to write aftercare clients actually follow (link /forms)

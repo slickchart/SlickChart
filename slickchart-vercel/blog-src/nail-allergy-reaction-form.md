@@ -15,7 +15,7 @@ This exact form is built into [SlickChart](/slickchart): send it to your client'
 
 ## Why a separate allergy record
 
-Your service consent forms already ask about past reactions in their health checks. A separate record goes further. It keeps the full story in one place, signed and dated, so every future service starts from it. Mine opens with a short explanation she reads and confirms: gel, acrylic, dip and nail glue contain acrylates. An allergy can develop after years of safe use, usually when uncured product touches skin, and once it starts it is lifelong. It can also affect future dental work and medical devices.
+Your [nail client intake form](/blog/nail-client-intake-form) and service consent forms already ask about past reactions in their health checks. A separate record goes further. It keeps the full story in one place, signed and dated, so every future service starts from it. Mine opens with a short explanation she reads and confirms: gel, acrylic, dip and nail glue contain acrylates. An allergy can develop after years of safe use, usually when uncured product touches skin, and once it starts it is lifelong. It can also affect future dental work and medical devices.
 
 That last point is the one that makes clients pay attention. It is not about her next set. It is about her next filling.
 
