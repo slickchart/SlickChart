@@ -39,6 +39,27 @@ rates that weren't obvious up front; and fear of migration.
 
 **Audience order:** estheticians first, then waxing, PMU, and makeup artists.
 
+## Forms days: priority from Ashley's Etsy stats (2026-12-11)
+
+Her Etsy numbers (Oct 12 to Dec 11, 6 orders, so direction not proof): PMU and massage made 5 of 6 sales;
+every sale was a specialty consent or a working tool (cheat sheet, consultation, log), never a generic
+bundle; esthetician gets the most views but almost no sales. Tattoo, head spa and nails are lowest
+priority. Forms days take this list first, top down, then the intake gaps below. Each guide links its
+exact Etsy listing (Share & Save form, no parameters).
+
+- [ ] Skin analysis form and treatment plan (ec skin-analysis; Etsy 4594145537; most views and favorites in the shop)
+- [ ] PMU color theory cheat sheet (pm color-theory; Etsy 4600432445; sold)
+- [ ] Hair consultation form: service plan, color goals and quote (hs consult; Etsy 4616649977; sold)
+- [ ] Massage aftercare for deep tissue, cupping and prenatal (mt aftercare-cards and the aftercare pages; Etsy 4616695680; sold)
+- [ ] Spa sanitation log: a weekly cleaning checklist (ec sanitation; Etsy 4594171058; sold)
+- [ ] Esthetician treatment protocols: writing a facial SOP (ec protocols; find its Etsy id on esthetician-forms.html)
+- [ ] Hair color theory cheat sheet (hs color-theory; Etsy 4616665030)
+- [ ] PMU treatment protocols (pm protocols; find its Etsy id on pmu-forms.html)
+- [ ] Massage self-care guide for clients (mt self-care; find its Etsy id on massage-therapist-forms.html)
+
+Already have guides that sold: areola, faux freckles, lymphatic drainage. On website-update days, link those
+three from more related posts before adding new links elsewhere.
+
 ## Queue
 
 ### High-intent — people comparing or shopping right now
