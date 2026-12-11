@@ -9,6 +9,8 @@ draft: false
 
 Every few weeks someone in a facebook group asks what a particular booking app costs, and gets fourteen different answers. All of them are right. That's the problem.
 
+![The SlickChart payments screen: take a payment, build an invoice, gift cards, reports and an outstanding invoice](/assets/blog/real-cost-of-esthetician-software-payments-screen.jpg)
+
 The number on a pricing page is a starting bid. What you actually pay depends on which features you turn on, how you take payment, and how much money goes through the system. Two people on the same plan can pay very different amounts.
 
 So rather than give you numbers that will be out of date by the time you read this, here's how to work out *your* number. It takes about ten minutes and a look at last month's statement.

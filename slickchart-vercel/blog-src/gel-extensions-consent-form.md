@@ -9,6 +9,8 @@ draft: false
 
 With gel extensions, the conversation that matters most happens before you pick up a tip: how long, what shape, and what her hands do all day. Length is beautiful and length breaks. A consent form that records the length you agreed on, and what happens when a nail breaks from misuse, saves you from arguing about it at the fix appointment.
 
+![Page 1 of the Gel Extension Consent form, a printable from the SlickChart Nail Artist Collection](/assets/blog/gel-extensions-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before her set, and the extension aftercare goes home with her.
 
 ## Name the method, because removal depends on it

@@ -8,6 +8,8 @@ keywords: virtual esthetics, virtual esthetician, virtual skin consultation, est
 
 Every solo esthetician hits the same ceiling. There are only so many facials one pair of hands can do in a week, and once the book is full, the only lever left is price. I walked through that arithmetic in [the math behind a six-figure esthetician](/blog/six-figure-esthetician-math). The short version: the room has a limit.
 
+![The photo consult queue in SlickChart: two clients have sent photos for a virtual skin consultation, ready for the esthetician's notes](/assets/blog/virtual-esthetician-photo-consult-queue.jpg)
+
 Virtual esthetics is the part of the work that does not need the room. Not a second business, and not a reel strategy. It is the advice you already give away every week, in DMs, in texts, at the front desk, turned into something a client can book, read or buy.
 
 That is why I started doing virtual consults myself. I wanted to grow my income without adding more service hours, and to stop only trading my time for money.

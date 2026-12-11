@@ -206,7 +206,7 @@ what went live.
 The test is **"does this change the app a provider is using?"**, and it is answered by the file list,
 not by how the change feels:
 
-- **Straight to `main`:** `blog-src/`, `build-blog-src/`, `blog/`, `build-blog/`, `switch-src/`,
+- **Straight to `main`:** `blog-src/`, `build-blog-src/`, `blog/`, `build-blog/`, `assets/blog/` (blog pictures), `switch-src/`,
   `switch/`, `gbp-posts/`, `sitemap.xml`, any `.md` (this file and `SESSION-HANDOFF.md` included),
   and the hand-written marketing pages `index.html`, `build.html`, `free.html`.
 - **Through the train, always:** `slickchart.html`, `slickchart-client.html`, `api/`, `lib/`,
@@ -623,6 +623,10 @@ and the positioning to lead with — are in its own `README.md`, and its topic q
 `TOPICS.md`: `slickchart-vercel/blog-src/` for SlickChart (where the rule against stating a
 competitor's pricing from memory lives) and `slickchart-vercel/build-blog-src/` for Build (where the
 **no income claims, ever** rule lives — that one is FTC exposure, not style).
+
+**Every published post has a real picture with a descriptive file name and alt text** (her rule,
+2026-12-10; details in each blog's README.md, "Every post has a real picture"). `build-blog.cjs` refuses a
+published post without one, so a new post must come with its image in `assets/blog/`.
 
 **One script builds both blogs.** `node scripts/build-blog.cjs` reads both source folders and owns
 `sitemap.xml`. Don't split it: a second generator writing its own sitemap would silently clobber the

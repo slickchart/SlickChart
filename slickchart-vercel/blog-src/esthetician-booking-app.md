@@ -9,6 +9,8 @@ draft: false
 
 When you work alone, every booking that comes in by text or DM is a small interruption. You stop, check the calendar, reply, wait, reply again. A booking app takes that off your plate, but only if it books the way your room actually works. A link that lets anyone grab any open hour can cause more trouble than the texts did.
 
+![SlickChart booking link settings: ask me first or book instantly, appointment length, gap between appointments, least notice and how far ahead clients can book](/assets/blog/esthetician-booking-app-booking-link-settings.jpg)
+
 Here is what to look for, setting by setting, before you put a booking link in your Instagram bio.
 
 ## Instant booking or "ask me first"

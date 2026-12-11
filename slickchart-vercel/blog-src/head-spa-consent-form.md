@@ -9,6 +9,8 @@ draft: false
 
 Clients book a head spa to switch off, so they need to read the risks before they lie back, not under warm water. A good head spa consent is short, calm and honest about two things: their neck, and what the service does not promise.
 
+![Page 1 of the Head Spa Service Consent form, a printable from the SlickChart Head Spa Collection](/assets/blog/head-spa-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the ritual aftercare goes home with them.
 
 ## Say what the ritual is, in one box

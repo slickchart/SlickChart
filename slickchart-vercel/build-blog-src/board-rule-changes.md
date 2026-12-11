@@ -9,6 +9,8 @@ draft: false
 
 Sooner or later, something you have to ask, record or wait for will change. Your state board updates a rule. Your insurer asks for a new line on your consent form. A product you use comes with new instructions for patch testing. None of it is dramatic, but all of it has to show up in how you book and check in your clients.
 
+![From the Build page: your own app changes when your business does, for a new service, a new trade or a new rule](/assets/blog/board-rule-changes-app-changes-with-your-business.jpg)
+
 What happens next depends on who owns your software.
 
 ## When the software is rented

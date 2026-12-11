@@ -9,6 +9,8 @@ draft: false
 
 Ask a dip client what worries her and she may not say allergy or lifting. She may say the jar: whose fingers went in it before hers? A good dip powder consent form answers that before she asks, along with the questions she should be asking about glue and removal.
 
+![Page 1 of the Dip Powder Consent form, a printable from the SlickChart Nail Artist Collection](/assets/blog/dip-powder-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before her appointment, and the dip aftercare goes home with her.
 
 ## Answer the jar question in writing

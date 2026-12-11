@@ -9,6 +9,8 @@ draft: false
 
 Hydrodermabrasion has a reputation as the gentle facial: little or no downtime, a glow on the way out. That reputation is exactly why the consent form matters. Clients who think a treatment is harmless are the least likely to mention the prescription retinoid they started last week or the wax they had on Saturday.
 
+![Page 1 of the Hydrodermabrasion Facial Consent form, a printable from the SlickChart Esthetician Collection](/assets/blog/hydrodermabrasion-consent-form-printable-page-1.jpg)
+
 Here is what I put in my hydrodermabrasion consent, and why each section earns its place.
 
 This exact form is built into [SlickChart](/slickchart), so you can send it to your client's phone to sign before the visit.

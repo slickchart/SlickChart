@@ -9,6 +9,8 @@ draft: false
 
 An acne client often arrives hoping one facial will fix it. A good acne facial consent form gently corrects that before you start, and draws a clear line around what an esthetician does with acne.
 
+![Page 1 of the Acne Facial Consent form, a printable from the SlickChart Esthetician Collection](/assets/blog/acne-facial-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart), so you can send it to your client's phone to sign before the visit.
 
 ## Start with scope

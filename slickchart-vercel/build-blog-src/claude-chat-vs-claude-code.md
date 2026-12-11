@@ -8,6 +8,8 @@ keywords: claude chat vs claude code, claude code for beginners, build an app wi
 
 If I had to name the single mistake that wastes the most beginner time, it is not a bad prompt. It is a good prompt typed into the wrong window.
 
+![A step from the Build roadmap: the prompt you paste into Claude to set up your Claude Project for your app](/assets/blog/claude-chat-vs-claude-code-claude-project-setup-prompt.jpg)
+
 There are two ways to work with Claude, and they are not two versions of the same thing. They do genuinely different jobs. Once you can tell them apart, a lot of the frustration people describe as "the AI keeps forgetting" or "it broke something else" stops happening.
 
 ## The plain version

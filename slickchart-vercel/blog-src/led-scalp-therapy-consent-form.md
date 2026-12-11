@@ -9,6 +9,8 @@ draft: false
 
 LED is easy to deliver and hard to set expectations for. Your consent has two jobs: catch the medicines and conditions that make skin react to light, and be honest that a series is a routine, not a guaranteed result.
 
+![Page 1 of the LED Light Scalp Consent form, a printable from the SlickChart Head Spa Collection](/assets/blog/led-scalp-therapy-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the LED aftercare goes home with them.
 
 ## Say what the light is, in one box

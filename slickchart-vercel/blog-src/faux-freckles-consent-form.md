@@ -9,6 +9,8 @@ draft: false
 
 Faux freckles look like the easiest service on your menu: small dots, one session, a quick heal. That is exactly why the consent form matters. A client expecting every freckle to stay put, exactly where it was placed, is a client who will be disappointed at week three. Her form needs to say, kindly and clearly, that some freckles will fade away and that this is normal.
 
+![Page 1 of the Faux Freckles Consent form, a printable from the SlickChart PMU Collection](/assets/blog/faux-freckles-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the aftercare below goes home with her.
 
 ## Describe it, and offer the alternatives

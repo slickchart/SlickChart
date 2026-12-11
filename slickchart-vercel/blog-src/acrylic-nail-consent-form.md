@@ -9,6 +9,8 @@ draft: false
 
 The first thing a new acrylic client notices is the smell. The second, usually a day later, is that her new length feels heavy. Neither is a problem, but both become one if nobody mentioned them. An acrylic consent form is where you say the ordinary things out loud, so the unusual ones stand out when they happen.
 
+![Page 1 of the Acrylic Nails Consent form, a printable from the SlickChart Nail Artist Collection](/assets/blog/acrylic-nail-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before her set, and the acrylic aftercare goes home with her.
 
 ## What acrylic is, and how long it takes

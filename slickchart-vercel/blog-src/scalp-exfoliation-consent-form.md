@@ -9,6 +9,8 @@ draft: false
 
 Clients ask for scalp exfoliation by feel: heavy, flaky, greasy by day two. It can also leave the scalp a little more sensitive for a day or two. The consent needs to cover timing around color, a patch test for new products, and skin that should never be exfoliated at all.
 
+![Page 1 of the Scalp Exfoliation Consent form, a printable from the SlickChart Head Spa Collection](/assets/blog/scalp-exfoliation-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the exfoliation aftercare goes home with them.
 
 ## Say what the service is, in one box

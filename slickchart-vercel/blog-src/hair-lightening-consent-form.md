@@ -9,6 +9,8 @@ draft: false
 
 Every stylist has met the client who arrives dark brown with a photo of platinum and a free afternoon. Lightening is the service where the hair, not the appointment, decides when you stop. A lightening consent form puts that rule in writing before the foils come out, so stopping early reads as care rather than failure.
 
+![Page 1 of the Lightening Consent form, a printable from the SlickChart Hair Stylist Collection](/assets/blog/hair-lightening-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before her appointment, and the lightening aftercare goes home with her.
 
 ## Describe the process, not just the result

@@ -9,6 +9,8 @@ draft: false
 
 This question turns up in every beauty-pro group, usually phrased as frustration rather than a question: *"my booking app is fine but the notes are useless, do I just move everything?"*
 
+![The Connect Square screen in SlickChart, where you link your own Square account so clients, appointments and payments come in](/assets/blog/leave-booking-system-for-charting-connect-square-screen.jpg)
+
 The short answer is no, you probably don't. But the reason is not the one you'd expect, and it isn't that the all-in-one platforms are bad at charting.
 
 ## Let's be fair about the alternatives first

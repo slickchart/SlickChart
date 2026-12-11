@@ -9,6 +9,8 @@ draft: false
 
 Microneedling is the one treatment on my menu where the skin is genuinely open for a day or two. Tiny channels let products sink in far deeper than usual. Everything about the consent form and the aftercare follows from that one fact.
 
+![Page 1 of the Microneedling Consent form, a printable from the SlickChart Esthetician Collection](/assets/blog/microneedling-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the aftercare follows them home.
 
 Before anything else, a word on scope. Whether an esthetician may offer microneedling at all, with what device and to what depth, is decided state by state. Check with your state board before you add it to your menu or adapt any form, and treat this post as practical guidance, not legal or medical advice.

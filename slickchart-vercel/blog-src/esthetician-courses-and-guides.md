@@ -8,6 +8,8 @@ keywords: esthetician courses, esthetician digital products, sell skincare guide
 
 Count how many times this week you explained the same thing. How to start a retinol. What not to do after a peel. Why their SPF matters even in winter. Each of those explanations is a small lesson, and you deliver it live, for free, one client at a time.
 
+![The SlickChart courses screen, with a chemical peel course and an SPF guide ready to send to a client](/assets/blog/esthetician-courses-and-guides-courses-screen.jpg)
+
 Guides and courses are the part of [virtual esthetics](/blog/virtual-esthetician) that turn those explanations into something you build once and send again and again. They are often called digital products, but they are really your teaching, written down.
 
 ## Guides versus courses

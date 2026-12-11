@@ -9,6 +9,8 @@ draft: false
 
 A peel is the treatment where the client's choices in the week afterwards decide the result as much as anything you do in the room. They will flake, they will be tempted to pick, and they will walk outside. A good consent form gets ahead of all three before the acid touches the skin.
 
+![Page 1 of the Chemical Peel Consent form, a printable from the SlickChart Esthetician Collection](/assets/blog/chemical-peel-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the aftercare below goes home with them.
 
 ## Start with what the peel actually is

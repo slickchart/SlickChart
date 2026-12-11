@@ -8,6 +8,8 @@ keywords: esthetician affiliate links, shoppable homecare, esthetician product r
 
 You recommend products all day. After every facial, in every consult, in every "what should I use for this?" text. Most of those recommendations earn you nothing, and many never get bought at all.
 
+![The client app's shop in SlickChart: homecare products the esthetician recommended, each with the reason she chose it](/assets/blog/shoppable-homecare-recommendations-client-app-shop.jpg)
+
 It is not that clients ignore you. It is that buying is a separate job. They leave, they mean to look it up, they forget the exact name, and by the time they are in a store they buy whatever is closest. The recommendation was right. The path to buying it was missing.
 
 A shoppable homecare plan closes that gap, and it is one of the simplest parts of [virtual esthetics](/blog/virtual-esthetician) to start.

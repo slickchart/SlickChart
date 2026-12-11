@@ -9,6 +9,8 @@ draft: false
 
 Areola restoration is the service where the paperwork has to be as gentle as the appointment. Your client has been through surgery. This consent form should be clear, private, and written so she shares only what she is comfortable sharing.
 
+![Page 1 of the Areola Restoration Consent form, a printable from the SlickChart PMU Collection](/assets/blog/areola-micropigmentation-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign privately before the visit, and the aftercare below goes home with her.
 
 ## Be clear that this is cosmetic

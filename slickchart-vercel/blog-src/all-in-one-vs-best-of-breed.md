@@ -9,6 +9,8 @@ draft: false
 
 Every software decision in a beauty business ends up at the same fork. Do you buy one platform that does everything, or do you keep the tools that already work and add the best one for what is missing?
 
+![The SlickChart home screen on a phone: today's appointments, unread messages, flagged intake forms and the setup checklist](/assets/blog/all-in-one-vs-best-of-breed-slickchart-home-screen.jpg)
+
 Software people call the second option "best-of-breed". It means picking the strongest tool for each job, like booking in one place and charting in another, and having them talk to each other. Neither path is right for everyone. But for a solo pro, the decision is usually made for the wrong reason, which is frustration with one part of the system.
 
 ## What all-in-one really gets you

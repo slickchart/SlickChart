@@ -9,6 +9,8 @@ draft: false
 
 A lash lift looks gentle from the outside. No adhesive, nothing added, just the client's own lashes curled. But it is a solution-based service done right at the eye, and two of the ways it can go wrong, over-processing and lifting again too soon, are both things a clear form can help prevent.
 
+![Page 1 of the Lash Lift & Tint Consent form, a printable from the SlickChart Lash & Brow Collection](/assets/blog/lash-lift-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the aftercare goes home with her.
 
 ## Describe it plainly

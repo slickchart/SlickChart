@@ -9,6 +9,8 @@ draft: false
 
 A client booking saline removal arrives unhappy with work she already has, and she may be hoping one visit will make it disappear. The consent form's main job is to replace that hope with a plan she has agreed to in writing.
 
+![Page 1 of the Saline Tattoo Removal Consent form, a printable from the SlickChart PMU Collection](/assets/blog/saline-tattoo-removal-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the aftercare below goes home with her.
 
 ## Explain the method, then lower the bar

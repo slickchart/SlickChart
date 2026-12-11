@@ -9,6 +9,8 @@ draft: false
 
 A client booking a cover-up usually wants the old tattoo gone. A cover-up cannot do that. It hides, and how well depends on the old ink and the skin under it. A cover-up consent form says this at the consult, not after the heal.
 
+![Page 1 of the Cover-up & Rework Consent form, a printable from the SlickChart Tattoo Artist Collection](/assets/blog/cover-up-tattoo-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before their session, and the cover-up aftercare goes home with them.
 
 ## Say what a cover-up is

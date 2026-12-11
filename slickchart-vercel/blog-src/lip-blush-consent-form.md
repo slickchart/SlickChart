@@ -9,6 +9,8 @@ draft: false
 
 Lips are the PMU service with the most surprises in the first month. They swell, they peel, and then around the second week the color seems to disappear. Add cold sores to the mix and you have a form that needs to do more screening, and more reassuring, than almost any other in the kit.
 
+![Page 1 of the Lip Blush Consent form, a printable from the SlickChart PMU Collection](/assets/blog/lip-blush-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the aftercare below goes home with her.
 
 ## What lip blush is, and what it is not

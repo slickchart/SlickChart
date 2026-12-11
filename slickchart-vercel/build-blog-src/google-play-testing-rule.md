@@ -8,6 +8,8 @@ keywords: google play 12 testers, closed testing requirement, D-U-N-S number goo
 
 This is the one I tell people about first, because it is the step that costs the most calendar time and it is invisible until it has already happened to you.
 
+![A sample client chart in SlickChart: contact details, an allergy alert, concerns, skin type and Fitzpatrick type, and buttons for notes, photos and rebooking](/assets/blog/google-play-testing-rule-client-chart-screen.jpg)
+
 Here is the shape of it. Google Play treats a personal developer account differently from a business one. If you sign up as an individual, before your app can go out to the public you have to run a closed test: a group of testers, signed up and actually opted in, staying on the test for a continuous stretch of days. When I went through it the requirement was a dozen testers for fourteen straight days. If people drop out below the threshold, you are not shortening that clock, you are restarting it.
 
 A business account does not have that requirement. So the obvious move is to register as a business.

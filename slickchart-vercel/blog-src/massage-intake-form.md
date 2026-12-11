@@ -9,6 +9,8 @@ draft: false
 
 A new massage client walks in with a lot you cannot see: a surgery last spring, a blood thinner, a habit of holding their breath under firm pressure. The intake form brings that out before the oil is open, and tells you how your client wants to feel.
 
+![Page 1 of the Massage Client Intake form, a printable from the SlickChart Massage Therapist Collection](/assets/blog/massage-intake-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to fill in before the first visit, and their answers are waiting in their chart when they arrive.
 
 ## Contact details, then what they are booking

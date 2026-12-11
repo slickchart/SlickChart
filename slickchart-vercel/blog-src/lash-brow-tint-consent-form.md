@@ -9,6 +9,8 @@ draft: false
 
 Tinting is quick and easy to treat as an add-on. It's also the service on my menu that works closest to the eye, with a product that carries a regulatory warning. That is why my tint consent is one of my most carefully worded forms.
 
+![Page 1 of the Brow Tint & Henna Consent form, a printable from the SlickChart Lash & Brow Collection](/assets/blog/lash-brow-tint-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart), so you can send it to your client's phone to sign before the visit.
 
 ## Name the service and the basics

@@ -9,6 +9,8 @@ draft: false
 
 The first session gets all the attention, but the perfecting session is where a permanent makeup result is actually finished. It is also where misunderstandings can surface: a client who waited too long, a client who came back too soon, or a client who thinks the touch-up should redo everything. A clear touch-up policy and a short touch-up form handle all three.
 
+![Page 1 of the Touch-Up Session Form, a printable from the SlickChart PMU Collection](/assets/blog/pmu-touch-up-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and her healing guide goes home with her after the first session.
 
 ## Set the expectation at the very first form

@@ -9,6 +9,8 @@ draft: false
 
 A hot oil treatment sounds harmless. The trouble comes from two directions clients rarely think about: popular scalp oils come from nuts, and warm oil can be too warm. Add a massage and a client lying back, and a short consent earns its place.
 
+![Page 1 of the Hot Oil & Massage Consent form, a printable from the SlickChart Head Spa Collection](/assets/blog/scalp-hot-oil-treatment-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the hot oil aftercare goes home with them.
 
 ## Say what the service is, in one box

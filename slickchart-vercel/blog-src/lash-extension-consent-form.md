@@ -9,6 +9,8 @@ draft: false
 
 Lash extensions are the longest appointment on my lash menu. The client spends it lying still with her eyes closed while you work with adhesive right at the lash line. Then she goes home and decides, daily, whether to rub, pick or oil her way through your work. A good extension consent covers both halves: what happens on your bed, and what happens after.
 
+![Page 1 of the Lash Extension Consent form, a printable from the SlickChart Lash & Brow Collection](/assets/blog/lash-extension-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before her first set, and the aftercare goes home with her.
 
 ## Explain the service before the risks

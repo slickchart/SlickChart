@@ -9,6 +9,8 @@ draft: false
 
 "It's just a manicure" is easy to think, and easy to skip a consent form over. But a manicure with an e-file is precise work at the cuticle line, with a spinning bit close to living skin. A short form sets clear expectations about what is removed, what is never cut, and what happens if a tiny nick does occur.
 
+![Page 1 of the Manicure & E-File Consent form, a printable from the SlickChart Nail Artist Collection](/assets/blog/manicure-efile-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before her appointment, and the nail aftercare goes home with her.
 
 ## Describe the dry manicure

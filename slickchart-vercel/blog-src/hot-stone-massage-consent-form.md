@@ -9,6 +9,8 @@ draft: false
 
 Hot stone feels like pure luxury, and clients book it to melt. The one risk that matters most is simple: a stone that is too hot on skin that cannot warn you. A hot stone consent form names that risk plainly, asks the questions that flag reduced feeling, and gives your client a burn plan before they ever need one.
 
+![Page 1 of the Hot Stone Massage Consent form, a printable from the SlickChart Massage Therapist Collection](/assets/blog/hot-stone-massage-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before their session, and the hot stone aftercare goes home with them.
 
 ## What the service is

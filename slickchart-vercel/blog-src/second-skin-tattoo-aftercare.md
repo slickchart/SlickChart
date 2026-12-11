@@ -9,6 +9,8 @@ draft: false
 
 Second-skin film means less for your client to do, but the timing matters more. And on day one there is a dark pocket of fluid under the film that looks alarming if nobody warned them. A second-skin consent form and a clear aftercare sheet handle both.
 
+![Page 1 of the Your Second-Skin Aftercare, a printable from the SlickChart Tattoo Artist Collection](/assets/blog/second-skin-tattoo-aftercare-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before their session, and the second-skin aftercare goes home with them.
 
 ## Say what the film is, and the timeline

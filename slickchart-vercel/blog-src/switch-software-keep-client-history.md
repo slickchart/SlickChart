@@ -8,6 +8,8 @@ keywords: switch salon software, migrate client data, export client list, beauty
 
 The scariest part of changing software is not learning the new app. It is the quiet worry that something will not come with you: the notes from a client's first visit, the photo that shows how a reaction healed, the consent form a client signed two years ago.
 
+![The Switch Apps screen in SlickChart, which walks you through bringing your clients over from another booking app with a CSV import](/assets/blog/switch-software-keep-client-history-switch-apps-screen.jpg)
+
 That worry is reasonable. Moving software is the moment records get lost, and a lost record is the one you will need later. Here is a checklist for doing it carefully, whichever apps you are moving between. It also covers one question worth asking first: do you need to move everything at all?
 
 ## Step 1: Decide what you are actually replacing

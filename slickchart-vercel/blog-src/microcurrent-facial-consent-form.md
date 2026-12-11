@@ -9,6 +9,8 @@ draft: false
 
 On most of my facial consent forms, a yes on the checklist means I adjust. Microcurrent is different. Some answers are a flat no, and the form should say so in black and white before the client ever lies down.
 
+![Page 1 of the Microcurrent Facial Consent form, a printable from the SlickChart Esthetician Collection](/assets/blog/microcurrent-facial-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart), so you can send it to your client's phone to sign before the visit.
 
 ## Put the hard stops at the top of the checklist

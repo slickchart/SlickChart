@@ -124,3 +124,26 @@ actually protects rankings and her name:
    usually makes the writing worse.
 6. **Same for email and GBP.** Watermarks do not affect deliverability (mail filters cannot read them)
    or Google Business posts. The rules above still apply to what the email says.
+
+## Every post has a real picture (Ashley's rule, 2026-12-10)
+
+Her words: *"i have heard before that the title of images can help with SEO. If that is true make sure
+to optimize that as well ... and make that a rule"*. Google's image guidance says a descriptive file
+name and alt text help a picture show in Google Images, so every published post carries at least one.
+The build refuses a published post without one.
+
+- **Markdown:** a block on its own line, `![alt text](/assets/blog/<file>.jpg)`, normally right after
+  the opening paragraph. The first picture is also the one shown when the link is shared.
+- **What it shows:** something REAL. A form guide shows page 1 of that exact printable form
+  (`pdftoppm -r 110 -png -f 1 -l 1 -singlefile assets/<xx>-<hex>/luxe/<doc>.pdf`, then a JPEG 900px
+  wide). An app or Build post shows a real SlickChart screen from the demo
+  (`slickchart-provider-demo.html` / `slickchart-client-demo.html`) or a real Build page or roadmap
+  screenshot. Never a stock photo, never an AI-generated picture or person.
+- **File name:** lowercase words joined by hyphens that say what it is, starting with the post's slug:
+  `chemical-peel-consent-form-printable-page-1.jpg`, `esthetician-booking-app-booking-link-settings.jpg`.
+  Never `IMG_1234.jpg` or `screenshot.png`. JPEG, 900px wide at most, in `assets/blog/`.
+- **Alt text:** one plain sentence describing what is in the picture, with the post's keyword where it
+  fits naturally: "Page 1 of the Chemical Peel Consent form, a printable from the SlickChart Esthetician
+  Collection". At least five words; never a list of keywords.
+- Google Business posts: Google drops the file name on upload, so this rule is for the website. Still
+  save GBP images with the same kind of descriptive name.

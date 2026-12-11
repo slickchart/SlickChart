@@ -9,6 +9,8 @@ draft: false
 
 Cupping has one side effect every client will see: round marks that last for days. A client who expected them shrugs; one who did not, the week of a wedding, is upset. A cupping consent form makes sure nobody is surprised, and asks about blood thinners up front.
 
+![Page 1 of the Cupping Therapy Consent form, a printable from the SlickChart Massage Therapist Collection](/assets/blog/cupping-therapy-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before their session, and the cupping aftercare goes home with them.
 
 ## Say what cupping is, and what it is not

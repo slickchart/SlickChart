@@ -9,6 +9,8 @@ draft: false
 
 Permanent makeup is a tattoo. Pigment goes into the skin, and it stays there for a long time. That is why the intake form matters more in PMU than almost anywhere else in beauty: a blood thinner, a cold sore history or old pigment from another artist can change the whole appointment, and you cannot see any of it when a client sits down.
 
+![Page 1 of the PMU Client Intake & Health History form, a printable from the SlickChart PMU Collection](/assets/blog/pmu-intake-form-printable-page-1.jpg)
+
 This guide follows the PMU client intake and health history in the PMU Collection, which is built into [SlickChart](/slickchart) and also sold as a printable set, so you can check your own form against it section by section.
 
 ## Contact details

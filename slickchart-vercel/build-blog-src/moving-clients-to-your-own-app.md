@@ -8,6 +8,8 @@ keywords: move clients to new booking app, switch booking app clients, own booki
 
 Once your own app works, a new worry arrives. Your clients already know how to book you. They have a link saved, a habit, maybe an app on their phone. What happens to them when you change?
 
+![The Switch Apps screen in SlickChart, which walks you through bringing your clients over from another booking app with a CSV import](/assets/blog/moving-clients-to-your-own-app-switch-apps-screen.jpg)
+
 The honest answer is that clients do not migrate. Data migrates. Clients are invited. How that invitation feels decides whether everyone comes with you, and almost all of it is in your control.
 
 ## Separate the two moves

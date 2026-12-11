@@ -9,6 +9,8 @@ draft: false
 
 If you run a business, you probably already know what app you want. A dog groomer wants clients to see their pet's grooming history and rebook from their phone. A tutor wants parents to see this week's homework and pay for the month. A contractor wants a customer to send photos of the job before anyone drives out.
 
+![The Master Build Roadmap, a week by week checklist for building your own app with Claude](/assets/blog/build-an-app-for-your-business-master-build-roadmap.jpg)
+
 None of those ideas needs you to learn to code anymore. AI writes the code. What it does not do on its own is tell you what to do first, and that is where most business apps stall.
 
 Here is the order that works, start to finish.

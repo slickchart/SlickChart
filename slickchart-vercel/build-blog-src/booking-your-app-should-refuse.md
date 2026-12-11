@@ -8,6 +8,8 @@ keywords: patch test booking, lash lift patch test app, beauty booking app rules
 
 Every beauty trade has a booking that should not happen.
 
+![SlickChart booking link settings: ask me first or book instantly, appointment length, gap between appointments, least notice and how far ahead clients can book](/assets/blog/booking-your-app-should-refuse-booking-link-settings.jpg)
+
 A lash lift for someone with no patch test on file. A color service for a client whose last test was long enough ago that your product's instructions say to test again. A brow tint for someone who reacted last time. A PMU appointment where the consent form was never signed. A tattoo where the client has not confirmed their age.
 
 You know these rules. You probably enforce them every day. The question is where they live.

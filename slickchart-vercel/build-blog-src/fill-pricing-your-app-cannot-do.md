@@ -8,6 +8,8 @@ keywords: lash fill pricing, lash fill booking, booking app for lash artists, ti
 
 Look at a lash artist's booking page and you will often find the same thing: three or four fill services that are really one service.
 
+![The SlickChart services and prices screen, with each service, its price and its sales tax setting](/assets/blog/fill-pricing-your-app-cannot-do-service-menu-prices.jpg)
+
 There is a fill for clients who come back soon, one for a little later, one for later still, and a note underneath explaining which one to choose based on the date of the last visit. Some pages add a line saying that anything past a certain point is booked as a full set. Some say an overdue fill will be adjusted at checkout.
 
 Every one of those notes is a workaround. The rule is simple and the artist knows it by heart: a fill is priced by how long it has been since the client's last appointment. The booking app just does not know it.

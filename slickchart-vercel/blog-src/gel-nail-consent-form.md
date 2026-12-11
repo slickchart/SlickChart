@@ -9,6 +9,8 @@ draft: false
 
 Gel feels like the gentle option: no liquid and powder, just thin coats and a lamp. So gel clients skim consent forms. The two things that cause real trouble with gel, an allergy that can start after years of wear and nails peeled off at home, only land if she sees them in writing before the first coat.
 
+![Page 1 of the Gel Polish & Builder Gel Consent form, a printable from the SlickChart Nail Artist Collection](/assets/blog/gel-nail-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before her appointment, and the gel aftercare goes home with her.
 
 ## Say what she is booking, in one box

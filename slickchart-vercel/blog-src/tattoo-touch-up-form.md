@@ -9,6 +9,8 @@ draft: false
 
 A touch-up sounds like the easy appointment. But your client's health may have changed since the session, the skin may not be fully healed, and some spots were never going to hold. A touch-up form checks all of that before the needle goes back in.
 
+![Page 1 of the Touch-up Consent form, a printable from the SlickChart Tattoo Artist Collection](/assets/blog/tattoo-touch-up-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before their touch-up, and the touch-up aftercare goes home with them.
 
 ## Say what a touch-up is, and when

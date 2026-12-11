@@ -8,6 +8,8 @@ keywords: solo esthetician, esthetician rebooking, esthetician client retention,
 
 A solo treatment room has a hard ceiling. There are only so many hours, and you are all of them. Which means growth almost never comes from new clients alone — it comes from the ones you already have coming back on a rhythm.
 
+![The SlickChart calendar on a phone, with a booking request waiting, the booking link, and today's appointments](/assets/blog/solo-esthetician-rebooking-calendar-screen.jpg)
+
 The good news is that rebooking is mostly habit, not talent.
 
 ## Rebook before they leave the room

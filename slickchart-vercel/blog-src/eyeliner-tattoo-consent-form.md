@@ -9,6 +9,8 @@ draft: false
 
 Eyeliner is the one PMU service where you are working millimeters from the eye itself. That changes what a consent form has to do. It still covers fading, touch-ups and design, but it also has to screen eye health, plan around contact lenses and lash services, and tell the client exactly when to stop calling you and get urgent eye care.
 
+![Page 1 of the Permanent Eyeliner Consent form, a printable from the SlickChart PMU Collection](/assets/blog/eyeliner-tattoo-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the aftercare below goes home with her.
 
 ## Call it what it is: a cosmetic tattoo

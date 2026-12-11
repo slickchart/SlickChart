@@ -9,6 +9,8 @@ draft: false
 
 Steam feels like a warm towel, so clients rarely think about it. But heat plus lying back is where high blood pressure, a heart condition or fainting matter, and a steamer set too close can scald. A short, clear consent covers both.
 
+![Page 1 of the Steam & Hydration Consent form, a printable from the SlickChart Head Spa Collection](/assets/blog/scalp-steam-treatment-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the hydration aftercare goes home with them.
 
 ## Say what the service is, in one box

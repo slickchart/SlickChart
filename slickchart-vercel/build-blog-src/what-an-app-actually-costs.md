@@ -8,6 +8,8 @@ keywords: cost to build an app, how much does an app cost, build an app with AI 
 
 Every time someone asks what it costs to build an app, they get an answer with a comma in it. Thirty thousand. Eighty thousand. Those numbers are real if you are hiring an agency, and they are the reason a lot of good ideas die in a browser tab.
 
+![The SlickChart payments screen: take a payment, build an invoice, gift cards, reports and an outstanding invoice](/assets/blog/what-an-app-actually-costs-payments-screen.jpg)
+
 That is not what it costs now. Here is the actual list from my own build, with the parts most people get wrong marked.
 
 ## The one bill you cannot avoid

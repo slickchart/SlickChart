@@ -8,6 +8,8 @@ keywords: esthetician app, esthetician software, esthetician client app, skincar
 
 Most esthetician software is sold on feature lists. Feature lists are a bad way to choose, because the thing that determines whether you keep using an app isn't how much it does — it's whether you'll open it on a Tuesday with four clients back to back.
 
+![The SlickChart home screen on a phone: today's appointments, unread messages, flagged intake forms and the setup checklist](/assets/blog/choosing-an-esthetician-app-slickchart-home-screen.jpg)
+
 Here's a more useful way to judge.
 
 ## Start with the thirty-second test

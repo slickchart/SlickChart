@@ -9,6 +9,8 @@ draft: false
 
 High frequency is the shortest step in a head spa and has the clearest "not for you" list: a pacemaker, metal in the head or neck, epilepsy or pregnancy. Even hairspray matters. Your consent should screen for all of it before the device is switched on.
 
+![Page 1 of the High-Frequency Scalp Consent form, a printable from the SlickChart Head Spa Collection](/assets/blog/high-frequency-scalp-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the high frequency aftercare goes home with them.
 
 ## Say what it is, in one box

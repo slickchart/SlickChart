@@ -9,6 +9,8 @@ draft: false
 
 Brow tint and henna brows sound like the same service to most clients. They aren't, and the difference shows up a week later, when one client's skin stain is long gone and the other's is still filling in her brows. My brow tint and henna consent treats them as two services on one form, so each client knows which she chose and what it will do.
 
+![Page 1 of the Brow Tint & Henna Consent form, a printable from the SlickChart Lash & Brow Collection](/assets/blog/brow-tint-henna-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the aftercare goes home with her.
 
 ## Two services, one form

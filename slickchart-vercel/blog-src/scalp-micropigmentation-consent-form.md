@@ -9,6 +9,8 @@ draft: false
 
 Scalp micropigmentation clients are often a different crowd from your brow and lip regulars, and the conversation is different too. They want density, a hairline, or a scar softened, and many are quietly hoping for more than a tattoo can give. An SMP consent form has to be very clear about what the service is not.
 
+![Page 1 of the Scalp Micropigmentation Consent form, a printable from the SlickChart PMU Collection](/assets/blog/scalp-micropigmentation-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the aftercare below goes home with them.
 
 ## Say what SMP does, and what it does not

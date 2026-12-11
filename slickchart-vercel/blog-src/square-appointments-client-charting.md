@@ -9,6 +9,8 @@ draft: false
 
 A lot of solo estheticians land on Square for sensible reasons. It books clients, it takes payment, it sends reminders, the card reader is cheap, and you were probably already using it before you thought of yourself as a business. None of that is a mistake, and this post isn't going to tell you to rip it out.
 
+![The Connect Square screen in SlickChart, where you link your own Square account so clients, appointments and payments come in](/assets/blog/square-appointments-client-charting-connect-square-screen.jpg)
+
 What I want to do instead is separate two things that get muddled together: **a client profile and a client chart.** They sound similar. They do completely different jobs, and the difference only becomes obvious the day you need the second one.
 
 ## A profile is who they are. A chart is what happened.

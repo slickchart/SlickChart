@@ -9,6 +9,8 @@ draft: false
 
 Waxing is quick, routine and done dozens of times a week, which is exactly why the consent form gets neglected. Yet skin lifting on treated skin, one of the things a client remembers longest, is exactly what a two-minute form is there to screen for.
 
+![Page 1 of the Waxing Consent form, a printable from the SlickChart Esthetician Collection](/assets/blog/waxing-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit.
 
 For the software side of a waxing business, see [waxing software for a one-person studio](/blog/waxing-software-one-person-studio). This post is about the form itself and the aftercare.

@@ -9,6 +9,8 @@ draft: false
 
 Most clients will never say out loud that they are nervous about undressing for a massage, or that they do not want their glutes or abdomen touched. A draping consent form lets them say it on paper, before the session, with no awkward conversation. It also puts your professional boundaries in writing, which protects you as much as it reassures them.
 
+![Page 1 of the Draping, Boundaries & Area Consent form, a printable from the SlickChart Massage Therapist Collection](/assets/blog/massage-draping-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before their first session, and their area choices are in their chart every time they book.
 
 ## Explain draping before anything else
