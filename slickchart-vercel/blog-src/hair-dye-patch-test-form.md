@@ -9,6 +9,8 @@ draft: false
 
 "I've had my color done for years, I don't need a test." Every stylist hears it. The trouble is that a dye allergy does not care how long someone has been coloring. A short, separate testing form gives you a calm, written way to offer the test every time, and a clear record when a client says no.
 
+![Page 1 of the Allergy Alert & Strand Test, a printable from the SlickChart Hair Stylist Collection](/assets/blog/hair-dye-patch-test-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before her appointment, so the test and her answer are on file before she sits down.
 
 ## Why it is its own form

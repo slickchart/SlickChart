@@ -8,6 +8,8 @@ keywords: do i need the app store, progressive web app, add to home screen, publ
 
 People assume that building an app means going to the app stores, and that going to the app stores is the finish line. Neither of those is true, and believing them costs beginners more time than almost anything else.
 
+![The SlickChart home screen on a phone: today's appointments, unread messages, flagged intake forms and the setup checklist](/assets/blog/do-you-need-the-app-stores-slickchart-home-screen.jpg)
+
 My app is in both stores. I still think most people should not start there.
 
 ## What you actually get without them

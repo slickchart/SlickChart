@@ -9,6 +9,8 @@ draft: false
 
 Most waxing software is sold on booking. Online scheduling, deposits, reminders. Those matter, but they are not what goes wrong in a waxing room.
 
+![Saved treatment protocols in SlickChart, such as a brightening facial and a Brazilian wax, each with its steps and time](/assets/blog/waxing-software-one-person-studio-treatment-protocols-screen.jpg)
+
 What goes wrong is the client who started a retinoid three weeks ago and didn't think to mention it. Or the regular whose skin lifted last time, and you can't remember which area or which wax. Or the brow client you meant to rebook at four weeks who drifted to eight.
 
 If you work alone, there is no front desk to catch those things. Your software has to. Here is what to look for, whatever you end up using.

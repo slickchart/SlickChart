@@ -8,6 +8,8 @@ keywords: pmu software, permanent makeup software, microblading software, pmu co
 
 Talk to permanent makeup artists about their software and a pattern comes up. There is a booking app for the calendar and deposits. There is a separate form app, or a stack of PDFs, for consent and the health questionnaire. And the healed photos live in the camera roll, mixed in with everything else on the phone.
 
+![The forms library in SlickChart: the first-visit package, bundles and the pre-visit check-in that sends forms before each visit](/assets/blog/pmu-software-one-place-forms-library-screen.jpg)
+
 Each tool does its job. The trouble is the gaps between them. A PMU appointment is not one visit. It is a consult, a patch test for some clients, the first session, a perfecting session weeks later, and a refresh one or two years after that. The record has to follow the client across all of it, and three separate tools rarely do.
 
 Here is what each job needs, and what to look for in one place.

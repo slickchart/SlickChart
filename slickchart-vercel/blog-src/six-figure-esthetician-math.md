@@ -8,6 +8,8 @@ keywords: six figure esthetician, solo esthetician income, esthetician pricing, 
 
 "Six-figure esthetician" gets used a lot and defined almost never. Usually it means gross revenue, not take-home — which are very different numbers once rent, product, card fees and taxes come out.
 
+![The SlickChart services and prices screen, with each service, its price and its sales tax setting](/assets/blog/six-figure-esthetician-math-service-menu-prices.jpg)
+
 So let's do the arithmetic properly, because it's more encouraging than the vagueness suggests, and more demanding than the reels do.
 
 ## The whole business is one equation

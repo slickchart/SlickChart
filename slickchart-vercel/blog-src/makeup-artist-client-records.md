@@ -8,6 +8,8 @@ keywords: makeup artist client records, bridal trial notes, makeup artist face c
 
 A makeup artist's best work often happens twice. Once at the trial, and once on the day, months later, when the bride expects to see exactly the face she approved. In between sit a few hundred other faces, a product shelf that has changed, and a phone full of photos with no names on them.
 
+![A sample client chart in SlickChart: contact details, an allergy alert, concerns, skin type and Fitzpatrick type, and buttons for notes, photos and rebooking](/assets/blog/makeup-artist-client-records-client-chart-screen.jpg)
+
 That gap is what a client record is for. Not admin for its own sake, but the thing that lets you recreate a look precisely, catch an allergy before it becomes a problem, and make a party guest feel remembered when they book you again next year.
 
 Here is what is worth keeping, and where to keep it.

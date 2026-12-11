@@ -9,6 +9,8 @@ draft: false
 
 A head spa looks like the calmest service on your menu. But your client is lying back, with oils and fragrance close to their face, and sometimes steam, light or a gentle current on their scalp. The intake is where you find out what changes that plan, before anyone lies down.
 
+![Page 1 of the Head Spa Client Intake form, a printable from the SlickChart Head Spa Collection](/assets/blog/head-spa-intake-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to fill in before the first visit, and the scalp analysis plan saves to their chart.
 
 ## Start with what they are booking

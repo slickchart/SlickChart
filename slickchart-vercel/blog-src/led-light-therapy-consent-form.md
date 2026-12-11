@@ -9,6 +9,8 @@ draft: false
 
 LED is the treatment where the client lies back, closes their eyes and usually feels nothing at all. Because it feels like nothing, it's easy to skip the paperwork. That's backwards. With LED, the questions that matter aren't about the skin you can see. They're about medicines, eyes and seizures, which a client will never think to mention unless you ask.
 
+![Page 1 of the LED Light Therapy Consent form, a printable from the SlickChart Esthetician Collection](/assets/blog/led-light-therapy-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart), so you can send it to your client's phone to sign before the visit.
 
 ## Explain what the light is, and isn't

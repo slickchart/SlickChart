@@ -8,6 +8,8 @@ keywords: esthetician client charting, esthetician SOAP notes, esthetician clien
 
 Charting is the part of the job nobody posts about. It is also the difference between "I think we used the 20% lactic last time" and knowing exactly what happened, what the skin did, and what to do next.
 
+![A sample client chart in SlickChart: contact details, an allergy alert, concerns, skin type and Fitzpatrick type, and buttons for notes, photos and rebooking](/assets/blog/esthetician-client-charting-client-chart-screen.jpg)
+
 Here is what actually earns its place in a client chart, based on running a solo treatment room.
 
 ## Why bother, honestly

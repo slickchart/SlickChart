@@ -9,6 +9,8 @@ draft: false
 
 Deep tissue clients often arrive believing more pressure means better results. A deep tissue consent form resets that before you start, and gives your client the words to tell you when it is too much.
 
+![Page 1 of the Deep Tissue & Sports Consent form, a printable from the SlickChart Massage Therapist Collection](/assets/blog/deep-tissue-massage-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before their session, and the recovery aftercare goes home with them.
 
 ## Describe the work honestly

@@ -10,6 +10,8 @@ draft: false
 
 Every "best software" roundup I've read has the same flaw. It ranks products that aren't trying to do the same job — a booking platform and a clinical records system end up on the same list, one of them wins, and you still have no idea whether the winner solves *your* problem.
 
+![A sample client chart in SlickChart: contact details, an allergy alert, concerns, skin type and Fitzpatrick type, and buttons for notes, photos and rebooking](/assets/blog/best-software-solo-esthetician-client-chart-screen.jpg)
+
 So instead of a ranking, here are the four kinds of software a solo esthetician actually chooses between, what each is genuinely built for, and what it costs. **I checked every price below on the company's own pricing page on 7 December 2026** (first written in October, updated because several prices and plans changed). Pricing in this category changes constantly and plans get renamed, so check it yourself before you pay anyone.
 
 **The short answer, as of December 2026:**

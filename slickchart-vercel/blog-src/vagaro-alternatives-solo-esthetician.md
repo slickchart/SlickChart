@@ -9,6 +9,8 @@ draft: false
 
 **The short answer:** if you're a solo esthetician looking past Vagaro, the three realistic options are Square Appointments (free to start if you're already on Square), GlossGenius (a polished booking experience, with forms on its middle plan), and SlickChart (built for one person, $17 a month with charting, forms and booking included). Vagaro is still a good pick if you want a full booking platform with a marketplace listing and basic SOAP notes for a low monthly price. Prices below were checked on each company's own pricing page on 10 December 2026. They change often, so check again before you pay.
 
+![The note format screen in SlickChart: SOAP, DAP, BIRP, free form, wax, brow and PMU record formats for client notes](/assets/blog/vagaro-alternatives-solo-esthetician-note-format-screen.jpg)
+
 ## What Vagaro does well
 
 It's fair to start here, because Vagaro is a strong product for the price.

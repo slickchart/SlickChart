@@ -9,6 +9,8 @@ draft: false
 
 A first full set means two hours with a client lying still, eyes closed, with adhesive a few millimeters from their eyes. Most of what decides whether that goes well is something you cannot see when they walk in: contact lenses, a recent eye surgery, a lash serum, a glue reaction at another studio.
 
+![Page 1 of the Lash & Brow Client Intake form, a printable from the SlickChart Lash & Brow Collection](/assets/blog/lash-extension-intake-form-printable-page-1.jpg)
+
 The intake form brings it out before you start. This guide follows the lash and brow client intake in the Lash and Brow Collection, which is built into [SlickChart](/slickchart) and also sold as a printable set, so you can check your own form against it section by section.
 
 ## Contact details and how to reach them

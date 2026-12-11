@@ -8,6 +8,8 @@ keywords: build an app without coding, build an app with AI, no code app, learn 
 
 I am an esthetician. No degree in anything technical, no bootcamp, and before this I had never opened a code editor. Today my app is live in both app stores.
 
+![From the Build page: the four tracks that run at the same time when you build your own app, build, business and money, brand and stores, launch](/assets/blog/build-an-app-without-coding-build-roadmap-four-tracks.jpg)
+
 I am not telling you that to impress you. I am telling you because the thing that made it possible is not the thing most people assume.
 
 ## The code was never the hard part

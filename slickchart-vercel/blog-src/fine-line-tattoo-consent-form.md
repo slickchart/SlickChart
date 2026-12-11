@@ -9,6 +9,8 @@ draft: false
 
 Fine line work looks perfect on the day. The hard conversation is about year five, when tiny lettering has softened. A fine line consent form has that conversation in writing, before your client chooses a size.
 
+![Page 1 of the Fine Line & Micro Tattoo Consent form, a printable from the SlickChart Tattoo Artist Collection](/assets/blog/fine-line-tattoo-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before their session, and the fine line aftercare goes home with them.
 
 ## Say what fine line work is, and how it ages

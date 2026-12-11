@@ -9,6 +9,8 @@ draft: false
 
 I am an esthetician. For years I paid every month for software that did most things fine and almost nothing exactly the way my room works. If you do lashes, nails, hair, brows, massage or tattoo, I would bet you know the feeling.
 
+![The Beauty Biz App Build Roadmap on a phone: pick your trades, such as esthetician and lash and brow, then your business details](/assets/blog/booking-app-built-for-your-trade-beauty-biz-roadmap-trade-picker.jpg)
+
 It is not that booking apps are bad. It is that they are built for every salon in the country at once. So the things that make your work yours end up in a notes box, a screenshot, a paper form, or a second app you also pay for.
 
 This post is about that gap, why it exists, and what changes when the app is yours.

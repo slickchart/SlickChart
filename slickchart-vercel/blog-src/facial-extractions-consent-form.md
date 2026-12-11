@@ -9,6 +9,8 @@ draft: false
 
 A classic facial feels like the lowest-risk service on the menu, and clients treat it that way. Then they get home, see small red dots where pores were cleared, and a few days later notice whiteheads. Without a word in writing, both of those look like something went wrong.
 
+![Page 1 of the Facial & Extractions Consent form, a printable from the SlickChart Esthetician Collection](/assets/blog/facial-extractions-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit.
 
 The facial consent form is less about scary risks and more about expectations and limits: what you will and will not extract, what the skin will look like for a week, and how a client can tell normal from not normal.

@@ -9,6 +9,8 @@ draft: false
 
 There is a moment in every app build when it stops being a project and starts being responsible for something. It is the day a real client types in their phone number, their allergies, or their card for a deposit.
 
+![From the Build page: the safety checks that protect your clients, from a full test that tries to break booking to a copy of each client's data](/assets/blog/four-safety-mistakes-protecting-client-data.jpg)
+
 That moment makes a lot of people nervous, and it should, a little. But most of the risk in a small business app comes from a short list of mistakes. Fix these four and you have dealt with most of what actually goes wrong. None of them needs you to read code. They need you to ask the right questions and then check the answers yourself.
 
 ## 1. One client can see another client's information

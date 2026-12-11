@@ -9,6 +9,8 @@ draft: false
 
 This is not a post about finding an idea. If you are reading this you almost certainly have one already, probably one you have been turning over for a while.
 
+![The Master Build Roadmap, a week by week checklist for building your own app with Claude](/assets/blog/the-shape-of-an-idea-that-works-master-build-roadmap.jpg)
+
 It is about something more useful and much less discussed: whether the idea you have is the right size. That single question decides more launches than talent does. The most common reason a first app never gets finished is not that the person could not build it. It is that what they set out to build quietly grew past what anyone could finish alone, and they ran out of will before they ran out of ideas.
 
 So here is how to look at yours.

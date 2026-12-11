@@ -9,6 +9,8 @@ draft: false
 
 Every chemical product on a lash and brow menu can cause a reaction: adhesive, tint, henna, lift and lamination solution. A patch test is how you look for one before the full service instead of after. But a test only protects you and your client if it is recorded, and if she understands what a clear result does and doesn't mean. That is the job of my patch test consent and record.
 
+![Page 1 of the Patch Test Consent & Record, a printable from the SlickChart Lash & Brow Collection](/assets/blog/lash-brow-patch-test-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign ahead of her test, and the prep guide goes home with her.
 
 ## A record first, a consent second

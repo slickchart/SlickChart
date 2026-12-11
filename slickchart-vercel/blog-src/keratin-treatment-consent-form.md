@@ -9,6 +9,8 @@ draft: false
 
 A smoothing treatment is the one hair service where the air in the room is part of the consent. The client sits through heat and fumes for hours, and the product you choose matters as much as your technique. So my keratin form spends less time on the look and more on what she will breathe, what she should tell you first, and what she cannot do for three days afterwards.
 
+![Page 1 of the Keratin & Smoothing Consent form, a printable from the SlickChart Hair Stylist Collection](/assets/blog/keratin-treatment-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before her appointment, and the smoothing aftercare goes home with her.
 
 ## Set expectations on time and on "permanent"

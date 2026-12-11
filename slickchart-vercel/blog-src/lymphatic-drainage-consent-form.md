@@ -9,6 +9,8 @@ draft: false
 
 Lymphatic drainage often brings in a different client: someone after surgery, with a compression garment and a surgeon's instructions. The touch is the lightest you will use, yet the health questions are some of the most serious on any massage form. A lymphatic drainage consent form handles both.
 
+![Page 1 of the Lymphatic Drainage Consent form, a printable from the SlickChart Massage Therapist Collection](/assets/blog/lymphatic-drainage-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before their session, and the lymphatic aftercare goes home with them.
 
 ## Explain why the touch is so light

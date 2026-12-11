@@ -9,6 +9,8 @@ draft: false
 
 I am an esthetician. Before I built my app I had never opened a code editor, and I built the whole thing between clients. The part everyone asks about is the code, and the code is genuinely the easy part now. You describe a screen, you get working code back.
 
+![A step from the Build roadmap: the prompt you paste into Claude to set up your Claude Project for your app](/assets/blog/describing-what-you-want-built-claude-project-setup-prompt.jpg)
+
 What nobody tells you is that the quality of what comes back is almost entirely decided by how you asked. Not by clever wording. By being specific about ordinary things.
 
 That is the skill that replaced coding for me, and it is a skill you already have some version of. If you have ever written instructions for someone covering your shift, you have done this before.

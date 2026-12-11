@@ -34,6 +34,7 @@ a{color:var(--gold)}
 ul,ol{margin:0 0 18px;padding-left:22px;color:#dbeae7}
 li{margin-bottom:9px}
 code{background:var(--panel);border:1px solid var(--edge);border-radius:5px;padding:1px 6px;font-size:.9em}
+figure{margin:26px 0}figure img{display:block;max-width:100%;max-height:640px;width:auto;height:auto;margin:0 auto;border-radius:12px;border:1px solid var(--line);background:#fff}
 blockquote{margin:22px 0;padding:14px 18px;border-left:3px solid var(--gold);background:var(--panel);border-radius:0 10px 10px 0}
 blockquote p{margin:0;color:var(--ink)}
 .meta{color:var(--muted2);font-size:14px;margin:0 0 30px}
@@ -138,9 +139,9 @@ ${keywords ? `<meta name="keywords" content="${esc(keywords)}">\n` : ''}<link re
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(canonical)}">
 <meta property="og:image" content="${share}">
-<meta property="og:image:width" content="1200">
+${ogImage && /^blog\//.test(ogImage) ? '' : `<meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:locale" content="en_US">
+`}<meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">

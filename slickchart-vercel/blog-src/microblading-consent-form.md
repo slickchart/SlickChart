@@ -9,6 +9,8 @@ draft: false
 
 With microblading, the client's skin can decide the result before you pick up a blade. Oily skin and large pores blur hair strokes, and a client who was never told that will blame the work. Then there is ghosting, the stage where her brows seem to vanish and she messages you late at night. A good consent form puts both on paper before you start.
 
+![Page 1 of the Microblading Consent form, a printable from the SlickChart PMU Collection](/assets/blog/microblading-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the aftercare below goes home with her.
 
 ## Say what microblading is, and who it suits

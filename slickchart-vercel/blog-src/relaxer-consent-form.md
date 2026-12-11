@@ -9,6 +9,8 @@ draft: false
 
 A relaxer is a commitment the client makes for every visit after this one. Her hair is changed for good, new growth comes in natural, and each retouch has to treat only that new growth. My relaxer consent form is written for that long relationship: it covers today's service and future retouches in one signature, and it spends real space on the two things it warns about most, overlap and mixed chemistry.
 
+![Page 1 of the Chemical Relaxer Consent form, a printable from the SlickChart Hair Stylist Collection](/assets/blog/relaxer-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before her appointment, and the relaxer aftercare goes home with her.
 
 ## What the client is agreeing to

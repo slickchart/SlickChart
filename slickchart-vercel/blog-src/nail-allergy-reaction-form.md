@@ -9,6 +9,8 @@ draft: false
 
 Sooner or later a client says, "I've worn gel for years and never had a problem," and then shows you itchy, red fingertips. Her history is the clue, not the reassurance. Allergies to nail products can start after years of safe use, and a short, dedicated allergy and reaction record is how you catch the pattern before it gets worse.
 
+![Page 1 of the Allergy & Reaction Record, a printable from the SlickChart Nail Artist Collection](/assets/blog/nail-allergy-reaction-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to fill in and sign before her first visit, and her nail care guide goes home with her.
 
 ## Why a separate allergy record

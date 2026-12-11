@@ -9,6 +9,8 @@ draft: false
 
 A new facial client arrives with a lot you cannot see by looking: a prescription retinoid, a cold sore history, a filler appointment last week, an allergy to the numbing cream you keep in the drawer. The intake form brings that out before you touch their skin, and it tells you what they actually came in to fix.
 
+![Page 1 of the Client Intake & Health History form, a printable from the SlickChart Esthetician Collection](/assets/blog/esthetician-intake-form-printable-page-1.jpg)
+
 This is the intake form built into the Esthetician Collection in [SlickChart](/esthetician-app). Here is what it asks and why each part is there, so you can check your own form against it.
 
 ## Contact details you will actually use

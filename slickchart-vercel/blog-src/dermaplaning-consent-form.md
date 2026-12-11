@@ -9,6 +9,8 @@ draft: false
 
 Every esthetician who offers dermaplaning has heard it: "Won't it grow back thicker?" A good consent form answers that in writing before the client asks, so the first blunt-feeling morning afterwards does not turn into a worried message.
 
+![Page 1 of the Dermaplaning Consent form, a printable from the SlickChart Esthetician Collection](/assets/blog/dermaplaning-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit.
 
 Dermaplaning looks gentle, and mostly it is. That is exactly why the form deserves care. Clients do not expect a blade treatment to carry risks, so the form is where you set honest expectations without scaring anyone off.

@@ -9,6 +9,8 @@ draft: false
 
 A sleeve is not one appointment. It is a plan that runs across months, and the client who signs on for it needs to know that an unfinished piece looks unfinished, that long sessions are hard on the body, and that each area has to heal before you touch it again. A large-scale consent form puts that plan on paper.
 
+![Page 1 of the Large-Scale & Realism Consent form, a printable from the SlickChart Tattoo Artist Collection](/assets/blog/large-scale-tattoo-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before each session, and the large tattoo aftercare goes home with them.
 
 ## Say what the work is, and what it asks of them

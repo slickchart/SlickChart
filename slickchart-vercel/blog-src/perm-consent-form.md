@@ -9,6 +9,8 @@ draft: false
 
 The most important question on a perm form is one a client may not know the answer to: has this hair ever been relaxed? Hair history matters for every chemical service, but with a perm, one wrong answer can mean serious breakage. So my permanent wave form asks it directly, gives "not sure" an honest home, and builds a test curl into the consent itself.
 
+![Page 1 of the Permanent Wave Consent form, a printable from the SlickChart Hair Stylist Collection](/assets/blog/perm-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before her appointment, and the curl aftercare goes home with her.
 
 ## What the service is

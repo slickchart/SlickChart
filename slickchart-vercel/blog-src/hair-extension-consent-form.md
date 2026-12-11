@@ -9,6 +9,8 @@ draft: false
 
 Extensions are the only service on this list with no chemistry in it, and that is exactly why clients underestimate them. The risk is mechanical: weight, tension and time. The client controls a lot of it, by brushing, drying her roots and coming back for move-ups. So my extension consent form reads less like a chemical warning and more like a care agreement she signs at the start.
 
+![Page 1 of the Hair Extension Consent form, a printable from the SlickChart Hair Stylist Collection](/assets/blog/hair-extension-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before her appointment, and the extension aftercare goes home with her.
 
 ## What the service is, and the upkeep it needs

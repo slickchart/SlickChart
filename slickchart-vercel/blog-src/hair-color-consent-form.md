@@ -9,6 +9,8 @@ draft: false
 
 Most color complaints are not really about the formula. They are about expectations: the photo she loved, the box dye she forgot to mention, the gray that never quite covered. A color consent form is where all of that gets said out loud, and signed, before you mix a single bowl.
 
+![Page 1 of the Hair Color Consent form, a printable from the SlickChart Hair Stylist Collection](/assets/blog/hair-color-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before her appointment, and the color aftercare goes home with her.
 
 ## Say what the service is, and how long it lasts

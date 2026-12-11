@@ -9,6 +9,8 @@ draft: false
 
 The best time to learn that a client's last tattoo stayed raised and itchy is before you draw the next one. A tattoo intake form collects that history, the health answers that mean you wait, and the design details, so the session is about the tattoo and not a surprise.
 
+![Page 1 of the Tattoo Client Intake form, a printable from the SlickChart Tattoo Artist Collection](/assets/blog/tattoo-intake-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to fill in before their consultation, and their answers are on file when they arrive.
 
 ## Contact details and the age check

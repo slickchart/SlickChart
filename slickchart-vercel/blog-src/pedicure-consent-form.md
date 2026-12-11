@@ -9,6 +9,8 @@ draft: false
 
 A pedicure looks like the most relaxing service on your menu, and for most clients it is. It is also the service where the health questions matter most. Feet hide things: a bug bite, a fresh shave, a sore toenail. A pedicure consent form exists to bring those up while she is still in the waiting chair, not with her feet in the water.
 
+![Page 1 of the Pedicure Consent form, a printable from the SlickChart Nail Artist Collection](/assets/blog/pedicure-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before her pedicure, and the foot aftercare goes home with her.
 
 ## What the pedicure includes

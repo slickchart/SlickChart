@@ -9,6 +9,8 @@ draft: false
 
 Powder brows are often where a client lands after you have told her strokes will blur in her skin. That makes the consent form for shading a little different from a microblading form. It needs to name the style she chose, set expectations for a softer and more solid look, and be honest about the one risk that is specific to shading: too much of it.
 
+![Page 1 of the Powder & Ombré Brow Consent form, a printable from the SlickChart PMU Collection](/assets/blog/powder-brows-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the aftercare below goes home with her.
 
 ## Name the style before anything else

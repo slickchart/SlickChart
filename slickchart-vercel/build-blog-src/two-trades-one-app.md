@@ -8,6 +8,8 @@ keywords: esthetician and lash artist, booking app for multiple services, combo 
 
 Plenty of beauty pros do more than one thing. Skin and lashes. Brows and lashes. Hair and nails. Facials and waxing. Clients love it, because one visit covers two jobs. In my own business, I pair nutrition consults with skin treatments. The treatment comes first, then we talk about what is happening on the inside. Your booking app, on the other hand, often handles it badly.
 
+![The Beauty Biz App Build Roadmap on a phone: pick your trades, such as esthetician and lash and brow, then your business details](/assets/blog/two-trades-one-app-beauty-biz-roadmap-trade-picker.jpg)
+
 Look at booking pages from pros who offer two trades and the same patterns come up. Some sell the pairing as a single "combo" service with its own name and price. Some ask clients to book the second service separately, with a note saying it must come straight after the first. Some list one service as an add-on to another. Each is a reasonable workaround. None of them is the booking app understanding that two different trades just met in one appointment.
 
 ## What actually meets when two services meet

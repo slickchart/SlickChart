@@ -9,6 +9,8 @@ draft: false
 
 Brow lamination is a service where the order of things matters. The lotions reshape the hairs first, any tidying comes after, and then the brows need to be left alone for a full day so the set holds. My lamination consent puts all three in front of the client before she sits down.
 
+![Page 1 of the Brow Lamination Consent form, a printable from the SlickChart Lash & Brow Collection](/assets/blog/brow-lamination-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the aftercare goes home with her.
 
 ## What the client is agreeing to

@@ -90,6 +90,26 @@ const STATIC_PAGES = [
 ];
 
 // ── frontmatter ────────────────────────────────────────────────────────────
+// Size of a blog picture, read from the file itself. The picture must live in assets/blog/, be a
+// JPEG or PNG, have a file name made of words (it is part of what Google reads) and alt text that
+// describes it in at least a few words.
+function imageSize(src, alt, slug) {
+  const where = slug + ': image ' + src;
+  if (!/^\/assets\/blog\/[a-z0-9]+(-[a-z0-9]+){2,}\.(jpe?g|png)$/.test(src)) throw new Error(where + ' must be /assets/blog/<descriptive-words>.jpg (lowercase words joined by hyphens)');
+  if (alt.trim().split(/\s+/).length < 5) throw new Error(where + ': alt text "' + alt + '" is too short; describe what the picture shows');
+  const file = path.join(ROOT, src);
+  if (!fs.existsSync(file)) throw new Error(where + ' does not exist');
+  const b = fs.readFileSync(file);
+  if (b[0] === 0x89 && b[1] === 0x50) return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+  for (let i = 2; i < b.length - 9;) {
+    if (b[i] !== 0xff) { i++; continue; }
+    const m = b[i + 1], len = b.readUInt16BE(i + 2);
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { w: b.readUInt16BE(i + 7), h: b.readUInt16BE(i + 5) };
+    i += 2 + len;
+  }
+  throw new Error(where + ': could not read its size');
+}
+
 function parse(raw, slug) {
   const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
   if (!m) throw new Error(slug + ': missing --- frontmatter block');
@@ -181,7 +201,13 @@ for (const B of BLOGS) {
     const slug = f.replace(/\.md$/, '');
     if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) throw new Error(slug + ': slug must be lowercase letters, digits and hyphens');
     const { meta, body } = parse(fs.readFileSync(path.join(SRC, f), 'utf8'), slug);
-    return { slug, meta, body, html: markdown(body), url: SITE + B.base + '/' + slug };
+    const images = [];
+    const html = markdown(body, { img: (src, alt) => { images.push(src); return imageSize(src, alt, slug); } });
+    // Every published post shows at least one real picture (Ashley's rule, 2026-12-10): a real form
+    // page or a real app screen, with a descriptive file name and alt text, so it can show in Google
+    // Images. The first one is also the picture shared with the link.
+    if (!meta.draft && !images.length) throw new Error(B.src + '/' + f + ': a published post needs at least one image, e.g. ![Page 1 of the ... form](/assets/blog/' + slug + '.jpg) (see ' + B.src + '/README.md)');
+    return { slug, meta, body, html, images, url: SITE + B.base + '/' + slug };
   }).sort((a, b) => (a.meta.date < b.meta.date ? 1 : -1));   // newest first
 
   // A draft is written but NOT published: no page, no sitemap entry, no link from the index. It stays a
@@ -213,7 +239,7 @@ for (const B of BLOGS) {
         author: { '@type': 'Person', name: 'Ashley Watson', url: SITE + '/about' },
         publisher: { '@type': 'Organization', name: 'SlickChart', logo: { '@type': 'ImageObject', url: SITE + '/icon-512.png' } },
         mainEntityOfPage: { '@type': 'WebPage', '@id': p.url },
-        image: SITE + '/assets/' + (B.ogImage || 'og-image-marine.jpg?v=4').split('?')[0],
+        image: p.images.length ? SITE + p.images[0] : SITE + '/assets/' + (B.ogImage || 'og-image-marine.jpg?v=4').split('?')[0],
         inLanguage: 'en-US'
       }, {
         '@type': 'BreadcrumbList',
@@ -226,7 +252,7 @@ for (const B of BLOGS) {
     };
     const html = head({
       title: p.meta.title + TITLE_SUFFIX, description: p.meta.description, canonical: p.url,
-      keywords: p.meta.keywords, jsonld, ogType: 'article', headerCta: B.headerCta, ogImage: B.ogImage, banner: B.banner
+      keywords: p.meta.keywords, jsonld, ogType: 'article', headerCta: B.headerCta, ogImage: p.images.length ? p.images[0].replace(/^\/assets\//, '') : B.ogImage, banner: B.banner
     })
       + `\n<main><div class="wrap">
 <a class="back" href="${B.base}">&larr; All posts</a>

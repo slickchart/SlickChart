@@ -9,6 +9,8 @@ draft: false
 
 Once your app starts working, a particular worry turns up: *I cannot read any of this, so how would I know if it is broken?*
 
+![The booking requests screen in SlickChart, where a new client's request waits for the provider to confirm or decline it](/assets/blog/testing-an-app-you-cannot-read-booking-requests-screen.jpg)
+
 I had it too. The honest answer surprised me: you are better placed to test your app than you think. Not because testing is easy, but because the code being correct and the app being right are two different things, and only one of them is a code question.
 
 ## Running is not the same as working

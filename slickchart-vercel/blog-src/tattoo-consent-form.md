@@ -9,6 +9,8 @@ draft: false
 
 Every client knows a tattoo is permanent. Fewer know that an ink allergy can appear years later, or that blowout cannot be undone. A tattoo consent form puts all of that on paper while the design is still a stencil.
 
+![Page 1 of the Standard Tattoo Consent form, a printable from the SlickChart Tattoo Artist Collection](/assets/blog/tattoo-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before their session, and the tattoo aftercare goes home with them.
 
 ## Say what the service is

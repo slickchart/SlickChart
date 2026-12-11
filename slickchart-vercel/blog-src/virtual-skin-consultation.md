@@ -8,6 +8,8 @@ keywords: virtual skin consultation, virtual esthetician consultation, online sk
 
 I started offering virtual consults to grow my income without adding more hours of service time. A virtual skin consultation is the easiest way into [virtual esthetics](/blog/virtual-esthetician), because you already do it. Every "can I send you a pic of my chin?" DM is a consult. The difference is whether it is a scattered thread you answer for free at 10pm, or a consult with a clear shape, a record and a result the client can act on.
 
+![The photo consult queue in SlickChart: two clients have sent photos for a virtual skin consultation, ready for the esthetician's notes](/assets/blog/virtual-skin-consultation-photo-consult-queue.jpg)
+
 There are two kinds worth offering, and they suit different moments.
 
 ## The skin analysis (photo) consult

@@ -9,6 +9,8 @@ draft: false
 
 Prenatal massage is one of the kindest services on a massage menu, and one where the paperwork earns its keep. Your client's body changes week to week. A prenatal consent form explains how the session is adapted and makes the warning signs clear before anyone lies down.
 
+![Page 1 of the Prenatal Massage Consent form, a printable from the SlickChart Massage Therapist Collection](/assets/blog/prenatal-massage-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before their session, and the prenatal aftercare goes home with them.
 
 ## Start with who is caring for the pregnancy

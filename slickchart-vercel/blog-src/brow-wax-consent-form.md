@@ -9,6 +9,8 @@ draft: false
 
 Brow waxing is the shortest service on my lash and brow menu, and the one where a skipped question can cost the most. A client who forgot to mention her retinoid can leave with lifted skin right above her eyes. My brow wax and shaping consent is built to catch that before the wax is warm.
 
+![Page 1 of the Brow Wax & Shaping Consent form, a printable from the SlickChart Lash & Brow Collection](/assets/blog/brow-wax-consent-form-printable-page-1.jpg)
+
 This exact form is built into [SlickChart](/slickchart): send it to your client's phone to sign before the visit, and the aftercare goes home with her.
 
 ## One form for wax, tweeze or thread

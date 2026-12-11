@@ -9,6 +9,8 @@ draft: false
 
 I am an esthetician. I built my app between clients, with no prior tech background, and got it into both app stores. The thing I would most like to go back and tell myself has nothing to do with code.
 
+![The first week of the Build roadmap checklist, with the email, password and Claude Project steps ticked off](/assets/blog/start-the-clocks-week-one-week-one-build-checklist.jpg)
+
 It is this: in week one, you are not really building. You are starting clocks.
 
 ## There are two kinds of time and they behave completely differently

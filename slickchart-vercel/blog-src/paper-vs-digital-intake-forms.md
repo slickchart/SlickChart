@@ -8,6 +8,8 @@ keywords: paper vs digital intake forms, digital consent forms esthetician, esth
 
 I used a clipboard for years. It worked. A new client sat down, filled in the front and back, signed at the bottom, and the page went into a folder. Nothing crashed, nobody needed a password, and nobody ever asked me how to download an app.
 
+![A digital intake form in SlickChart as the client sees it on her phone, with health history questions to check before the visit](/assets/blog/paper-vs-digital-intake-forms-digital-intake-form-preview.jpg)
+
 So this is not a post telling you paper is wrong. Plenty of good estheticians, waxers and PMU artists still run on paper and their clients are safe. It is a look at what paper does well, where it quietly lets a one-person studio down, and what to check before you move anything online.
 
 ## What paper genuinely does well
