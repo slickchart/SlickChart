@@ -6,6 +6,14 @@ Every session: check this list whenever a change turns out to need a store build
 
 ## Wanted
 
+### New App Store name, subtitle, keywords and description (2026-12-11)
+- **Why:** Apple only changes these with a new version. The new copy is in
+  `slickchart-vercel/STORE-LISTING-COPY.md` (top section): name "SlickChart: Esthetician Charts",
+  subtitle "Consent Forms, Booking & Notes", the new keyword list and description. Google Play's
+  copy can change without a build.
+- **Also:** write the next version's What's New as one short list; the live 1.0.5 notes repeat
+  "As always, your clients use SlickChart free" three times.
+
 ### Open the phone apps without waiting on the network (offline-first shell)
 - **Why:** today both apps load `https://slickchart.app/slickchart` live (`capacitor.config.json`
   `server.url`), so every open waits for the server's answer before anything draws: about 0.4 s

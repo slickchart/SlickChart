@@ -1,4 +1,99 @@
-# App Store & Google Play — listing copy (draft)
+# App Store & Google Play — listing copy
+
+**Updated 2026-12-11 for search** (thread "Tune App Store and Google Play listings"). Before this,
+the listing said only "SlickChart" + "Protect & grow your business", and on 2026-12-10 SlickChart did
+not appear in the top 30 (Play) or top 200 (Apple lookup) for "esthetician", "consent forms",
+"client intake forms", "spa client notes", "massage soap notes" — only for its own name. Re-run those
+searches about two weeks after each change goes live.
+
+Rules checked against the stores' own pages: Apple name/subtitle 30 chars, keywords 100 bytes, no
+words repeated from name/subtitle, no other company names (so no "square"). Play title 30 chars, no
+emoji/ALL CAPS, no ranking/price/promo words in the title, no anonymous testimonials. Price is left
+out on purpose (subscription is bought on the web). Every feature named is on index.html.
+
+Apple: name, subtitle, keywords and description change only with a new version (see
+NEXT-STORE-BUILD.md). Promotional text can change any time.
+
+---
+
+## Name / title (both stores, 30 max)
+**SlickChart: Esthetician Charts** (30/30)
+
+## Subtitle (Apple, 30 max)
+**Consent Forms, Booking & Notes** (30/30)
+
+## Short description (Google Play, 80 max)
+**Client charts, consent forms, booking and virtual consults for beauty pros** (74/80)
+
+## Promotional text (Apple, 170 max, no review needed)
+**Booking, consent forms, client charts and virtual consults in one app, set up for your craft on day one. Your clients use it free, with no app to download.** (155/170)
+
+## Keywords (Apple, 100 max, no spaces)
+```
+facial,lash,brow,pmu,tattoo,massage,soap,intake,client,salon,beauty,spa,photo,consult,waiver,record
+```
+(99/100)
+
+## Full description (both stores, 4000 max)
+
+SlickChart is the all-in-one app for estheticians and beauty pros: client charts, consent and intake forms, booking, before and after photos, and virtual consults, all in one place. It is made by a licensed esthetician for solo providers in skin, lash and brow, PMU and microblading, tattoo, massage, nails, hair, and wellness.
+
+SET UP FOR YOUR CRAFT ON DAY ONE
+Tell SlickChart what you do and it builds itself around your work. Intake forms, consent forms, liability waivers, note templates, and aftercare guides come ready for your service, so you never start at a blank screen. Edit any of them, or build your own with the drag-and-drop form builder.
+
+CLIENT CHARTS AND NOTES
+• Facial charts, face charting, SOAP and DAP notes, and color formulas, depending on your service
+• Voice notes, so you can chart without typing
+• Every visit, note, form, photo, and product in one secure client record
+• Pre-visit check-ins and intake forms that flag contraindications before the appointment
+
+CONSENT FORMS AND WAIVERS
+• Clients sign on their own phone, and every form is saved with the date and time
+• Forms send themselves before a visit
+• A spot for your license and insurance, with reminders before they expire
+
+BEFORE AND AFTER PHOTOS
+• A dated photo timeline for every client, with side-by-side compare
+• Download all your photos at once whenever you need them
+
+BOOKING AND PAYMENTS
+• Your own booking page, synced with Google and Apple Calendar
+• One-tap rebooking for a client's next visit
+• Invoicing, payments, tips, and per-line sales tax
+• Product inventory and income reports for you or your tax preparer
+• Already on Square? Connect it and your bookings and clients stay in sync
+
+VIRTUAL CONSULTS
+• Photo consults: clients send guided photos of their skin and answer your questions from their phone
+• Product consults: clients list what is on their shelf and you send your picks back
+• Share your consult link in your Instagram bio or on your website
+
+EARN OUTSIDE THE TREATMENT ROOM
+• Turn your notes into a shoppable homecare plan
+• Each product you recommend can be reserved for pickup, bought from your own online store, or bought through your affiliate links or Amazon tag
+• Build courses and guides right in the app and send them to clients
+• SlickChart never takes a cut of your sales
+
+A CLIENT APP WITH YOUR BRANDING
+Each client gets a private link to their own space with your logo: their next appointment, aftercare and homecare, session summaries, product picks, forms, and two-way messaging with you. Clients use it free, with no app to download and no login.
+
+OPTIONAL AI THAT SAVES TIME
+• A pre-visit brief before each appointment
+• Session summaries written from your notes
+• Help reading consult photos
+AI features are optional and can be turned off at any time.
+
+BUILT FOR TRUST
+Your records sync securely to the cloud, so nothing lives on only one device. You can permanently delete your account and all of its data from inside the app at any time.
+
+SlickChart requires a subscription.
+
+SlickChart is a practice-management tool, not a medical device, and does not provide medical advice.
+
+---
+
+## Previous copy (before 2026-12-11), kept for reference
+
 
 Copy/paste into App Store Connect and Play Console. Tweak the voice to taste. Character limits noted;
 stay under them. Don't mention other platforms or use words like "best/#1" (both stores dislike them).
