@@ -16706,13 +16706,22 @@ function createCustomProd(id){
 }
 function toggleProdInOffice(id,aid){const a=affiliateLinks.find(x=>x.id===aid);if(a){a.inOffice=!a.inOffice;a._ts=Date.now();try{persistAffiliateLinks();}catch(e){}}_rerenderRecs(id);}
 function _amazonIsStore(u){return /\/(shop|stores)\//i.test(u||'');}
+// An Amazon link that earns her a commission: her tag, a short link (made with a tag) or her storefront.
+// Amazon's Operating Agreement requires the disclosure wherever such a link is shown.
+function _amazonIsAffiliate(u){return /[?&]tag=/i.test(u||'')||/^(https?:\/\/)?(amzn\.to|a\.co)\//i.test(u||'')||_amazonIsStore(u);}
 function _codeLine(code){const c=(code||'').replace(/'/g,"\\'");return `<div style="display:flex;align-items:center;gap:8px;margin-top:4px;padding:7px 11px;background:var(--accent-tint);border:1px dashed var(--accent);border-radius:8px;"><i class="ti ti-discount-2" aria-hidden="true" style="font-size:16px;color:var(--accent-strong);flex-shrink:0;"></i><div style="flex:1;min-width:0;font-size:16px;color:var(--p-mut);">Code <b style="color:var(--accent-strong);letter-spacing:.03em;">${code}</b> at checkout</div><button onclick="event.preventDefault();event.stopPropagation();copyCode('${c}')" style="border:1px solid var(--accent);background:none;color:var(--accent-strong);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0;">Copy</button></div>`;}
 function copyCode(code){_copyToClipboard(code,`Code "${code}" copied`);}
 function amazonBuyUrl(p){
   const tag=amazonAssociates.tag;
   if(p&&p.amazon){
-    if(tag&&!/[?&]tag=/i.test(p.amazon))return p.amazon+(p.amazon.includes('?')?'&':'?')+'tag='+tag;
-    return p.amazon;
+    if(!tag)return p.amazon;
+    // amzn.to / a.co short links already carry the tag of whoever made them; adding ?tag= to the short
+    // address does nothing, so leave them as she pasted them.
+    if(/^(amzn\.to|a\.co|amzn\.com)\//i.test(p.amazon))return p.amazon;
+    // A link copied from a blogger or influencer carries THEIR tag, which would send her client's
+    // commission to them. Her own tracking ID replaces it.
+    if(/[?&]tag=/i.test(p.amazon))return p.amazon.replace(/([?&]tag=)[^&#]*/i,'$1'+tag);
+    return p.amazon+(p.amazon.includes('?')?'&':'?')+'tag='+tag;
   }
   return amazonAssociates.store||'';   // fall back to the provider's Amazon storefront
 }
@@ -16725,6 +16734,7 @@ function openBuyOptionsP(aid){
   if(p.url)rows.push(blk(`<a href="https://${p.url}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--p-line-ctl);border-radius:12px;text-decoration:none;"><i class="ti ti-external-link" style="font-size:18px;color:var(--accent-strong);"></i><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Shop at ${p.brand||'brand site'}</div><div style="font-size:14px;color:var(--p-mut);word-break:break-all;">${p.url}</div></div></a>`,p.urlCode));
   const amz=amazonBuyUrl(p);
   if(amz)rows.push(blk(`<a href="https://${amz}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--p-line-ctl);border-radius:12px;text-decoration:none;"><i class="ti ti-brand-amazon" style="font-size:18px;color:var(--accent-strong);"></i><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">${_amazonIsStore(amz)?'Shop in your Amazon store':'Buy on Amazon'}</div><div style="font-size:14px;color:var(--p-mut);word-break:break-all;">${amz}</div></div></a>`,p.amazonCode));
+  if(amz&&_amazonIsAffiliate(amz))rows.push(`<div class="az-disclose" style="font-size:14px;color:var(--p-mut);line-height:1.5;margin:2px 2px 0;">As an Amazon Associate, ${_fileEsc(_providerFirstName()||'your provider')} earns from qualifying purchases.</div>`);
   if(!rows.length)return;
   const ov=document.createElement('div');ov.id='buy-sheet';
   ov.style.cssText='position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;width:var(--ov-w,390px);max-width:100%;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px 16px;box-sizing:border-box;';
@@ -29804,6 +29814,7 @@ function switchShopTab(tab){
     <div style="padding:0 16px 8px;display:flex;gap:8px;flex-wrap:wrap;">
       <button onclick="nav('import-products')" style="display:inline-flex;align-items:center;gap:5px;background:var(--surf1);color:var(--p-mut);border:1px solid var(--p-line-ctl);border-radius:8px;padding:6px 11px;font-size:14px;cursor:pointer;font-family:inherit;"><i class="ti ti-file-spreadsheet" style="font-size:16px;color:var(--accent-strong);"></i> Import from CSV</button>
       <button onclick="nav('integrations')" style="display:inline-flex;align-items:center;gap:5px;background:var(--surf1);color:var(--p-mut);border:1px solid var(--p-line-ctl);border-radius:8px;padding:6px 11px;font-size:14px;cursor:pointer;font-family:inherit;"><i class="ti ti-plug" style="font-size:16px;color:var(--accent-strong);"></i> Sync from Square</button>
+      <button id="shop-amazon-btn" onclick="nav('amazon-store')" style="display:inline-flex;align-items:center;gap:5px;background:var(--surf1);color:var(--p-mut);border:1px solid var(--p-line-ctl);border-radius:8px;padding:6px 11px;font-size:14px;cursor:pointer;font-family:inherit;"><i class="ti ${amazonAssociates.tag?'ti-circle-check':'ti-brand-amazon'}" style="font-size:16px;color:var(--accent-strong);"></i> ${amazonAssociates.tag?'Amazon Associates':'Earn from Amazon links'}</button>
     </div>
     <div style="padding:0 16px 6px;"><div style="position:relative;"><i class="ti ti-search" aria-hidden="true" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--p-mut);"></i><input id="shop-search" oninput="filterShopProducts(this.value)" placeholder="Search products or brands…" style="width:100%;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:9px 11px 9px 34px;font-size:16px;color:var(--p-ink);font-family:inherit;box-sizing:border-box;outline:none;"></div></div>
     ${affiliateLinks.map((a,i)=>{const chans=[];if(a.inOffice)chans.push(['ti-building-store','In office']);if(a.site)chans.push(['ti-shopping-bag','Your store'+(a.siteCode?' · '+a.siteCode:'')]);if(a.url)chans.push(['ti-external-link',(a.brand||'Brand')+(a.urlCode?' · '+a.urlCode:'')]);if(a.amazon)chans.push(['ti-brand-amazon','Amazon'+(a.amazonCode?' · '+a.amazonCode:'')]);return`
@@ -43858,7 +43869,8 @@ function renderAddAffiliate(ei){
     <span class="fl-lbl">Affiliate / brand link</span><input class="fi" id="af-url" aria-label="Affiliate or brand URL" placeholder="brand.com/ref/jessica" value="${(p.url||'').replace(/"/g,'&quot;')}" style="margin-bottom:6px;">
     <input class="fi" id="af-url-code" aria-label="Brand site discount code" placeholder="↳ Brand site discount code (optional)" value="${(p.urlCode||'').replace(/"/g,'&quot;')}" style="margin-bottom:12px;font-size:16px;background:var(--p-bg2);">
     <span class="fl-lbl">Amazon link</span><input class="fi" id="af-amazon" aria-label="Amazon URL" placeholder="amazon.com/dp/..." value="${(p.amazon||'').replace(/"/g,'&quot;')}" style="margin-bottom:6px;">
-    <input class="fi" id="af-amazon-code" aria-label="Amazon discount code" placeholder="↳ Amazon code (optional)" value="${(p.amazonCode||'').replace(/"/g,'&quot;')}" style="margin-bottom:12px;font-size:16px;background:var(--p-bg2);">
+    <input class="fi" id="af-amazon-code" aria-label="Amazon discount code" placeholder="↳ Amazon code (optional)" value="${(p.amazonCode||'').replace(/"/g,'&quot;')}" style="margin-bottom:6px;font-size:16px;background:var(--p-bg2);">
+    <div id="af-amazon-hint" style="font-size:14px;color:var(--p-mut);line-height:1.5;margin:0 2px 12px;"><i class="ti ti-brand-amazon" aria-hidden="true" style="font-size:14px;color:var(--accent-strong);"></i> ${amazonAssociates.tag?`Your tracking ID <b>${_fileEsc(amazonAssociates.tag)}</b> is added to this link for you.`:`To earn a commission on Amazon links, set up Amazon Associates from <b>Shop</b> → <b>Earn from Amazon links</b>.`}</div>
     <span class="fl-lbl">Affiliate commission rate</span>
     <div style="display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;">${commissions.map(r=>`<button onclick="document.querySelectorAll('.comm-opt').forEach(b=>{b.style.borderColor='var(--p-line)';b.style.color='var(--p-mut)';});this.style.borderColor='var(--accent)';this.style.color='var(--accent-strong)';window._afComm='${r}';" class="comm-opt" data-r="${r}" style="flex:1;min-width:44px;border:1px solid ${p.commission===r?'var(--accent)':'var(--p-chip)'};background:var(--surf1);border-radius:8px;padding:8px 4px;font-size:16px;color:${p.commission===r?'var(--accent)':'var(--p-mut)'};cursor:pointer;">${r}</button>`).join('')}</div>
     <button class="btnp" style="border-radius:8px;margin-bottom:${editing?'10px':'20px'};" onclick="saveAffiliate(${editing?ei:'undefined'})"><i class="ti ti-check"></i> ${editing?'Save product':'Add product'}</button>
@@ -43940,25 +43952,96 @@ function saveAffiliate(ei){
 }
 
 // ── AMAZON ASSOCIATES STORE ──
+// Setup guide + her tracking ID (Ashley, 2026-12-12: "a guide of how to set up their amazon associates
+// account in order to use those links to get a commission"). Every line of the guide comes from Amazon's
+// own pages, checked 2026-12-12: Application Review Process (3 qualifying sales within 180 days,
+// personal orders do not count, a public site or social page with original content, the exact page URL),
+// the Operating Agreement (disclosure "As an Amazon Associate I earn from qualifying purchases") and the
+// Program Policies (no offline/printed use, no incentives, no buying through your own links, no
+// friends/family buying, prices only when Amazon serves them). Re-check those pages before changing a step.
+const _AZ_HOME='https://affiliate-program.amazon.com/';
+const _AZ_RULES='https://affiliate-program.amazon.com/help/operating/policies';
+// A tracking ID pasted on its own, or pulled out of any Amazon link that carries one (tag=yourname-20).
+function _azParseTag(v){
+  v=String(v||'').trim();
+  const m=v.match(/[?&]tag=([^&#\s]+)/i);
+  if(m){try{v=decodeURIComponent(m[1]);}catch(e){v=m[1];}}
+  return v.replace(/\s+/g,'').replace(/[^A-Za-z0-9-]/g,'');
+}
+// Amazon tracking IDs end in a dash and two digits (-20 in the US, -21/-22 elsewhere).
+function _azTagLooksRight(t){return /^[A-Za-z0-9][A-Za-z0-9-]*-\d{2}$/.test(t||'');}
+function _azParseStore(v){return String(v||'').trim().replace(/^https?:\/\//i,'').replace(/^www\./i,'');}
+function _azStoreLooksRight(u){return !u||/^(amazon\.[a-z.]+|amzn\.to)\//i.test(u);}
+function _azCheck(){
+  const tEl=document.getElementById('az-tag'),sEl=document.getElementById('az-store'),w=document.getElementById('az-warn');if(!w)return;
+  const t=_azParseTag(tEl&&tEl.value),u=_azParseStore(sEl&&sEl.value),msgs=[];
+  if(tEl&&tEl.value.trim()&&!_azTagLooksRight(t))msgs.push('A tracking ID usually ends in a dash and two numbers, like <b>yourname-20</b>. Check it at the top right of Associates Central.');
+  if(!_azStoreLooksRight(u))msgs.push('The storefront link should start with <b>amazon.com/shop/</b>.');
+  w.innerHTML=msgs.map(m=>`<div style="display:flex;gap:8px;align-items:flex-start;margin-top:6px;font-size:14px;color:var(--p-amber);line-height:1.5;"><i class="ti ti-alert-triangle" aria-hidden="true" style="font-size:16px;margin-top:2px;"></i><span>${m}</span></div>`).join('');
+}
+function _azStep(n,title,body,extra){
+  return `<div class="az-step" style="display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--p-line);">
+    <div aria-hidden="true" style="flex-shrink:0;width:28px;height:28px;border-radius:50%;background:var(--accent-tint);border:1px solid var(--accent);color:var(--accent-strong);font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;">${n}</div>
+    <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:4px;">${title}</div><div style="font-size:15px;color:var(--p-mut);line-height:1.6;">${body}</div>${extra||''}</div></div>`;
+}
 function renderAmazonStore(){
   setNav('more');
-  document.getElementById('tt').textContent='Amazon Store';
+  document.getElementById('tt').textContent='Amazon Associates';
+  const tag=amazonAssociates.tag||'', store=amazonAssociates.store||'', on=!!tag;
+  const ext=(href,label)=>`<a href="${href}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:8px 14px;font-size:15px;font-weight:600;text-decoration:none;"><i class="ti ti-external-link" aria-hidden="true" style="font-size:16px;"></i> ${label}</a>`;
+  const rule=t=>`<li style="margin:0 0 6px;">${t}</li>`;
   S.innerHTML=`
   <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:flex-end;">
     <button onclick="saveAmazonStore()" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:6px 14px;font-size:16px;font-weight:500;cursor:pointer;">Save</button>
   </div>
   <div style="padding:14px 16px 0;">
-    <div style="margin-bottom:16px;background:var(--p-blue-bg);border:1px solid var(--p-blue-line);border-radius:12px;padding:10px 12px;font-size:16px;color:var(--p-blue);line-height:1.5;">Connect your Amazon Associates account. Every "Buy on Amazon" then routes through your affiliate tag, and products without their own Amazon link point clients to your storefront.</div>
-    <span class="fl-lbl">Associates tag (store ID)</span><input class="fi" id="az-tag" aria-label="Amazon Associates tag" value="${(amazonAssociates.tag||'').replace(/"/g,'&quot;')}" placeholder="yourname-20" style="margin-bottom:12px;">
-    <span class="fl-lbl">Storefront URL</span><input class="fi" id="az-store" aria-label="Amazon storefront URL" value="${(amazonAssociates.store||'').replace(/"/g,'&quot;')}" placeholder="amazon.com/shop/yourname" style="margin-bottom:14px;">
-    <div style="font-size:16px;color:var(--p-mut);line-height:1.6;margin-bottom:16px;">Products with their own Amazon link get your tag appended automatically. Products without one fall back to your storefront.</div>
-    <button class="btnp" style="border-radius:8px;margin-bottom:20px;" onclick="saveAmazonStore()"><i class="ti ti-check"></i> Save Amazon settings</button>
+    <div id="az-status" style="margin-bottom:14px;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:flex-start;font-size:16px;line-height:1.5;${on?'background:var(--p-green-bg);border:1px solid var(--p-green-line);color:var(--p-green);':'background:var(--p-blue-bg);border:1px solid var(--p-blue-line);color:var(--p-blue);'}">
+      <i class="ti ${on?'ti-circle-check':'ti-brand-amazon'}" aria-hidden="true" style="font-size:20px;margin-top:1px;"></i>
+      <div>${on?`Connected. Every Amazon link you send carries your tracking ID <b>${_fileEsc(tag)}</b>, so the sale counts for you.`:`Earn a commission when a client buys a product you recommend on Amazon. You need your own free Amazon Associates account. The steps below take about 15 minutes.`}</div>
+    </div>
+
+    <details id="az-guide" ${on?'':'open'} style="background:var(--surf1);border:1px solid var(--p-line);border-radius:12px;padding:4px 14px 6px;margin-bottom:16px;">
+      <summary style="cursor:pointer;font-size:16px;font-weight:600;color:var(--p-ink);padding:10px 0;list-style:none;display:flex;align-items:center;gap:8px;"><i class="ti ti-list-check" aria-hidden="true" style="font-size:18px;color:var(--accent-strong);"></i> How to set up Amazon Associates</summary>
+      ${_azStep(1,'Have a public page ready','Amazon checks that you share products somewhere public before it approves you. Your Instagram, TikTok, YouTube, Facebook business page or your own website all work. Amazon looks for real posts of your own (about 10 is a good start). For a social page it usually looks for about 500 followers, and the page must be public.')}
+      ${_azStep(2,'Sign up','Open Amazon Associates and tap <b>Sign up</b>. Sign in with your Amazon account, or make a new one just for your business.',ext(_AZ_HOME,'Open Amazon Associates'))}
+      ${_azStep(3,'Fill in your profile','Add your name and address. Under websites and apps, add the <b>exact link</b> to each page, like <b>instagram.com/yourbusiness</b>, not just instagram.com. Pick a store ID: this becomes your tracking ID, like <b>yourname-20</b>. When Amazon asks what your page is about, say you recommend skin, hair or body care products to your clients. Add your payment and tax info so Amazon can pay you.')}
+      ${_azStep(4,'Copy your tracking ID into SlickChart','In Associates Central your tracking ID is at the top right. It looks like <b>yourname-20</b>. Paste it in the box below and tap <b>Save</b>. You can also paste any Amazon link that has your ID in it and SlickChart finds the ID for you.')}
+      ${_azStep(5,'Make 3 sales within 180 days','Amazon reviews your account after your first 3 sales through your links, and they must happen within 180 days of signing up. Your clients’ orders count. Your own orders do not, and do not ask friends, family or staff to buy.')}
+      ${_azStep(6,'Optional: your Amazon storefront','If you also join the Amazon Influencer Program, you get a storefront page like <b>amazon.com/shop/yourname</b>. Paste it below. Products with no Amazon link of their own send clients there.')}
+    </details>
+
+    <span class="fl-lbl">Tracking ID</span><input class="fi" id="az-tag" aria-label="Amazon Associates tracking ID" oninput="_azCheck()" value="${_fileEsc(tag)}" placeholder="yourname-20" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-bottom:12px;">
+    <span class="fl-lbl">Storefront link (optional)</span><input class="fi" id="az-store" aria-label="Amazon storefront URL" oninput="_azCheck()" value="${_fileEsc(store)}" placeholder="amazon.com/shop/yourname" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-bottom:4px;">
+    <div id="az-warn" aria-live="polite" style="margin-bottom:10px;"></div>
+    <div style="font-size:15px;color:var(--p-mut);line-height:1.6;margin-bottom:16px;">Products with their own Amazon link get your tracking ID added for you, even if the link you copied had someone else’s. Products without one send clients to your storefront.</div>
+    <button class="btnp" style="border-radius:8px;margin-bottom:18px;" onclick="saveAmazonStore()"><i class="ti ti-check"></i> Save Amazon settings</button>
+
+    <div style="background:var(--surf1);border:1px solid var(--p-line);border-radius:12px;padding:12px 14px;margin-bottom:24px;">
+      <div style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:8px;display:flex;align-items:center;gap:8px;"><i class="ti ti-shield-check" aria-hidden="true" style="font-size:18px;color:var(--accent-strong);"></i> Stay within Amazon’s rules</div>
+      <ul style="margin:0;padding-left:20px;font-size:15px;color:var(--p-mut);line-height:1.55;">
+        ${rule('Amazon requires a note that you earn from your links. SlickChart adds it for you: next to every Amazon link your clients see <i>“As an Amazon Associate, [your first name] earns from qualifying purchases.”</i>')}
+        ${rule('Do not offer a discount, gift or reward for buying through your Amazon link.')}
+        ${rule('Do not put your Amazon links on printed handouts or in PDFs.')}
+        ${rule('Do not buy through your own links.')}
+        ${rule('Do not type in an Amazon price yourself. Leave the price empty for products you only sell on Amazon.')}
+      </ul>
+      <a href="${_AZ_RULES}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:15px;color:var(--accent-strong);">Read Amazon’s full rules <i class="ti ti-external-link" aria-hidden="true" style="font-size:15px;"></i></a>
+    </div>
   </div>`;
+  _azCheck();
 }
 function saveAmazonStore(){
-  amazonAssociates.tag=(document.getElementById('az-tag')?.value||'').trim();
-  amazonAssociates.store=(document.getElementById('az-store')?.value||'').trim().replace(/^https?:\/\//i,'');
-  activeShopTab='earnings';
+  const prevTag=amazonAssociates.tag||'',prevStore=amazonAssociates.store||'';
+  amazonAssociates.tag=_azParseTag(document.getElementById('az-tag')?.value);
+  amazonAssociates.store=_azParseStore(document.getElementById('az-store')?.value);
+  // Saved to her account right away. This screen used to set the values in memory only and lean on
+  // the next navigation to persist them, and it sent her to a Shop tab that does not exist.
+  try{persistAmazonAssociates();}catch(e){}
+  // Products already sent to clients carry the Amazon link resolved at send time, so re-send them
+  // with the new tracking ID.
+  if(amazonAssociates.tag!==prevTag||amazonAssociates.store!==prevStore){try{if(typeof _scheduleClientSync==='function')_scheduleClientSync();}catch(e){}}
+  try{if(typeof proToast==='function')proToast(amazonAssociates.tag?'Amazon tracking ID saved':'Amazon settings saved');}catch(e){}
+  activeShopTab='affiliates';
   nav('shop');
 }
 
