@@ -1363,6 +1363,7 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 | `/api/build-unlock` | — | **public** | GET /api/build-unlock?session_id=cs_...  -> { ok, videoUrl, artifactUrl, email } |
 | `/api/calendar-url` | — | provider session | GET /api/calendar-url  (Bearer session) → { url } : a private, long-lived ICS feed URL |
 | `/api/calendar` | — | provider session | GET /api/calendar?t=<token>  → an iCalendar (.ics) feed of the provider's appointments. |
+| `/api/cancel-feedback` | POST, GET | **public** | "What can we do better?" for someone who cancelled (Ashley, 2026-12-11). |
 | `/api/change-email` | GET, POST | founder | Change a provider's own login email, from Settings → Password & Security. |
 | `/api/change-password` | POST | provider session | POST /api/change-password  { token, current, next } |
 | `/api/client-availability` | GET | client link token | TOKEN-AUTHED: GET /api/client-availability?t=<client link token>&date=YYYY-MM-DD&service=<name> |
@@ -1458,7 +1459,7 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 
 ## Server tables
 
-`announcement_emails`, `announcements`, `app_launch_logs`, `auth_tokens`, `beta_events`, `booking_alert_log`, `booking_blind`, `build_purchases`, `cancel_confirmations`, `client_events`, `client_login_codes`, `client_prefs`, `client_tombstones`, `clients`, `consult_requests`, `course_versions`, `cron_runs`, `device_reports`, `feedback`, `files`, `founder_accounts`, `founder_settings`, `free_signups`, `google_accounts`, `google_connections`, `kv`, `kv_history`, `login_attempts`, `membership_billing_reports`, `membership_charges`, `native_push_log`, `notify_log`, `nurture_optout`, `nurture_sends`, `provider_blast_emails`, `provider_push_subscriptions`, `providers`, `push_subscriptions`, `referral_codes`, `referral_promos`, `referral_shares`, `referrals`, `reminder_log`, `sessions`, `signup_help_sent`, `signup_problems`, `signup_sources`, `square_booking_seen`, `square_connections`, `square_create_log`, `square_webhook_seen`, `subscription_pauses`, `subscriptions`, `sync_requests`, `trial_outcomes`, `waitlist`.
+`announcement_emails`, `announcements`, `app_launch_logs`, `auth_tokens`, `beta_events`, `booking_alert_log`, `booking_blind`, `build_purchases`, `cancel_confirmations`, `cancel_feedback`, `client_events`, `client_login_codes`, `client_prefs`, `client_tombstones`, `clients`, `consult_requests`, `course_versions`, `cron_runs`, `device_reports`, `feedback`, `files`, `founder_accounts`, `founder_settings`, `free_signups`, `google_accounts`, `google_connections`, `kv`, `kv_history`, `login_attempts`, `membership_billing_reports`, `membership_charges`, `native_push_log`, `notify_log`, `nurture_optout`, `nurture_sends`, `provider_blast_emails`, `provider_push_subscriptions`, `providers`, `push_subscriptions`, `referral_codes`, `referral_promos`, `referral_shares`, `referrals`, `reminder_log`, `sessions`, `signup_help_sent`, `signup_problems`, `signup_sources`, `square_booking_seen`, `square_connections`, `square_create_log`, `square_webhook_seen`, `subscription_pauses`, `subscriptions`, `sync_requests`, `trial_outcomes`, `waitlist`.
 
 Anything in these survives a lost or wiped device. Anything only in localStorage or IndexedDB
 does not.

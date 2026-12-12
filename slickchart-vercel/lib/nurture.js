@@ -20,6 +20,10 @@ import { sql, ensureProvidersTable } from './db.js';
 import { sendEmail } from './email.js';
 import { signupPricing } from './pricing.js';
 import { getReferralSettings } from './referral.js';
+import { ensureCancelTable, ensureCancelFeedbackTable, reasonLinks, IMPROVE_LINE } from './cancellations.js';
+// Win-back goes only to people who cancel on or after this moment (Ashley's standing rule: no follow-up
+// emails to cancellations that already happened; chosen 2026-12-11). Midnight Pacific, Dec 12 2026.
+export const WINBACK_FROM = process.env.WINBACK_FROM || '2026-12-12T08:00:00Z';
 // The price a prospect would pay if they signed up today ($10 until 2026-11-07, then $17).
 const P = () => signupPricing();
 
@@ -455,6 +459,16 @@ export async function runNurture() {
 // unsubscribed, someone who left longer ago than grow_winback_max_days, or two of our emails in a day.
 export function winbackEmail(c) {
   const items = (c.updates || []).slice(0, 5);
+  // Ashley 2026-12-11: friendly, "always looking to improve the experience and would love to know what we
+  // can do better", with the one-tap reasons when she has not told us yet (lib/cancellations.js).
+  const links = !c.hasReason && c.subId ? reasonLinks(c.subId) : { html: '', text: '' };
+  const thanks = 'SlickChart is a brand new app, and I am a self-taught esthetician building it, so any and all feedback helps me grow and learn.';
+  const askH = links.html
+    ? `<p>${esc(IMPROVE_LINE)} If you have a second, what made you leave? Tap the one that fits best:</p>${links.html}<p style="font-size:14px;color:#777;">${esc(thanks)} Or just reply, and screenshots of anything that did not work help a lot.</p>`
+    : `<p style="font-size:14px;color:#777;">${esc(IMPROVE_LINE)} ${esc(thanks)} Just reply and tell me, and screenshots of anything that did not work help a lot.</p>`;
+  const askT = links.text
+    ? IMPROVE_LINE + ' If you have a second, what made you leave? Tap the one that fits best:\n' + links.text + '\n\n' + thanks + ' Or just reply, and screenshots of anything that did not work help a lot.'
+    : IMPROVE_LINE + ' ' + thanks + ' Just reply and tell me, and screenshots of anything that did not work help a lot.';
   const second = c.step === 1;
   const subject = second ? 'Still here for you, ' + c.first + '. A few new things in SlickChart' : 'What’s new in SlickChart since you left';
   const li = items.map(u => `<li style="margin:0 0 10px;"><strong>${esc(u.title)}</strong>${u.body ? '<br><span style="color:#555;">' + esc(_short(u.body)) + '</span>' : ''}</li>`).join('');
@@ -472,8 +486,9 @@ export function winbackEmail(c) {
       <ul style="padding-left:20px;margin:0 0 14px;">${li}</ul>
       <p>${kept}</p>
       ${btn(SITE + '/slickchart', 'Come back to SlickChart')}
-      <p style="font-size:14px;color:#777;">Sign in with your usual email and password. If something made SlickChart hard to use, just reply and tell me. I read every one.</p>`, c.email),
-    text: `Hi ${c.first},\n\n${introT}\n\n${lt}\n\n${kept.replace(/’/g, "'")}\n\nCome back to SlickChart: ${SITE}/slickchart\nSign in with your usual email and password. If something made SlickChart hard to use, just reply and tell me. I read every one.\n\nWith love,\nAshley${footerText(c.email)}`,
+      <p style="font-size:14px;color:#777;">Sign in with your usual email and password. You are always welcome back.</p>
+      ${askH}`, c.email),
+    text: `Hi ${c.first},\n\n${introT}\n\n${lt}\n\n${kept.replace(/’/g, "'")}\n\nCome back to SlickChart: ${SITE}/slickchart\nSign in with your usual email and password. You are always welcome back.\n\n${askT}\n\nWith love,\nAshley${footerText(c.email)}`,
   };
 }
 function _short(t) {
@@ -487,20 +502,28 @@ async function runWinback(q, unsub, settings, summary) {
   try {
     // One row per email (subscriptions is keyed by email). Left = the subscription ended, never a pause.
     // When they left: the trial record's end/cancel time when there is one, else the row's last update.
-    rows = await q`SELECT s.email, s.paid_notified_at, p.name,
+    try { await ensureCancelTable(q); await ensureCancelFeedbackTable(q); } catch (e) {}
+    // Only people who cancelled on or after WINBACK_FROM. When she pressed cancel: the confirmation we sent
+    // her at that moment, else the trial record's cancel time, else when the row last changed. A cancel
+    // made before the cut-off whose access ends after it is still a past cancellation and gets nothing.
+    rows = await q`SELECT s.email, s.paid_notified_at, s.stripe_subscription_id AS sub_id, p.name,
         extract(epoch from COALESCE(t.ended_at, t.canceled_at, s.updated_at)) * 1000 AS left_ms,
-        t.outcome
+        t.outcome, (t.feedback IS NOT NULL OR t.comment IS NOT NULL OR f.sub_id IS NOT NULL) AS has_reason
       FROM subscriptions s
       JOIN providers p ON lower(p.email) = s.email
-      LEFT JOIN LATERAL (SELECT outcome, ended_at, canceled_at FROM trial_outcomes tt WHERE tt.email = s.email
+      LEFT JOIN LATERAL (SELECT outcome, ended_at, canceled_at, feedback, comment FROM trial_outcomes tt WHERE tt.email = s.email
         ORDER BY trial_start DESC NULLS LAST LIMIT 1) t ON true
+      LEFT JOIN LATERAL (SELECT max(sent_at) AS sent_at FROM cancel_confirmations cc WHERE cc.email = s.email) c ON true
+      LEFT JOIN cancel_feedback f ON f.sub_id = s.stripe_subscription_id
       WHERE s.status IN ('canceled', 'unpaid', 'incomplete_expired')
+        AND COALESCE(c.sent_at, t.canceled_at, s.updated_at) >= ${WINBACK_FROM}
         AND s.email NOT IN (SELECT email FROM nurture_optout)`;
   } catch (e) {
     try {
-      rows = await q`SELECT s.email, s.paid_notified_at, p.name, extract(epoch from s.updated_at) * 1000 AS left_ms, NULL AS outcome
+      rows = await q`SELECT s.email, s.paid_notified_at, s.stripe_subscription_id AS sub_id, p.name, extract(epoch from s.updated_at) * 1000 AS left_ms, NULL AS outcome, false AS has_reason
         FROM subscriptions s JOIN providers p ON lower(p.email) = s.email
-        WHERE s.status IN ('canceled', 'unpaid', 'incomplete_expired') AND s.email NOT IN (SELECT email FROM nurture_optout)`;
+        WHERE s.status IN ('canceled', 'unpaid', 'incomplete_expired') AND s.updated_at >= ${WINBACK_FROM}
+          AND s.email NOT IN (SELECT email FROM nurture_optout)`;
     } catch (e2) { return; }
   }
   const now = Date.now();
@@ -537,7 +560,7 @@ async function runWinback(q, unsub, settings, summary) {
     if (!claimed.length) continue;
     if (step === 1 && !done.has(0)) { try { await q`INSERT INTO nurture_sends (email, seq, step) VALUES (${email}, 'winback', 0) ON CONFLICT DO NOTHING`; } catch (e) {} }
     const first = String(r.name || '').trim().split(/\s+/)[0] || 'there';
-    const m = winbackEmail({ first, email, step, updates });
+    const m = winbackEmail({ first, email, step, updates, subId: r.sub_id || '', hasReason: !!r.has_reason });
     try {
       await sendEmail({ to: email, from: FROM, replyTo: REPLY_TO, subject: m.subject, html: m.html, text: m.text });
       summary.winback++;

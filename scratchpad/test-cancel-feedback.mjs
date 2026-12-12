@@ -46,7 +46,8 @@ const txt = (p, sel) => p.evaluate(s => (document.querySelector(s) || {}).innerT
   check('Cancel opens the feedback sheet first', /Before you go, can you tell me why\?/.test(t), t);
   check('it thanks them and says their feedback helps her grow and learn', t.includes(THANKS), t);
   check('nothing is sent and no Stripe call yet', !log.length);
-  check('the reasons are tick boxes', (await p.$$('#cancel-ask input.cancel-why')).length === 7);
+  check('the reasons are tick boxes', (await p.$$('#cancel-ask input.cancel-why')).length === 8);
+  check('it says we are always looking to improve and would love to know what we can do better', /always looking to improve the experience, and I would love to know what we can do better/.test(t), t);
   await p.check('#cancel-ask input.cancel-why[value="Hard to use"]');
   await p.check('#cancel-ask input.cancel-why[value="Missing a feature I need"]');
   await p.fill('#cancel-words', 'I could not find where to add my services.');
