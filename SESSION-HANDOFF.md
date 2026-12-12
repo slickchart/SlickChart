@@ -8,6 +8,18 @@ break quietly if nobody touches it.
 
 
 
+### 2026-12-12: quick actions in Messages (thread "Add quick actions to messages"), build `2026-12-12a`
+
+Ashley: *"messages should have quick actions like being able to go right into a client's file by clicking their name"*.
+The inbox name link (`_clientNameLink`) and the chat header row already opened the file, but nothing said so.
+- **Chat:** a chip row under the header (`_msgQuickRowHTML`, `#chat-quick`): Their file, Book, Take payment, Add notes,
+  Forms, and Call when the client has a phone. The header shows "Next visit ..." (`_apptWhenForMsg`) when one is booked,
+  and its end button is a chevron (was a cryptic person icon).
+- **Inbox:** a 44px "..." on every row (`_msgQuickSheet`, `#msg-quick-sheet`): Open conversation + the same actions,
+  without opening the chat first. One list (`_msgQuickActions`) feeds both, so they never drift.
+- Test: `scratchpad/test-msg-quick-actions.mjs` (phone + computer width, Chromium AND WebKit via `ENGINE=webkit`).
+
+
 ### 2026-12-09: UX sweep for switching providers: Take a payment on Payments, "Find a setting or tool", 44px top bar, Remove moved (thread "Make SlickChart easiest to switch to"), build `2026-12-09e`
 
 Ashley: *"make it as user friendly and intuitive as possible ... research my closest competitors ... when new providers

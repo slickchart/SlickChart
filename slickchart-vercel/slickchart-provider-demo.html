@@ -668,7 +668,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-11a';
+const APP_BUILD='2026-12-12a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -26600,6 +26600,42 @@ function _newMessageSheet(){
   (document.querySelector('.shell')||document.body).appendChild(ov);
   setTimeout(()=>{const i=document.getElementById('newmsg-q');if(i)try{i.focus();}catch(e){}},30);
 }
+// Quick actions from a conversation (Ashley 2026-12-12: "messages should have quick actions like being
+// able to go right into a client's file by clicking their name"). One list, used by the chip row under
+// the chat header and by the "..." sheet on each inbox row, so both always offer the same things.
+// Every action is about THIS client only; nothing here reads another account.
+function _msgQuickActions(id){
+  const c=CL[id];if(!c)return [];
+  const a=[
+    {k:'file',icon:'ti-user',label:'Their file',go:`nav('client','${id}')`},
+    {k:'book',icon:'ti-calendar-plus',label:'Book',go:`nav('rebook','${id}')`},
+    {k:'pay',icon:'ti-cash',label:'Take payment',go:`nav('checkout','${id}')`},
+    {k:'notes',icon:'ti-notes',label:'Add notes',go:`nav('notes','${id}')`},
+    {k:'forms',icon:'ti-file-text',label:'Forms',go:`nav('client-forms','${id}')`}
+  ];
+  const tel=String(c.phone||'').replace(/[^0-9+]/g,'');
+  if(tel.replace(/\D/g,'').length>=7)a.push({k:'call',icon:'ti-phone',label:'Call',go:`_openExternal('tel:${tel}')`});
+  return a;
+}
+function _msgQuickRowHTML(id){
+  const acts=_msgQuickActions(id);if(!acts.length)return '';
+  return `<div id="chat-quick" role="toolbar" aria-label="Quick actions" style="display:flex;gap:8px;overflow-x:auto;padding:8px 16px 10px;background:var(--surf1);border-bottom:1px solid var(--p-line2);scrollbar-width:none;-webkit-overflow-scrolling:touch;">${acts.map(x=>`<button data-quick="${x.k}" onclick="${x.go}" style="flex-shrink:0;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--p-line-ctl);background:var(--surf2);color:var(--p-ink);font-size:15px;font-weight:500;font-family:inherit;cursor:pointer;white-space:nowrap;"><i class="ti ${x.icon}" aria-hidden="true" style="font-size:17px;color:var(--accent-strong);"></i>${x.label}</button>`).join('')}</div>`;
+}
+// The "..." on an inbox row: the same quick actions without opening the conversation first.
+function _msgQuickSheet(id){
+  const c=CL[id];if(!c)return;
+  const old=document.getElementById('msg-quick-sheet');if(old)old.remove();
+  const acts=[{k:'chat',icon:'ti-message-circle',label:'Open conversation',go:`nav('chat','${id}')`}].concat(_msgQuickActions(id));
+  const ov=document.createElement('div');ov.id='msg-quick-sheet';
+  ov.style.cssText='position:fixed;inset:0;margin:0 auto;width:var(--ov-w,390px);max-width:100%;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;';
+  ov.onclick=e=>{if(e.target===ov)ov.remove();};
+  ov.innerHTML=`<div style="background:var(--surf1);border-top:1px solid var(--p-line);width:100%;border-radius:16px 16px 0 0;overflow:hidden;max-height:82%;overflow-y:auto;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));">
+    <div style="width:36px;height:4px;background:var(--p-chip);border-radius:2px;margin:10px auto 4px;"></div>
+    <div style="display:flex;align-items:center;gap:10px;padding:6px 16px 10px;">${av(c,36)}<div style="flex:1;min-width:0;font-size:16px;font-weight:600;color:var(--p-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_fileEsc(c.name)}</div><button onclick="this.closest('#msg-quick-sheet').remove()" aria-label="Close" style="border:none;background:none;font-size:22px;color:var(--p-mut);cursor:pointer;line-height:1;min-width:44px;min-height:44px;">✕</button></div>
+    ${acts.map(x=>`<button data-quick="${x.k}" onclick="var s=document.getElementById('msg-quick-sheet');if(s)s.remove();${x.go}" style="width:100%;display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 16px;background:none;border:none;border-top:1px solid var(--p-line-ctl);cursor:pointer;font-family:inherit;text-align:left;justify-content:flex-start;font-size:16px;color:var(--p-ink);"><i class="ti ${x.icon}" aria-hidden="true" style="font-size:20px;color:var(--accent-strong);width:24px;text-align:center;"></i>${x.label}</button>`).join('')}
+  </div>`;
+  (document.querySelector('.shell')||document.body).appendChild(ov);
+}
 function renderMessages(){
   setNav('msgs');
   document.getElementById('tt').textContent='Messages';
@@ -26649,7 +26685,7 @@ function showMsgTab(tab){
     <div style="padding:12px 16px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="font-size:16px;color:var(--p-mut);flex-shrink:0;">${_shownThreads().filter(t=>t.unread).length} unread</span><div style="display:flex;gap:8px;"><button onclick="_composeBroadcast()" style="background:var(--surf1);border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:8px;padding:7px 11px;font-size:16px;font-weight:500;cursor:pointer;font-family:inherit;"><i class="ti ti-users" style="font-size:16px;"></i> Send to clients</button><button onclick="_newMessageSheet()" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:7px 11px;font-size:16px;font-weight:500;cursor:pointer;"><i class="ti ti-edit" style="font-size:16px;"></i> New</button></div></div>
     ${_searchBar('Search messages by client…','.thread-card','msgs-noresults')}
     ${_shownThreads().length===0?emptyState({icon:'ti-message-2',title:'No conversations yet',body:'Messages with your clients show up here. Tap New to start one, or they\u2019ll appear when a client messages you from their app.'}):''}
-    ${[...threads].filter(t=>!_shotMode()||_SAMPLE_IDS.indexOf(t.id)>=0).sort((a,b)=>(b.unread?1:0)-(a.unread?1:0)).map(t=>{const c=CL[t.id];if(!c)return'';return`<div onclick="nav('chat','${t.id}')" class="thread-card" data-search="${(((c&&c.name)||'')+' '+(t.preview||'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['‘’`"]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--p-line-ctl);cursor:pointer;"><div style="position:relative;">${av(c,44)}${t.unread?`<div style="position:absolute;top:0;right:0;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid #0b1816;"></div>`:''}</div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:${t.unread?500:400};color:var(--p-ink);">${_clientNameLink(t.id,c.name,{color:'var(--p-ink)'})}</div><div style="font-size:16px;color:${t.unread?'var(--p-ink)':'var(--p-mut)'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_fileEsc(t.preview)}</div></div><div style="text-align:right;"><div style="font-size:14px;color:var(--p-mut);">${_fileEsc(_fmtMsgTime(t))}</div>${t.unread?`<div style="width:8px;height:8px;border-radius:50%;background:var(--accent);margin:4px 0 0 auto;"></div>`:''}</div></div>`}).join('')}
+    ${[...threads].filter(t=>!_shotMode()||_SAMPLE_IDS.indexOf(t.id)>=0).sort((a,b)=>(b.unread?1:0)-(a.unread?1:0)).map(t=>{const c=CL[t.id];if(!c)return'';return`<div onclick="nav('chat','${t.id}')" class="thread-card" data-search="${(((c&&c.name)||'')+' '+(t.preview||'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['‘’`"]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--p-line-ctl);cursor:pointer;"><div style="position:relative;">${av(c,44)}${t.unread?`<div style="position:absolute;top:0;right:0;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid #0b1816;"></div>`:''}</div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:${t.unread?500:400};color:var(--p-ink);">${_clientNameLink(t.id,c.name,{color:'var(--p-ink)'})}</div><div style="font-size:16px;color:${t.unread?'var(--p-ink)':'var(--p-mut)'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_fileEsc(t.preview)}</div></div><div style="text-align:right;"><div style="font-size:14px;color:var(--p-mut);">${_fileEsc(_fmtMsgTime(t))}</div>${t.unread?`<div style="width:8px;height:8px;border-radius:50%;background:var(--accent);margin:4px 0 0 auto;"></div>`:''}</div><button onclick="event.stopPropagation();_msgQuickSheet('${t.id}')" aria-label="Quick actions for ${_fileEsc(c.name)}" title="Quick actions" style="flex-shrink:0;width:44px;height:44px;margin-right:-10px;border:none;background:none;color:var(--p-mut);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;"><i class="ti ti-dots" aria-hidden="true"></i></button></div>`}).join('')}
     ${_noRes('msgs-noresults','No conversations match your search.')}`;
   } else {
     // The preset automations ship with illustrative send stats. Only surface them in Screenshot
@@ -26695,10 +26731,11 @@ function renderChat(id){
   <div style="padding:10px 16px;border-bottom:1px solid var(--p-line2);display:flex;align-items:center;gap:10px;background:var(--surf1);">
     <div onclick="nav('client','${id}')" style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer;">
       ${av(c,36)}
-      <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">${_fileEsc(c.name)}</div><div style="font-size:14px;color:var(--p-mut);">${_fileEsc(c.treatment)}</div></div>
+      <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">${_fileEsc(c.name)}</div><div style="font-size:14px;color:var(--p-mut);">${(()=>{let w='';try{w=_apptWhenForMsg(id);}catch(e){}return w?('Next visit '+_fileEsc(w)):_fileEsc(c.treatment||'');})()}</div></div>
     </div>
-    <button onclick="nav('client','${id}')" aria-label="View client profile" style="border:none;background:none;color:var(--p-mut);font-size:18px;cursor:pointer;"><i class="ti ti-user-circle"></i></button>
+    <button onclick="nav('client','${id}')" aria-label="Open ${_fileEsc(c.name)}'s file" style="border:none;background:none;color:var(--p-mut);font-size:22px;cursor:pointer;min-width:44px;min-height:44px;"><i class="ti ti-chevron-right"></i></button>
   </div>
+  ${_msgQuickRowHTML(id)}
   <div id="chat-body" style="padding:12px 16px;display:flex;flex-direction:column;gap:10px;padding-bottom:80px;">
     ${(msgStore[id]||[]).map(m=>{const imgs=_msgImgs(id,m);
       // Delivery status shown under the provider's own bubbles so a send that didn't reach the client
