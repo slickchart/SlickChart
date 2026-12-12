@@ -4,7 +4,7 @@ h1: Why your beauty app needs a privacy policy and terms before you submit it an
 description: Apple and Google both ask for a privacy policy link and a data questionnaire before your app goes live. What they ask, and why to write it early.
 date: 2026-12-12
 keywords: app privacy policy, privacy policy for app store, google play data safety, app store privacy label, beauty app privacy policy, build your own app
-draft: true
+draft: false
 ---
 
 There is a moment near the end of an app build where everything works, the icon looks right, and you open the store's submission page expecting to press a button. Instead it asks for a link to your privacy policy, then hands you a long questionnaire about every kind of data your app touches. If you haven't written the policy yet, that's where the build stops.
@@ -34,12 +34,14 @@ The privacy policy isn't paperwork you bolt on. It's a description of how your a
 
 Answer those first and the policy almost writes itself. Leave them to the end and you'll be rebuilding parts of the app while the submission page waits.
 
+When I built SlickChart, I never hit that wall. Claude told me about the privacy policy before I got anywhere near the submission page, and wrote it with me from how the app actually worked. I still had a lawyer review it, and he said it was perfect. That's why [the roadmap](/build) puts it before submission, not after.
+
 ## What about terms?
 
 Terms are the other half: the rules for using your app. For a beauty business that usually means your booking policy (deposits, late cancellations, no-shows), what happens if a client books something they shouldn't, and that the app doesn't replace a consultation. Neither store's pages that I checked require terms the way they require a privacy policy. But your clients will be agreeing to deposits and cancellation fees inside the app, so put those rules somewhere they can read before they pay.
 
 ## Keep it in plain words
 
-You don't need legal language to be clear, and a policy your clients can actually read is better for them and for you. Say what you collect, why, who else sees it (your payment processor, for example), how long you keep it, and how to reach you. Then make sure your store answers say the same thing. If anything about your situation is unusual, or you work with medical treatments, get it checked by someone qualified where you live. This post isn't legal advice.
+You don't need legal language to be clear, and a policy your clients can actually read is better for them and for you. Say what you collect, why, who else sees it (your payment processor, for example), how long you keep it, and how to reach you. Then make sure your store answers say the same thing. Then have it checked by someone qualified where you live, the way I did, especially if you work with medical treatments. This post isn't legal advice.
 
 The [four safety mistakes post](/build/blog/four-safety-mistakes) covers the security side of the same question: who can see a client's notes, and what happens if the app breaks. And if you haven't started yet, [the free starter](/free) walks you through the first steps in order, so things like this come up when they're cheap to decide.
