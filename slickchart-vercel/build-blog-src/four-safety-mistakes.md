@@ -47,7 +47,7 @@ How to check it: ask the AI to show you how to restore a backup into a test copy
 
 ## What this list leaves out
 
-These four are not everything. You still need a privacy policy and terms written in plain words, and your state and your insurer may have their own expectations for client records, so check with them. But if you are about to take money and store other people's information, these are the four to deal with first, because they are the ones that hurt real clients.
+These four are not everything. You still need [a privacy policy and terms](/build/blog/privacy-policy-before-app-store) written in plain words, and your state and your insurer may have their own expectations for client records, so check with them. But if you are about to take money and store other people's information, these are the four to deal with first, because they are the ones that hurt real clients.
 
 The good news is that this is checking, not coding. AI writes the code now. Your job is to know what a safe result looks like and to refuse to launch until you have seen it. The same habit applies to every rule in your business, as I wrote in [the booking your app should refuse](/build/blog/booking-your-app-should-refuse).
 
