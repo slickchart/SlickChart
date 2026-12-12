@@ -98,6 +98,8 @@ for (const vp of [{ width: 390, height: 844, label: 'phone' }, { width: 1280, he
   r = await p.evaluate(() => { amazonAssociates.tag = ''; amazonAssociates.store = ''; openBuyOptionsP('aztest'); const d = document.querySelector('#buy-sheet .az-disclose'); closeBuySheet(); nav('add-affiliate'); return { d: !!d, hint: document.getElementById('af-amazon-hint')?.textContent || null }; });
   ok(L('no Associate line when the link earns her nothing'), r.d === false, r);
   ok(L('product form points to the guide when not connected'), r.hint && /Earn from Amazon links/.test(r.hint), r);
+  r = await p.evaluate(() => JSON.stringify(_findMatches('amazon')));
+  ok(L('"Find a setting" finds the Amazon guide'), /amazon-store/.test(r), r.slice(0, 300));
   ok(L('no page errors'), errs.length === 0, errs.slice(0, 3));
   await ctx.close();
 }
