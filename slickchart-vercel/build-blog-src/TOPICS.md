@@ -62,7 +62,7 @@ the app stores, launch.
 
 - [x] **The four safety mistakes that cover most of the risk.** Drafted 2026-11-30 (`four-safety-mistakes.md`). Written for someone who is about to
       charge money and store other people's information. No scaremongering.
-- [ ] **Why your app needs a privacy policy and terms before you submit anywhere.** Real URLs, real
+- [x] **Why your app needs a privacy policy and terms before you submit anywhere.** (2026-12-12, `privacy-policy-before-app-store.md`, draft; Apple and Google pages checked that day) Real URLs, real
       answers that match the store forms.
 - [ ] **Do you need an LLC to sell an app?** Honest, non-legal-advice version: what it is for, what
       it is not, look up your own state, never pay hundreds for a form.
