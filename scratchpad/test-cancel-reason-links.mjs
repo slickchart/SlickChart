@@ -109,5 +109,20 @@ check('someone who already told us gets no reason buttons, still the friendly li
 check('win-back has no em dash', !/—/.test(w.text.split('\n\n—')[0]));
 check('the win-back cut-off is midnight Pacific on Dec 12 2026', N.WINBACK_FROM === '2026-12-12T08:00:00Z');
 
+// ── Stripe's own cancel screen gets all 8 reasons ──
+let portalCalls = [];
+globalThis.fetch = async (url, o) => {
+  const u = String(url); const J = x => ({ ok: true, status: 200, json: async () => x });
+  portalCalls.push({ m: (o && o.method) || 'GET', u, body: o && o.body ? decodeURIComponent(o.body) : '' });
+  if (u.includes('/billing_portal/configurations?')) return J({ data: [{ id: 'bpc_1', features: { subscription_cancel: { enabled: true, cancellation_reason: { enabled: true, options: ['too_expensive', 'switched_service', 'unused', 'other'] } } } }] });
+  if (u.includes('/billing_portal/configurations/bpc_1')) return J({ id: 'bpc_1' });
+  throw new Error('unexpected ' + u);
+};
+let pr = await L.ensurePortalReasons();
+const up = portalCalls.find(c => c.m === 'POST');
+check('a short Stripe reason list is widened to all 8', pr.changed && up && L.REASON_CODES.every((c, i) => up.body.includes('[options][' + i + ']=' + c)), up && up.body);
+portalCalls = []; pr = await L.ensurePortalReasons();
+check('once widened, later cancels make no Stripe call for it', pr.ok && !pr.changed && portalCalls.length === 0);
+
 res.forEach(r => console.log((r[1] ? 'PASS ' : 'FAIL ') + r[0] + (r[1] ? '' : '  ' + String(r[2] || '').slice(0, 500))));
 const bad = res.filter(r => !r[1]); console.log(`\n${res.length - bad.length}/${res.length} passed`); process.exit(bad.length ? 1 : 0);

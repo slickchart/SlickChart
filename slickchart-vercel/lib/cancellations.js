@@ -316,3 +316,30 @@ export async function recordCancelFeedback(q, subId, code, words) {
     return { ok: true, stripe: !!up.ok, email };
   } catch (e) { console.error('[cancellations] recordCancelFeedback failed:', e && e.message || e); return { ok: false, error: 'failed' }; }
 }
+
+// Stripe's own cancel screen asks "why" too, but was set up with only 4 choices (too expensive, switched,
+// not using it, other), so "hard to use" or "something didn't work" had nowhere to go. Called when someone
+// opens the cancel screen from the app: if the portal's reason list is short, it is widened to the same 8
+// as the email links, once (after that the GET sees all 8 and does nothing). Best-effort and quick: a
+// failure, or Stripe being slow, never holds up her cancel. Touches only SlickChart's own portal settings.
+let _portalReasonsOk = false;
+export async function ensurePortalReasons() {
+  if (_portalReasonsOk) return { ok: true, changed: false };
+  try {
+    const timeout = new Promise(r => setTimeout(() => r({ ok: false, error: 'slow' }), 2500));
+    const work = (async () => {
+      const list = await stripeApi('GET', '/billing_portal/configurations', { is_default: 'true', limit: 1 });
+      const cfg = list.ok && list.data && list.data.data && list.data.data[0];
+      if (!cfg) return { ok: false, error: 'no portal' };
+      const sc = (cfg.features && cfg.features.subscription_cancel) || {};
+      const have = (sc.cancellation_reason && sc.cancellation_reason.options) || [];
+      if (!sc.enabled || (sc.cancellation_reason && sc.cancellation_reason.enabled && REASON_CODES.every(c => have.includes(c)))) { _portalReasonsOk = true; return { ok: true, changed: false }; }
+      const params = { 'features[subscription_cancel][cancellation_reason][enabled]': 'true' };
+      REASON_CODES.forEach((c, i) => { params['features[subscription_cancel][cancellation_reason][options][' + i + ']'] = c; });
+      const up = await stripeApi('POST', '/billing_portal/configurations/' + encodeURIComponent(cfg.id), params);
+      if (up.ok) _portalReasonsOk = true; else console.error('[cancellations] widening the portal reasons failed:', up.error);
+      return { ok: !!up.ok, changed: !!up.ok };
+    })();
+    return await Promise.race([work, timeout]);
+  } catch (e) { return { ok: false, error: 'failed' }; }
+}

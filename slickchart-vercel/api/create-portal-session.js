@@ -9,6 +9,7 @@ import { appOrigin } from '../lib/email.js';
 import { yearlyCentsFor } from '../lib/pricing.js';
 import { sql } from '../lib/db.js';
 import { pauseSubscription, unpauseSubscription } from '../lib/growth.js';
+import { ensurePortalReasons } from '../lib/cancellations.js';
 
 function claims(req) {
   const s = process.env.SESSION_SECRET || '';
@@ -106,6 +107,8 @@ export default async function handler(req, res) {
     };
 
     const wantsCancel = intent === 'cancel' && !!sub.stripe_subscription_id;
+    // Stripe's "why are you cancelling?" list gets all 8 reasons before she sees it (lib/cancellations.js).
+    if (wantsCancel) await ensurePortalReasons();
     const wantsUpdate = intent === 'yearly' && !!sub.stripe_subscription_id;
     let r = await mk(wantsCancel, wantsUpdate);
     let j = await r.json().catch(() => ({}));
