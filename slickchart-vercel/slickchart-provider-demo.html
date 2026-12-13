@@ -673,7 +673,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-13b';
+const APP_BUILD='2026-12-13c';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -10595,6 +10595,7 @@ function openScreenHelp(){
       <div style="flex:1;min-width:0;"><div style="font-size:19px;font-weight:700;color:var(--p-ink);">Help with this screen</div>${name&&name!=='SlickChart'?`<div style="font-size:15px;color:var(--p-mut);">${_fileEsc(name)}</div>`:''}</div>
       <button type="button" onclick="closeScreenHelp()" style="min-width:64px;height:44px;background:var(--p-surf3);border:1px solid var(--p-line-ctl);border-radius:10px;font-size:16px;font-weight:600;color:var(--p-ink);cursor:pointer;font-family:inherit;">Close</button>
     </div>
+    ${(function(){try{const l=_setupLeft();return l&&screen!=='data-setup'?row('data-screen-help-setup="1" onclick="closeScreenHelp();nav(\'data-setup\')"','ti-checklist','Finish setting up: '+l.n+' of '+l.of+' done',l.next?'Next: '+_fileEsc(l.next):''):'';}catch(e){return '';}})()}
     ${guideRows}${artRows}
     ${(!guideRows&&!artRows)?`<div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:10px;">There is no how-to for this screen yet. Ask below and you will get an answer.</div>`:''}
     ${screen!=='help'?_helpAskBoxHTML().replace('margin:0 16px 12px','margin:4px 0 10px'):''}
@@ -11276,7 +11277,7 @@ function _attnTilesHTML(){
 //    a client invited, first forms sent). It disappears for good once all steps are done, the provider
 //    dismisses it, or they're clearly rolling (a few real clients) — so it never nags an established user.
 function _gsDismissed(){try{return localStorage.getItem('sc_gs_dismissed')==='1';}catch(e){return false;}}
-function dismissGettingStarted(){try{localStorage.setItem('sc_gs_dismissed','1');}catch(e){}const c=document.getElementById('getting-started-card');if(c){c.style.display='none';c.innerHTML='';}try{if(typeof proToast==='function')proToast('Hidden — replay the setup tour anytime from More');}catch(e){}}
+function dismissGettingStarted(){try{localStorage.setItem('sc_gs_dismissed','1');}catch(e){}const c=document.getElementById('getting-started-card');if(c){let r='';try{r=_setupResumeHTML('home');}catch(e){}if(r)c.outerHTML=r;else{c.style.display='none';c.innerHTML='';}}try{if(typeof proToast==='function')proToast('Hidden. Your setup checklist is always in More.');}catch(e){}}
 function _gsState(){
   let realCount=0,anyInvited=false,anyForms=false;
   try{Object.keys(CL).forEach(function(id){
@@ -11293,6 +11294,29 @@ function _gsState(){
 // decides her clients are gone (research rule E1, 2026-10-15). Ends on the first pull, or if it fails.
 function _accountStillLoading(){
   try{return !!(typeof Cloud!=='undefined'&&Cloud&&Cloud.token&&!Cloud._pulledOnce&&!Cloud._pullFailed&&!Object.keys(CL).length);}catch(e){return false;}
+}
+// Setup she has not finished, wherever she looks for it (2026-12-13, Ashley: "make sure that is somewhere they can
+// come back to if not fully set up yet"). Same rule as the Home card for who still sees it: a provider who started
+// the new setup keeps it until it is done; an older account with 3+ real clients is up and running, so never.
+// Returns null when there is nothing left to do.
+function _setupLeft(){
+  try{
+    if(_accountStillLoading())return null;
+    const st=_gsState();
+    if(st.realCount>=3&&!_setupFlag('started'))return null;
+    const d=_setupDone();if(d.n>=d.of)return null;
+    const next=d.steps.find(x=>!x.done);
+    return {n:d.n,of:d.of,next:next?next.t:''};
+  }catch(e){return null;}
+}
+// A slim "Finish setting up" row: on Home once the big card is hidden, and at the top of More.
+function _setupResumeHTML(where){
+  const l=_setupLeft();if(!l)return '';
+  return `<button type="button" data-setup-resume="${where}" onclick="nav('data-setup')" style="display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:0 16px 12px;min-height:56px;text-align:left;background:var(--accent-tint);border:1.5px solid var(--accent);border-radius:14px;padding:11px 14px;cursor:pointer;font-family:inherit;box-sizing:border-box;">
+    <i class="ti ti-checklist" aria-hidden="true" style="font-size:22px;color:var(--accent-strong);flex-shrink:0;"></i>
+    <span style="flex:1;min-width:0;"><span style="display:block;font-size:16px;font-weight:700;color:var(--p-ink);">Finish setting up · ${l.n} of ${l.of} done</span>${l.next?`<span style="display:block;font-size:14px;color:var(--p-mut2);line-height:1.4;">Next: ${_fileEsc(l.next)}</span>`:''}</span>
+    <i class="ti ti-chevron-right" aria-hidden="true" style="font-size:18px;color:var(--accent-strong);flex-shrink:0;"></i>
+  </button>`;
 }
 function _gettingStartedHTML(){
   if(_gsDismissed())return '';
@@ -11444,7 +11468,7 @@ function renderHome(){
   ${(function(){try{return _signedOutBannerHTML();}catch(e){return '';}})()}
   <div id="sq-exp-slot">${(function(){try{return _sqExpiredBannerHTML();}catch(e){return '';}})()}</div>
   ${(function(){try{return _getAppBannerHTML();}catch(e){return '';}})()}
-  ${(function(){try{const gs=_gettingStartedHTML();return gs?`<div id="getting-started-card" style="padding:0 16px;margin-bottom:12px;">${gs}</div>`:'';}catch(e){return '';}})()}
+  ${(function(){try{const gs=_gettingStartedHTML();return gs?`<div id="getting-started-card" style="padding:0 16px;margin-bottom:12px;">${gs}</div>`:(_gsDismissed()?_setupResumeHTML('home'):'');}catch(e){return '';}})()}
   <div style="display:flex;gap:8px;padding:0 16px;margin-bottom:10px;">
     ${(function(){
       const todayN=_apptsToday().length;const rem=_apptsRemainingToday();
@@ -36843,6 +36867,7 @@ function renderHelp(){
   <div style="padding:12px 16px 8px;">
     <div style="position:relative;"><i class="ti ti-search" aria-hidden="true" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--p-mut);"></i><input id="help-q" oninput="_renderHelpResults(this.value)" placeholder="Search for anything…" style="width:100%;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:11px 12px 11px 36px;font-size:16px;color:var(--p-ink);font-family:inherit;box-sizing:border-box;outline:none;"></div>
   </div>
+  ${(function(){try{return _setupResumeHTML('help');}catch(e){return '';}})()}
   ${_helpAskBoxHTML()}
   ${_setupWalkthroughCard()}
   ${_guideListHTML()}
@@ -37095,7 +37120,7 @@ function renderMore(){
   const _moreGrp=(t)=>`<div style="font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--p-mut);margin:16px 18px 8px;">${t}</div>`;
   const urgentDocs=(typeof docs!=='undefined'?docs.filter(d=>d.status==='urgent'):[]);
   S.innerHTML=`
-  <div style="padding-top:14px;"></div>${_findBoxHTML()}
+  <div style="padding-top:14px;"></div>${(function(){try{return _setupResumeHTML('more');}catch(e){return '';}})()}${_findBoxHTML()}
   <div class="sh" style="padding-top:6px;"><h2 id="page-heading" tabindex="-1">Your business</h2></div>
   ${urgentDocs.length?`<div style="background:var(--p-red-bg);border:1px solid var(--p-red-line);border-radius:12px;margin:0 16px 10px;padding:10px 12px;display:flex;gap:8px;align-items:flex-start;"><i class="ti ti-alert-circle" style="font-size:16px;color:var(--p-red);flex-shrink:0;margin-top:1px;"></i><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-red);">${urgentDocs.length} document${urgentDocs.length>1?'s':''} need attention</div><div style="font-size:14px;color:#aa5555;">${urgentDocs.map(d=>_fileEsc(d.name)).join(' · ')}</div><button onclick="nav('vault')" style="border:none;background:none;color:var(--accent-strong);font-size:16px;cursor:pointer;margin-top:6px;padding:2px 0;font-weight:500;display:block;">View My Docs →</button></div></div>`:''}
   ${_moreRow('ti-list-details','var(--p-purple-bg)','var(--p-purple)','Services &amp; products','Your menu, prices, protocols &amp; the products you sell','service-menu')}
@@ -37111,6 +37136,7 @@ function renderMore(){
   <div class="card" onclick="openStoragePanel()"><div class="row"><div style="width:44px;height:44px;border-radius:12px;background:var(--p-surf2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-database" style="font-size:22px;color:var(--p-blue);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Storage &amp; backups</div><div style="font-size:16px;color:var(--p-mut);">Free up space, or put back a lost course</div></div><i aria-hidden="true" class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div></div>
   <div class="card" onclick="_previewClientApp()"><div class="row"><div style="width:44px;height:44px;border-radius:12px;background:var(--accent-tint);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-device-mobile-check" style="font-size:22px;color:var(--accent-strong);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Preview what your client sees</div><div style="font-size:16px;color:var(--p-mut);">Opens a sample of the client app</div></div><i aria-hidden="true" class="ti ti-external-link" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div></div>
   ${_moreRow('ti-download','var(--p-surf2)','var(--p-green)','Download your data','Spreadsheets, a full backup &amp; all your photos','export-data')}
+  ${(function(){try{const l=_setupLeft();const d=_setupDone();return `<div data-more-setup="1">`+_moreRow('ti-checklist','var(--accent-tint)','var(--accent-strong)','Setup checklist',l?(l.n+' of '+l.of+' done · pick up where you left off'):(d.n>=d.of?'All done. Look back over your setup any time':'Payments, clients, services, hours and your booking link'),'data-setup')+`</div>`;}catch(e){return '';}})()}
   <div class="card" onclick="replayOnboarding()"><div class="row"><div style="width:44px;height:44px;border-radius:12px;background:var(--p-surf2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-refresh" style="font-size:22px;color:var(--p-green);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Setup walkthrough</div><div style="font-size:16px;color:var(--p-mut);">Replay the quick first-run setup</div></div><i aria-hidden="true" class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div></div>
   ${_moreRow('ti-compass','var(--accent-tint)','var(--accent-strong)','Full walkthrough','A guided tour of everything the app can do','walkthrough')}
   <div class="sh"><h2>Feedback</h2></div>

@@ -8,6 +8,18 @@ break quietly if nobody touches it.
 
 
 
+### 2026-12-13: setup checklist easy to come back to (thread "Make SlickChart easier to learn"), build `2026-12-13c`
+
+Ashley: *"If we don't already have the setup checklist flow easy to access make sure that is somewhere they can come
+back to if not fully set up yet"*. Before: hiding the Home card removed it for good (the toast pointed to the setup
+TOUR in More, not the checklist); the checklist was only in Settings > Integrations and the find box.
+- `_setupLeft()` (same who-sees-it rule as the Home card) and `_setupResumeHTML(where)`: a "Finish setting up · N of
+  M done / Next: ..." row on Home once the card is hidden, at the top of More, and on the Help screen; a "Finish
+  setting up" row first in the Help button sheet; a permanent "Setup checklist" row in More (Help & more) that says
+  "All done" once finished. All go away by themselves when setup is done.
+- Test: `scratchpad/test-setup-come-back.mjs` 37/37 Chromium AND WebKit; test-setup-checklist, test-easier-to-learn,
+  test-ux-sweep still pass.
+
 ### 2026-12-13: help on every screen, 8 new how-tos, "which part was hard?", rage taps, "How easy was that?" (thread "Make SlickChart easier to learn"), build `2026-12-13a`
 
 Ashley: *"were still getting 'hard to use' feedback ... do as much research as you possible can ... assume that people
