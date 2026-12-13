@@ -673,7 +673,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-13g';
+const APP_BUILD='2026-12-13h';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -10359,7 +10359,9 @@ try{if(_nativeBrowser()){
   const A0=window.Capacitor.Plugins.App;
   const back=function(raw){
     const u=String(raw||'');if(u.indexOf('slickchart://oauth')!==0)return;
-    try{_nativeBrowser().close();}catch(e){}
+    // close() is async and rejects "No active window to close!" when iOS already shut the sheet (seen 2026-12-13
+    // on a real iPhone): it is only tidying up, so swallow the rejection too and carry on to the return.
+    try{Promise.resolve(_nativeBrowser().close()).catch(function(){});}catch(e){}
     const qs=(u.split('?')[1]||'').replace(/[^\w=&%.:+\- ]/g,'');
     location.replace('/slickchart'+(qs?'?'+qs:''));
   };
