@@ -8,6 +8,31 @@ break quietly if nobody touches it.
 
 
 
+### 2026-12-13: help on every screen, 8 new how-tos, "which part was hard?", rage taps, "How easy was that?" (thread "Make SlickChart easier to learn"), build `2026-12-13a`
+
+Ashley: *"were still getting 'hard to use' feedback ... do as much research as you possible can ... assume that people
+have no technical skills"*. Research (93 sources): `/mnt/project-files/ease-of-use-research/competitors.md` and
+`ux-principles.md` (ranked patterns + a 20-rule screen checklist). Write-up: Claude Doc "Make SlickChart easier to learn".
+- **Help in the top bar on every screen** (`#help-btn` -> `openScreenHelp`, `_SCREEN_HELP` screen -> article ids +
+  guide ids, falls back to matching the title's words): that screen's "Show me how" + video, its how-tos, Ask a
+  question, Ask Ashley, All help. Launch log `screen-help` (detail = screen). **A new screen should get a line in
+  `_SCREEN_HELP`.**
+- **8 new help articles** (Help had none for Calendar, hours, services or forms): `cal-add`, `cal-requests`,
+  `cal-link`, `cal-sync`, `cal-hours`, `svc-add`, `fm-edit`, `cl-rebook`. Every step was read off the real screen.
+- **Cancel sheet: "Which part was hard?"** (`_CANCEL_HARD_PARTS`), shown when Hard to use is ticked; sent as
+  "The hard part: ..." in the cancel message.
+- **Rage taps**: 3+ taps within 1 s and 40 px -> launch log `rage` (`screen | element`, "(not a button)" when
+  nothing tappable was hit), at most one per 5 s, scrubbed by `_alScrub`.
+- **"How easy was that?"** (`_easeAfter(task)`, tasks client / appt / note / payment / form, hooked into
+  `ncSaveBasic`, `saveQuickAdd`, `_saveWriteNote`/`_saveAndSendNote`, `_coRecordPaid`, `sendFormToClient`): new
+  providers only (`schints_on`), once per task, 4 in all, never over a dialog/guide/pulse, stays until answered.
+  Posts `/api/feedback` kind `ease` (rating 5/3/1); the server emails Ashley only for Okay/Hard.
+- Brief step 1e6 (routine-prompt.md) now reads `screen-help`, `rage`, `ease` and "The hard part".
+- Test: `scratchpad/test-easier-to-learn.mjs` (phone + computer width), 95/95 Chromium AND WebKit; `test-ux-sweep`,
+  `test-show-me-how`, `test-help-ask` still pass.
+- Not built (needs Ashley): a "book a free setup call" button and done-for-you client moves (decision card in the
+  thread). Next without her: "Practice on yourself" client, client-file primary action, Simple view.
+
 ### 2026-12-12: quick actions in Messages (thread "Add quick actions to messages"), build `2026-12-12a`
 
 Ashley: *"messages should have quick actions like being able to go right into a client's file by clicking their name"*.

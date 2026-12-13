@@ -39,7 +39,7 @@ async function notifyFounder(q, { providerId, email, rating, message, kind, time
   const who = name ? `${name} (${email || 'no email on file'})` : (email || 'a provider');
   const when = new Date().toLocaleString('en-US', { timeZone: process.env.FOUNDER_TZ || 'America/Los_Angeles' });
   const face = rating ? (FACES[rating] || '') + ' ' + rating + '/5' : '';
-  const extra = [face && 'Rating: ' + face, timeSaved && 'Time vs before: ' + (TIME_SAVED[timeSaved] || timeSaved), kind === 'pulse' && 'From the check-in survey', kind === 'cancel' && 'Sent from the Cancel subscription screen, before they cancelled',
+  const extra = [face && 'Rating: ' + face, timeSaved && 'Time vs before: ' + (TIME_SAVED[timeSaved] || timeSaved), kind === 'pulse' && 'From the check-in survey', kind === 'cancel' && 'Sent from the Cancel subscription screen, before they cancelled', kind === 'ease' && 'From the one-tap "How easy was that?" after a first task',
     shots && shots.length && (shots.length + (shots.length === 1 ? ' screenshot attached' : ' screenshots attached')),
     kind === 'quote' && 'They gave SlickChart a 5 and said this may go on slickchart.app. Tell Claude which ones to add; they go on word for word.'].filter(Boolean);
   const first = message.replace(/\s+/g, ' ').slice(0, 60) + (message.length > 60 ? '…' : '');
@@ -190,7 +190,7 @@ export default async function handler(req, res) {
     // 'cancel': the reasons and words a provider gave on the Cancel subscription screen (2026-11-19, Ashley:
     // "automatically have people directed to a feedback section when cancelling ... i would liek to get as
     // much feedback as possible from those"). It may carry up to 3 screenshots (JPEG, shrunk on the phone).
-    const kind = (b.kind === 'pulse') ? 'pulse' : (b.kind === 'quote') ? 'quote' : (b.kind === 'cancel') ? 'cancel' : 'adhoc';
+    const kind = (b.kind === 'pulse') ? 'pulse' : (b.kind === 'quote') ? 'quote' : (b.kind === 'cancel') ? 'cancel' : (b.kind === 'ease') ? 'ease' : 'adhoc';
     const shots = (kind === 'cancel' && Array.isArray(b.shots) ? b.shots : []).slice(0, 3)
       .map(d => String(d || '').replace(/^data:image\/jpeg;base64,/, ''))
       .filter(d => d && d.length < 1400000 && /^[A-Za-z0-9+/=]+$/.test(d));
@@ -223,7 +223,9 @@ export default async function handler(req, res) {
       }
       // Awaited on purpose: a serverless function is frozen after it responds, so a fire-and-forget
       // email may never leave (that is how the Build access email went missing).
-      try { await notifyFounder(q, { providerId: String(p.u), email: (p.e ? String(p.e).toLowerCase() : await resolveEmail(req, q)), rating, message, kind, timeSaved, shots }); } catch (e) {}
+      // 'ease' (2026-12-12): the one-tap "How easy was that?" after a new provider's first client, booking,
+      // note, payment or form. An "Easy" is only counted; Okay and Hard are emailed like any feedback.
+      if (!(kind === 'ease' && rating >= 5)) try { await notifyFounder(q, { providerId: String(p.u), email: (p.e ? String(p.e).toLowerCase() : await resolveEmail(req, q)), rating, message, kind, timeSaved, shots }); } catch (e) {}
       res.status(200).json({ ok: true });
     } catch (e) {
       // Used to answer 200 {ok:false}, which the app read as "sent" — a provider was thanked for

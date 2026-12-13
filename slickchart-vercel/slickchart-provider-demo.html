@@ -640,6 +640,7 @@ try{if(window.slickchartDesktop||(window.Capacitor&&window.Capacitor.isNativePla
     <button id="topbar-back" onclick="navBack()" aria-label="Go back" title="Back" style="display:none;align-items:center;justify-content:center;background:none;border:none;cursor:pointer;width:44px;height:44px;flex-shrink:0;margin-left:-12px;margin-right:-6px;font-family:inherit;"><i class="ti ti-chevron-left" aria-hidden="true" style="font-size:22px;color:var(--p-mut);"></i></button>
     <div class="logo"><img src="/assets/slickchart-logo.png" alt="SlickChart"></div>
     <span id="tt" style="flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Slick<span class="brandc">Chart</span></span>
+    <button id="help-btn" onclick="openScreenHelp()" aria-label="Help with this screen" title="Help with this screen" style="background:none;border:none;cursor:pointer;height:44px;min-width:44px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:3px;flex-shrink:0;margin-left:auto;font-family:inherit;color:var(--p-mut);"><i class="ti ti-help-circle" aria-hidden="true" style="font-size:22px;"></i><span class="help-btn-l" style="font-size:15px;font-weight:600;">Help</span></button>
     <button onclick="nav('notifications-feed')" aria-label="Notifications" id="notif-bell" style="position:relative;background:none;border:none;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center;margin-right:-2px;flex-shrink:0;">
       <i class="ti ti-bell" aria-hidden="true" style="font-size:22px;color:var(--p-mut);"></i>
       <span id="notif-badge" style="position:absolute;top:2px;right:2px;width:16px;height:16px;background:#5fd99f;border-radius:50%;font-size:12px;font-weight:700;color:#04231d;display:none;align-items:center;justify-content:center;border:2px solid #0c1a18;"></span>
@@ -668,7 +669,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-12b';
+const APP_BUILD='2026-12-13a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -10533,6 +10534,154 @@ function _firstTipPut(screen){
   </div>`);
 }
 
+// ── Help with this screen (2026-12-12, "make it easier to learn") ──
+// A "Help" button in the top bar on every screen opens the help for THAT screen: its "Show me how" guide and
+// video, its how-to articles, Ask a question, and Ask Ashley. Research (thread "Make SlickChart easier to
+// learn"): people rarely open a help centre; help they ask for, on the screen where they are stuck, is what
+// gets used, and tours a person starts are finished about twice as often as ones that pop up. Each open is
+// noted in the launch log ('screen-help'), so the brief sees which screens people need help on.
+const _SCREEN_HELP={
+  home:{a:['gs-onboard','gs-sample','cal-add'],g:['practice-visit']},
+  clients:{a:['cl-add','cl-invite','cl-remove'],g:['add-client']},
+  'new-client':{a:['cl-add','cl-first-visit'],g:['add-client']},
+  client:{a:['ses-start','ses-notes','cl-forms','cl-rebook','cl-invite','pay-take'],g:['practice-visit','take-payment']},
+  room:{a:['ses-start','ses-photos','ses-notes','ses-summary'],g:['practice-visit']},
+  notes:{a:['ses-notes','ses-voice','ses-summary']},'write-note':{a:['ses-notes','ses-voice']},
+  photos:{a:['ses-photos']},'session-summary':{a:['ses-summary']},rebook:{a:['cl-rebook','cal-link']},
+  calendar:{a:['cal-add','cal-requests','cal-link','cal-sync','cal-hours'],g:['booking-link']},
+  requests:{a:['cal-requests','cal-hours']},'booking-link':{a:['cal-link','cal-hours'],g:['booking-link']},
+  'connect-calendar':{a:['cal-sync']},'biz-info':{a:['cal-hours','br-logo']},'business-branding':{a:['cal-hours','br-logo','br-sync']},
+  messages:{a:['msg-inbox','msg-all','msg-auto'],g:['send-all']},chat:{a:['msg-inbox','msg-auto']},
+  payments:{a:['pay-take','int-square'],g:['take-payment']},checkout:{a:['pay-take','int-square'],g:['take-payment']},
+  forms:{a:['fm-edit','cl-forms','cl-bundles','cl-first-visit']},'form-builder':{a:['fm-edit']},'client-forms':{a:['cl-forms','fm-edit']},
+  'service-menu':{a:['svc-add']},more:{a:['svc-add','fm-edit','gs-profession']},
+  account:{a:['bill-plan','bill-cancel','sec-2fa','int-square']},'security-billing':{a:['bill-plan','bill-cancel','bill-sessions','sec-2fa']},
+  'data-setup':{a:['cl-add','pay-take','svc-add','cal-hours','cal-link'],g:['add-client','booking-link']},
+  'setup-clients':{a:['cl-add','cl-invite'],g:['add-client']},'invite-clients':{a:['cl-invite']}
+};
+function _screenHelpFor(screen){
+  const list=_helpList();const byId={};list.forEach(a=>{byId[a.id]=a;});
+  const m=_SCREEN_HELP[screen]||{};
+  let arts=(m.a||[]).map(id=>byId[id]).filter(Boolean);
+  if(!arts.length){
+    // A screen with no list of its own: match its title's words against the articles.
+    const t=String(((document.getElementById('tt')||{}).textContent)||screen).toLowerCase();
+    const words=t.split(/[^a-z]+/).filter(w=>w.length>3);
+    arts=list.filter(a=>words.some(w=>(a.title+' '+a.kw).toLowerCase().includes(w))).slice(0,4);
+  }
+  const guides=(m.g||[]).filter(id=>_GUIDES[id]&&(id!=='practice-visit'||(typeof CL!=='undefined'&&CL['maya']&&!_sampleHidden())));
+  return {arts:arts.slice(0,6),guides};
+}
+function openScreenHelp(){
+  const screen=(typeof _navCur!=='undefined'&&_navCur&&_navCur.screen)||'home';
+  try{_alAdd('screen-help',String(screen));}catch(e){}
+  closeScreenHelp();
+  const h=_screenHelpFor(screen);
+  const name=String(((document.getElementById('tt')||{}).textContent)||'').trim();
+  const vids=(typeof _GUIDE_VIDEOS!=='undefined')?_GUIDE_VIDEOS:{};
+  const row=(attrs,icon,title,sub)=>`<button type="button" ${attrs} style="display:flex;align-items:center;gap:12px;width:100%;min-height:52px;text-align:left;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font-family:inherit;"><i class="ti ${icon}" aria-hidden="true" style="font-size:20px;color:var(--accent-strong);flex-shrink:0;"></i><span style="flex:1;min-width:0;"><span style="display:block;font-size:16px;font-weight:600;color:var(--p-ink);line-height:1.35;">${title}</span>${sub?`<span style="display:block;font-size:14px;color:var(--p-mut);line-height:1.4;">${sub}</span>`:''}</span><i class="ti ti-chevron-right" aria-hidden="true" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></button>`;
+  const guideRows=h.guides.map(id=>row(`data-screen-help-guide="${id}" onclick="closeScreenHelp();startGuide('${id}')"`,'ti-hand-finger','Show me how: '+_GUIDES[id].title,'I point to each button while you do it')
+    +(vids[id]?row(`data-screen-help-video="${id}" onclick="closeScreenHelp();openGuideVideo('${id}')"`,'ti-player-play','Watch it: '+_GUIDES[id].title,vids[id]+' second video'):'')).join('');
+  const artRows=h.arts.map(a=>row(`data-screen-help-article="${a.id}" onclick="closeScreenHelp();nav('help-article','${a.id}')"`,'ti-file-text',_fileEsc(a.title),'')).join('');
+  const m=document.createElement('div');m.id='screen-help';
+  m.style.cssText='position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;width:var(--ov-w,390px);max-width:100%;z-index:620;display:flex;flex-direction:column;justify-content:flex-end;';
+  m.innerHTML=`<div onclick="closeScreenHelp()" style="flex:1;background:rgba(0,0,0,.55);"></div>
+  <div role="dialog" aria-modal="true" aria-label="Help with this screen" style="background:var(--surf1);border-radius:16px 16px 0 0;padding:18px 16px 26px;border-top:1px solid var(--p-line);max-height:88%;overflow:auto;">
+    <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:12px;">
+      <div style="flex:1;min-width:0;"><div style="font-size:19px;font-weight:700;color:var(--p-ink);">Help with this screen</div>${name&&name!=='SlickChart'?`<div style="font-size:15px;color:var(--p-mut);">${_fileEsc(name)}</div>`:''}</div>
+      <button type="button" onclick="closeScreenHelp()" style="min-width:64px;height:44px;background:var(--p-surf3);border:1px solid var(--p-line-ctl);border-radius:10px;font-size:16px;font-weight:600;color:var(--p-ink);cursor:pointer;font-family:inherit;">Close</button>
+    </div>
+    ${guideRows}${artRows}
+    ${(!guideRows&&!artRows)?`<div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:10px;">There is no how-to for this screen yet. Ask below and you will get an answer.</div>`:''}
+    ${screen!=='help'?_helpAskBoxHTML().replace('margin:0 16px 12px','margin:4px 0 10px'):''}
+    ${row('data-screen-help-human="1" onclick="closeScreenHelp();openBetaFeedback()"','ti-message-circle','Still stuck? Ask Ashley','A real person reads every message')}
+    ${row('data-screen-help-all="1" onclick="closeScreenHelp();nav(\'help\')"','ti-book','All help topics','')}
+  </div>`;
+  (document.querySelector('.shell')||document.body).appendChild(m);
+}
+function closeScreenHelp(){const m=document.getElementById('screen-help');if(m)m.remove();}
+// Rage taps: three or more taps on the same spot within a second usually mean "this should do something and
+// doesn't". Noted in the launch log ('rage', the screen and what was tapped, no client details), at most once
+// every 5 seconds, so the brief can find what confuses people without asking them.
+const _rageT=[];let _rageAt=0;
+function _rageLabel(el){
+  try{const b=el.closest('button,a,[onclick],[role="button"],label,input,select');const n=b||el;
+    let t=(n.getAttribute&&(n.getAttribute('aria-label')||n.getAttribute('data-guide-start')))||(n.textContent||'').replace(/\s+/g,' ').trim();
+    t=(b?'':'(not a button) ')+(n.tagName||'').toLowerCase()+': '+t;return _alScrub(t).slice(0,70);}catch(e){return '';}
+}
+document.addEventListener('click',function(e){
+  try{
+    const now=Date.now();_rageT.push({t:now,x:e.clientX,y:e.clientY});
+    while(_rageT.length&&now-_rageT[0].t>1000)_rageT.shift();
+    const near=_rageT.filter(p=>Math.abs(p.x-e.clientX)<40&&Math.abs(p.y-e.clientY)<40);
+    if(near.length>=3&&now-_rageAt>5000){
+      _rageAt=now;_rageT.length=0;
+      const scr=(typeof _navCur!=='undefined'&&_navCur&&_navCur.screen)||'';
+      _alAdd('rage',scr+' | '+_rageLabel(e.target));
+    }
+  }catch(_){}
+},true);
+
+// ── "How easy was that?" (2026-12-12, "make it easier to learn") ──
+// The first time a NEW provider (first-time tips on, so nobody already using the app is asked) adds a client,
+// books an appointment, saves a visit note, records a payment or sends a form, one small card asks how easy it
+// was: three taps, no typing needed, and it waits until she answers or closes it (never a vanishing toast).
+// Okay or Hard asks what would have made it easier. It goes to the Feedback Inbox as kind 'ease', so the brief
+// learns WHICH task is hard while she is still here, instead of a "hard to use" on the way out. At most one
+// card per task and four in all; never over a guide, a sheet or the weekly pulse.
+const _EASE_TASKS={client:'Adding a client',appt:'Booking an appointment',note:'Writing a visit note',payment:'Recording a payment',form:'Sending a form'};
+function _easeAfter(task){
+  try{
+    if(!_EASE_TASKS[task]||!_firstTipsOn())return;
+    if(localStorage.getItem('scease_'+task))return;
+    if((+localStorage.getItem('scease_n')||0)>=4)return;
+    setTimeout(function(){
+      try{
+        if(document.getElementById('ease-card')||document.getElementById('pulse-sheet')||document.getElementById('guide-ov')||document.querySelector('[role="dialog"][aria-modal="true"]'))return;
+        if(localStorage.getItem('scease_'+task))return;
+        localStorage.setItem('scease_'+task,'asked');
+        localStorage.setItem('scease_n',String((+localStorage.getItem('scease_n')||0)+1));
+        _easeShow(task);
+      }catch(e){}
+    },2200);
+  }catch(e){}
+}
+function _easeShow(task){
+  const c=document.createElement('div');c.id='ease-card';c.setAttribute('role','region');c.setAttribute('aria-label','How easy was that?');c.dataset.task=task;
+  c.style.cssText='position:fixed;left:0;right:0;margin:0 auto;bottom:calc(76px + env(safe-area-inset-bottom, 0px));width:calc(min(var(--ov-w,390px),100%) - 24px);z-index:600;background:var(--surf1);border:1.5px solid var(--accent);border-radius:16px;padding:14px;box-shadow:0 8px 28px rgba(0,0,0,.25);box-sizing:border-box;';
+  const b=(v,l)=>`<button type="button" data-ease="${v}" onclick="_easePick(${v})" style="flex:1;min-height:48px;background:var(--p-surf3);border:1px solid var(--p-line-ctl);border-radius:12px;font-size:16px;font-weight:600;color:var(--p-ink);cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px;">${l}</button>`;
+  c.innerHTML=`<div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:10px;"><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:700;color:var(--p-ink);">How easy was that?</div><div style="font-size:14px;color:var(--p-mut);">${_EASE_TASKS[task]}. One tap helps me make it easier.</div></div><button type="button" onclick="_easeClose()" aria-label="Close" style="width:44px;height:44px;margin:-10px -8px 0 0;background:none;border:none;cursor:pointer;color:var(--p-mut);"><i class="ti ti-x" aria-hidden="true" style="font-size:20px;"></i></button></div>
+  <div id="ease-body"><div style="display:flex;gap:8px;">${b(5,'Easy')}${b(3,'Okay')}${b(1,'Hard')}</div></div>`;
+  (document.querySelector('.shell')||document.body).appendChild(c);
+}
+function _easeClose(){const c=document.getElementById('ease-card');if(c)c.remove();}
+function _easePick(v){
+  const c=document.getElementById('ease-card');if(!c)return;const task=c.dataset.task;
+  try{localStorage.setItem('scease_'+task,String(v));}catch(e){}
+  try{_alAdd('ease',task+' '+v);}catch(e){}
+  if(v>=5){_easeSend(task,v,'');const body=document.getElementById('ease-body');if(body)body.innerHTML='<div style="font-size:16px;color:var(--p-ink);">Thank you!</div>';setTimeout(_easeClose,1800);return;}
+  const body=document.getElementById('ease-body');if(!body)return;
+  body.innerHTML=`<label for="ease-words" style="display:block;font-size:15px;font-weight:600;color:var(--p-ink);margin-bottom:6px;">What would have made it easier?</label>
+    <textarea id="ease-words" rows="3" maxlength="1000" placeholder="Anything at all. What did you expect to happen?" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--p-line-ctl);border-radius:10px;font-size:16px;font-family:inherit;background:var(--p-surf);color:var(--p-ink);"></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px;"><button type="button" data-ease-send="1" onclick="_easeSendWords(${v})" class="btnp" style="flex:1;justify-content:center;border-radius:10px;min-height:44px;">Send</button><button type="button" onclick="_easeSend('${task}',${v},'');_easeClose()" class="btng" style="flex:1;border-radius:10px;min-height:44px;">Skip</button></div>`;
+  try{document.getElementById('ease-words').focus();}catch(e){}
+}
+function _easeSendWords(v){
+  const c=document.getElementById('ease-card');if(!c)return;
+  const w=((document.getElementById('ease-words')||{}).value||'').trim();
+  _easeSend(c.dataset.task,v,w);
+  const body=document.getElementById('ease-body');if(body)body.innerHTML='<div style="font-size:16px;color:var(--p-ink);">Thank you. Ashley reads every one of these.</div>';
+  setTimeout(_easeClose,2200);
+}
+function _easeSend(task,v,words){
+  try{
+    const tok=(typeof Cloud!=='undefined'&&Cloud&&Cloud.token)||'';if(!tok)return;
+    const lbl={5:'Easy',3:'Okay',1:'Hard'}[v]||String(v);
+    const message='How easy was it? '+(_EASE_TASKS[task]||task)+': '+lbl+(words?'\n\n'+String(words).slice(0,1000):'');
+    fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},body:JSON.stringify({kind:'ease',rating:v,message:message,at:Date.now()})}).catch(function(){});
+  }catch(e){}
+}
+
 // ── "Show me how" guides (2026-12-09, phase 2) ──
 // Short guides she STARTS herself (a button on a tip, a checklist step or Help), never popped up: tours a
 // person starts are finished 67% of the time against 31% for ones that appear on their own (Chameleon), and
@@ -15685,7 +15834,7 @@ function _saveWriteNote(id){
   const r=_commitWriteNote(id);
   if(r.empty){proToast('Write your note first');return;}
   if(!r.ok)return;
-  proToast('Note saved \u2713');
+  proToast('Note saved \u2713');try{_easeAfter('note');}catch(e){}
   nav('notes',id);
   setTimeout(()=>{try{_maybeShowPulse();}catch(e){}},1400);   // gentle post-charting pulse (self-gated to weekly)
   setTimeout(()=>{try{if(document.getElementById('pulse-sheet'))return;let n=0;try{n=(JSON.parse(localStorage.getItem('sc_chart_activity')||'{}').count)||0;}catch(e){}if(n>=10)_refMoment('charts');}catch(e){}},2600);
@@ -15694,7 +15843,7 @@ function _saveAndSendNote(id){
   const r=_commitWriteNote(id);
   if(r.empty){try{_summaryFrom='write-note';}catch(e){}nav('session-summary',id);return;}   // nothing to save; go straight to the summary
   if(!r.ok)return;
-  proToast('Note saved \u2713');
+  proToast('Note saved \u2713');try{_easeAfter('note');}catch(e){}
   // Do NOT ship the raw clinical note to the client. Open the Session summary composer instead,
   // where the provider crafts (or AI-drafts) the client-friendly version and sends it with real
   // delivery confirmation \u2014 the raw-shorthand-to-client leak the old path had is gone.
@@ -22455,6 +22604,7 @@ async function confirmSendForm(fid,cid){
   closeSendProd();
   const extra=sendIds.length>1?` + ${sendIds.length-1} more`:'';
   proToast(`Sent ${tmpl.name}${extra}${guides.length?` + ${guides.length} guide${guides.length>1?'s':''}`:''} to ${c?c.name.split(' ')[0]:'client'}`);
+  try{_easeAfter('form');}catch(e){}
 }
 // ── Bundle management: group forms + resources to send together ──
 function renderBundles(){
@@ -33531,7 +33681,7 @@ function _coRecordPaid(id,methodLabel){
     const svc=(items.find(it=>(it.kind||'service')==='service')||items[0]||{});
     try{_markServiceComplete(id,svc.name||(c&&c.treatment)||'');}catch(e){}
     const res=document.getElementById('co-result');if(res)res.innerHTML='<div style="background:var(--p-surf2);border:1px solid var(--p-line3);border-radius:12px;padding:12px 14px;font-size:16px;color:var(--p-green);font-weight:600;"><i class="ti ti-check"></i> Recorded $'+amt.toFixed(2)+' as paid ('+methodLabel+') · logged in Payments</div>';
-    if(typeof proToast==='function')proToast('Payment recorded ✓');
+    if(typeof proToast==='function')proToast('Payment recorded ✓');try{_easeAfter('payment');}catch(e){}
   }finally{_coActionLock=false;}
 }
 // Stamp a client's visit as completed NOW: records lastServiceAt + the service done, refreshes the
@@ -36654,6 +36804,16 @@ Thank you so much for your time and support. SlickChart is a brand new app, and 
   // Troubleshooting
   {id:'ts-link',cat:'Troubleshooting',title:'A client says their link isn\u2019t working',kw:'link broken not working error client cant open',body:`Ask them to try opening it again, links are unique to each client and don't expire. If it still fails, try resending it from their profile ("Invite to the app" or resend a form), which refreshes their access without changing their existing data.`},
   {id:'ts-slow',cat:'Troubleshooting',title:'The app feels slow or something looks stuck',kw:'slow loading stuck frozen refresh not updating',body:`Try refreshing the page first. If something you saved doesn't seem to have taken effect, wait a few seconds and refresh again, saves sync in the background and can take a moment on a slow connection.`},
+  // Calendar, services and forms (2026-12-12, "make it easier to learn"): the screens a new provider uses most had
+  // no article at all, so "Help" on those screens had nothing to show. Every step below was read off the screen.
+  {id:'cal-add',cat:'Calendar & booking',title:'Adding an appointment',kw:'appointment book add new schedule calendar move reschedule cancel no show',body:`On the <b>Calendar</b> tab, tap <b>New appointment</b>. Pick a client (or type a new name), choose the treatment, the date and the time, then tap <b>Add appointment</b>.<br><br>You can also tap a day on the calendar, then the <b>Add appointment</b> button under it.<br><br>To change one later, tap the appointment. From there you can pick a new time, open the client, mark a no-show, or cancel it.`},
+  {id:'cal-requests',cat:'Calendar & booking',title:'Booking requests from clients',kw:'booking request requests confirm approve pending client asked time',body:`When a client asks for a time from their app or your booking link, it waits on the <b>Calendar</b> tab under <b>Booking requests</b>. Tap it to see who asked, for what, and any note they left, then tap <b>Confirm</b>.`},
+  {id:'cal-link',cat:'Calendar & booking',title:'Your booking link',kw:'booking link instagram bio website online booking book me handle',body:`On the <b>Calendar</b> tab, tap <b>Your booking link</b>. Choose your link name, then turn on <b>Take bookings from this link</b>. Put the link in your Instagram bio, on your website, or in a text.<br><br>Anyone can use it. They do not need the app, and whoever books lands on your client list. You can turn it off any time. Nothing is deleted.<br><br>Prefer your Square booking page? Tap <b>Add my Square link</b> on the same screen.`},
+  {id:'cal-sync',cat:'Calendar & booking',title:'Seeing appointments in Google or Apple Calendar',kw:'google calendar apple calendar iphone calendar sync subscribe ical outlook',body:`On the <b>Calendar</b> tab, tap <b>Sync to Google/Apple</b>.<br><br><b>Google:</b> connect once and it works both ways. Your SlickChart appointments show in Google, and busy times in Google stop clients booking over them.<br><br><b>Apple:</b> copy your private calendar link and follow the steps on that screen. This one is one way, and Apple refreshes it on its own schedule, often every few hours.`},
+  {id:'cal-hours',cat:'Calendar & booking',title:'Setting your working hours',kw:'hours open closed working days schedule availability time off',body:`Tap the <b>gear</b> at the top, then <b>Business & Branding</b>, and scroll to <b>Business hours</b>. Set each day, or set Monday and tap <b>Copy Mon to all</b>. Then tap <b>Save</b>.<br><br>Clients can only ask for times inside these hours.`},
+  {id:'svc-add',cat:'Services & forms',title:'Adding your services and prices',kw:'services menu prices price list treatments add service tax products',body:`On <b>More</b>, tap <b>Services & products</b>. Tap <b>Add a service</b> and type its name and price.<br><br>Have a price list already? Tap <b>Snap your price list</b> and take a photo of it. Your services and prices fill in, and you check them before anything is saved.`},
+  {id:'fm-edit',cat:'Services & forms',title:'Changing or sending a form',kw:'form forms intake consent edit change customize send waiver',body:`On <b>More</b>, tap <b>Resources</b>. Intake and consent forms for your profession are already there. Each one has <b>Edit</b> to change any question, <b>Preview</b> to see it as your client will, and <b>Send</b>.<br><br>To write your own, tap <b>New form</b>. You can also send a form from a client's file.`},
+  {id:'cl-rebook',cat:'Clients',title:'Rebooking a client',kw:'rebook rebooking next visit book again follow up invite',body:`Open the client and tap <b>Rebook</b>. Pick <b>In 2 weeks</b>, <b>In 4 weeks</b>, or a date of your own, then tap <b>Send rebook invite</b>. They get a message with your booking link for that date.`},
 ];
 // Payment-silent native app: the "Managing your subscription" help article describes the billing
 // portal / changing plans, so it's excluded from search, listing, and direct open in the native
@@ -42162,6 +42322,7 @@ function saveQuickAdd(){
     manualAppts.unshift({id:'ma_'+Math.random().toString(36).slice(2,10),clientId:clientId||undefined,client:name,tx,date,dateLabel:lbl,time,ic:'var(--accent-strong)',_ts:Date.now()});_saveManualAppts();try{_rebuildCalendarFeed();}catch(e){}
     const m=document.getElementById('qa-modal');if(m)m.remove();
     renderCalendar();
+    try{_easeAfter('appt');}catch(e){}
   };
   const clash=_manualOverlap(date,time,null);
   if(clash&&typeof confirmModal==='function'){confirmModal({title:'Possible double-booking',body:'You already have '+(clash.client||'an appointment')+' around '+(clash.time||'')+' that day. Add this one anyway?',action:'Add anyway'},commit);}
@@ -42463,7 +42624,7 @@ function ncSaveBasic(){
       lastVisit:'—',nextVisit:'Not scheduled',treatment:'New client',sessions:0,seriesTotal:0,touchUpDate:'—',
       conditions:'',notes:''};
     try{if(typeof saveClients==='function')saveClients();}catch(e){}
-    proToast(name.split(' ')[0]+' added');
+    proToast(name.split(' ')[0]+' added');try{_easeAfter('client');}catch(e){}
     // Best-effort: also create them in Square so the two stay in sync. If Square
     // isn't connected (or the call fails), we just keep the local client, never
     // block adding someone because of a sync hiccup.
@@ -43336,7 +43497,7 @@ function _cancelAsk(next){
   const old=document.getElementById('cancel-ask');if(old)old.remove();
   const m=document.createElement('div');m.id='cancel-ask';
   m.style.cssText='position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;width:var(--ov-w,390px);max-width:100%;z-index:610;display:flex;flex-direction:column;justify-content:flex-end;';
-  const chips=_CANCEL_REASONS.map(function(r,i){return `<label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--p-line);border-radius:10px;margin-bottom:6px;font-size:16px;color:var(--p-ink);cursor:pointer;"><input type="checkbox" class="cancel-why" value="${_fileEsc(r)}" style="width:20px;height:20px;flex:0 0 auto;"> ${_fileEsc(r)}</label>`;}).join('');
+  const chips=_CANCEL_REASONS.map(function(r,i){return `<label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--p-line);border-radius:10px;margin-bottom:6px;font-size:16px;color:var(--p-ink);cursor:pointer;"><input type="checkbox" class="cancel-why" value="${_fileEsc(r)}"${i===0?' onchange="_cancelHardToggle(this.checked)"':''} style="width:20px;height:20px;flex:0 0 auto;"> ${_fileEsc(r)}</label>${i===0?_cancelHardHTML():''}`;}).join('');
   m.innerHTML=`<div onclick="_cancelAskClose()" style="flex:1;background:rgba(0,0,0,.55);"></div>
   <div role="dialog" aria-modal="true" aria-label="Before you cancel" style="background:var(--surf1);border-radius:16px 16px 0 0;padding:20px 16px 28px;border-top:1px solid var(--p-line);max-height:92%;overflow:auto;">
     <div style="width:36px;height:4px;background:var(--p-chip);border-radius:2px;margin:0 auto 16px;"></div>
@@ -43353,6 +43514,16 @@ function _cancelAsk(next){
   </div>`;
   (document.querySelector('.shell')||document.body).appendChild(m);
 }
+// "Hard to use" told us nothing about WHICH part (2026-12-12: Patience's cancel had no detail). Ticking it opens
+// one more row of taps, so the brief can fix that part without asking her anything.
+const _CANCEL_HARD_PARTS=['Finding things','Setting it up','Calendar and booking','Writing visit notes','Forms','Taking payments','Square','Messages','The client app','Too many features','Words I didn’t understand'];
+function _cancelHardHTML(){
+  return `<div id="cancel-hard" hidden style="margin:-2px 0 10px 12px;padding:10px 12px;border-left:3px solid var(--accent);background:var(--p-surf2);border-radius:0 10px 10px 0;">
+    <div style="font-size:15px;font-weight:600;color:var(--p-ink);margin-bottom:8px;">Which part was hard? Tap any.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">${_CANCEL_HARD_PARTS.map(p=>`<label style="display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 10px;border:1px solid var(--p-line-ctl);border-radius:20px;background:var(--surf1);font-size:15px;color:var(--p-ink);cursor:pointer;"><input type="checkbox" class="cancel-hard" value="${_fileEsc(p)}" style="width:18px;height:18px;"> ${_fileEsc(p)}</label>`).join('')}</div>
+  </div>`;
+}
+function _cancelHardToggle(on){const b=document.getElementById('cancel-hard');if(b)b.hidden=!on;if(!on&&b)b.querySelectorAll('.cancel-hard').forEach(x=>{x.checked=false;});}
 function _cancelAskClose(){const m=document.getElementById('cancel-ask');if(m)m.remove();}
 function _cancelGoOn(){_cancelAskClose();const n=_cancelNext;_cancelNext=null;_cancelShots=[];if(typeof n==='function')n();}
 function _cancelAskSkip(){_cancelGoOn();}
@@ -43377,7 +43548,8 @@ async function _cancelAskSend(){
   if(!why.length&&!words&&!_cancelShots.length){_cancelGoOn();return;}
   const tok=(typeof Cloud!=='undefined'&&Cloud&&Cloud.token)||'';
   const b=document.getElementById('cancel-ask-send');if(b){b.disabled=true;b.textContent='Sending…';}
-  const message='Why I’m cancelling: '+(why.length?why.join(', '):'(no reason ticked)')+(words?'\n\n'+words:'')+(_cancelShots.length?'\n\n('+_cancelShots.length+(_cancelShots.length===1?' screenshot':' screenshots')+')':'');
+  const hard=Array.from(document.querySelectorAll('#cancel-ask .cancel-hard:checked')).map(function(x){return x.value;});
+  const message='Why I’m cancelling: '+(why.length?why.join(', '):'(no reason ticked)')+(hard.length?'\nThe hard part: '+hard.join(', '):'')+(words?'\n\n'+words:'')+(_cancelShots.length?'\n\n('+_cancelShots.length+(_cancelShots.length===1?' screenshot':' screenshots')+')':'');
   let ok=false;
   try{
     const r=await fetch('/api/feedback',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},tok?{'Authorization':'Bearer '+tok}:{}),

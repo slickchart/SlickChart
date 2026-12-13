@@ -297,6 +297,11 @@ saved anywhere", not "does this always call that".
 | `_downloadGuideFileP` | `/api/guide-file` | via `_getGuideFile` |
 | `_downloadWaitlistCSV` | `/api/waitlist` | direct |
 | `_drawLoginEmail` | `/api/change-email` | direct |
+| `_easeAfter` | `/api/feedback` | via `_easeSend` |
+| `_easePick` | `/api/feedback` | via `_easeSend` |
+| `_easeSend` | `/api/feedback` | direct |
+| `_easeSendWords` | `/api/feedback` | via `_easeSend` |
+| `_easeShow` | `/api/feedback` | via `_easeSend` |
 | `_editClientDetails` | `/api/square/charge-card` | via `_loadClientCards` |
 | `_editClientDetails` | `/api/square/loyalty` | via `_loadClientLoyalty` |
 | `_editClientDetails` | `/api/square/orders` | via `_autoHomecareFromPurchases` |
@@ -1080,6 +1085,8 @@ saved anywhere", not "does this always call that".
 | `openQuickAdd` | `/api/square/availability` | via `_sqLoadSlots` |
 | `openQuickAdd` | `/api/square/book` | via `_sqDoBook` |
 | `openQuickAdd` | `/api/square/booking-options` | via `openSquareBook` |
+| `openScreenHelp` | `/api/ai` | via `_aiComplete` |
+| `openScreenHelp` | `/api/feedback` | via `_sendBetaFeedback` |
 | `openSendSheet` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `openSendSheet` | `/api/logout` | via `_doLogout` |
 | `openSendSheet` | `/api/native-push` | via `_doLogout` |
