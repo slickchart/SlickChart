@@ -8,6 +8,19 @@ break quietly if nobody touches it.
 
 
 
+### 2026-12-13: Practice on yourself + one clear first button on a client's file (thread "Make SlickChart easier to learn"), build `2026-12-13d`
+
+Ashley: *"Do all the recommended changes one by one today from your research"* (ranked list in the Claude Doc).
+- **Practice on yourself** (`startPracticeSelf`, `_practiceId`, `_practiceBannerHTML`): adds her as "<First> (you)"
+  with `practice:true`, her own email (bizInfo.email or sc_login_email) and phone. Never sent to Square
+  (`_pushClientToSquare` returns), not counted in `_gsState().realCount` or the device report's `summaryFirstAt`.
+  One per account. Banner on her file with "Done practicing? Remove me" (`deleteClient`). Entry: Get Set Up > Learn
+  the app, the find box ("practice"), help article `gs-practice` (on the Home, Clients, Get Set Up help sheets).
+- **Client file**: Start session is the one big button (52 px) with a caption; AI Brief, Visit notes (was "Notes"),
+  Photos, Rebook in a 2x2 grid; Take payment is a plain full-width button (was a second filled one). Help articles
+  ses-start/ses-notes reworded to match. `sweep-client-file-deep` updated for the new labels (39/39).
+- Tests: `scratchpad/test-practice-self.mjs` Chromium AND WebKit.
+
 ### 2026-12-13: setup checklist easy to come back to (thread "Make SlickChart easier to learn"), build `2026-12-13c`
 
 Ashley: *"If we don't already have the setup checklist flow easy to access make sure that is somewhere they can come

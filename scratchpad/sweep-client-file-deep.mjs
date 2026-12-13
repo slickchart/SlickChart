@@ -2,7 +2,7 @@
 // after a full reload of the app (localStorage kept, server answering empty so nothing comes back from it).
 import pw from '/opt/node22/lib/node_modules/playwright/index.js';
 const results = []; const check = (n, p, d) => results.push({ name: n, pass: !!p, detail: d || '' });
-const browser = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+const browser = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const page = await ctx.newPage();
 let errs = []; page.on('pageerror', e => errs.push(String(e && e.message || e)));
@@ -31,7 +31,7 @@ const tapText = (tab, re) => page.evaluate(([tab, src]) => { const re = new RegE
   const el = Array.from(pane.querySelectorAll('button,[onclick],[role=button]')).find(e => re.test((e.getAttribute('aria-label') || '') + ' ' + e.textContent)); if (!el) return 'MISSING'; el.click(); return document.getElementById('tt').textContent; }, [tab, re.source]);
 
 // ---------- VISIT ----------
-const navs = [['AI Brief', /Brief/i], ['^\\s*Notes', /Note/i], ['^\\s*Photos', /Photo/i], ['Rebook', /Rebook|Book/i], ['Take payment', /Checkout|Payment|Charge/i], ['Session summary', /Summar/i]];
+const navs = [['AI Brief', /Brief/i], ['Visit notes', /Note/i], ['^\\s*Photos', /Photo/i], ['Rebook', /Rebook|Book/i], ['Take payment', /Checkout|Payment|Charge/i], ['Session summary', /Summar/i]];
 for (const [lbl, want] of navs) {
   await go('visit'); errs = [];
   const tt = await tapText('visit', new RegExp(lbl)); await page.waitForTimeout(250);
@@ -39,7 +39,7 @@ for (const [lbl, want] of navs) {
   check('Visit · ' + lbl.replace(/[\\^s*]/g, '') + ' opens its screen', tt !== 'MISSING' && want.test(tt) && body > 30 && !errs.length, tt + ' ' + errs.join(';'));
 }
 await go('visit'); errs = [];
-await tapText('visit', /Start Session/); await page.waitForTimeout(200);
+await tapText('visit', /Start session/i); await page.waitForTimeout(200);
 check('Visit · Start Session opens the session room', await page.evaluate(() => /SESSION/i.test(document.getElementById('S').innerText) && /End session/i.test(document.getElementById('S').innerText)) && !errs.length, errs.join(';'));
 await go('visit'); errs = [];
 await tapText('visit', /Photo consult/); await page.waitForTimeout(250);

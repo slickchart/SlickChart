@@ -21,6 +21,11 @@ saved anywhere", not "does this always call that".
 
 | Caller | Endpoint | How |
 |---|---|---|
+| `_accountStillLoading` | `/api/square/charge-card` | via `_loadClientCards` |
+| `_accountStillLoading` | `/api/square/loyalty` | via `_loadClientLoyalty` |
+| `_accountStillLoading` | `/api/square/orders` | via `_autoHomecareFromPurchases` |
+| `_accountStillLoading` | `/api/square/pay-config` | via `_addCardOnFile` |
+| `_accountStillLoading` | `/api/square/save-card` | via `_addCardOnFile` |
 | `_adLoadSlots` | `/api/square/availability` | direct |
 | `_addCardOnFile` | `/api/square/charge-card` | via `_loadClientCards` |
 | `_addCardOnFile` | `/api/square/pay-config` | direct |
@@ -593,6 +598,7 @@ saved anywhere", not "does this always call that".
 | `_postAnnouncement` | `/api/announcements` | via `_sendAnnouncement` |
 | `_pr_render` | `/api/guide-file` | via `_recoverUnindexedServerPhotos` |
 | `_pr_run` | `/api/guide-file` | via `_recoverUnindexedServerPhotos` |
+| `_practiceBannerHTML` | `/api/clients` | via `_serverDeleteClients` |
 | `_practiceLibraryTabHTML` | `/api/collection-pdf` | via `_downloadCollectionPdf` |
 | `_previewGuideFileInFrameP` | `/api/guide-file` | via `_getGuideFile` |
 | `_probeWhisper` | `/api/transcribe` | direct |

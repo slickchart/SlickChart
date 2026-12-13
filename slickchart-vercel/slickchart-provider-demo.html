@@ -673,7 +673,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-13c';
+const APP_BUILD='2026-12-13d';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -7015,7 +7015,7 @@ async function _sendDeviceReport(){
       native:!!native,standalone:standalone,idbWorks:idbWorks,idbWhy:idbWhy,idbOff:idbOff,diskFreeMB:diskFreeMB,diskQuotaMB:diskQuotaMB,clientsGone:(function(){try{return (JSON.parse(localStorage.getItem('scl_clients_gone')||'[]')||[]).slice(-12).map(function(x){return x.id+'|'+x.why+'|'+x.at;}).join(';');}catch(e){return '';}})(),
       summaryClients:Object.keys(ss).length,summaryEntries:ent,
       // When her FIRST visit summary was saved (ms), for the daily "she gets it" count. Time only, no content.
-      summaryFirstAt:(function(){let m=0;Object.keys(ss).forEach(function(c){if(typeof _SAMPLE_IDS!=='undefined'&&_SAMPLE_IDS.indexOf(c)>=0)return;(Array.isArray(ss[c])?ss[c]:[]).forEach(function(e){const t=e&&(+e.ts||+e._ts||Date.parse(e.date||e.at||''))||0;if(t>0&&(!m||t<m))m=t;});});return m||undefined;})(),
+      summaryFirstAt:(function(){let m=0;Object.keys(ss).forEach(function(c){if(typeof _SAMPLE_IDS!=='undefined'&&_SAMPLE_IDS.indexOf(c)>=0)return;if(typeof CL!=='undefined'&&CL[c]&&CL[c].practice)return;(Array.isArray(ss[c])?ss[c]:[]).forEach(function(e){const t=e&&(+e.ts||+e._ts||Date.parse(e.date||e.at||''))||0;if(t>0&&(!m||t<m))m=t;});});return m||undefined;})(),
       summariesOpen:(typeof sessionSummaries!=='undefined'&&sessionSummaries)?Object.keys(sessionSummaries).length:0,
       homecareClients:Object.keys(hc).length,
       clientsSaved:cl?(Array.isArray(cl)?cl.length:Object.keys(cl).length):0,
@@ -10545,8 +10545,8 @@ function _firstTipPut(screen){
 // gets used, and tours a person starts are finished about twice as often as ones that pop up. Each open is
 // noted in the launch log ('screen-help'), so the brief sees which screens people need help on.
 const _SCREEN_HELP={
-  home:{a:['gs-onboard','gs-sample','cal-add'],g:['practice-visit']},
-  clients:{a:['cl-add','cl-invite','cl-remove'],g:['add-client']},
+  home:{a:['gs-practice','gs-onboard','gs-sample','cal-add'],g:['practice-visit']},
+  clients:{a:['cl-add','gs-practice','cl-invite','cl-remove'],g:['add-client']},
   'new-client':{a:['cl-add','cl-first-visit'],g:['add-client']},
   client:{a:['ses-start','ses-notes','cl-forms','cl-rebook','cl-invite','pay-take'],g:['practice-visit','take-payment']},
   room:{a:['ses-start','ses-photos','ses-notes','ses-summary'],g:['practice-visit']},
@@ -10560,7 +10560,7 @@ const _SCREEN_HELP={
   forms:{a:['fm-edit','cl-forms','cl-bundles','cl-first-visit']},'form-builder':{a:['fm-edit']},'client-forms':{a:['cl-forms','fm-edit']},
   'service-menu':{a:['svc-add']},more:{a:['svc-add','fm-edit','gs-profession']},
   account:{a:['bill-plan','bill-cancel','sec-2fa','int-square']},'security-billing':{a:['bill-plan','bill-cancel','bill-sessions','sec-2fa']},
-  'data-setup':{a:['cl-add','pay-take','svc-add','cal-hours','cal-link'],g:['add-client','booking-link']},
+  'data-setup':{a:['gs-practice','cl-add','pay-take','svc-add','cal-hours','cal-link'],g:['add-client','booking-link']},
   'setup-clients':{a:['cl-add','cl-invite'],g:['add-client']},'invite-clients':{a:['cl-invite']}
 };
 function _screenHelpFor(screen){
@@ -11281,7 +11281,7 @@ function dismissGettingStarted(){try{localStorage.setItem('sc_gs_dismissed','1')
 function _gsState(){
   let realCount=0,anyInvited=false,anyForms=false;
   try{Object.keys(CL).forEach(function(id){
-    if(_SAMPLE_IDS.indexOf(id)>=0)return;const c=CL[id];if(!c)return;realCount++;
+    if(_SAMPLE_IDS.indexOf(id)>=0)return;const c=CL[id];if(!c||c.practice)return;realCount++;
     if(c.appInvited||c._token)anyInvited=true;
     if((c.submittedForms&&c.submittedForms.length)||(c.signedForms&&c.signedForms.length)||(c.pendingForms&&c.pendingForms.length))anyForms=true;
   });}catch(e){}
@@ -11294,6 +11294,37 @@ function _gsState(){
 // decides her clients are gone (research rule E1, 2026-10-15). Ends on the first pull, or if it fails.
 function _accountStillLoading(){
   try{return !!(typeof Cloud!=='undefined'&&Cloud&&Cloud.token&&!Cloud._pulledOnce&&!Cloud._pullFailed&&!Object.keys(CL).length);}catch(e){return false;}
+}
+// ── Practice on yourself (2026-12-13, "make it easier to learn", research rank 1) ──
+// SimplePractice puts a demo client with the provider's OWN email in every new account, so everything she sends
+// lands on her own phone and she sees exactly what a client sees, with no real client at risk. This adds HER as a
+// client (marked practice:true): never sent to Square, left out of the setup count and the "getting it" numbers,
+// and removed in one tap from the banner on her file.
+function _practiceId(){try{return Object.keys(CL).find(k=>CL[k]&&CL[k].practice)||'';}catch(e){return '';}}
+function startPracticeSelf(){
+  let id=_practiceId();
+  if(id){nav('client',id);return;}
+  let email='';try{email=String((typeof bizInfo!=='undefined'&&bizInfo.email)||localStorage.getItem('sc_login_email')||'').trim();}catch(e){}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))email='';
+  let first='';try{first=String((typeof bizInfo!=='undefined'&&bizInfo.ownerName)||'').split(/[,|]/)[0].trim().split(/\s+/)[0]||'';}catch(e){}
+  const name=(first||'Me')+' (you)';
+  id=_newClientId();
+  CL[id]={name,initials:_initials(first||'Me')||'ME',bg:'var(--accent-tint)',tc:'var(--accent-strong)',practice:true,
+    phone:String((typeof bizInfo!=='undefined'&&bizInfo.phone)||''),email,birthday:'',
+    skin:'—',concerns:'—',allergies:'None noted',fitz:'—',
+    lastVisit:'—',nextVisit:'Not scheduled',treatment:'Practice',sessions:0,seriesTotal:0,touchUpDate:'—',conditions:'',notes:'',_ts:Date.now()};
+  try{if(typeof saveClients==='function')saveClients();}catch(e){}
+  try{_alAdd('practice-self','added');}catch(e){}
+  proToast('You are now on your client list, for practice');
+  nav('client',id);
+}
+function _practiceBannerHTML(id){
+  const c=CL[id];if(!c||!c.practice)return '';
+  return `<div data-practice-banner="1" role="note" style="margin:12px 16px 0;background:var(--accent-tint);border:1.5px solid var(--accent);border-radius:14px;padding:13px 14px;">
+    <div style="font-size:16px;font-weight:700;color:var(--p-ink);margin-bottom:4px;">This is you, for practice</div>
+    <div style="font-size:16px;color:var(--p-mut2);line-height:1.5;margin-bottom:10px;">Try anything here. ${c.email?'Invites, forms and visit summaries go to your own email, so you see exactly what a client sees.':'Add your email with Edit and invites, forms and visit summaries come to you, so you see exactly what a client sees.'} No real client is involved and nothing goes to Square.</div>
+    <button type="button" data-practice-remove="1" onclick="deleteClient('${id}')" style="min-height:44px;background:var(--p-surf3);color:var(--p-ink);border:1px solid var(--p-line-ctl);border-radius:10px;padding:9px 14px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;">Done practicing? Remove me</button>
+  </div>`;
 }
 // Setup she has not finished, wherever she looks for it (2026-12-13, Ashley: "make sure that is somewhere they can
 // come back to if not fully set up yet"). Same rule as the Home card for who still sees it: a provider who started
@@ -12624,7 +12655,7 @@ function renderClient(id){
   const _ocC=_oc?(CL[_oc]||{}):c;
   document.getElementById('tt').textContent=c.name;
   S.innerHTML=`
-  <div id="client-screen-${id}" hidden></div>
+  <div id="client-screen-${id}" hidden></div>${_practiceBannerHTML(id)}
   <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:space-between;"><button onclick="exportClientFile('${id}')" aria-label="Export or print client file" style="background:var(--accent-tint);border:1px solid var(--accent-a30,var(--p-line-ctl));color:var(--accent-strong);border-radius:8px;padding:5px 11px;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-family:inherit;"><i class="ti ti-file-download" style="font-size:16px;"></i> Export file</button></div>
   <div style="padding:14px 16px 0;display:flex;flex-direction:column;align-items:center;gap:8px;">${av(c,64)}<div style="text-align:center;"><div style="font-size:18px;font-weight:500;color:var(--p-ink);">${_fileEsc(c.name)}</div><div style="font-size:16px;color:var(--p-mut);display:inline-flex;align-items:center;gap:6px;">${_fileEsc(_clientSvcLabel(id))} <button onclick="_editClientDetails('${id}')" style="border:1px solid var(--accent-a30,var(--p-line-ctl));background:var(--accent-tint);color:var(--accent-strong);cursor:pointer;padding:7px 12px;min-height:32px;border-radius:24px;line-height:1;display:inline-flex;align-items:center;gap:3px;font-size:14px;font-weight:600;font-family:inherit;"><i class="ti ti-pencil" style="font-size:14px;"></i> Edit</button></div></div></div>
   <div style="margin:14px 16px 0;background:var(--surf1);border:1px solid var(--p-line3);border-radius:12px;padding:12px 14px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:14px;color:var(--p-mut);text-transform:uppercase;letter-spacing:.06em;">${_oc?('Contact \u00b7 '+_fileEsc(String(_ocC.name||'owner').split(' ')[0])):'Contact'}</span><button onclick="_editClientDetails('${_oc||id}')" style="background:var(--accent-tint);border:1px solid var(--accent-a30,var(--p-line-ctl));color:var(--accent-strong);border-radius:8px;padding:4px 10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-pencil" style="font-size:14px;"></i> Edit</button></div><div style="font-size:16px;color:var(--p-mut);line-height:1.9;word-break:break-word;overflow-wrap:anywhere;"><div><i class="ti ti-mail" style="color:var(--p-mut);margin-right:7px;"></i>${_ocC.email?String(_ocC.email).replace(/</g,'&lt;'):'<span style="color:var(--p-mut);">No email</span>'}</div><div><i class="ti ti-phone" style="color:var(--p-mut);margin-right:7px;"></i>${_ocC.phone?_fmtPhone(_ocC.phone).replace(/</g,'&lt;'):'<span style="color:var(--p-mut);">No phone</span>'}</div>${_oc?'':`<div><i class="ti ti-cake" style="color:var(--p-mut);margin-right:7px;"></i>${c.birthday?_fmtDOB(c.birthday):'<span style="color:var(--p-mut);">No date of birth</span>'}</div>`}</div></div>
@@ -12667,17 +12698,20 @@ function renderClient(id){
   ${(typeof _clientStickyHTML==='function')?_clientStickyHTML(id):''}
   <div class="ctab" data-tab="visit"${_clientTab==='visit'?'':' hidden'}>
   <div class="sh" style="padding-top:6px;"><h2>Today’s visit</h2></div>
-  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 16px 8px;">
-    <button class="btnp" style="border-radius:12px;padding:9px;" onclick="nav('brief','${id}')"><i class="ti ${aiEnabled?'ti-brain':'ti-file-text'}"></i> ${aiEnabled?'AI Brief':'Visit Brief'}</button>
-    <button class="btnp" style="border-radius:12px;padding:9px;background:var(--p-surf2);color:var(--p-green);" onclick="nav('room','${id}')"><i class="ti ti-armchair"></i> Start Session</button>
+  <!-- One clear first button (2026-12-13, "make it easier to learn"): the research rule is one primary action per
+       screen, so Start session leads and everything else is a plain button with a plain name. -->
+  <div style="padding:0 16px 8px;">
+    <button class="btnp" data-client-start="1" style="width:100%;justify-content:center;border-radius:12px;min-height:52px;font-size:17px;" onclick="nav('room','${id}')"><i class="ti ti-armchair"></i> Start session</button>
+    <div style="font-size:14px;color:var(--p-mut);text-align:center;margin-top:5px;line-height:1.4;">Photos, notes and the visit summary, all in one place</div>
   </div>
-  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 16px 12px;">
-    <button class="btng" onclick="_notesFrom='profile';nav('notes','${id}')"><i class="ti ti-notes" style="color:var(--accent-strong);"></i> Notes</button>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 16px 8px;">
+    <button class="btng" onclick="nav('brief','${id}')"><i class="ti ${aiEnabled?'ti-brain':'ti-file-text'}" style="color:var(--accent-strong);"></i> ${aiEnabled?'AI Brief':'Visit Brief'}</button>
+    <button class="btng" onclick="_notesFrom='profile';nav('notes','${id}')"><i class="ti ti-notes" style="color:var(--accent-strong);"></i> Visit notes</button>
     <button class="btng" onclick="nav('photos','${id}')"><i class="ti ti-camera" style="color:var(--accent-strong);"></i> Photos</button>
     <button class="btng" onclick="nav('rebook','${id}')"><i class="ti ti-calendar-plus" style="color:var(--p-purple);"></i> Rebook</button>
   </div>
   ${(function(){var _b=_clientBalance(id);return _b>0?'<div style="padding:0 16px 8px;"><div style="background:var(--p-amber-bg);border:1px solid var(--p-line-ctl);border-radius:8px;padding:8px 12px;font-size:16px;color:var(--p-amber);display:flex;justify-content:space-between;"><span>Balance due</span><b>$'+_fmtMoney(_b)+'</b></div></div>':'';})()}
-  <div style="padding:0 16px 14px;"><button class="btnp" onclick="nav('checkout','${id}')" style="width:100%;justify-content:center;border-radius:12px;"><i class="ti ti-cash"></i> Take payment</button></div>
+  <div style="padding:0 16px 14px;"><button class="btng" onclick="nav('checkout','${id}')" style="width:100%;justify-content:center;border-radius:12px;"><i class="ti ti-cash" style="color:var(--accent-strong);"></i> Take payment</button></div>
   ${(typeof _sendToClientHTML==='function')?_sendToClientHTML(id):''}
   <div class="sh"><h2>Private notes</h2></div>
   <div style="padding:0 16px 14px;">
@@ -36055,6 +36089,7 @@ function renderDataSetup(){
     ${gs.map(row).join('')}
   </div>`;}).join('')}
   <div class="sh"><h2>Learn the app</h2></div>
+  ${card('ti-user-check','var(--accent-strong)','var(--accent-tint)','Practice on yourself','Add yourself as a client. Send yourself the app invite, a form and a visit summary to see what clients see.',"startPracticeSelf()")}
   ${_setupWalkthroughCard()}
   ${_guideListHTML()}
   ${card('ti-compass','var(--p-purple)','var(--p-purple-bg)','Take the full walkthrough','Every feature, one card each. Tap any card to jump in.',"nav('walkthrough')")}
@@ -36781,9 +36816,9 @@ const helpArticles=[
   {id:'cl-checkin',cat:'Clients',title:'Pre-visit check-ins',kw:'checkin check-in pre-visit reminder text',body:`Once a client is invited, a pre-visit check-in is automatically available in their app before every appointment, no need to send it manually. "Send pre-visit check-in" on their profile just sends a text reminder pointing them to it. You can also turn on auto-send reminders in Settings → Notifications.`},
 
   // Sessions & notes
-  {id:'ses-start',cat:'Sessions & notes',title:'Starting a session',kw:'start session room protocol begin appointment',body:`Tap "Start Session" from a client's profile or the home screen. This opens the session room with their vitals, any allergy alerts, a protocol checklist for the treatment, before/after photo capture, and a shortcut to session notes, everything you need in one place during the visit.`},
+  {id:'ses-start',cat:'Sessions & notes',title:'Starting a session',kw:'start session room protocol begin appointment',body:`Tap "Start session" on a client's file or the home screen. This opens the session room with their vitals, any allergy alerts, a protocol checklist for the treatment, before/after photo capture, and a shortcut to session notes, everything you need in one place during the visit.`},
   {id:'ses-photos',cat:'Sessions & notes',title:'Before & after photos',kw:'photo before after capture progress compare',body:`In the session room, tap "Take before" and "Take after" to capture progress photos. They're automatically timestamped so they line up correctly for progress comparisons later, viewable from the client's Photos tab.`},
-  {id:'ses-notes',cat:'Sessions & notes',title:'Writing treatment notes',kw:'notes write treatment date change edit soap',body:`Open Notes from a session or client profile, then "Edit" to write your note. The session date is editable, useful if you're catching up on notes from a previous day. Notes save for real the moment you tap Save, and show up under that client's Previous sessions using the date you chose.`},
+  {id:'ses-notes',cat:'Sessions & notes',title:'Writing treatment notes',kw:'notes write treatment date change edit soap',body:`Open Visit notes from a session or a client's file, then "Edit" to write your note. The session date is editable, useful if you're catching up on notes from a previous day. Notes save for real the moment you tap Save, and show up under that client's Previous sessions using the date you chose.`},
   {id:'ses-voice',cat:'Sessions & notes',title:'AI Voice Notes',kw:'voice note dictate ai transcribe speak',body:`If AI features are turned on (Settings → AI features), you can dictate your notes instead of typing, tap "Start voice note" from the Notes screen and it transcribes into your note format automatically.`},
   {id:'ses-summary',cat:'Sessions & notes',title:'Sending a session summary',kw:'summary send client review end session',body:`At the end of a session, tap "End session & review summary" to preview exactly what your client will see, their note, aftercare reminders, and any product recommendations, before sending it to their app.`},
 
@@ -36834,6 +36869,7 @@ Thank you so much for your time and support. SlickChart is a brand new app, and 
   {id:'ts-slow',cat:'Troubleshooting',title:'The app feels slow or something looks stuck',kw:'slow loading stuck frozen refresh not updating',body:`Try refreshing the page first. If something you saved doesn't seem to have taken effect, wait a few seconds and refresh again, saves sync in the background and can take a moment on a slow connection.`},
   // Calendar, services and forms (2026-12-12, "make it easier to learn"): the screens a new provider uses most had
   // no article at all, so "Help" on those screens had nothing to show. Every step below was read off the screen.
+  {id:'gs-practice',cat:'Getting started',title:'Practice on yourself',kw:'practice practise myself me test try see what clients see client view',body:`Open <b>Get Set Up</b> (on Home, or the <b>Setup checklist</b> in More) and tap <b>Practice on yourself</b>. You are added as a client, marked "(you)".<br><br>Send yourself the app invite, a form, or a visit summary. They go to your own email, so you see exactly what a client sees. No real client is involved, and nothing goes to Square.<br><br>When you are done, open your file and tap <b>Done practicing? Remove me</b>.`},
   {id:'cal-add',cat:'Calendar & booking',title:'Adding an appointment',kw:'appointment book add new schedule calendar move reschedule cancel no show',body:`On the <b>Calendar</b> tab, tap <b>New appointment</b>. Pick a client (or type a new name), choose the treatment, the date and the time, then tap <b>Add appointment</b>.<br><br>You can also tap a day on the calendar, then the <b>Add appointment</b> button under it.<br><br>To change one later, tap the appointment. From there you can pick a new time, open the client, mark a no-show, or cancel it.`},
   {id:'cal-requests',cat:'Calendar & booking',title:'Booking requests from clients',kw:'booking request requests confirm approve pending client asked time',body:`When a client asks for a time from their app or your booking link, it waits on the <b>Calendar</b> tab under <b>Booking requests</b>. Tap it to see who asked, for what, and any note they left, then tap <b>Confirm</b>.`},
   {id:'cal-link',cat:'Calendar & booking',title:'Your booking link',kw:'booking link instagram bio website online booking book me handle',body:`On the <b>Calendar</b> tab, tap <b>Your booking link</b>. Choose your link name, then turn on <b>Take bookings from this link</b>. Put the link in your Instagram bio, on your website, or in a text.<br><br>Anyone can use it. They do not need the app, and whoever books lands on your client list. You can turn it off any time. Nothing is deleted.<br><br>Prefer your Square booking page? Tap <b>Add my Square link</b> on the same screen.`},
@@ -37048,6 +37084,7 @@ const _FIND_INDEX=[
   ['My reminders','my reminders nudge to do remember','reminders'],
   ['Notifications','notifications alerts push sounds badge','notifications'],
   ['Take a payment','take payment charge card pay checkout qr cash venmo collect','_payTakeOpen()'],
+  ['Practice on yourself','practice practise myself me test try see what clients see client view demo','startPracticeSelf()'],
   ['Build an invoice','invoice bill','build-invoice'],
   ['Gift card balance','gift card balance','_checkGiftCard()'],
   ['Square and other connections','square connect integrations card payments sync payments','integrations'],
@@ -42664,7 +42701,7 @@ function ncSaveBasic(){
   nav('nc-next-step',id);
 }
 async function _pushClientToSquare(id){
-  const c=CL[id];if(!c)return;
+  const c=CL[id];if(!c||c.practice)return;
   const _try=async()=>{
     const d=await _sqFetch('/api/square/customers',{method:'POST',body:{
       name:c.name||'',email:c.email||'',phone:c.phone||'',
