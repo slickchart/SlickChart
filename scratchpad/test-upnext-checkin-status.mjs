@@ -1,4 +1,4 @@
-// Home's "Up next" says when a client's pre-visit check-in and forms are done, the same way
+// Home's Today list says when a client's pre-visit check-in and forms are done, the same way
 // "Today's appointments" does (Ashley 2026-12-12: "you shouldnt have to click into todays appointments
 // to see peoples check ins"). Both screens read _visitPrep, so they must agree line for line.
 // usage: [PW_ENGINE=chromium] node scratchpad/test-upnext-checkin-status.mjs   (phone + computer)
@@ -45,7 +45,7 @@ async function run(size) {
     checkins.unshift({ id: 'ci_ava', clientId: 'sq_A', client: 'Ava Ready', at: now - 3600e3, flagged: ['Retinol'], photos: ['p1', 'p2'], read: false });
     checkins.push({ id: 'ci_cal', clientId: 'sq_C', client: 'Cal Stale', at: now - 30 * 864e5, flagged: [], photos: [], read: true });
     nav('home');
-    const cards = Array.from(document.querySelectorAll('#S .card')).filter(c => /Ava Ready|Bea Waiting|Cal/.test(c.textContent)).map(c => c.innerText);
+    const cards = Array.from(document.querySelectorAll('#home-today .card')).filter(c => /Ava Ready|Bea Waiting|Cal/.test(c.textContent)).map(c => c.innerText);
     nav('today-appts'); const today = document.getElementById('S').innerText;
     nav('home'); return { cards, today, bold: !!document.querySelector('#S .card b') };
   }, { now });
@@ -53,12 +53,12 @@ async function run(size) {
   ok(st.cards.length >= 3, T + ' Up next shows all three of today’s clients (' + st.cards.length + ')');
   ok(/Pre-visit check-in ready · 1 flagged · 2 photos/.test(card('Ava Ready')), T + ' Ava: check-in ready with flags and photos on Up next');
   ok(/Forms done/.test(card('Ava Ready')) && !/not done/.test(card('Ava Ready')), T + ' Ava: forms done, no "not done" line');
-  ok(/1 form not done yet/.test(card('Bea Waiting')) && /Pre-visit check-in not done yet/.test(card('Bea Waiting')), T + ' Bea: 1 form out, check-in not done');
-  ok(!/check-in ready/.test(card('Cal')) && /Pre-visit check-in not done yet/.test(card('Cal')), T + ' Cal: a month-old check-in does not read as ready');
+  ok(/1 form not done/.test(card('Bea Waiting')) && /Check-in not done/.test(card('Bea Waiting')), T + ' Bea (later today, short row): 1 form out, check-in not done');
+  ok(!/Check-in\b(?! not done)/.test(card('Cal').replace(/Check-in not done/g,'')) && /Check-in not done/.test(card('Cal')) && /Forms/.test(card('Cal')), T + ' Cal: a month-old check-in does not read as done');
   ok(/Pre-visit check-in ready · 1 flagged · 2 photos/.test(st.today) && /1 form not done yet/.test(st.today) && /Forms done/.test(st.today), T + ' Today’s appointments says the same things');
-  const opened = await page.evaluate(() => { const r = Array.from(document.querySelectorAll('#S .card div[onclick]')).find(d => /check-in ready/.test(d.textContent)); if (!r) return 'no row'; r.click(); return (_navCur && _navCur.screen) + '|' + (checkins.find(c => c.id === 'ci_ava') || {}).read; });
+  const opened = await page.evaluate(() => { const r = Array.from(document.querySelectorAll('#home-today div[onclick]')).find(d => /check-in ready/.test(d.textContent)); if (!r) return 'no row'; r.click(); return (_navCur && _navCur.screen) + '|' + (checkins.find(c => c.id === 'ci_ava') || {}).read; });
   ok(opened === 'checkin-detail|true', T + ' tapping the ready line opens the check-in and marks it read (' + opened + ')');
-  if (size === 'phone') await page.evaluate(() => { nav('home'); const h = Array.from(document.querySelectorAll('#S h2')).find(x => /Up next/.test(x.textContent)); if (h) h.scrollIntoView(); }), await page.waitForTimeout(400), await page.screenshot({ path: '/tmp/upnext-' + (WK ? 'wk' : 'cr') + '.png', fullPage: false });
+  if (size === 'phone') await page.evaluate(() => { nav('home'); const h = document.getElementById('home-today'); if (h) h.scrollIntoView(); }), await page.waitForTimeout(400), await page.screenshot({ path: '/tmp/upnext-' + (WK ? 'wk' : 'cr') + '.png', fullPage: false });
   ok(!errs.length, T + ' no page errors ' + JSON.stringify(errs.slice(0, 2)));
   await ctx.close();
 }

@@ -673,7 +673,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-13e';
+const APP_BUILD='2026-12-13f';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -11326,26 +11326,116 @@ function _practiceBannerHTML(id){
     <button type="button" data-practice-remove="1" onclick="deleteClient('${id}')" style="min-height:44px;background:var(--p-surf3);color:var(--p-ink);border:1px solid var(--p-line-ctl);border-radius:10px;padding:9px 14px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;">Done practicing? Remove me</button>
   </div>`;
 }
-// Home opens on today (2026-12-13, "make it easier to learn"; Vagaro and Jane both open on the day): when a real
-// client is booked later today (or started under 30 minutes ago), the first thing on Home is that client with one
-// big Start session button. Nothing below it moves. Not shown in the sample state or with no appointment today.
-function _homeNextHTML(){
-  if(!_isRealApptAcct())return '';
-  const now=Date.now();
-  const a=_apptsToday().filter(x=>x&&x.at&&x.at.getTime()>=now-30*60000).sort((x,y)=>x.at-y.at)[0];
-  if(!a)return '';
-  const cid=(a.clientId&&CL[a.clientId])?a.clientId:(_clientIdByName(a.client)||'');
-  const when=a.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+// ONE day view on Home (Ashley 2026-12-13: "if today's appointments and up next are redundant should we rethink
+// the design to make it more simple?"). It replaces three views of the same day: the Next client card, the
+// Up next list, and the Today's appointments screen behind the tile. The next client is big, with Start
+// session and their check-in and forms (Vagaro and Jane both open on the day); later visits are one short
+// row each; visits already over fold into one row that says how many still need notes. It reads
+// _realApptsMerged, so a visit booked in the app shows too (Up next used to read Square alone, so a provider
+// who books in SlickChart saw "Connect Square" there). The Today's appointments screen still opens from old
+// links; the tile now jumps here.
+var _homeEarlierOpen=false;
+function _homeApptCid(a){return (a&&a.clientId&&CL[a.clientId])?a.clientId:(_clientIdByName(a&&a.client)||'');}
+function _homeApptEnd(a){return a.at.getTime()+((Number(a.dur||a.durationMinutes)||60)*60000);}
+function _homeGoToday(){
+  const el=document.getElementById('home-today');
+  if(el&&el.textContent.trim()){try{el.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){el.scrollIntoView();}return;}
+  nav('today-appts');
+}
+// Short status words for one visit: forms, check-in, and (for a visit that is over) treatment notes.
+function _homeChipsHTML(cid,a,withNotes){
+  const c=cid&&CL[cid];if(!c)return '';
+  const p=_visitPrep(cid,a.client,a.at),out=[];
+  const ok=t=>'<span style="color:var(--p-green);white-space:nowrap;"><i class="ti ti-check" aria-hidden="true"></i> '+t+'</span>';
+  const no=t=>'<span style="color:var(--p-amber);white-space:nowrap;"><i class="ti ti-alert-circle" aria-hidden="true"></i> '+t+'</span>';
+  if(withNotes){out.push(_notesDoneToday(cid)?ok('Notes done'):no('Notes not done'));}
+  else{
+    if(!p.hasIntake)out.push(no('Forms not done'));
+    else if(p.formsOut)out.push(no(p.formsOut+' form'+(p.formsOut>1?'s':'')+' not done'));
+    else if(p.formsDone)out.push(ok('Forms'));
+    const fl=p.ci?(p.ci.flagged||[]).length:0;
+    if(p.ciDone)out.push(ok('Check-in'+(fl?' · '+fl+' flagged':'')));
+    else if(p.hasIntake&&(a.at.getTime()-Date.now())<=24*3600000)out.push(no('Check-in not done'));
+  }
+  return out.length?'<div data-home-chips="1" style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;font-weight:600;margin-top:3px;">'+out.join('')+'</div>':'';
+}
+function _homeRowHTML(a,over){
+  const cid=_homeApptCid(a);
+  const time=a.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  const notesDue=over&&cid&&!_notesDoneToday(cid);
+  const go=!cid?"nav('calendar')":notesDue?"_notesFrom='profile';nav('notes','"+cid+"')":"nav('client','"+cid+"')";
+  return '<div class="card" data-home-row="'+(over?'earlier':'later')+'" onclick="'+go+'" style="padding:11px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;'+(over?'opacity:.85;':'')+'">'
+    +'<div style="width:74px;flex-shrink:0;font-size:16px;font-weight:600;color:var(--p-ink);">'+time+'</div>'
+    +'<div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+_fileEsc(a.client||'Appointment')+'</div>'+_homeChipsHTML(cid,a,over)+'</div>'
+    +'<i class="ti ti-chevron-right" aria-hidden="true" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div>';
+}
+function _homeBigHTML(a,isToday){
+  const cid=_homeApptCid(a),now=Date.now();
+  const time=a.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   const mins=Math.round((a.at.getTime()-now)/60000);
-  const soon=mins<=0?'Now':mins<60?'In '+mins+' min':'Today';
+  const tag=isToday?(mins<=0?'Now':mins<60?'In '+mins+' min':'Today'):a.at.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
   const nm=_fileEsc((cid&&CL[cid]&&CL[cid].name)||a.client||'Your next client');
-  return `<div data-home-next="1" style="margin:0 16px 12px;background:var(--surf1);border:1.5px solid var(--accent);border-radius:16px;padding:14px;">
-    <div style="font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-strong);margin-bottom:4px;">Next client · ${soon}</div>
-    <div style="font-size:19px;font-weight:600;color:var(--p-ink);line-height:1.3;">${nm}</div>
-    <div style="font-size:16px;color:var(--p-mut);margin-bottom:12px;">${when} · ${_fileEsc(a.tx||'Appointment')}</div>
-    ${cid?`<div style="display:flex;gap:8px;"><button class="btnp" data-home-next-start="1" onclick="nav('room','${cid}')" style="flex:2;justify-content:center;border-radius:12px;min-height:48px;"><i class="ti ti-armchair"></i> Start session</button><button class="btng" onclick="nav('client','${cid}')" style="flex:1;justify-content:center;border-radius:12px;min-height:48px;">Their file</button></div>`
-      :`<button class="btng" onclick="nav('calendar')" style="width:100%;justify-content:center;border-radius:12px;min-height:48px;">Open calendar</button>`}
+  const dur=Number(a.dur||a.durationMinutes)||0;
+  const sub=time+(a.tx&&a.tx!=='Appointment'?' · '+_fileEsc(a.tx):'')+(dur?' · '+dur+' min':'');
+  const btns=cid?(isToday?`<button class="btnp" data-home-next-start="1" onclick="nav('room','${cid}')" style="flex:2;justify-content:center;border-radius:12px;min-height:48px;"><i class="ti ti-armchair"></i> Start session</button><button class="btng" onclick="nav('client','${cid}')" style="flex:1;justify-content:center;border-radius:12px;min-height:48px;">Their file</button>`
+      :`<button class="btng" onclick="nav('client','${cid}')" style="flex:1;justify-content:center;border-radius:12px;min-height:48px;">Their file</button>`)
+    :`<button class="btng" onclick="nav('calendar')" style="flex:1;justify-content:center;border-radius:12px;min-height:48px;">Open calendar</button>`;
+  return `<div class="card" data-home-next="1" style="padding:0;overflow:hidden;border:1.5px solid var(--accent);">
+    <div style="padding:14px 14px 12px;">
+      <div style="font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-strong);margin-bottom:4px;">${isToday?'Next client · ':''}${tag}</div>
+      <div style="font-size:19px;font-weight:600;color:var(--p-ink);line-height:1.3;">${nm}</div>
+      <div style="font-size:16px;color:var(--p-mut);">${sub}</div>
+    </div>
+    ${cid?_upNextPrepHTML(cid,a.client,a.at)+_firstVisitNudgeHTML(cid,a.at):''}
+    <div style="display:flex;gap:8px;padding:12px 14px 14px;border-top:1px solid var(--p-line-ctl);">${btns}</div>
   </div>`;
+}
+function _homeHead(t,sub){return '<div class="sh" style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;"><h2 style="margin:0;">'+t+'</h2>'+(sub?'<span style="font-size:16px;color:var(--p-mut);">'+sub+'</span>':'')+'</div>';}
+function _homeTodayHTML(){
+  const all=_realApptsMerged().filter(a=>a&&a.at&&!isNaN(a.at)).sort((x,y)=>x.at-y.at);
+  const now=Date.now();
+  if(all.length){
+    const d0=new Date();d0.setHours(0,0,0,0);const d1=new Date(d0.getTime()+86400000);
+    const today=all.filter(a=>a.at>=d0&&a.at<d1);
+    const over=today.filter(a=>_homeApptEnd(a)<=now),ahead=today.filter(a=>_homeApptEnd(a)>now);
+    if(today.length){
+      let h=_homeHead('Today',today.length+' appointment'+(today.length===1?'':'s')+' · '+(ahead.length?ahead.length+' left':'all done'));
+      if(ahead.length){
+        h+=_homeBigHTML(ahead[0],true);
+        if(ahead.length>1)h+='<div style="padding:4px 16px 6px;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--p-mut);">Later today</div>'+ahead.slice(1).map(a=>_homeRowHTML(a,false)).join('');
+      }else{
+        const nx=all.find(a=>a.at>=d1);
+        h+='<div class="card"><div style="padding:16px;text-align:center;color:var(--p-mut);font-size:16px;">That’s everyone for today.'+(nx?'<div style="margin-top:4px;">Next: '+_fileEsc(nx.client||'')+', '+nx.at.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' at '+nx.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'</div>':'')+'</div></div>';
+      }
+      if(over.length){
+        const need=over.filter(a=>{const c=_homeApptCid(a);return c&&!_notesDoneToday(c);}).length;
+        h+='<button type="button" data-home-earlier="1" aria-expanded="'+(_homeEarlierOpen?'true':'false')+'" onclick="_homeEarlierOpen=!_homeEarlierOpen;renderHome()" style="display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:0 16px 10px;min-height:48px;box-sizing:border-box;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:10px 14px;cursor:pointer;font-family:inherit;text-align:left;">'
+          +'<span style="flex:1;font-size:16px;color:var(--p-ink);font-weight:500;">Earlier today · '+over.length+' visit'+(over.length===1?'':'s')+'</span>'
+          +(need?'<span style="font-size:14px;font-weight:600;color:var(--p-amber);">'+need+' need'+(need===1?'s':'')+' notes</span>':'<span style="font-size:14px;font-weight:600;color:var(--p-green);"><i class="ti ti-check" aria-hidden="true"></i> Notes done</span>')
+          +'<i class="ti '+(_homeEarlierOpen?'ti-chevron-up':'ti-chevron-down')+'" aria-hidden="true" style="font-size:16px;color:var(--p-mut);"></i></button>';
+        if(_homeEarlierOpen)h+=over.map(a=>_homeRowHTML(a,true)).join('');
+      }
+      return h;
+    }
+    const fut=all.filter(a=>a.at>=d1);
+    if(fut.length){
+      const day=fut[0].at.toDateString(),list=fut.filter(a=>a.at.toDateString()===day);
+      const tmr=new Date(d1).toDateString()===day;
+      return _homeHead('Up next',tmr?'tomorrow':'')+'<div style="padding:0 16px 8px;font-size:16px;color:var(--p-mut);">Nothing on the books today.</div>'+_homeBigHTML(list[0],false)+list.slice(1).map(a=>_homeRowHTML(a,false)).join('');
+    }
+    return _homeHead('Up next','')+'<div class="card"><div style="padding:18px 16px;text-align:center;color:var(--p-mut);font-size:16px;">Nothing else on the books right now.<div style="font-size:16px;color:var(--p-mut);margin-top:4px;">New bookings will show up here automatically.</div></div></div>';
+  }
+  return _homeHead('Up next','')+(function(){
+    // Truly empty account: the real first step is adding a client, not connecting Square \u2014 so lead with that.
+    if(_gsState().realCount===0){
+      return '<div class="card"><div style="padding:18px 16px;text-align:center;color:var(--p-mut);font-size:16px;">Add your first client to start booking and charting.<div style="font-size:16px;margin-top:7px;"><a href="#" onclick="nav(\'new-client\');return false;" style="color:var(--accent-strong);font-weight:600;">Add your first client \u2192</a></div><div style="font-size:14px;color:var(--p-mut);margin-top:6px;">Use Square? <a href="#" onclick="nav(\'data-setup\');return false;" style="color:var(--accent-strong);">Connect &amp; import \u2192</a></div></div></div>';
+    }
+    if(typeof _sqSettled==='function'&&!_sqSettled())
+      return '<div class="card"><div style="padding:18px 16px;text-align:center;color:var(--p-mut);font-size:16px;">Checking your schedule\u2026</div></div>';
+    if(typeof _sqDownNoCopy==='function'&&_sqDownNoCopy())
+      return '<div class="card"><div style="padding:18px 16px;text-align:center;color:var(--p-mut);font-size:16px;">Square didn\u2019t answer just now, so your bookings aren\u2019t showing yet.<div style="margin-top:8px;"><button onclick="event.stopPropagation();_sqApptsRetry()" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:8px 14px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;min-height:44px;">Try again</button></div></div></div>';
+    return '<div class="card"><div style="padding:18px 16px;text-align:center;color:var(--p-mut);font-size:16px;">Connect Square, or add appointments yourself, to see what\u2019s coming up.<div style="font-size:16px;color:var(--p-mut);margin-top:4px;"><a href="#" onclick="nav(\'data-setup\');return false;" style="color:var(--accent-strong);display:inline-block;padding:10px 0;">Get set up \u2192</a></div></div></div>';
+  })();
 }
 // Setup she has not finished, wherever she looks for it (2026-12-13, Ashley: "make sure that is somewhere they can
 // come back to if not fully set up yet"). Same rule as the Home card for who still sees it: a provider who started
@@ -11398,11 +11488,6 @@ function _gettingStartedHTML(){
   </div>`;
 }
 
-// "Up next" wrapper: past 3 appointments for the day, cap the height and scroll so a full day fits
-// without pushing the rest of Home off-screen. 3 or fewer render at natural height (no scroll).
-function _wrapUpNext(cardsHtml,count){
-  return count>3?`<div style="max-height:452px;overflow-y:auto;-webkit-overflow-scrolling:touch;">${cardsHtml}</div>`:cardsHtml;
-}
 // Dismissible "Get the app" nudge on Home — SlickChart is now on the App Store + Google Play. Only for
 // providers on the web/PWA (never inside the native shell, which already IS the app). Clients never see
 // this — the client app has no download prompt, since clients always use their private web link.
@@ -11521,7 +11606,7 @@ function renderHome(){
   <div id="sq-exp-slot">${(function(){try{return _sqExpiredBannerHTML();}catch(e){return '';}})()}</div>
   ${(function(){try{return _getAppBannerHTML();}catch(e){return '';}})()}
   ${(function(){try{const gs=_gettingStartedHTML();return gs?`<div id="getting-started-card" style="padding:0 16px;margin-bottom:12px;">${gs}</div>`:(_gsDismissed()?_setupResumeHTML('home'):'');}catch(e){return '';}})()}
-  ${(function(){try{return _homeNextHTML();}catch(e){return '';}})()}
+  <div id="home-today">${(function(){try{return _homeTodayHTML();}catch(e){return '';}})()}</div>
   <div style="display:flex;gap:8px;padding:0 16px;margin-bottom:10px;">
     ${(function(){
       const todayN=_apptsToday().length;const rem=_apptsRemainingToday();
@@ -11540,7 +11625,7 @@ function renderHome(){
         _attnCoreReady()?["Unread messages",String(um),umSub,"var(--accent)","messages"]:["Unread messages",null,null,"var(--accent)","messages"],
         _attnCoreReady()?third:["Documents",null,null,"var(--p-green)","vault"]
       ];
-    })().map(([l,v,s,c,scr])=>`<button onclick="nav('${scr}')" aria-label="${v==null?l+': loading':l+': '+v+', '+s}" style="flex:1;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:10px 12px;cursor:pointer;font-family:inherit;text-align:left;"><div style="font-size:14px;color:var(--p-mut);margin-bottom:4px;">${l}</div><div style="font-size:22px;font-weight:500;color:${c};">${v==null?'<span class="sk sk-num"></span>':v}</div><div style="font-size:14px;color:var(--p-mut);">${s==null?'<span class="sk sk-sub"></span>':s}</div></button>`).join('')}
+    })().map(([l,v,s,c,scr])=>`<button onclick="${scr==='today-appts'?'_homeGoToday()':`nav('${scr}')`}" aria-label="${v==null?l+': loading':l+': '+v+', '+s}" style="flex:1;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:10px 12px;cursor:pointer;font-family:inherit;text-align:left;"><div style="font-size:14px;color:var(--p-mut);margin-bottom:4px;">${l}</div><div style="font-size:22px;font-weight:500;color:${c};">${v==null?'<span class="sk sk-num"></span>':v}</div><div style="font-size:14px;color:var(--p-mut);">${s==null?'<span class="sk sk-sub"></span>':s}</div></button>`).join('')}
   </div>
   <div id="grow-home-slot">${(function(){try{return _yearlyHomeCardHTML();}catch(e){return '';}})()}</div>
   <div id="ref-home-slot">${(function(){try{return _refHomeCardHTML();}catch(e){return '';}})()}</div>
@@ -11560,50 +11645,6 @@ function renderHome(){
       +'<h2 style="margin:0;">Needs your attention</h2>'
       +'<button onclick="_clearAllAttn()" style="border:none;background:none;color:var(--accent-strong);font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;padding:2px 0;">Clear all</button>'
       +'</div>'+_tiles+_wait;
-  })()}
-  <div class="sh"><h2>Up next</h2></div>
-  ${(()=>{
-    const _sqShown=_sqApptsForDisplay();
-    if(_sqShown){
-      const now=new Date();
-      const todayStr=now.toDateString();
-      const tomorrowStr=new Date(now.getTime()+86400000).toDateString();
-      const _upAll=_sqShown.filter(a=>a.at&&a.at>=new Date(now.getTime()-3600000)).sort((a,b)=>a.at-b.at);
-      if(!_upAll.length)return '<div class="card"><div style="padding:18px 16px;text-align:center;color:var(--p-mut);font-size:16px;">Nothing else on the books right now.<div style="font-size:16px;color:var(--p-mut);margin-top:4px;">New bookings will show up here automatically.</div></div></div>';
-      // Show EVERYONE booked for the active day (today's remainder, else the next booked day). No cap:
-      // a full day (4, 6, 10 appts) all appears, in a scroll region so it never overruns the home screen.
-      const _firstDay=_upAll[0].at.toDateString();
-      const up=_upAll.filter(a=>a.at.toDateString()===_firstDay);
-      const firstIsToday=_firstDay===todayStr;
-      const dayLabel=!firstIsToday?`<div style="padding:0 16px 8px;font-size:16px;color:var(--p-mut);">Nothing left today \u2014 ${_firstDay===tomorrowStr?'tomorrow\u2019s':'next up,'} booked:</div>`:'';
-      return dayLabel+_wrapUpNext(up.map(a=>{
-        const when=a.at.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' · '+a.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-        const cid=_clientIdByName(a.client);
-        return '<div class="card" style="padding:0;overflow:hidden;" onclick="nav(\''+(cid?'client':'calendar')+'\''+(cid?",'"+cid+"'":'')+')"><div class="row" style="padding:14px;"><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">'+a.client+'</div><div style="font-size:16px;color:var(--p-mut);margin-top:2px;">'+when+(a.dur?' · '+a.dur+' min':'')+'</div></div><span class="bdg bg" style="font-size:16px;">Confirmed</span></div>'+_upNextPrepHTML(cid,a.client,a.at)+_firstVisitNudgeHTML(cid,a.at)+'</div>';
-      }).join(''),up.length);
-    }
-    // Sample/demo mode: show the same real-week sample appointments the calendar uses so Up next
-    // isn't an empty "connect Square" prompt during screenshots or on a fresh account.
-    if(typeof _sampleHidden==='function'&&!_sampleHidden()){
-      const now=new Date();
-      const _uAll=_realApptsMerged().filter(a=>a.at&&a.at>=new Date(now.getTime()-3600000)).sort((a,b)=>a.at-b.at);
-      const _d0=_uAll.length?_uAll[0].at.toDateString():null;
-      const up=_uAll.filter(a=>a.at.toDateString()===_d0);
-      if(up.length)return _wrapUpNext(up.map(a=>{
-        const when=a.at.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' \u00b7 '+a.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-        const cid=_clientIdByName(a.client);
-        return '<div class="card" style="padding:0;overflow:hidden;" onclick="nav(\''+(cid?'client':'calendar')+'\''+(cid?",'"+cid+"'":'')+')"><div class="row" style="padding:14px;"><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">'+_fileEsc(a.client)+'</div><div style="font-size:16px;color:var(--p-mut);margin-top:2px;">'+when+(a.dur?' \u00b7 '+a.dur+' min':'')+'</div></div><span class="bdg bg" style="font-size:16px;">Confirmed</span></div>'+_upNextPrepHTML(cid,a.client,a.at)+_firstVisitNudgeHTML(cid,a.at)+'</div>';
-      }).join(''),up.length);
-    }
-    // Truly empty account: the real first step is adding a client, not connecting Square \u2014 so lead with that.
-    if(_gsState().realCount===0){
-      return '<div class="card"><div style="padding:18px 16px;text-align:center;color:var(--p-mut);font-size:16px;">Add your first client to start booking and charting.<div style="font-size:16px;margin-top:7px;"><a href="#" onclick="nav(\'new-client\');return false;" style="color:var(--accent-strong);font-weight:600;">Add your first client \u2192</a></div><div style="font-size:14px;color:var(--p-mut);margin-top:6px;">Use Square? <a href="#" onclick="nav(\'data-setup\');return false;" style="color:var(--accent-strong);">Connect &amp; import \u2192</a></div></div></div>';
-    }
-    if(typeof _sqSettled==='function'&&!_sqSettled())
-      return '<div class="card"><div style="padding:18px 16px;text-align:center;color:var(--p-mut);font-size:16px;">Checking your schedule\u2026</div></div>';
-    if(typeof _sqDownNoCopy==='function'&&_sqDownNoCopy())
-      return '<div class="card"><div style="padding:18px 16px;text-align:center;color:var(--p-mut);font-size:16px;">Square didn\u2019t answer just now, so your bookings aren\u2019t showing yet.<div style="margin-top:8px;"><button onclick="event.stopPropagation();_sqApptsRetry()" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:8px 14px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;min-height:44px;">Try again</button></div></div></div>';
-    return '<div class="card"><div style="padding:18px 16px;text-align:center;color:var(--p-mut);font-size:16px;">Connect Square, or add appointments yourself, to see what\u2019s coming up.<div style="font-size:16px;color:var(--p-mut);margin-top:4px;"><a href="#" onclick="nav(\'data-setup\');return false;" style="color:var(--accent-strong);display:inline-block;padding:10px 0;">Get set up \u2192</a></div></div></div>';
   })()}
   ${!_homeDismissed.has('preview-client')?_swipeTile(`
   <div onclick="_previewClientApp()" style="margin:0;background:linear-gradient(135deg,var(--accent-tint),var(--accent-tint2));border:1px solid var(--accent-a30);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:11px;cursor:pointer;">

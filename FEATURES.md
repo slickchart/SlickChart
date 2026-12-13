@@ -397,6 +397,11 @@ saved anywhere", not "does this always call that".
 | `_helpAsk` | `/api/ai` | via `_aiComplete` |
 | `_helpAsk` | `/api/feedback` | via `_sendBetaFeedback` |
 | `_helpAskBoxHTML` | `/api/ai` | via `_aiComplete` |
+| `_homeBigHTML` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_homeTodayHTML` | `/api/create-portal-session` | via `_openBillingPortal` |
+| `_homeTodayHTML` | `/api/referral` | via `_refLoad` |
+| `_homeTodayHTML` | `/api/square/appointments` | via `_loadSquareAppts` |
+| `_homeTodayHTML` | `/api/square/connect` | via `_sqConnect` |
 | `_hydrateVcSubs` | `/api/guide-file` | via `_getGuideFile` |
 | `_impUndo` | `/api/clients` | via `_serverDeleteClients` |
 | `_impUndoGo` | `/api/clients` | via `_serverDeleteClients` |
