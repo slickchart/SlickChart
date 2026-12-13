@@ -812,6 +812,10 @@ saved anywhere", not "does this always call that".
 | `_signinClientHint` | `/api/client-code` | via `_clientSendCode` |
 | `_signinRefusedHint` | `/api/account-setup` | via `doSetupAccount` |
 | `_signinRefusedHint` | `/api/client-code` | via `_clientSendCode` |
+| `_simpleViewRowHTML` | `/api/announcements` | via `_checkNews` |
+| `_simpleViewRowHTML` | `/api/billing-status` | via `_checkBillingBanner` |
+| `_simpleViewRowHTML` | `/api/square/catalog` | via `_autoSyncCatalog` |
+| `_simpleViewRowHTML` | `/api/square/customers` | via `_autoSyncCustomers` |
 | `_sqApptsErrHTML` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_sqApptsErrHTML` | `/api/square/connect` | via `_sqConnect` |
 | `_sqApptsRetry` | `/api/square/appointments` | via `_loadSquareAppts` |
@@ -876,6 +880,7 @@ saved anywhere", not "does this always call that".
 | `_stopAftercareDrip` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_storeSummary` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_svcAdd` | `/api/ai` | via `_aiComplete` |
+| `_svcDel` | `/api/ai` | via `_aiComplete` |
 | `_svcDelDo` | `/api/ai` | via `_aiComplete` |
 | `_svcFormsSoon` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_svcFormsSweep` | `/api/clients` | via `_syncSpecificClientsToServer` |

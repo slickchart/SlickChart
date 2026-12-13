@@ -8,6 +8,24 @@ break quietly if nobody touches it.
 
 
 
+### 2026-12-13: Home opens on today, Simple view, Undo instead of "Are you sure?", plain words (thread "Make SlickChart easier to learn"), build `2026-12-13e`
+
+The rest of the ranked list from the research doc.
+- **Next client first on Home** (`_homeNextHTML`, under the setup card, above the day's numbers): a real
+  appointment later today (or started <30 min ago): name, time, treatment, big Start session + Their file. Real
+  accounts only (`_isRealApptAcct`). Nothing else on Home moved.
+- **Simple view** (`sc_simple_view`, device; `_simpleHides(key, needsHer)`, `_SIMPLE_HIDE`, switch
+  `[data-simple-toggle]` at the bottom of More): off by default, leaves out Loyalty, Inventory, My docs,
+  Reminders, Storage, Download data, Setup walkthrough, Full walkthrough. A hidden tool still shows when it
+  needs her (membership due, document expiring, reminder due); the find box still reaches all of them.
+- **Undo bar** (`_undoBar(msg, fn)`, `#undo-bar`): stays until Undo, × or she leaves the screen. Removing a
+  service (`_svcDel`, no confirm box now; Undo calls `_libUnforget` so another device does not remove it) and a
+  product from a client's plan (`removeClientProd`). **Use `_undoBar` for any new everyday removal.**
+- **Plain words** in 7 sentences (Journey -> their app, CSV -> spreadsheet, automations, configured, sync).
+- Tests (Chromium AND WebKit): `test-home-next`, `test-simple-undo`; the earlier tests of the day still pass.
+  `test-setup-checklist` in WebKit: run with `ENGINE=webkit PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-webkit` (the Safari
+  runner does not rewrite its CHROME launch).
+
 ### 2026-12-13: Practice on yourself + one clear first button on a client's file (thread "Make SlickChart easier to learn"), build `2026-12-13d`
 
 Ashley: *"Do all the recommended changes one by one today from your research"* (ranked list in the Claude Doc).

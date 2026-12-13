@@ -407,7 +407,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-13d';
+const APP_BUILD='2026-12-13e';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -11060,6 +11060,27 @@ function _practiceBannerHTML(id){
     <button type="button" data-practice-remove="1" onclick="deleteClient('${id}')" style="min-height:44px;background:var(--p-surf3);color:var(--p-ink);border:1px solid var(--p-line-ctl);border-radius:10px;padding:9px 14px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;">Done practicing? Remove me</button>
   </div>`;
 }
+// Home opens on today (2026-12-13, "make it easier to learn"; Vagaro and Jane both open on the day): when a real
+// client is booked later today (or started under 30 minutes ago), the first thing on Home is that client with one
+// big Start session button. Nothing below it moves. Not shown in the sample state or with no appointment today.
+function _homeNextHTML(){
+  if(!_isRealApptAcct())return '';
+  const now=Date.now();
+  const a=_apptsToday().filter(x=>x&&x.at&&x.at.getTime()>=now-30*60000).sort((x,y)=>x.at-y.at)[0];
+  if(!a)return '';
+  const cid=(a.clientId&&CL[a.clientId])?a.clientId:(_clientIdByName(a.client)||'');
+  const when=a.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  const mins=Math.round((a.at.getTime()-now)/60000);
+  const soon=mins<=0?'Now':mins<60?'In '+mins+' min':'Today';
+  const nm=_fileEsc((cid&&CL[cid]&&CL[cid].name)||a.client||'Your next client');
+  return `<div data-home-next="1" style="margin:0 16px 12px;background:var(--surf1);border:1.5px solid var(--accent);border-radius:16px;padding:14px;">
+    <div style="font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-strong);margin-bottom:4px;">Next client · ${soon}</div>
+    <div style="font-size:19px;font-weight:600;color:var(--p-ink);line-height:1.3;">${nm}</div>
+    <div style="font-size:16px;color:var(--p-mut);margin-bottom:12px;">${when} · ${_fileEsc(a.tx||'Appointment')}</div>
+    ${cid?`<div style="display:flex;gap:8px;"><button class="btnp" data-home-next-start="1" onclick="nav('room','${cid}')" style="flex:2;justify-content:center;border-radius:12px;min-height:48px;"><i class="ti ti-armchair"></i> Start session</button><button class="btng" onclick="nav('client','${cid}')" style="flex:1;justify-content:center;border-radius:12px;min-height:48px;">Their file</button></div>`
+      :`<button class="btng" onclick="nav('calendar')" style="width:100%;justify-content:center;border-radius:12px;min-height:48px;">Open calendar</button>`}
+  </div>`;
+}
 // Setup she has not finished, wherever she looks for it (2026-12-13, Ashley: "make sure that is somewhere they can
 // come back to if not fully set up yet"). Same rule as the Home card for who still sees it: a provider who started
 // the new setup keeps it until it is done; an older account with 3+ real clients is up and running, so never.
@@ -11234,6 +11255,7 @@ function renderHome(){
   <div id="sq-exp-slot">${(function(){try{return _sqExpiredBannerHTML();}catch(e){return '';}})()}</div>
   ${(function(){try{return _getAppBannerHTML();}catch(e){return '';}})()}
   ${(function(){try{const gs=_gettingStartedHTML();return gs?`<div id="getting-started-card" style="padding:0 16px;margin-bottom:12px;">${gs}</div>`:(_gsDismissed()?_setupResumeHTML('home'):'');}catch(e){return '';}})()}
+  ${(function(){try{return _homeNextHTML();}catch(e){return '';}})()}
   <div style="display:flex;gap:8px;padding:0 16px;margin-bottom:10px;">
     ${(function(){
       const todayN=_apptsToday().length;const rem=_apptsRemainingToday();
@@ -12209,7 +12231,7 @@ function _sendToClientHTML(id){
     })()
     +row('ti-file-text','var(--accent-strong)','Forms','Intake, consent, or one you wrote'+(nOut?(' · '+nOut+' still out'):''),"openClientFormSender('"+id+"')")
     +row('ti-book','var(--p-amber)','Guides + Courses',nG+' guide'+(nG===1?'':'s')+', '+nC+' course'+(nC===1?'':'s'),"openClientFormSender('"+id+"','guides')")
-    +row('ti-pencil','var(--p-green)','Session summary',nSum?(nSum+' saved · they read it in Journey'):'Written when you finish a session',"nav('summary-history','"+id+"')")
+    +row('ti-pencil','var(--p-green)','Session summary',nSum?(nSum+' saved · they read it in their app'):'Written when you finish a session',"nav('summary-history','"+id+"')")
     +'</div>'
     +_stillOutHTML(id);
 }
@@ -13523,7 +13545,7 @@ function renderRoom(id){
       // it shows when the last completion was so it's clear it landed.
       const done=c.lastServiceAt&&(Date.now()-c.lastServiceAt)<20*3600000;   // stamped within the last ~day
       return `<button onclick="_roomMarkComplete('${id}')" style="width:100%;margin-top:10px;background:${done?'var(--p-surf2)':'var(--p-surf)'};border:1px solid ${done?'var(--p-line-ctl)':'var(--p-line-ctl)'};border-radius:12px;padding:12px 14px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-family:inherit;color:${done?'var(--p-green)':'var(--p-ink)'};font-size:16px;font-weight:600;"><i class="ti ti-${done?'circle-check':'checkbox'}" style="font-size:16px;"></i> ${done?'Visit marked complete — tap to re-stamp':'Mark visit complete'}</button>
-      <div style="font-size:14px;color:var(--p-mut);text-align:center;margin-top:6px;line-height:1.5;">Starts any “after service” follow-up automations. Sending a summary or taking payment does this for you.</div>`;
+      <div style="font-size:14px;color:var(--p-mut);text-align:center;margin-top:6px;line-height:1.5;">Starts any follow-up messages you set to go “after service”. Sending a summary or taking payment does this for you.</div>`;
     })()}
   </div><div style="height:14px;"></div>`;
 }
@@ -13941,8 +13963,13 @@ function _removeCustomProd(clientId,k){
   _esUnmatchedProducts=(_esUnmatchedProducts||[]).filter((_,j)=>j!==k);
   renderProductRecs(clientId);
 }
-function removeClientProd(clientId,aid){
+function removeClientProd(clientId,aid,isUndo){
+  const _was=(clientRecs[clientId]||[]).slice(),_at=_was.indexOf(aid);
   clientRecs[clientId]=(clientRecs[clientId]||[]).filter(x=>x!==aid);
+  // Undo, since nothing asked first (2026-12-13).
+  if(_at>=0&&!isUndo){try{const _pa=(typeof affiliateLinks!=='undefined'&&affiliateLinks.find(x=>x&&x.id===aid))||null;const _pn=(_pa&&_pa.name)||'Product';
+    _undoBar('Removed '+_pn+' from the plan',function(){const cur=clientRecs[clientId]||[];if(cur.indexOf(aid)<0){cur.splice(Math.min(_at,cur.length),0,aid);clientRecs[clientId]=cur;}
+      try{persistClientRecs();}catch(e){}try{persistWorkspace();}catch(e){}try{if(clientId!=='maya'&&typeof _scheduleSpecificClientSync==='function')_scheduleSpecificClientSync(clientId);}catch(e){}renderProductRecs(clientId);});}catch(e){}}
   if(typeof persistClientRecs==='function'){try{persistClientRecs();}catch(e){}}
   // Also sync the workspace blob — loadWorkspace() restores clientRecs from sc_workspace on reload, so
   // saving only sc_client_recs let a stale workspace copy clobber the add/remove/reorder on refresh.
@@ -30139,7 +30166,7 @@ function renderAccount(){
     <button onclick="renderLogin()" style="background:var(--p-amber-bg);border:1px solid var(--p-line-ctl);color:var(--p-amber);border-radius:8px;padding:6px 11px;font-size:14px;font-weight:600;cursor:pointer;flex-shrink:0;font-family:inherit;">Sign in</button>
   </div>`:`<div style="margin:14px 16px 0;background:var(--p-amber-bg);border:1px solid var(--p-line-ctl);border-radius:12px;padding:11px 13px;display:flex;align-items:center;gap:10px;">
     <i class="ti ti-device-mobile" aria-hidden="true" style="font-size:18px;color:var(--p-amber);flex-shrink:0;"></i>
-    <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-amber);">This device only</div><div style="font-size:14px;color:var(--p-amber);">No cloud backup is configured, so your notes and client data are saved only in this browser. Clearing site data or switching devices will lose them.</div></div>
+    <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-amber);">This device only</div><div style="font-size:14px;color:var(--p-amber);">No cloud backup is set up, so your notes and client data are saved only in this browser. Clearing site data or switching devices will lose them.</div></div>
   </div>`}
   <div class="sh" style="margin-top:14px;"><h2>Account settings</h2></div>
   <div style="padding:0 16px;margin-bottom:20px;"><div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;overflow:hidden;">
@@ -31737,7 +31764,7 @@ function renderAccountBilling(){
     <div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:10px;">Your data is yours. Download a full copy any time, or permanently delete your account.</div>
     <div onclick="nav('export-data')" style="display:flex;align-items:center;gap:12px;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:13px 14px;margin-bottom:9px;cursor:pointer;">
       <div style="width:38px;height:38px;border-radius:12px;background:var(--accent-tint);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-database-export" aria-hidden="true" style="font-size:18px;color:var(--accent-strong);"></i></div>
-      <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Export My Data</div><div style="font-size:16px;color:var(--p-mut);">Download everything as CSV or a full backup</div></div>
+      <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Export My Data</div><div style="font-size:16px;color:var(--p-mut);">Download everything as spreadsheets or a full backup</div></div>
       <i class="ti ti-chevron-right" aria-hidden="true" style="color:var(--p-mut);font-size:16px;"></i>
     </div>
     <div onclick="openClientCleanup()" style="display:flex;align-items:center;gap:12px;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:13px 14px;margin-bottom:9px;cursor:pointer;">
@@ -33593,8 +33620,38 @@ function _svcSet(i,k,v){if(_svcMenu[i]){_svcMenu[i][k]=v;_svcMenu[i]._ts=Date.no
 // onclick used to carry `(sv.taxable===false)`, which is the map callback's local variable, so the
 // attribute evaluated in global scope, threw ReferenceError, and the button did nothing at all.
 function _svcTaxToggle(i){const sv=_svcMenu[i];if(!sv)return;_svcSet(i,'taxable',(sv.taxable===false));renderServiceMenu();}
+// ── Undo that waits for her (2026-12-13, "make it easier to learn") ──
+// Research: routine "Are you sure?" boxes teach people to tap through them, and a 4-second toast is gone before a
+// careful reader finds it. So an everyday removal happens at once and this bar offers Undo until she taps it,
+// closes it, or leaves the screen. One bar at a time; a new removal replaces it (the earlier one stays removed).
+let _undoFn=null;
+function _undoBar(msg,fn){
+  _undoClose();
+  _undoFn=fn;
+  const scr=(typeof _navCur!=='undefined'&&_navCur&&_navCur.screen)||'';
+  const t=document.createElement('div');t.id='undo-bar';t.setAttribute('role','status');t.setAttribute('aria-live','polite');t.dataset.screen=scr;
+  t.style.cssText='position:fixed;bottom:calc(84px + env(safe-area-inset-bottom, 0px));left:0;right:0;margin:0 auto;width:calc(min(var(--ov-w,390px),100%) - 24px);box-sizing:border-box;background:var(--p-ink);color:var(--surf1);border-radius:12px;padding:6px 6px 6px 14px;font-size:16px;z-index:10001;display:flex;align-items:center;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);';
+  t.innerHTML='<span style="flex:1;min-width:0;line-height:1.35;"></span><button type="button" data-undo="1" onclick="_undoRun()" style="min-height:44px;padding:0 14px;background:var(--accent);color:var(--accent-ink);border:none;border-radius:10px;font-weight:700;font-size:16px;cursor:pointer;font-family:inherit;">Undo</button><button type="button" aria-label="Close" onclick="_undoClose()" style="width:44px;height:44px;background:none;border:none;color:inherit;cursor:pointer;font-size:20px;">×</button>';
+  t.querySelector('span').textContent=String(msg||'');
+  (document.querySelector('.shell')||document.body).appendChild(t);
+  const iv=setInterval(function(){try{const cur=(_navCur&&_navCur.screen)||'';if(!document.getElementById('undo-bar')||document.getElementById('undo-bar')!==t){clearInterval(iv);return;}if(cur!==scr){clearInterval(iv);_undoClose();}}catch(e){clearInterval(iv);}},400);
+}
+function _undoClose(){const t=document.getElementById('undo-bar');if(t)t.remove();_undoFn=null;}
+function _undoRun(){const f=_undoFn;_undoClose();if(typeof f==='function'){try{f();}catch(e){}}}
 function _svcDelDo(i){const _gone=_svcMenu[i];try{if(_gone&&typeof _libForget==='function')_libForget('sc_service_menu',_gone);}catch(e){}_svcMenu.splice(i,1);_markSvcMenuCustom();_saveSvcMenu();renderServiceMenu();}
-function _svcDel(i){const sv=_svcMenu[i];if(sv&&String(sv.name||'').trim()&&typeof confirmModal==='function'){confirmModal({title:'Delete this service?',body:'Remove “'+String(sv.name).trim()+'” from your service menu.',action:'Delete'},function(){_svcDelDo(i);});}else{_svcDelDo(i);}}
+function _svcDel(i){
+  // Removed at once with Undo, instead of an "Are you sure?" box (2026-12-13).
+  const sv=_svcMenu[i];if(!sv)return;
+  const named=String(sv.name||'').trim();
+  _svcDelDo(i);
+  if(!named)return;
+  _undoBar('Removed “'+named+'”',function(){
+    try{const k=_libKeyFn('sc_service_menu')(sv);if(k)_libUnforget('sc_service_menu',k);}catch(e){}
+    _svcMenu.splice(Math.min(i,_svcMenu.length),0,sv);_markSvcMenuCustom();_saveSvcMenu();
+    if(_navCur&&_navCur.screen==='service-menu')renderServiceMenu();
+    proToast('“'+named+'” is back');
+  });
+}
 // ── Services from a photo of her price list (2026-12-09, onboarding phase 2) ──
 // Typing a whole menu is the slowest setup step on a phone. She snaps her printed menu (or picks a PDF),
 // the AI reads the service names and prices, and she ticks which to keep before anything is saved: the
@@ -33920,7 +33977,7 @@ function renderTeamAccess(){
   </div>
   <div class="sh"><h2>Good to know</h2></div>
   <div style="margin:0 16px 16px;background:var(--surf1);border:1px solid var(--p-line3);border-radius:12px;padding:8px 14px;">
-    ${note('ti-refresh','var(--p-green)','Changes sync both ways. When either of you adds a client or saves a note, it shows up on the other\u2019s device within a few seconds.')}
+    ${note('ti-refresh','var(--p-green)','Changes show on both devices. When either of you adds a client or saves a note, it shows up on the other\u2019s device within a few seconds.')}
     ${note('ti-user-edit','var(--p-amber)','It\u2019s one shared identity \u2014 notes aren\u2019t labeled by who wrote them. Try not to edit the <b>same</b> client\u2019s chart at the exact same time, since the last save wins.')}
     ${note('ti-key','var(--p-blue)','You\u2019re sharing one password. If your teammate leaves, change your password (Security &amp; billing) to remove their access.')}
     ${note('ti-devices','var(--p-purple)','Don\u2019t use \u201cSign out all other devices\u201d unless you mean to \u2014 it will sign your teammate out too.')}
@@ -35829,7 +35886,7 @@ function renderDataSetup(){
   ${card('ti-compass','var(--p-purple)','var(--p-purple-bg)','Take the full walkthrough','Every feature, one card each. Tap any card to jump in.',"nav('walkthrough')")}
   ${card('ti-help-circle','var(--p-blue)','var(--p-blue-bg)','Search help','How do I…? Type a word like payment, invite or forms.',"nav('help')")}
   <div class="sh"><h2>More ways to bring things in</h2></div>
-  ${card('ti-shopping-bag','var(--accent)','var(--accent-tint)','Import your product list','Upload a CSV of the products you sell or recommend.',"nav('import-products')")}
+  ${card('ti-shopping-bag','var(--accent)','var(--accent-tint)','Import your product list','Upload a spreadsheet (a CSV file) of the products you sell or recommend.',"nav('import-products')")}
   ${card('ti-arrows-exchange','var(--p-blue)','var(--p-blue-bg)','Switching from another app?','What comes over from Booksy, GlossGenius, Vagaro and others, and what moving to Square takes.',"nav('switch-app')")}
   ${card('ti-calendar-share','var(--p-green)','var(--p-surf2)','Sync to Google &amp; Apple Calendar','Subscribe once so your SlickChart appointments show up in your phone calendar automatically.',"nav('connect-calendar')")}
   <div style="height:20px;"></div>`;
@@ -35880,7 +35937,7 @@ function renderIntegrations(){
   document.getElementById('tt').textContent='Integrations';
   S.innerHTML=`
   
-  <div style="margin:10px 16px;background:var(--p-blue-bg);border:1px solid var(--p-blue-line);border-radius:12px;padding:10px 12px;font-size:16px;color:var(--p-blue);line-height:1.5;">These are the apps SlickChart connects to. Anything else comes in as a one-time CSV import.</div>
+  <div style="margin:10px 16px;background:var(--p-blue-bg);border:1px solid var(--p-blue-line);border-radius:12px;padding:10px 12px;font-size:16px;color:var(--p-blue);line-height:1.5;">These are the apps SlickChart connects to. Anything else comes in once, from a spreadsheet you upload.</div>
   <div onclick="nav('data-setup')" style="margin:0 16px 12px;background:linear-gradient(135deg,var(--p-surf2),var(--p-green-bg));border:1px solid var(--p-line-ctl);border-radius:12px;padding:13px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;"><div style="width:44px;height:44px;border-radius:12px;background:var(--p-green-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-upload" style="font-size:22px;color:var(--p-green);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Get set up</div><div style="font-size:16px;color:var(--p-mut2);margin-top:1px;">Your setup checklist: payments, clients, services, booking link</div></div><i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div>
   <div class="sh"><h2>Connected</h2></div>
   <div id="integ-square-card" style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 10px;overflow:hidden;">
@@ -36818,6 +36875,7 @@ const _FIND_INDEX=[
   ['My reminders','my reminders nudge to do remember','reminders'],
   ['Notifications','notifications alerts push sounds badge','notifications'],
   ['Take a payment','take payment charge card pay checkout qr cash venmo collect','_payTakeOpen()'],
+  ['Simple view (fewer tools)','simple view simpler fewer tools hide easier less clutter too many features basic mode','more'],
   ['Practice on yourself','practice practise myself me test try see what clients see client view demo','startPracticeSelf()'],
   ['Build an invoice','invoice bill','build-invoice'],
   ['Gift card balance','gift card balance','_checkGiftCard()'],
@@ -36882,6 +36940,23 @@ function _findBoxHTML(){
     <div id="find-results" aria-live="polite"></div>
   </div>`;
 }
+// Simple view (2026-12-13, "make it easier to learn"): one switch at the bottom of More that leaves out the tools
+// most solo providers rarely use. Research: a simpler layer helps new users only when SHE turns it on, hidden
+// tools are left out entirely (not greyed), nothing rearranges itself, and there is always a way to see it all.
+// A hidden tool still shows when it needs her (a membership payment due, a document expiring, a reminder due).
+// Device setting; nothing is deleted or changed by it.
+const _SIMPLE_HIDE={loyalty:1,inventory:1,docs:1,reminders:1,storage:1,export:1,replay:1,walkthrough:1};
+function _simpleOn(){try{return localStorage.getItem('sc_simple_view')==='1';}catch(e){return false;}}
+function _simpleHides(key,needsHer){return !!(_simpleOn()&&_SIMPLE_HIDE[key]&&!needsHer);}
+function setSimpleView(on){try{localStorage.setItem('sc_simple_view',on?'1':'0');}catch(e){}try{_alAdd('simple-view',on?'on':'off');}catch(e){}
+  proToast(on?'Simple view is on. Fewer tools on More. Nothing was deleted.':'Showing every tool again');if(_navCur&&_navCur.screen==='more')renderMore();}
+function _simpleViewRowHTML(){
+  const on=_simpleOn();
+  return `<div data-simple-view="1" style="margin:16px 16px 4px;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px;">
+    <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Simple view</div><div style="font-size:14px;color:var(--p-mut);line-height:1.4;">${on?'On. Some tools are tucked away. Turn it off to see them all. Nothing is deleted.':'Show fewer tools here. Turn it off any time. Nothing is deleted.'}</div></div>
+    <button type="button" role="switch" aria-checked="${on}" aria-label="Simple view" data-simple-toggle="1" onclick="setSimpleView(${!on})" style="flex-shrink:0;min-width:64px;min-height:44px;border-radius:22px;border:1px solid ${on?'var(--btn-edge)':'var(--p-line-ctl)'};background:${on?'var(--accent)':'var(--p-surf3)'};color:${on?'var(--accent-ink)':'var(--p-ink)'};font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">${on?'On':'Off'}</button>
+  </div>`;
+}
 function renderMore(){
   if(typeof window!=='undefined'&&window._newsCanPost===undefined){try{_checkNews();}catch(e){}}
   setNav('more');
@@ -36895,21 +36970,22 @@ function renderMore(){
   <div class="sh" style="padding-top:6px;"><h2 id="page-heading" tabindex="-1">Your business</h2></div>
   ${urgentDocs.length?`<div style="background:var(--p-red-bg);border:1px solid var(--p-red-line);border-radius:12px;margin:0 16px 10px;padding:10px 12px;display:flex;gap:8px;align-items:flex-start;"><i class="ti ti-alert-circle" style="font-size:16px;color:var(--p-red);flex-shrink:0;margin-top:1px;"></i><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-red);">${urgentDocs.length} document${urgentDocs.length>1?'s':''} need attention</div><div style="font-size:14px;color:#aa5555;">${urgentDocs.map(d=>_fileEsc(d.name)).join(' · ')}</div><button onclick="nav('vault')" style="border:none;background:none;color:var(--accent-strong);font-size:16px;cursor:pointer;margin-top:6px;padding:2px 0;font-weight:500;display:block;">View My Docs →</button></div></div>`:''}
   ${_moreRow('ti-list-details','var(--p-purple-bg)','var(--p-purple)','Services &amp; products','Your menu, prices, protocols &amp; the products you sell','service-menu')}
-  ${_moreRow('ti-gift','var(--accent-tint)','var(--accent-strong)','Loyalty, memberships &amp; packages',(function(){try{const n=_pkDueList().length;return n?(n+' membership payment'+(n===1?'':'s')+' due'):'Punch cards, monthly plans &amp; prepaid sessions';}catch(e){return 'Punch cards, monthly plans &amp; prepaid sessions';}})(),'perks',(function(){try{return _pkDueList().length>0;}catch(e){return false;}})())}
-  ${_moreRow('ti-package','var(--accent-tint)','var(--accent)','Inventory &amp; suppliers','Track stock, reorder alerts &amp; vendor contacts','inventory')}
+  ${_simpleHides('loyalty',(function(){try{return _pkDueList().length>0;}catch(e){return false;}})())?'':_moreRow('ti-gift','var(--accent-tint)','var(--accent-strong)','Loyalty, memberships &amp; packages',(function(){try{const n=_pkDueList().length;return n?(n+' membership payment'+(n===1?'':'s')+' due'):'Punch cards, monthly plans &amp; prepaid sessions';}catch(e){return 'Punch cards, monthly plans &amp; prepaid sessions';}})(),'perks',(function(){try{return _pkDueList().length>0;}catch(e){return false;}})())}
+  ${_simpleHides('inventory',false)?'':_moreRow('ti-package','var(--accent-tint)','var(--accent)','Inventory &amp; suppliers','Track stock, reorder alerts &amp; vendor contacts','inventory')}
   ${_moreRow('ti-folders','var(--p-blue-bg)','var(--p-blue)','Resources','Forms, guides &amp; courses','forms')}
   ${_ttpPlugin()?_moreRow('ti-credit-card','var(--p-surf2)','var(--p-green)',_ttpLabel(),'Take contactless cards and Apple Pay on this phone','tap-to-pay'):''}
-  ${_moreRow('ti-file-certificate','var(--p-surf2)','var(--p-green)','My docs','Licence, insurance &amp; certificates, with renewal reminders','vault')}
-  ${_moreRow('ti-bell','var(--accent-tint)','var(--accent)','Reminders',(function(){try{const n=(typeof _remDue==='function')?_remDue().length:0;return n?(n+' due now'):'Set a nudge for anything you need to remember';}catch(e){return 'Set a nudge for anything you need to remember';}})(),'reminders',(function(){try{return (typeof _remDue==='function')&&_remDue().length>0;}catch(e){return false;}})())}
+  ${_simpleHides('docs',urgentDocs.length>0)?'':_moreRow('ti-file-certificate','var(--p-surf2)','var(--p-green)','My docs','Licence, insurance &amp; certificates, with renewal reminders','vault')}
+  ${_simpleHides('reminders',(function(){try{return typeof _remDue==='function'&&_remDue().length>0;}catch(e){return false;}})())?'':_moreRow('ti-bell','var(--accent-tint)','var(--accent)','Reminders',(function(){try{const n=(typeof _remDue==='function')?_remDue().length:0;return n?(n+' due now'):'Set a nudge for anything you need to remember';}catch(e){return 'Set a nudge for anything you need to remember';}})(),'reminders',(function(){try{return (typeof _remDue==='function')&&_remDue().length>0;}catch(e){return false;}})())}
   <div class="sh"><h2>Help &amp; more</h2></div>
   ${_moreRow('ti-settings','var(--p-surf)','#bbb','Settings','Profile, branding, apps, AI &amp; billing','account')}
   ${_moreRow('ti-help-circle','var(--p-blue-bg)','var(--p-blue)','Help','Search how-tos &amp; troubleshooting','help')}
-  <div class="card" onclick="openStoragePanel()"><div class="row"><div style="width:44px;height:44px;border-radius:12px;background:var(--p-surf2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-database" style="font-size:22px;color:var(--p-blue);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Storage &amp; backups</div><div style="font-size:16px;color:var(--p-mut);">Free up space, or put back a lost course</div></div><i aria-hidden="true" class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div></div>
+  ${_simpleHides('storage',false)?'':`<div class="card" onclick="openStoragePanel()"><div class="row"><div style="width:44px;height:44px;border-radius:12px;background:var(--p-surf2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-database" style="font-size:22px;color:var(--p-blue);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Storage &amp; backups</div><div style="font-size:16px;color:var(--p-mut);">Free up space, or put back a lost course</div></div><i aria-hidden="true" class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div></div>`}
   <div class="card" onclick="_previewClientApp()"><div class="row"><div style="width:44px;height:44px;border-radius:12px;background:var(--accent-tint);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-device-mobile-check" style="font-size:22px;color:var(--accent-strong);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Preview what your client sees</div><div style="font-size:16px;color:var(--p-mut);">Opens a sample of the client app</div></div><i aria-hidden="true" class="ti ti-external-link" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div></div>
-  ${_moreRow('ti-download','var(--p-surf2)','var(--p-green)','Download your data','Spreadsheets, a full backup &amp; all your photos','export-data')}
+  ${_simpleHides('export',false)?'':_moreRow('ti-download','var(--p-surf2)','var(--p-green)','Download your data','Spreadsheets, a full backup &amp; all your photos','export-data')}
   ${(function(){try{const l=_setupLeft();const d=_setupDone();return `<div data-more-setup="1">`+_moreRow('ti-checklist','var(--accent-tint)','var(--accent-strong)','Setup checklist',l?(l.n+' of '+l.of+' done · pick up where you left off'):(d.n>=d.of?'All done. Look back over your setup any time':'Payments, clients, services, hours and your booking link'),'data-setup')+`</div>`;}catch(e){return '';}})()}
-  <div class="card" onclick="replayOnboarding()"><div class="row"><div style="width:44px;height:44px;border-radius:12px;background:var(--p-surf2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-refresh" style="font-size:22px;color:var(--p-green);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Setup walkthrough</div><div style="font-size:16px;color:var(--p-mut);">Replay the quick first-run setup</div></div><i aria-hidden="true" class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div></div>
-  ${_moreRow('ti-compass','var(--accent-tint)','var(--accent-strong)','Full walkthrough','A guided tour of everything the app can do','walkthrough')}
+  ${_simpleHides('replay',false)?'':`<div class="card" onclick="replayOnboarding()"><div class="row"><div style="width:44px;height:44px;border-radius:12px;background:var(--p-surf2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-refresh" style="font-size:22px;color:var(--p-green);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Setup walkthrough</div><div style="font-size:16px;color:var(--p-mut);">Replay the quick first-run setup</div></div><i aria-hidden="true" class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div></div>`}
+  ${_simpleHides('walkthrough',false)?'':_moreRow('ti-compass','var(--accent-tint)','var(--accent-strong)','Full walkthrough','A guided tour of everything the app can do','walkthrough')}
+  ${_simpleViewRowHTML()}
   <div class="sh"><h2>Feedback</h2></div>
   <div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 20px;overflow:hidden;">
     <div onclick="nav('whats-new')" style="display:flex;align-items:center;gap:11px;padding:13px 14px;border-bottom:1px solid var(--p-line-ctl);cursor:pointer;"><div style="width:38px;height:38px;border-radius:12px;background:var(--p-surf2);display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;"><i class="ti ti-sparkles" style="font-size:18px;color:var(--p-green);"></i>${window._newsUnread?'<span style="position:absolute;top:-3px;right:-3px;width:10px;height:10px;background:#e87070;border-radius:50%;border:2px solid var(--p-line2);"></span>':''}</div><div style="flex:1;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">What’s New</div><div style="font-size:16px;color:${window._newsUnread?'var(--accent-strong)':'var(--p-mut)'};">${window._newsUnread?'New updates':'Latest updates & changes'}</div></div><i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);"></i></div>
