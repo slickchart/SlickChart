@@ -49,7 +49,7 @@ Check early that the name is not already taken, especially if you plan to use th
 
 Many owners assume an app has to be in the App Store and Google Play to count. It does not. A web app that customers add to their home screen opens like any other app, and you can update it the moment you change something.
 
-The stores are worth it for some businesses, and they come with their own accounts, reviews and rules, some of which wait on other people. If you want them, start that paperwork early, so the waiting runs alongside your build instead of after it. Check Apple's and Google's current requirements yourself, because they change.
+The stores are worth it for some businesses, and they come with their own accounts, reviews and rules, some of which wait on other people. If you want them, start that paperwork early, so the waiting runs alongside your build instead of after it. Write your [privacy policy and terms](/build/blog/privacy-policy-before-app-store) early too, because both stores ask for them before your app can go live. Check Apple's and Google's current requirements yourself, because they change.
 
 ## 6. Launch, then keep changing it
 
