@@ -11847,3 +11847,21 @@ of `main`, it presses Run workflow (POST .../dispatches {"ref":"main"}). The wor
 fast-forward gates still decide. Needs `GITHUB_DEPLOY_TOKEN` in Vercel (fine-grained, this repo only,
 Actions read+write, Contents read). Without it the health sweep's scheduled-jobs check says so in words.
 Tests: `scripts/check-cron-ship.mjs` (CI). Crons only run on production, so it starts working once live.
+
+## 2026-12-13 build 2026-12-13g: every check-in and consult question in any question format
+
+Ashley: *"Every single form should have actions to edit in any type of question format."* Haili asked
+to type in a drink that is not on the list.
+- **Check-in** (`sc_checkin_cfg`): each `skinQ` entry may carry `type` (the form builder's names,
+  `typeIcons`) plus `options` / `items`. No type = the old Yes / No with details, so old builds read
+  it unchanged and an old client build shows a typed question as Yes / No. Client: `_ciField`,
+  `_ciFieldRow` (rows stay `{label,value,flagged}`; a ticked contraindication is flagged; a photo
+  question's photos join the check-in photos). New `drinksCustom` / `snacksCustom` (missing = on,
+  like `musicCustom`); the bundle hide (`_ciCfgForClient`, `applyCheckinHide`) turns them off with drinks.
+- **Consult types** (`sc_vc_types`, invites): `askQuestions` stays plain strings; `askTypes` sits
+  beside it index for index (null = free text). An old build that saves a type drops `askTypes` and
+  the questions go back to text boxes. Answers still go out as `{q,a}`; a photo question's photo goes
+  with the photos, labelled by the question. Client: `_vcAskList`, `_vcAnswerPairs`, `askPhotos` in the draft.
+- **Bug fixed on the way:** editing a SAVED consult type opened with no questions (the draft never
+  copied them) and Save then wiped them; `_vcEditType` now starts from `_vcTypeProfile`.
+- Test: `scratchpad/test-any-format-questions.mjs` (41 checks, Chromium and WebKit via `SC_ENGINE=webkit`).

@@ -1174,7 +1174,7 @@ SlickBridge.on('session-summary',s=>{
 
 SlickBridge.on('virtual-consult-invite',d=>{
   // provider-initiated only, this unlocks the client's ability to submit a photo consult
-  vcInvite={kind:d.kind||'skin',title:d.title||'Photo consult',fee:d.fee||'',providerFirst:client.providerFirst,askQuestions:Array.isArray(d.askQuestions)?d.askQuestions:undefined,photoLabels:Array.isArray(d.photoLabels)?d.photoLabels:undefined,refLabels:Array.isArray(d.refLabels)?d.refLabels:undefined,refTitle:d.refTitle||undefined,bodyAreas:(typeof d.bodyAreas==='boolean')?d.bodyAreas:undefined};
+  vcInvite={kind:d.kind||'skin',title:d.title||'Photo consult',fee:d.fee||'',providerFirst:client.providerFirst,askQuestions:Array.isArray(d.askQuestions)?d.askQuestions:undefined,askTypes:Array.isArray(d.askTypes)?d.askTypes:undefined,photoLabels:Array.isArray(d.photoLabels)?d.photoLabels:undefined,refLabels:Array.isArray(d.refLabels)?d.refLabels:undefined,refTitle:d.refTitle||undefined,bodyAreas:(typeof d.bodyAreas==='boolean')?d.bodyAreas:undefined};
   _vcSubmitState={photos:{},refs:{},routine:[],flags:{},answers:{}};
   try{persistInvite();}catch(e){}
   pushNotify({type:'vcInvite',icon:'ti-camera',col:'#f3eefc',ic:'#8b6fc7',title:_vcInviteTitle(vcInvite),body:_vcInviteBody(vcInvite),onclick:()=>{client.activeProviderId='jess';applyActiveProvider();nav('virtual-submit');}});
@@ -4170,7 +4170,12 @@ function _ciStripSinceLast(lbl){
 function _ciStepsFromCfg(cfg){
   const steps=[];
   const fv=_ciFirstVisit();
-  const qs=(cfg.skinQ||[]).filter(q=>q.on!==false).map(q=>{const o={type:'boolean',id:q.id,label:fv?_ciStripSinceLast(q.label):q.label,detailPh:'Add any details for '+_txt(client.providerFirst)+'...'};if(fv)o.noLabel='No';return o;});
+  const qs=(cfg.skinQ||[]).filter(q=>q.on!==false).map(q=>{
+    const lab=fv?_ciStripSinceLast(q.label):q.label;
+    // Her own question can be any question format, same as a form (2026-12-13). A question with no
+    // type, or Yes / No, stays the Yes / No-with-details row every check-in has always had.
+    if(_ciIsField(q.type))return {type:'field',ftype:q.type,id:q.id,label:lab,options:_ciList(q.options),items:_ciList(q.items)};
+    const o={type:'boolean',id:q.id,label:lab,detailPh:'Add any details for '+_txt(client.providerFirst)+'...'};if(fv)o.noLabel='No';return o;});
   if(qs.length)steps.push({title:fv?'A few quick questions':'Since your last visit',id:'updates',questions:qs,firstVisitToggle:true,note:fv?('This is your first visit with '+_txt(client.providerFirst)+' — there’s no past visit to compare to, so just answer what applies and skip the rest.'):''});
   const comfort=_comfortStepFromCfg(cfg);
   if(comfort&&comfort.questions.length)steps.push(comfort);
@@ -4190,9 +4195,10 @@ function _comfortStepFromCfg(cfg){
     // fall back to the temperature-aware defaults so clients are still asked cold vs hot.
     const anySub=cfg.drinks.some(d=>String(d.sub||'').trim());
     const drinkOpts=anySub?cfg.drinks.map(d=>[d.emoji,d.label,d.sub||'']):CI_DRINKS;
-    qs.push({type:'iconChoice',id:'drink',label:'Your drink',options:drinkOpts});
+    // "Something else…" write-in, on unless she switched it off (Haili, 2026-12-13), same as music.
+    qs.push({type:'iconChoice',id:'drink',label:'Your drink',options:drinkOpts,allowCustom:cfg.drinksCustom!==false,customPh:'e.g. sparkling water, oat milk latte…'});
   }
-  if(cfg.snacksOn&&cfg.snacks&&cfg.snacks.length)qs.push({type:'iconChoice',id:'snack',label:'Snack',options:cfg.snacks.map(s=>{const i=s.indexOf(' ');return i>0?[s.slice(0,i),s.slice(i+1)]:['🍽️',s];})});
+  if(cfg.snacksOn&&cfg.snacks&&cfg.snacks.length)qs.push({type:'iconChoice',id:'snack',label:'Snack',options:cfg.snacks.map(s=>{const i=s.indexOf(' ');return i>0?[s.slice(0,i),s.slice(i+1)]:['🍽️',s];}),allowCustom:cfg.snacksCustom!==false,customPh:'e.g. something salty, gluten free…'});
   if(cfg.music&&cfg.music.length)qs.push({type:'iconChoice',id:'music',label:'Music',options:cfg.music.map(m=>[m.emoji,m.label]),allowCustom:cfg.musicCustom!==false,customPh:'e.g. a podcast, no music…'});
   (cfg.heat||[]).filter(h=>h.on!==false).forEach(h=>qs.push({type:'levelChoice',id:h.id,label:h.label,options:h.levels||['Off','Low','Med','High']}));
   if(cfg.blankets&&cfg.blankets.length)qs.push({type:'iconChoice',id:'covering',label:'Covering',columns:3,options:cfg.blankets.map(b=>[b.emoji,b.label])});
@@ -4737,7 +4743,55 @@ function _renderCIQuestion(q){
   else if(q.type==='levelChoice')h=_ciLevel(q);
   else if(q.type==='notes')h=_ciNotes(q);
   else if(q.type==='photo')h=_ciPhoto(q);
+  else if(q.type==='field')h=_ciField(q);
   return h?`<div class="scf-q">${h}</div>`:'';
+}
+// ── Her own check-in questions in any question format (2026-12-13) ──
+// Ashley: "Every single form should have actions to edit in any type of question format." The
+// provider picks the format per question (sc_checkin_cfg skinQ[].type, the same names as a form);
+// no type or 'Yes / No' keeps the original Yes / No row, so an old provider build's questions and
+// an old client build reading a new one both still work.
+const _CI_FIELD_TYPES=['Short text','Long text','Multiple choice','Single select','Date','Contraindications','Signature','Photo upload','File upload'];
+function _ciIsField(t){return _CI_FIELD_TYPES.indexOf(String(t||''))>=0;}
+function _ciList(a){return Array.isArray(a)?a.map(x=>String(x==null?'':x).trim()).filter(Boolean):[];}
+function _ciToggleMulti(id,val,on){
+  const a=Array.isArray(checkinAnswers[id])?checkinAnswers[id].slice():[];
+  const i=a.indexOf(val);
+  if(on&&i<0)a.push(val);
+  if(!on&&i>=0)a.splice(i,1);
+  checkinAnswers[id]=a;_ciSaveDraftSoon();
+}
+function _ciField(q){
+  const id=_jsAttr(q.id),v=checkinAnswers[q.id],t=q.ftype;
+  const lab=`<div class="scf-lab">${_txt(q.label)}</div>`;
+  const aria=`aria-label="${_txt(q.label||'Answer')}"`;
+  const set=`checkinAnswers['${id}']=this.value;_ciSaveDraftSoon()`;
+  if(t==='Photo upload'||t==='File upload')return _ciPhoto({id:q.id,label:q.label});
+  if(t==='Long text')return lab+`<textarea class="scf-in" ${aria} oninput="${set}">${_txt(v||'')}</textarea>`;
+  if(t==='Date')return lab+`<input type="date" class="scf-in" ${aria} value="${_txt(v||'')}" oninput="${set}" onchange="${set}">`;
+  if(t==='Signature')return lab+`<input type="text" class="scf-in scf-sig" ${aria} placeholder="Type your full name" value="${_txt(v||'')}" oninput="${set}"><div class="scf-sig-lab">Your signature · typing your name signs this</div>`;
+  if(t==='Single select')return lab+`<div class="scf-opts" role="group" ${aria}>${(q.options||[]).map(o=>`<button type="button" class="scf-opt" aria-pressed="${v===o}" onclick="checkinAnswers['${id}']=(checkinAnswers['${id}']==='${_jsAttr(o)}')?'':'${_jsAttr(o)}';_ciRerender()">${_txt(o)}</button>`).join('')}</div>`;
+  if(t==='Multiple choice'||t==='Contraindications'){
+    const list=t==='Contraindications'?(q.items||[]):(q.options||[]);
+    const sel=Array.isArray(v)?v:[];
+    const boxes=list.map(o=>`<label class="scf-ck"><input type="checkbox" ${sel.indexOf(o)>=0?'checked':''} onchange="_ciToggleMulti('${id}','${_jsAttr(o)}',this.checked)"><span>${_txt(o)}</span></label>`).join('');
+    if(t==='Contraindications')return `<div class="scf-h">${_txt(q.label)}</div><div class="scf-note" style="margin:0 0 8px;">Check the box next to anything that <b>does apply to you</b>. If none apply, leave them all blank.</div><div class="scf-panel">${boxes}</div>`;
+    return lab+boxes;
+  }
+  return lab+`<input type="text" class="scf-in" ${aria} value="${_txt(v||'')}" oninput="${set}">`;   // Short text
+}
+// What one of those answers reads as for the provider, and whether it flags anything.
+function _ciFieldRow(q){
+  const v=checkinAnswers[q.id],t=q.ftype;
+  if(t==='Photo upload'||t==='File upload'){const n=(checkinAnswers[q.id+'Photos']||[]).length;return{label:q.label,value:n?(n+' photo'+(n===1?'':'s')+' attached'):'—',flagged:false};}
+  if(t==='Multiple choice'||t==='Contraindications'){
+    const list=t==='Contraindications'?(q.items||[]):(q.options||[]);
+    const sel=(Array.isArray(v)?v:[]).filter(x=>list.indexOf(x)>=0);
+    if(t==='Contraindications')return{label:q.label,value:sel.length?sel.join(', '):'None of these',flagged:sel.length>0};
+    return{label:q.label,value:sel.length?sel.join(', '):'—',flagged:false};
+  }
+  const s=String(v==null?'':v).trim();
+  return{label:q.label,value:s?(t==='Signature'?'Signed: '+s:s):'—',flagged:false};
 }
 function _ciPhoto(q){
   const photos=checkinAnswers[q.id+'Photos']||[];
@@ -4795,6 +4849,7 @@ function _ciFlagged(){
   const flagged=[];
   _ciSteps().forEach(st=>(st.questions||[]).forEach(q=>{
     if(q.type==='boolean'&&checkinAnswers[q.id]==='yes')flagged.push({label:q.flagLabel||q.label,detail:checkinAnswers[q.id+'Detail']});
+    if(q.type==='field'){const r=_ciFieldRow(q);if(r.flagged)flagged.push({label:q.label,detail:r.value});}
   }));
   if(!flagged.length)return '';
   return`<div class="scf-panel" style="margin:0 0 14px;padding-bottom:10px;">
@@ -5129,6 +5184,10 @@ function _ciBuildPayload(){
         photos=(photos||[]).concat(checkinAnswers[q.id+'Photos']||[]);
       }else if(q.type==='photo'){
         photos=(photos||[]).concat(checkinAnswers[q.id+'Photos']||[]);
+      }else if(q.type==='field'){
+        const r=_ciFieldRow(q);rows.push(r);
+        if(r.flagged)flagged.push((q.label||'').replace(/\?$/,'')+': '+r.value);
+        if(q.ftype==='Photo upload'||q.ftype==='File upload')photos=(photos||[]).concat(checkinAnswers[q.id+'Photos']||[]);
       }
     });
     if(st.id==='updates'&&_ciFirstVisit())rows.unshift({label:'Visit type',value:'First visit',flagged:false});
@@ -6180,20 +6239,90 @@ function _vcRoutineHTML(){
 // phone answers them one at a time instead of facing a single empty "tell me everything" box.
 // None are required: a half-answered consult is far more useful than one she abandons.
 function _vcAskHTML(){
-  const qs=(vcInvite&&Array.isArray(vcInvite.askQuestions))?vcInvite.askQuestions.filter(function(q){return String(q||'').trim();}):[];
+  const qs=_vcAskList(vcInvite);
   if(!qs.length)return '';
   if(!_vcSubmitState.answers||typeof _vcSubmitState.answers!=='object')_vcSubmitState.answers={};
   const a=_vcSubmitState.answers;
   return '<div style="font-size:12px;font-weight:600;color:var(--c-mut);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">A few questions</div>'
-    +qs.map(function(q,i){
-      const v=String(a[i]==null?'':a[i]);
-      return '<div style="margin-bottom:12px;">'
-        +'<div style="font-size:13px;font-weight:600;color:var(--c-ink);margin-bottom:6px;line-height:1.45;">'+_txt(q)+'</div>'
-        +'<textarea id="vc-ask-'+i+'" oninput="_vcSetAnswer('+i+',this.value)" rows="2" placeholder="Your answer…" '
-        +'style="width:100%;background:var(--c-card);border:1.5px solid var(--c-line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--c-ink);resize:none;font-family:inherit;line-height:1.6;box-sizing:border-box;outline:none;">'
-        +_txt(v)+'</textarea></div>';
+    +qs.map(function(x){
+      const i=x.i,q=x.q,t=x.type,v=a[i];
+      const head='<div style="font-size:13px;font-weight:600;color:var(--c-ink);margin-bottom:6px;line-height:1.45;">'+_txt(q)+'</div>';
+      const box='width:100%;background:var(--c-card);border:1.5px solid var(--c-line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--c-ink);font-family:inherit;line-height:1.6;box-sizing:border-box;outline:none;';
+      const pill=function(on){return 'display:block;width:100%;text-align:left;margin:0 0 6px;padding:10px 12px;border-radius:12px;font-size:13px;font-family:inherit;cursor:pointer;border:1.5px solid '+(on?'var(--accent)':'var(--c-line)')+';background:'+(on?'var(--accent-lt)':'var(--c-card)')+';color:var(--c-ink);';};
+      let f='';
+      if(t==='Short text'||t==='Signature')f='<input id="vc-ask-'+i+'" aria-label="'+_txt(q)+'" value="'+_txt(v==null?'':v)+'" oninput="_vcSetAnswer('+i+',this.value)" placeholder="'+(t==='Signature'?'Type your full name':'Your answer…')+'" style="'+box+(t==='Signature'?"font-family:'Brush Script MT','Segoe Script',cursive;font-size:20px;":'')+'">'+(t==='Signature'?'<div style="font-size:11px;color:var(--c-mut);margin-top:4px;">Typing your name signs this</div>':'');
+      else if(t==='Date')f='<input id="vc-ask-'+i+'" type="date" aria-label="'+_txt(q)+'" value="'+_txt(v==null?'':v)+'" oninput="_vcSetAnswer('+i+',this.value)" onchange="_vcSetAnswer('+i+',this.value)" style="'+box+'">';
+      else if(t==='Yes / No'||t==='Single select'){
+        const opts=t==='Yes / No'?['Yes','No']:x.options;
+        f='<div role="group" aria-label="'+_txt(q)+'">'+opts.map(function(o){const on=v===o;return '<button type="button" aria-pressed="'+on+'" onclick="_vcPickAnswer('+i+',\''+_jsAttr(o)+'\')" style="'+pill(on)+'">'+_txt(o)+'</button>';}).join('')+'</div>';
+      }
+      else if(t==='Multiple choice'||t==='Contraindications'){
+        const list=t==='Contraindications'?x.items:x.options;const sel=Array.isArray(v)?v:[];
+        f=(t==='Contraindications'?'<div style="font-size:12px;color:var(--c-mut);margin:-2px 0 6px;">Check anything that applies to you. If none do, leave them blank.</div>':'')
+          +list.map(function(o){return '<label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:13px;color:var(--c-ink);cursor:pointer;"><input type="checkbox" '+(sel.indexOf(o)>=0?'checked':'')+' onchange="_vcToggleAnswer('+i+',\''+_jsAttr(o)+'\',this.checked)" style="width:18px;height:18px;flex-shrink:0;accent-color:var(--accent);"><span>'+_txt(o)+'</span></label>';}).join('');
+      }
+      else if(t==='Photo upload'||t==='File upload'){
+        const src=((_vcSubmitState.askPhotos||{})[i])||'';
+        f=(src?'<div style="position:relative;width:96px;height:96px;margin-bottom:8px;"><img src="'+_imgSrc(src)+'" alt="Your photo" style="width:96px;height:96px;object-fit:cover;border-radius:10px;display:block;"><button type="button" onclick="_vcAskPhotoRemove('+i+')" aria-label="Remove photo" style="position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.6);border:none;color:#fff;cursor:pointer;">✕</button></div>':'')
+          +'<button type="button" onclick="_vcAskPhotoAdd('+i+')" style="width:100%;background:var(--c-card);border:1.5px dashed var(--c-line-ctl);border-radius:12px;padding:11px;font-size:13px;font-weight:600;color:var(--accent);cursor:pointer;font-family:inherit;"><i class="ti ti-camera" aria-hidden="true"></i> '+(src?'Change photo':'Add a photo')+'</button>';
+      }
+      else f='<textarea id="vc-ask-'+i+'" oninput="_vcSetAnswer('+i+',this.value)" rows="2" placeholder="Your answer…" style="'+box+'resize:none;">'+_txt(v==null?'':v)+'</textarea>';
+      return '<div style="margin-bottom:12px;">'+head+f+'</div>';
     }).join('')
     +'<div style="font-size:11.5px;color:var(--c-mut);margin:-4px 0 14px;line-height:1.5;">Answer what you can. You can skip any of them.</div>';
+}
+// Her questions with their format (askTypes, index for index; 2026-12-13). A question with no format
+// is a free-text box, which is what every consult question was before formats existed. The index is
+// the question's place in askQuestions, which is what answers are keyed by.
+function _vcAskList(inv){
+  const qs=(inv&&Array.isArray(inv.askQuestions))?inv.askQuestions:[];
+  const ts=(inv&&Array.isArray(inv.askTypes))?inv.askTypes:[];
+  const cl=function(a){return (Array.isArray(a)?a:[]).map(function(s){return String(s==null?'':s).trim();}).filter(Boolean);};
+  const out=[];
+  qs.forEach(function(q,i){
+    if(!String(q||'').trim())return;
+    const ty=ts[i]&&typeof ts[i]==='object'?ts[i]:null;
+    const known=['Short text','Long text','Yes / No','Multiple choice','Single select','Date','Contraindications','Signature','Photo upload','File upload'];
+    out.push({i:i,q:String(q),type:(ty&&known.indexOf(ty.type)>=0)?ty.type:'Long text',options:cl(ty&&ty.options),items:cl(ty&&ty.items)});
+  });
+  return out;
+}
+function _vcPickAnswer(i,v){
+  if(!_vcSubmitState.answers||typeof _vcSubmitState.answers!=='object')_vcSubmitState.answers={};
+  _vcSubmitState.answers[i]=(_vcSubmitState.answers[i]===v)?'':v;   // a second tap clears it
+  try{persistVcDraft();}catch(e){}
+  renderVirtualSubmit();
+}
+function _vcToggleAnswer(i,v,on){
+  if(!_vcSubmitState.answers||typeof _vcSubmitState.answers!=='object')_vcSubmitState.answers={};
+  const a=Array.isArray(_vcSubmitState.answers[i])?_vcSubmitState.answers[i].slice():[];
+  const k=a.indexOf(v);if(on&&k<0)a.push(v);if(!on&&k>=0)a.splice(k,1);
+  _vcSubmitState.answers[i]=a;
+  try{persistVcDraft();}catch(e){}
+  try{if(typeof _vcSyncSubmit==='function')_vcSyncSubmit();}catch(e){}
+}
+function _vcAskPhotoAdd(i){
+  _pickImages(function(srcs){
+    if(!srcs||!srcs.length)return;
+    if(!_vcSubmitState.askPhotos||typeof _vcSubmitState.askPhotos!=='object')_vcSubmitState.askPhotos={};
+    _vcSubmitState.askPhotos[i]=srcs[0];
+    try{persistVcDraft();}catch(e){}
+    renderVirtualSubmit();
+  });
+}
+function _vcAskPhotoRemove(i){if(_vcSubmitState.askPhotos)delete _vcSubmitState.askPhotos[i];try{persistVcDraft();}catch(e){}renderVirtualSubmit();}
+// What each answer reads as for her: a list joined, a photo named. Same {q,a} pairs as always.
+function _vcAnswerPairs(inv){
+  const a=(_vcSubmitState.answers&&typeof _vcSubmitState.answers==='object')?_vcSubmitState.answers:{};
+  const out=[];
+  _vcAskList(inv).forEach(function(x){
+    let v=a[x.i];
+    if(x.type==='Photo upload'||x.type==='File upload'){if((_vcSubmitState.askPhotos||{})[x.i])out.push({q:x.q,a:'Photo attached (with the photos)'});return;}
+    if(Array.isArray(v)){const list=x.type==='Contraindications'?x.items:x.options;v=v.filter(function(o){return list.indexOf(o)>=0;});if(x.type==='Contraindications'){if(v.length)out.push({q:x.q,a:'Flagged: '+v.join(', ')});return;}v=v.join(', ');}
+    v=String(v==null?'':v).trim();
+    if(v)out.push({q:x.q,a:x.type==='Signature'?'Signed: '+v:v});
+  });
+  return out;
 }
 // Saved as she types, same as the photo draft, so closing the app mid-answer loses nothing.
 function _vcSetAnswer(i,v){
@@ -6203,7 +6332,7 @@ function _vcSetAnswer(i,v){
   // An answer is enough to send a photo-free consult, so the Submit button has to wake up as she types.
   try{if(typeof _vcSyncSubmit==='function')_vcSyncSubmit();}catch(e){}
 }
-function _vcAnswerCount(){try{const a=(_vcSubmitState&&_vcSubmitState.answers&&typeof _vcSubmitState.answers==='object')?_vcSubmitState.answers:{};return Object.keys(a).filter(function(k){return String(a[k]||'').trim();}).length;}catch(e){return 0;}}
+function _vcAnswerCount(){try{const a=(_vcSubmitState&&_vcSubmitState.answers&&typeof _vcSubmitState.answers==='object')?_vcSubmitState.answers:{};const p=(_vcSubmitState&&_vcSubmitState.askPhotos)||{};return Object.keys(a).filter(function(k){return String(a[k]||'').trim();}).length+Object.keys(p).filter(function(k){return p[k];}).length;}catch(e){return 0;}}
 // FACE, BODY OR BOTH (2026-11-18). Ashley: "if someone has something like eczema and wants to do a
 // skin analysis, the photos wont necessarily only be of the face." So a skin consult asks WHERE first.
 // Face stays exactly as it was (her provider's own photo list). Body adds two shots per area she
@@ -6411,9 +6540,9 @@ function submitVirtualConsult(){
   const flags=(_vcSubmitState.flags&&typeof _vcSubmitState.flags==='object')?_vcSubmitState.flags:null;
   // Pair each answer with the question it answered. Sending bare answers would make the record
   // unreadable the moment she edits the question set, and she is encouraged to edit it.
-  const askQs=(inv&&Array.isArray(inv.askQuestions))?inv.askQuestions.filter(function(q){return String(q||'').trim();}):[];
-  const _ans=(_vcSubmitState.answers&&typeof _vcSubmitState.answers==='object')?_vcSubmitState.answers:{};
-  const answers=askQs.map(function(q,i){return {q:String(q),a:String(_ans[i]==null?'':_ans[i]).trim()};}).filter(function(x){return x.a;});
+  const answers=_vcAnswerPairs(inv);
+  // A photo she asked for as a question travels with the other photos, named by its question.
+  _vcAskList(inv).forEach(function(x){const src=(_vcSubmitState.askPhotos||{})[x.i];if(src&&(x.type==='Photo upload'||x.type==='File upload'))photos.push({label:x.q,src:src});});
   const entry={date,kind:inv.kind,title:inv.title,photos,refs:(refs&&refs.length)?refs:null,goals,routine,flags,answers:answers.length?answers:null};
   if(areas&&areas.length){entry.areas=areas;entry.concern=concern;}
   // compute real measurements from the first photo, then hand the submission (images + measures) to the provider
@@ -6454,10 +6583,10 @@ function loadInvite(){try{const raw=localStorage.getItem('sc_client_invite');if(
 // Persist the in-progress virtual-consult photos so a failed submit + app close doesn't lose every
 // photo the client took (the invite was already persisted; the photos were memory-only, contradicting
 // the "we keep the invite and photos so they can retry" promise). Cleared on successful submit.
-function persistVcDraft(){try{if(_vcSubmitState&&(Object.keys(_vcSubmitState.photos||{}).length||Object.keys(_vcSubmitState.refs||{}).length||String(_vcSubmitState.goals||'').trim()||(_vcSubmitState.routine||[]).length||Object.keys(_vcSubmitState.flags||{}).length||Object.keys(_vcSubmitState.answers||{}).some(function(k){return String(_vcSubmitState.answers[k]||'').trim();})||(_vcSubmitState.concern&&_vcSubmitState.concern!=='face')||(_vcSubmitState.areas||[]).length)){const _dj=JSON.stringify(_vcSubmitState);try{localStorage.setItem('sc_vc_draft',_dj);}catch(_q){
+function persistVcDraft(){try{if(_vcSubmitState&&(Object.keys(_vcSubmitState.photos||{}).length||Object.keys(_vcSubmitState.refs||{}).length||String(_vcSubmitState.goals||'').trim()||(_vcSubmitState.routine||[]).length||Object.keys(_vcSubmitState.flags||{}).length||Object.keys(_vcSubmitState.answers||{}).some(function(k){return String(_vcSubmitState.answers[k]||'').trim();})||Object.keys(_vcSubmitState.askPhotos||{}).length||(_vcSubmitState.concern&&_vcSubmitState.concern!=='face')||(_vcSubmitState.areas||[]).length)){const _dj=JSON.stringify(_vcSubmitState);try{localStorage.setItem('sc_vc_draft',_dj);}catch(_q){
   // Full (a phone's 5 MB): keep everything she typed and chose rather than leave an OLDER draft in place.
-  try{const o=JSON.parse(_dj);['photos','refs'].forEach(function(f){o[f]={};});localStorage.setItem('sc_vc_draft',JSON.stringify(o));}catch(_q2){}}}else localStorage.removeItem('sc_vc_draft');}catch(e){}}
-function loadVcDraft(){try{const raw=localStorage.getItem('sc_vc_draft');if(raw){const o=JSON.parse(raw);if(o&&typeof o==='object'&&o.photos)_vcSubmitState={photos:o.photos||{},refs:o.refs||{},goals:o.goals||'',routine:Array.isArray(o.routine)?o.routine:[],flags:(o.flags&&typeof o.flags==='object')?o.flags:{},answers:(o.answers&&typeof o.answers==='object')?o.answers:{},concern:(o.concern==='body'||o.concern==='both')?o.concern:'face',areas:Array.isArray(o.areas)?o.areas.map(String):[],otherArea:String(o.otherArea||'').slice(0,40)};}}catch(e){}}
+  try{const o=JSON.parse(_dj);['photos','refs','askPhotos'].forEach(function(f){o[f]={};});localStorage.setItem('sc_vc_draft',JSON.stringify(o));}catch(_q2){}}}else localStorage.removeItem('sc_vc_draft');}catch(e){}}
+function loadVcDraft(){try{const raw=localStorage.getItem('sc_vc_draft');if(raw){const o=JSON.parse(raw);if(o&&typeof o==='object'&&o.photos)_vcSubmitState={photos:o.photos||{},refs:o.refs||{},goals:o.goals||'',routine:Array.isArray(o.routine)?o.routine:[],flags:(o.flags&&typeof o.flags==='object')?o.flags:{},answers:(o.answers&&typeof o.answers==='object')?o.answers:{},askPhotos:(o.askPhotos&&typeof o.askPhotos==='object')?o.askPhotos:{},concern:(o.concern==='body'||o.concern==='both')?o.concern:'face',areas:Array.isArray(o.areas)?o.areas.map(String):[],otherArea:String(o.otherArea||'').slice(0,40)};}}catch(e){}}
 function _toggleSummaryGuide(gi){
   var tips=document.getElementById('sg-tips-'+gi);var chev=document.getElementById('sg-chev-'+gi);
   if(!tips)return;
@@ -7550,7 +7679,7 @@ function _applyServerVcInvite(vi){
   // new and wiped the photos, goals and answers the client had already put in.
   if(!vcInvite){try{loadInvite();}catch(e){}}
   if(!vcInvite||String(vcInvite.invitedAt||'')!==iat){
-    vcInvite={kind:vi.kind,title:vi.title||'Photo consult',fee:vi.fee||'',providerFirst:client.providerFirst,invitedAt:vi.invitedAt||0,askQuestions:Array.isArray(vi.askQuestions)?vi.askQuestions:undefined,routine:vi.routine!==false,photoLabels:Array.isArray(vi.photoLabels)?vi.photoLabels:undefined,refLabels:Array.isArray(vi.refLabels)?vi.refLabels:undefined,refTitle:vi.refTitle||undefined,bodyAreas:(typeof vi.bodyAreas==='boolean')?vi.bodyAreas:undefined};
+    vcInvite={kind:vi.kind,title:vi.title||'Photo consult',fee:vi.fee||'',providerFirst:client.providerFirst,invitedAt:vi.invitedAt||0,askQuestions:Array.isArray(vi.askQuestions)?vi.askQuestions:undefined,askTypes:Array.isArray(vi.askTypes)?vi.askTypes:undefined,routine:vi.routine!==false,photoLabels:Array.isArray(vi.photoLabels)?vi.photoLabels:undefined,refLabels:Array.isArray(vi.refLabels)?vi.refLabels:undefined,refTitle:vi.refTitle||undefined,bodyAreas:(typeof vi.bodyAreas==='boolean')?vi.bodyAreas:undefined};
     _vcSubmitState={photos:{},refs:{},routine:[],flags:{},answers:{}};
     try{persistInvite();}catch(e){}try{persistVcDraft();}catch(e){}   // a new invite starts a fresh draft
   } else {
@@ -7558,6 +7687,7 @@ function _applyServerVcInvite(vi){
     // without touching the draft.
     let ch=false;
     if(Array.isArray(vi.askQuestions)&&JSON.stringify(vi.askQuestions)!==JSON.stringify(vcInvite.askQuestions||null)){vcInvite.askQuestions=vi.askQuestions;ch=true;}
+    if(JSON.stringify(Array.isArray(vi.askTypes)?vi.askTypes:null)!==JSON.stringify(vcInvite.askTypes||null)){vcInvite.askTypes=Array.isArray(vi.askTypes)?vi.askTypes:undefined;ch=true;}
     if((vi.routine!==false)!==(vcInvite.routine!==false)){vcInvite.routine=vi.routine!==false;ch=true;}
     if(typeof vi.bodyAreas==='boolean'&&vi.bodyAreas!==vcInvite.bodyAreas){vcInvite.bodyAreas=vi.bodyAreas;ch=true;}
     if(ch){try{persistInvite();}catch(e){}}

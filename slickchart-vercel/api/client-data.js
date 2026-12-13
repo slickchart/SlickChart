@@ -100,7 +100,7 @@ function applyCheckinHide(cfg, hide) {
   if (!cfg || typeof cfg !== 'object' || !Array.isArray(hide) || !hide.length) return cfg;
   const o = Object.assign({}, cfg);
   if (hide.indexOf('warmth') >= 0) { o.blankets = []; o.heat = []; }
-  if (hide.indexOf('drinks') >= 0) { o.drinks = []; o.snacksOn = false; }
+  if (hide.indexOf('drinks') >= 0) { o.drinks = []; o.snacksOn = false; o.drinksCustom = false; o.snacksCustom = false; }
   if (hide.indexOf('music') >= 0) { o.music = []; o.musicCustom = false; }
   if (!((o.drinks || []).length || (o.snacksOn && (o.snacks || []).length) || (o.music || []).length || (o.heat || []).filter(h => h && h.on !== false).length || (o.blankets || []).length)) o.chairComfortOn = false;
   return o;

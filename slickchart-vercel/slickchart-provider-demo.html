@@ -673,7 +673,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-13f';
+const APP_BUILD='2026-12-13g';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -19301,10 +19301,11 @@ function inviteVirtualConsult(id,_force,_kind,_formId,_routine){
     // The questions travel ON the invite, exactly like photoLabels, so the client is asked the set
     // as it stood when she sent it. Editing the type later cannot rewrite a consult already out.
     askQuestions:Array.isArray(v.askQuestions)?v.askQuestions.slice():[],
+    askTypes:_vcAskTypesFor(v).some(Boolean)?_vcAskTypesFor(v):undefined,   // the format of each, beside it
     bodyAreas:_vcBodyAreasOn(v),   // face, body or both: travels on the invite like the photo list
     routine:(_routine!==false)};   // ON unless she turned it off for this invite
   try{persistVcState();}catch(e){}
-  try{SlickBridge.post('virtual-consult-invite',{providerId:'jess',clientId:id,kind:v.kind,title:v.title,fee:'',photoLabels:Array.isArray(v.photoLabels)?v.photoLabels:[],refTitle:v.refTitle||null,askQuestions:Array.isArray(v.askQuestions)?v.askQuestions.slice():[],refLabels:Array.isArray(v.refLabels)?v.refLabels:null,bodyAreas:_vcBodyAreasOn(v)});}catch(e){}
+  try{SlickBridge.post('virtual-consult-invite',{providerId:'jess',clientId:id,kind:v.kind,title:v.title,fee:'',photoLabels:Array.isArray(v.photoLabels)?v.photoLabels:[],refTitle:v.refTitle||null,askQuestions:Array.isArray(v.askQuestions)?v.askQuestions.slice():[],askTypes:_vcAskTypesFor(v).some(Boolean)?_vcAskTypesFor(v):undefined,refLabels:Array.isArray(v.refLabels)?v.refLabels:null,bodyAreas:_vcBodyAreasOn(v)});}catch(e){}
   // {consult} resolves to the same word this sentence used to interpolate, so an unedited template
   // sends byte-identical text to what shipped before.
   const _photoFree=!(Array.isArray(v.photoLabels)&&v.photoLabels.length);
@@ -21416,6 +21417,7 @@ function _vcTypeFromProfile(v){
   return {id:'def:'+v.kind,title:v.title,kind:v.kind,icon:v.icon||'ti-camera',
     photoLabels:Array.isArray(v.photoLabels)?v.photoLabels.slice():[],
     askQuestions:Array.isArray(v.askQuestions)?v.askQuestions.slice():[],
+    askTypes:Array.isArray(v.askTypes)?_vcAskTypesFor(v):undefined,
     refTitle:v.refTitle||null,refLabels:Array.isArray(v.refLabels)?v.refLabels.slice():null,_builtin:true};
 }
 // The defaults that fit her professions — what this function used to return on its own.
@@ -21462,6 +21464,7 @@ function _vcTypeProfile(t){
     // Her edited questions. Without this the invite carried the base profile's questions (none for a
     // saved product type), so a product consult reached the client asking nothing at all.
     askQuestions:(Array.isArray(t.askQuestions)&&t.askQuestions.length)?t.askQuestions.slice():(Array.isArray(base.askQuestions)?base.askQuestions.slice():[]),
+    askTypes:(Array.isArray(t.askQuestions)&&t.askQuestions.length)?_vcAskTypesFor(t):_vcAskTypesFor(base),
     bodyAreas:(typeof t.bodyAreas==='boolean')?t.bodyAreas:undefined});
 }
 function _vcKindOptions(){
@@ -21680,6 +21683,10 @@ function _vcEditType(clientId,typeId){
   _vcTypeDraft=existing
     ? {id:existing.id,title:existing.title||'',kind:existing.kind||'skin',icon:existing.icon||'ti-camera',
        photoLabels:(Array.isArray(existing.photoLabels)?existing.photoLabels.slice():[]),
+       // The questions she is editing are the ones a client is sent (_vcTypeProfile). The draft used to
+       // start with none, so the editor opened empty and Save wiped her saved questions (2026-12-13).
+       askQuestions:(function(){try{return _vcTypeProfile(existing).askQuestions.slice();}catch(e){return [];}})(),
+       askTypes:(function(){try{return _vcTypeProfile(existing).askTypes;}catch(e){return [];}})(),
        refTitle:existing.refTitle||null,refLabels:existing.refLabels||null,
        bodyAreas:(typeof existing.bodyAreas==='boolean')?existing.bodyAreas:undefined,
        _builtin:!!existing._builtin,_from:existing.id}
@@ -21696,8 +21703,10 @@ function _vcTypeStartFrom(kind){
   _vcTypeDraft.icon=base.icon;
   if(!_vcTypeDraft.title)_vcTypeDraft.title=base.title;
   if(!_vcTypeDraft.photoLabels.length)_vcTypeDraft.photoLabels=base.photoLabels.slice();
-  if(!Array.isArray(_vcTypeDraft.askQuestions)||!_vcTypeDraft.askQuestions.length)
+  if(!Array.isArray(_vcTypeDraft.askQuestions)||!_vcTypeDraft.askQuestions.length){
     _vcTypeDraft.askQuestions=(base.askQuestions||[]).slice();
+    _vcTypeDraft.askTypes=_vcAskTypesFor(base);
+  }
   _vcTypeDraft.refTitle=base.refTitle;_vcTypeDraft.refLabels=base.refLabels;
   _vcTypeEditorSheet(_vcTypeDraft._clientId||'');
 }
@@ -21705,19 +21714,43 @@ function _vcTypeSetTitle(v){if(_vcTypeDraft)_vcTypeDraft.title=String(v||'');}
 function _vcTypeSetBody(on){if(_vcTypeDraft)_vcTypeDraft.bodyAreas=!!on;}
 function _vcTypeSetPhoto(i,v){if(_vcTypeDraft&&_vcTypeDraft.photoLabels[i]!==undefined)_vcTypeDraft.photoLabels[i]=String(v||'');}
 function _vcTypeSetAsk(i,v){if(_vcTypeDraft&&Array.isArray(_vcTypeDraft.askQuestions)&&_vcTypeDraft.askQuestions[i]!==undefined)_vcTypeDraft.askQuestions[i]=String(v||'');}
-function _vcTypeAddAsk(cid){if(!_vcTypeDraft)return;if(!Array.isArray(_vcTypeDraft.askQuestions))_vcTypeDraft.askQuestions=[];_vcTypeDraft.askQuestions.push('');_vcTypeEditorSheet(cid);}
-function _vcTypeRemoveAsk(cid,i){if(!_vcTypeDraft||!Array.isArray(_vcTypeDraft.askQuestions))return;_vcTypeDraft.askQuestions.splice(i,1);_vcTypeEditorSheet(cid);}
+// ── Any question format for a consult's questions (Ashley, 2026-12-13) ──
+// askQuestions stays a list of plain strings, because every build already in use reads it that way
+// (CLAUDE.md §1a). The format rides beside it in askTypes, one entry per question at the same index:
+// null for a free-text answer (what every consult question was before), or {type, options, items}
+// with the same type names as a form. An older build that saves the type drops askTypes, and its
+// questions simply go back to text boxes; nothing a client sent is touched.
+function _vcAskTypesFor(t){
+  const n=(t&&Array.isArray(t.askQuestions))?t.askQuestions.length:0;
+  const src=(t&&Array.isArray(t.askTypes))?t.askTypes:[];
+  const out=[];for(let i=0;i<n;i++){const x=src[i];out.push((x&&typeof x==='object'&&x.type&&typeIcons[x.type])?JSON.parse(JSON.stringify(x)):null);}
+  return out;
+}
+function _vcAskTypeFix(){const d=_vcTypeDraft;if(!d)return;if(!Array.isArray(d.askQuestions))d.askQuestions=[];if(!Array.isArray(d.askTypes))d.askTypes=[];while(d.askTypes.length<d.askQuestions.length)d.askTypes.push(null);d.askTypes.length=d.askQuestions.length;}
+function _vcAskTypeOf(i){const d=_vcTypeDraft;const x=d&&Array.isArray(d.askTypes)?d.askTypes[i]:null;return (x&&x.type)?x.type:'Long text';}
+function _vcTypeSetAskType(cid,i,t){
+  _vcAskTypeFix();const d=_vcTypeDraft;if(!d)return;
+  const prev=d.askTypes[i]||{};
+  d.askTypes[i]=(t==='Long text')?null:{type:t,options:Array.isArray(prev.options)?prev.options:[],items:Array.isArray(prev.items)?prev.items:[]};
+  _vcTypeEditorSheet(cid);
+}
+function _vcTypeSetAskList(i,key,v){_vcAskTypeFix();const d=_vcTypeDraft;if(!d||!d.askTypes[i])return;d.askTypes[i][key]=String(v||'').split('\n');}
+function _vcTypeAddAsk(cid){if(!_vcTypeDraft)return;_vcAskTypeFix();_vcTypeDraft.askQuestions.push('');_vcTypeDraft.askTypes.push(null);_vcTypeEditorSheet(cid);}
+function _vcTypeRemoveAsk(cid,i){if(!_vcTypeDraft||!Array.isArray(_vcTypeDraft.askQuestions))return;_vcAskTypeFix();_vcTypeDraft.askQuestions.splice(i,1);_vcTypeDraft.askTypes.splice(i,1);_vcTypeEditorSheet(cid);}
 // Order is the order they are asked in, so moving one matters.
 function _vcTypeMoveAsk(cid,i,dir){
   if(!_vcTypeDraft||!Array.isArray(_vcTypeDraft.askQuestions))return;
-  const a=_vcTypeDraft.askQuestions,j=i+dir;
+  _vcAskTypeFix();
+  const a=_vcTypeDraft.askQuestions,at=_vcTypeDraft.askTypes,j=i+dir;
   if(j<0||j>=a.length)return;
-  const t=a[i];a[i]=a[j];a[j]=t;_vcTypeEditorSheet(cid);
+  const t=a[i];a[i]=a[j];a[j]=t;
+  const tt=at[i];at[i]=at[j];at[j]=tt;_vcTypeEditorSheet(cid);
 }
 // Puts the researched set back, for when she has edited it into a corner.
 function _vcTypeResetAsk(cid){
   if(!_vcTypeDraft)return;
   _vcTypeDraft.askQuestions=(typeof _vcProductQuestions==='function')?_vcProductQuestions().slice():[];
+  _vcTypeDraft.askTypes=_vcTypeDraft.askQuestions.map(function(){return null;});
   _vcTypeEditorSheet(cid);
 }
 function _vcTypeAddPhoto(cid){if(!_vcTypeDraft)return;_vcTypeDraft.photoLabels.push('');_vcTypeEditorSheet(cid);}
@@ -21730,10 +21763,24 @@ function _vcTypeSave(cid){
   if(!d.kind){if(typeof proToast==='function')proToast('Choose what to start from');return;}
   const labels=d.photoLabels.map(function(x){return String(x||'').trim();}).filter(Boolean);
   // Blank rows are dropped on save, so an empty box she never filled in is never asked of a client.
-  const asks=(Array.isArray(d.askQuestions)?d.askQuestions:[]).map(function(x){return String(x||'').trim();}).filter(Boolean);
+  _vcAskTypeFix();
+  const asks=[],askTypes=[];
+  (Array.isArray(d.askQuestions)?d.askQuestions:[]).forEach(function(x,i){
+    const q=String(x||'').trim();if(!q)return;
+    let ty=d.askTypes[i]||null;
+    if(ty){
+      const cl=function(a){return (Array.isArray(a)?a:[]).map(function(s){return String(s==null?'':s).trim();}).filter(Boolean);};
+      ty={type:ty.type};
+      const src=d.askTypes[i];
+      if(ty.type==='Single select'||ty.type==='Multiple choice')ty.options=cl(src.options);
+      if(ty.type==='Contraindications')ty.items=cl(src.items);
+    }
+    asks.push(q);askTypes.push(ty);
+  });
   const rec={id:(d.id&&!d._builtin)?d.id:('vct_'+Date.now().toString(36)),
     title:title,kind:d.kind,icon:d.icon||'ti-camera',photoLabels:labels,askQuestions:asks,
     refTitle:d.refTitle||null,refLabels:d.refLabels||null,_ts:Date.now()};
+  if(askTypes.some(Boolean))rec.askTypes=askTypes;
   if(typeof d.bodyAreas==='boolean')rec.bodyAreas=d.bodyAreas;
   const ix=vcTypes.findIndex(function(t){return t&&t.id===rec.id;});
   if(ix>=0)vcTypes[ix]=rec;else vcTypes.push(rec);
@@ -21777,6 +21824,16 @@ function _vcTypeEditorSheet(cid){
     return '<button onclick="_vcTypeStartFrom(\''+esc(t.kind)+'\')" style="border:1px solid '+(on?'var(--accent)':'var(--p-line-ctl)')+';background:'+(on?'var(--accent-tint)':'var(--surf1)')+';color:'+(on?'var(--accent-strong)':'var(--p-ink)')+';border-radius:24px;padding:6px 12px;font-size:15px;cursor:pointer;font-family:inherit;margin:0 6px 6px 0;">'+esc(t.title)+'</button>';
   }).join('');
   const asks=Array.isArray(d.askQuestions)?d.askQuestions:[];
+  _vcAskTypeFix();
+  const askFmt=function(i){
+    const t=_vcAskTypeOf(i),ty=d.askTypes[i]||{};
+    const list=function(key,hint){return '<textarea data-vc-list="'+key+'" aria-label="'+esc(hint)+'" oninput="_vcTypeSetAskList('+i+',\''+key+'\',this.value)" rows="3" placeholder="One per line…" class="fi" style="margin:6px 0 0;resize:vertical;line-height:1.5;">'+esc((ty[key]||[]).join('\n'))+'</textarea><div style="font-size:13px;color:var(--p-mut);margin-top:3px;">'+esc(hint)+'</div>';};
+    return '<div style="margin:0 0 10px 26px;">'
+      +'<select aria-label="Question type" data-vc-type="'+i+'" onchange="_vcTypeSetAskType(\''+esc(cid)+'\','+i+',this.value)" style="background:var(--p-surf);border:1px solid var(--p-line-ctl);border-radius:8px;padding:5px 8px;font-size:16px;color:var(--p-mut);font-family:inherit;">'+_formTypeOptions(t)+'</select>'
+      +((t==='Single select'||t==='Multiple choice')?list('options','Answer choices, one per line · '+(t==='Single select'?'they pick one':'they can pick several')):'')
+      +(t==='Contraindications'?list('items','One per line · anything they check is flagged for you'):'')
+      +'</div>';
+  };
   const askRows=asks.map(function(q,i){
     return '<div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:6px;">'
       +'<span style="flex-shrink:0;width:20px;height:20px;border-radius:50%;background:var(--accent-tint);color:var(--accent-strong);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:9px;">'+(i+1)+'</span>'
@@ -21786,7 +21843,7 @@ function _vcTypeEditorSheet(cid){
       +'<button onclick="_vcTypeMoveAsk(\''+esc(cid)+'\','+i+',1)" aria-label="Move down" '+(i===asks.length-1?'disabled':'')+' style="background:none;border:none;color:var(--p-mut);cursor:pointer;padding:2px 4px;opacity:'+(i===asks.length-1?'.3':'1')+';"><i class="ti ti-chevron-down" style="font-size:14px;"></i></button>'
       +'</span>'
       +'<button onclick="_vcTypeRemoveAsk(\''+esc(cid)+'\','+i+')" aria-label="Remove this question" style="background:none;border:none;color:var(--p-mut);cursor:pointer;padding:4px;margin-top:7px;flex-shrink:0;"><i class="ti ti-x" style="font-size:15px;"></i></button>'
-      +'</div>';
+      +'</div>'+askFmt(i);
   }).join('');
   const photoRows=d.photoLabels.map(function(l,i){
     return '<div style="display:flex;gap:7px;align-items:center;margin-bottom:6px;">'
@@ -23174,6 +23231,8 @@ function saveCheckinCfg(){
   try{
     const has=x=>String((x&&typeof x==='object')?(x.label||''):(x||'')).trim();
     ['skinQ','drinks','music','snacks'].forEach(k=>{if(Array.isArray(checkinCfg[k]))checkinCfg[k]=checkinCfg[k].filter(has);});
+    // Choice lists are typed one per line: keep the lines with words in them.
+    (checkinCfg.skinQ||[]).forEach(q=>{['options','items'].forEach(k=>{if(Array.isArray(q[k]))q[k]=q[k].map(x=>String(x==null?'':x).trim()).filter(Boolean);});});
   }catch(e){}
   delete checkinCfg._auto;   // her own now: a profession change no longer replaces it
   try{(function(_v){localStorage.setItem('sc_checkin_cfg',_v);if(typeof _pushKeyNow==='function')_pushKeyNow('sc_checkin_cfg',_v);return _v;})(JSON.stringify(checkinCfg));}catch(e){}
@@ -23199,6 +23258,33 @@ function _ciToggleComfort(){
     if(!checkinCfg.blankets||!checkinCfg.blankets.length)checkinCfg.blankets=[{id:'bl1',emoji:'🛏️',label:'Light blanket'},{id:'bl2',emoji:'🪨',label:'Weighted blanket'},{id:'bl3',emoji:'🚫',label:'No blanket'}];
   }
   renderCheckinSettings();
+}
+// "Let clients write in their own" for drinks, snacks and music. Missing = on, as music always was;
+// drinks and snacks gained it 2026-12-13 (Haili asked to type a drink that is not on the list).
+function _ciWriteInRow(key,what){
+  return `<div style="padding:10px 12px;border-top:1px solid var(--p-line2);display:flex;align-items:center;gap:10px;">
+      <div style="flex:1;min-width:0;"><div style="font-size:16px;color:var(--p-ink);">Let clients write in their own</div><div style="font-size:14px;color:var(--p-mut);line-height:1.4;">Adds a "Something else…" choice clients can type into</div></div>
+      ${togBtn(checkinCfg[key]!==false,"checkinCfg."+key+"=(checkinCfg."+key+"===false);renderCheckinSettings()","Toggle write-in "+what+" option")}
+    </div>`;
+}
+// Any question format for her own check-in questions (Ashley, 2026-12-13: "Every single form should
+// have actions to edit in any type of question format"). Same formats and names as the form builder
+// (typeIcons). No type = Yes / No with a details box, which is what every check-in question was before,
+// so older builds and older saved check-ins read exactly as they did.
+function _ciQType(q){return (q&&q.type&&typeIcons[q.type])?q.type:'Yes / No';}
+function _ciSetQType(i,t){
+  const q=checkinCfg.skinQ[i];if(!q)return;
+  if(t==='Yes / No')delete q.type;else q.type=t;
+  if((t==='Single select'||t==='Multiple choice')&&!(Array.isArray(q.options)&&q.options.some(x=>String(x||'').trim())))q.options=[];
+  if(t==='Contraindications'&&!Array.isArray(q.items))q.items=[];
+  renderCheckinSettings();
+}
+function _ciQTypeEditor(q,i){
+  const t=_ciQType(q);
+  const box=(cls,key,ph,hint)=>`<div style="padding:0 12px 10px;"><div style="font-size:14px;color:var(--p-mut);margin-bottom:5px;">${hint}</div><textarea data-ci-list="${key}" aria-label="${hint}" placeholder="${ph}" oninput="checkinCfg.skinQ[${i}].${key}=this.value.split('\\n')" style="width:100%;background:var(--p-surf);border:1px solid var(--p-line-ctl);border-radius:8px;padding:8px 9px;font-size:16px;color:var(--p-ink);font-family:inherit;line-height:1.6;height:96px;resize:vertical;box-sizing:border-box;outline:none;">${_fileEsc((q[key]||[]).join('\n'))}</textarea></div>`;
+  return `<div style="padding:2px 12px 10px;display:flex;align-items:center;gap:8px;"><i class="ti ${typeIcons[t]||'ti-toggle-left'}" aria-hidden="true" style="font-size:16px;color:var(--p-mut);"></i><select aria-label="Question type" data-ci-type="${i}" onchange="_ciSetQType(${i},this.value)" style="background:var(--p-surf);border:1px solid var(--p-line-ctl);border-radius:8px;padding:5px 8px;font-size:16px;color:var(--p-mut);font-family:inherit;">${_formTypeOptions(t)}</select>${t==='Yes / No'?'<span style="font-size:14px;color:var(--p-mut);">"Yes" opens a details box</span>':''}</div>`
+    +((t==='Single select'||t==='Multiple choice')?box('q-options','options','One choice per line…','Answer choices, one per line · '+(t==='Single select'?'client picks one':'client can pick several')):'')
+    +(t==='Contraindications'?box('q-items','items','One per line…','Contraindications, one per line · anything ticked is flagged for you'):'');
 }
 function renderCheckinSettings(){
   setNav('pro');
@@ -23231,11 +23317,11 @@ function renderCheckinSettings(){
 
   <div class="sh"><h2>Health & skin questions</h2></div>
   <div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 10px;overflow:hidden;">
-    ${checkinCfg.skinQ.map((q,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--p-line2);">
+    ${checkinCfg.skinQ.map((q,i)=>`<div style="border-bottom:1px solid var(--p-line2);"><div style="display:flex;align-items:center;gap:8px;padding:10px 12px 4px;">
       <input data-ci-edit="skinQ" aria-label="Question" value="${_fileEsc(q.label)}" oninput="checkinCfg.skinQ[${i}].label=this.value" placeholder="Type your question" style="flex:1;background:none;border:none;border-bottom:1px dashed var(--p-line-ctl);font-size:16px;color:var(--p-ink);font-family:inherit;cursor:text;outline:none;min-width:0;padding:2px 0;">
       ${togBtn(q.on,'checkinCfg.skinQ['+i+'].on=!checkinCfg.skinQ['+i+'].on;renderCheckinSettings()','Toggle question')}
       <button onclick="checkinCfg.skinQ.splice(${i},1);renderCheckinSettings()" class="icon-btn" aria-label="Remove question" style="color:var(--p-mut);min-width:36px;min-height:36px;"><i class="ti ti-trash" aria-hidden="true" style="font-size:16px;"></i></button>
-    </div>`).join('')}
+    </div>${_ciQTypeEditor(q,i)}</div>`).join('')}
     <div style="padding:8px 12px;border-top:1px solid var(--p-line2);"><button onclick="checkinCfg.skinQ.push({id:'sq'+Date.now(),label:'',on:true});renderCheckinSettings();_ciFocusLast('skinQ')" style="border:none;background:none;color:var(--accent-strong);font-size:16px;cursor:pointer;">+ Add question</button></div>
   </div>
 
@@ -23249,13 +23335,14 @@ function renderCheckinSettings(){
   ${checkinCfg.chairComfortOn!==false?`
   <div class="sh"><h2>Drink options</h2></div>
   <div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 10px;overflow:hidden;">
-    <div style="padding:10px 12px;">${checkinCfg.drinks.map((d,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--p-line2);">
+    <div style="padding:10px 12px;">${(checkinCfg.drinks||[]).map((d,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--p-line2);">
       <input aria-label="Drink emoji" value="${_fileEsc(d.emoji)}" oninput="checkinCfg.drinks[${i}].emoji=this.value" style="width:32px;background:none;border:none;font-size:18px;text-align:center;font-family:inherit;cursor:text;outline:none;">
       <input data-ci-edit="drinks" aria-label="Drink" value="${_fileEsc(d.label)}" oninput="checkinCfg.drinks[${i}].label=this.value" placeholder="Drink" style="flex:1;background:none;border:none;border-bottom:1px dashed var(--p-line-ctl);font-size:16px;color:var(--p-ink);font-family:inherit;cursor:text;outline:none;min-width:0;padding:2px 0;">
       <input aria-label="Drink detail" value="${_fileEsc(d.sub||'')}" oninput="checkinCfg.drinks[${i}].sub=this.value" placeholder="detail" style="width:84px;background:none;border:none;border-bottom:1px dashed var(--p-line-ctl);font-size:16px;color:var(--p-ink);font-family:inherit;cursor:text;outline:none;min-width:0;padding:2px 0;color:var(--p-mut);">
       <button onclick="checkinCfg.drinks.splice(${i},1);renderCheckinSettings()" class="icon-btn" aria-label="Remove ${_fileEsc(d.label)}" style="color:var(--p-mut);min-width:36px;min-height:36px;"><i class="ti ti-trash" aria-hidden="true" style="font-size:16px;"></i></button>
     </div>`).join('')}</div>
     <div style="padding:8px 12px;border-top:1px solid var(--p-line2);"><button onclick="checkinCfg.drinks.push({id:'dr'+Date.now(),emoji:'🥤',label:'',sub:''});renderCheckinSettings();_ciFocusLast('drinks')" style="border:none;background:none;color:var(--accent-strong);font-size:16px;cursor:pointer;">+ Add drink option</button></div>
+    ${_ciWriteInRow('drinksCustom','drink')}
   </div>
 
   <div class="sh"><h2>Snacks</h2></div>
@@ -23267,7 +23354,7 @@ function renderCheckinSettings(){
         <button onclick="checkinCfg.snacks.splice(${i},1);renderCheckinSettings()" class="icon-btn" aria-label="Remove snack" style="color:var(--p-mut);min-width:36px;min-height:36px;"><i class="ti ti-trash" aria-hidden="true" style="font-size:16px;"></i></button>
       </div>`).join('')}
       <button onclick="checkinCfg.snacks.push('');renderCheckinSettings();_ciFocusLast('snacks')" style="border:none;background:none;color:var(--accent-strong);font-size:16px;cursor:pointer;margin-top:8px;">+ Add snack</button>
-    </div>`:''}\n  </div>
+    </div>${_ciWriteInRow('snacksCustom','snack')}`:''}\n  </div>
 
   <div class="sh"><h2>Music options</h2></div>
   <div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 10px;overflow:hidden;">
@@ -23277,10 +23364,7 @@ function renderCheckinSettings(){
       <button onclick="checkinCfg.music.splice(${i},1);renderCheckinSettings()" class="icon-btn" aria-label="Remove ${_fileEsc(m.label)}" style="color:var(--p-mut);min-width:36px;min-height:36px;"><i class="ti ti-trash" aria-hidden="true" style="font-size:16px;"></i></button>
     </div>`).join('')}</div>
     <div style="padding:8px 12px;border-top:1px solid var(--p-line2);"><button onclick="checkinCfg.music.push({id:'m'+Date.now(),emoji:'🎵',label:''});renderCheckinSettings();_ciFocusLast('music')" style="border:none;background:none;color:var(--accent-strong);font-size:16px;cursor:pointer;">+ Add music option</button></div>
-    <div style="padding:10px 12px;border-top:1px solid var(--p-line2);display:flex;align-items:center;gap:10px;">
-      <div style="flex:1;min-width:0;"><div style="font-size:16px;color:var(--p-ink);">Let clients write in their own</div><div style="font-size:14px;color:var(--p-mut);line-height:1.4;">Adds a "Something else…" choice clients can type into</div></div>
-      ${togBtn(checkinCfg.musicCustom!==false,"checkinCfg.musicCustom=(checkinCfg.musicCustom===false);renderCheckinSettings()","Toggle write-in music option")}
-    </div>
+    ${_ciWriteInRow('musicCustom','music')}
   </div>
 
 `:''}
@@ -23326,6 +23410,21 @@ function renderCheckinSettings(){
   <div class="sh"><h2>Additional notes</h2></div>
   <div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 16px;padding:11px 12px;display:flex;justify-content:space-between;align-items:center;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Show "Anything else?" field</div>${togBtn(checkinCfg.extraNotes,'checkinCfg.extraNotes=!checkinCfg.extraNotes;renderCheckinSettings()','Show extra notes')}</div>`;
 }
+// A check-in question in another format, drawn the way the client app draws it (_ciField there).
+function _ciPrevField(q){
+  const E=_fileEsc,t=_ciQType(q),L=x=>(Array.isArray(x)?x:[]).map(s=>String(s||'').trim()).filter(Boolean);
+  const lab=`<div class="scf-lab">${E(q.label)}</div>`;
+  let f='';
+  if(t==='Long text')f=lab+'<textarea class="scf-in" disabled></textarea>';
+  else if(t==='Date')f=lab+'<input type="date" class="scf-in" disabled>';
+  else if(t==='Signature')f=lab+'<input class="scf-in scf-sig" placeholder="Type your full name" disabled><div class="scf-sig-lab">Your signature · typing your name signs this</div>';
+  else if(t==='Single select')f=lab+`<div class="scf-opts">${L(q.options).map(o=>`<button type="button" class="scf-opt" aria-pressed="false">${E(o)}</button>`).join('')}</div>`;
+  else if(t==='Multiple choice')f=lab+L(q.options).map(o=>`<label class="scf-ck"><input type="checkbox" disabled><span>${E(o)}</span></label>`).join('');
+  else if(t==='Contraindications')f=`<div class="scf-h">${E(q.label)}</div><div class="scf-panel">${L(q.items).map(o=>`<label class="scf-ck"><input type="checkbox" disabled><span>${E(o)}</span></label>`).join('')}</div>`;
+  else if(_isPhotoType(t))f=`<div class="scf-h">${E(q.label)}</div><button type="button" class="scf-tile" style="width:78px;height:78px;"><i class="ti ti-camera-plus" aria-hidden="true" style="font-size:18px;"></i><span>Upload</span></button>`;
+  else f=lab+'<input class="scf-in" disabled>';
+  return `<div class="scf-q">${f}</div>`;
+}
 function renderCheckinPreview(){
   setNav('pro');
   document.getElementById('tt').textContent='Client Preview';
@@ -23335,10 +23434,11 @@ function renderCheckinPreview(){
   const yn=(lab,a,b)=>`<div class="scf-q"><div class="scf-lab">${E(lab)}</div><div class="scf-yn"><button type="button" class="scf-opt" aria-pressed="false">${a}</button><button type="button" class="scf-opt" aria-pressed="false">${b}</button></div></div>`;
   const grid=(lab,cols,opts,extra)=>`<div class="scf-q"><div class="scf-h">${E(lab)}</div><div class="scf-grid" style="grid-template-columns:repeat(${cols},1fr);">${opts.map(o=>`<button type="button" class="scf-opt" aria-pressed="false"><span aria-hidden="true" class="scf-emo">${E(o[0])}</span>${E(o[1])}${o[2]?`<small>${E(o[2])}</small>`:''}</button>`).join('')}${extra||''}</div></div>`;
   const heat=(c.heat||[]).filter(h=>h.on!==false);
+  const writeIn=`<button type="button" class="scf-opt" aria-pressed="false" style="grid-column:1/-1;"><span aria-hidden="true" class="scf-emo">✏️</span>Something else…<small>The client types their own</small></button>`;
   const comfort=c.chairComfortOn!==false?[
-    (c.drinks||[]).length?grid('Your drink',2,c.drinks.map(d=>[d.emoji,d.label,d.sub||''])):'',
-    c.snacksOn&&(c.snacks||[]).length?grid('Snack',2,c.snacks.map(x=>{const i=String(x).indexOf(' ');return i>0?[x.slice(0,i),x.slice(i+1)]:['🍽️',x];})):'',
-    (c.music||[]).length?grid('Music',2,c.music.map(m=>[m.emoji,m.label]),c.musicCustom!==false?`<button type="button" class="scf-opt" aria-pressed="false" style="grid-column:1/-1;"><span aria-hidden="true" class="scf-emo">✏️</span>Something else…<small>The client types their own</small></button>`:''):'',
+    (c.drinks||[]).length?grid('Your drink',2,c.drinks.map(d=>[d.emoji,d.label,d.sub||'']),c.drinksCustom!==false?writeIn:''):'',
+    c.snacksOn&&(c.snacks||[]).length?grid('Snack',2,c.snacks.map(x=>{const i=String(x).indexOf(' ');return i>0?[x.slice(0,i),x.slice(i+1)]:['🍽️',x];}),c.snacksCustom!==false?writeIn:''):'',
+    (c.music||[]).length?grid('Music',2,c.music.map(m=>[m.emoji,m.label]),c.musicCustom!==false?writeIn:''):'',
     heat.map(h=>`<div class="scf-q"><div class="scf-lab">${E(h.label)}</div><div class="scf-yn">${(h.levels||['Off','Low','Med','High']).map((lv,i)=>`<button type="button" class="scf-opt" aria-pressed="${i===0}">${E(lv)}</button>`).join('')}</div></div>`).join(''),
     (c.blankets||[]).length?grid('Covering',3,c.blankets.map(x=>[x.emoji,x.label])):''
   ].join(''):'';
@@ -23350,7 +23450,7 @@ function renderCheckinPreview(){
   ${_scfOpen('Your check-in',E(((typeof _providerFirstName==='function'&&_providerFirstName())||'Your provider')+' sees this before you arrive.'),'Pre-visit check-in')}
     ${skin.length?`<div class="scf-sec">Since your last visit</div>
       <div class="scf-q"><button type="button" class="scf-opt" aria-pressed="false" style="display:inline-flex;align-items:center;gap:8px;"><i class="ti ti-sparkles" aria-hidden="true"></i>This is my first visit</button></div>
-      ${skin.map(q=>yn(q.label,'Yes','No changes')).join('')}`:''}
+      ${skin.map(q=>_ciQType(q)==='Yes / No'?yn(q.label,'Yes','No changes'):_ciPrevField(q)).join('')}`:''}
     ${comfort?`<div class="scf-sec">${E(c.chairComfortLabel||'Comfort')}</div>${comfort}`:''}
     ${c.referencePhotoOn?`<div class="scf-sec">Reference photo</div><div class="scf-q"><div class="scf-h">Share a reference or your current look (optional)</div>${tiles}</div>`:''}
     ${c.extraNotes!==false?`<div class="scf-sec">Anything else</div><div class="scf-q"><div class="scf-lab">Anything else for ${E((typeof _providerFirstName==='function'&&_providerFirstName())||'me')}?</div><textarea class="fi" placeholder="Questions, requests, anything on your mind..." style="height:90px;resize:none;margin-bottom:12px;"></textarea><div class="scf-h">Reference photos</div>${tiles}</div>`:''}
@@ -25907,7 +26007,8 @@ function _assembleClientData(id){
         ...(typeof vi.bodyAreas==='boolean'?{bodyAreas:vi.bodyAreas}:{}),
         // The questions the provider chose. A real client gets the invite only through here, so without
         // this a product consult reached her phone with none of its questions.
-        askQuestions:Array.isArray(vi.askQuestions)?vi.askQuestions.slice():(Array.isArray(vp.askQuestions)?vp.askQuestions.slice():undefined)};}
+        askQuestions:Array.isArray(vi.askQuestions)?vi.askQuestions.slice():(Array.isArray(vp.askQuestions)?vp.askQuestions.slice():undefined),
+        ...(Array.isArray(vi.askQuestions)?(Array.isArray(vi.askTypes)?{askTypes:vi.askTypes}:{}):(Array.isArray(vp.askTypes)?{askTypes:vp.askTypes}:{}))};}
   }catch(e){}
   // Before/after progress photos for the client's OWN app view — only when the provider turned on
   // sharing for this client. Sends lightweight refs (pid + meta), not bytes; the client app fetches
@@ -26485,7 +26586,7 @@ function _ciCfgForClient(c,cfg){
   if(!cfg||!hide.length)return cfg;
   const o=Object.assign({},cfg);
   if(hide.indexOf('warmth')>=0){o.blankets=[];o.heat=[];}
-  if(hide.indexOf('drinks')>=0){o.drinks=[];o.snacksOn=false;}
+  if(hide.indexOf('drinks')>=0){o.drinks=[];o.snacksOn=false;o.drinksCustom=false;o.snacksCustom=false;}
   if(hide.indexOf('music')>=0){o.music=[];o.musicCustom=false;}
   if(!((o.drinks||[]).length||(o.snacksOn&&(o.snacks||[]).length)||(o.music||[]).length||(o.heat||[]).filter(h=>h&&h.on!==false).length||(o.blankets||[]).length))o.chairComfortOn=false;
   return o;
