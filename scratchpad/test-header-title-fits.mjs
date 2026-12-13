@@ -5,6 +5,7 @@
 //  C. a long title on a computer stays one line at 18px
 //  D. the profession picker says "Welcome to SlickChart" (sentence case like every other title)
 //  E. no page errors
+//  F. the top-bar Help stays a 44px named button; its word shows from 390 up
 // PORT (default 8900) serves slickchart-vercel/. PW_ENGINE=webkit for Safari.
 import pw from '/opt/node22/lib/node_modules/playwright/index.js';
 const PORT = process.env.PORT || 8900, ENGINE = process.env.PW_ENGINE || process.env.ENGINE || 'chromium';
@@ -29,6 +30,11 @@ for (const [size, vp] of [['small', { width: 320, height: 568 }], ['se', { width
   const s = await measure('Clients');
   ok(!s.cut && s.fs === 18 && s.h < 30, `B ${size}: a short title stays one line at 18px (${s.fs}px, ${s.h}px tall)`);
   if (size === 'phone') { await p.evaluate(() => nav('onboarding')); await p.waitForTimeout(500); const t = await p.evaluate(() => document.getElementById('tt').textContent); ok(t === 'Welcome to SlickChart', `D: picker title "${t}"`); }
+  // F (2026-12-13): the top-bar Help (added 2026-12-13a) took the title's room below 390. It stays a 44px button
+  // with its spoken name everywhere; the word shows from 390 up, the icon alone below.
+  const h = await p.evaluate(() => { const b = document.getElementById('help-btn'), l = b && b.querySelector('.help-btn-l'), r = b && b.getBoundingClientRect();
+    return b ? { vis: !!b.offsetParent, w: r.width, hh: r.height, name: b.getAttribute('aria-label'), word: !!(l && l.offsetParent) } : null; });
+  ok(h && h.vis && h.w >= 44 && h.hh >= 44 && h.name && (h.word === (vp.width >= 390)), `F ${size}: Help stays a 44px button, word ${vp.width >= 390 ? 'shown' : 'hidden'} ` + JSON.stringify(h));
   ok(!errs.length, `E ${size}: no page errors ` + errs.join(' | '));
   await ctx.close();
 }
