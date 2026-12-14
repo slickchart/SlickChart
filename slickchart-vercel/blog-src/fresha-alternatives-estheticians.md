@@ -4,7 +4,6 @@ h1: Fresha alternatives for estheticians: what the low price leaves out (2026)
 description: Fresha's real cost for a solo esthetician, from its own pricing page, and three alternatives for charting, forms and keeping new clients fee-free.
 date: 2026-12-14
 keywords: fresha alternatives, fresha alternative for estheticians, apps like fresha, fresha vs square appointments, fresha vs vagaro, esthetician app
-draft: true
 ---
 
 **The short answer:** Fresha is a cheap way to get booking, payments and a marketplace listing, and for a solo esthetician the plan is $19.95 a month. The catch is not the subscription. It's the 20% commission on every new client the Fresha marketplace sends you, and how much of your clinical record you can actually keep. If you want a lower fixed cost, Square Free is hard to beat. If the chart, photos and consent forms matter as much as the calendar, look at SlickChart. Fresha's numbers below come from its own pricing page as it stood on 13 December 2026. Check it again before you sign up, because prices move.
@@ -27,6 +26,8 @@ If you're starting out and you want clients to find you, that's a real offer.
 ### The new client commission
 
 When someone finds you on the Fresha marketplace and books, Fresha takes a 20% one-time commission on that first booking, with a $6 minimum per client. The page doesn't mention a cap. On a $180 peel, that first visit costs you $36. It's a one-off fee, and some pros happily pay it as advertising. Others decide they'd rather find clients through Instagram and referrals, where Fresha charges nothing. Either way, count it, because it doesn't show up in the $19.95.
+
+To be upfront: I don't know anyone who uses Fresha, so I can't tell you what it's like day to day. What I can tell you is where my own new clients come from: word of mouth, and people finding me on Google. Neither one costs me anything per client, which is why a commission on new clients is the first line I'd look at.
 
 ### Processing is where the money goes
 
