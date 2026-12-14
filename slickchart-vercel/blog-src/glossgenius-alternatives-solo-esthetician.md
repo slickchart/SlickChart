@@ -22,7 +22,7 @@ If neither of those bothers you, stay. Switching has a real cost, and [I wrote a
 
 ## The alternatives, side by side
 
-**Vagaro.** $30 a month for one location, $23.99 for the first six months. Basic SOAP notes are included on every plan, which is a genuinely good deal. Custom SOAP notes and forms are the Forms add-on at $10 a month, and text marketing starts at $20. There's also a $0 plan if you process enough card payments through it, where you can add a platform fee of up to 3% to transactions. 30-day free trial. Best for: someone who wants a full booking platform with notes, and doesn't mind add-ons.
+**Vagaro.** $30 a month for one location, $23.99 for the first six months. Basic SOAP notes are included on every plan, which is a genuinely good deal. Custom SOAP notes and forms are the Forms add-on at $10 a month, and text marketing starts at $20. There's also a $0 plan if you process enough card payments through it, where you can add a platform fee of up to 3% to transactions. 30-day free trial. Best for: someone who wants a full booking platform with notes, and doesn't mind add-ons. [Vagaro alternatives, compared the same way.](/blog/vagaro-alternatives-solo-esthetician)
 
 **Mangomint.** $120 a month per location plus $10 per user, with forms and charting included rather than sold as a tier. Processing is 2.45% + 15c in person and 2.90% + 30c online. It's a well-built product, but it's built for teams. A solo pro pays the same location fee as a six-chair salon. Best for: a growing studio that will add staff.
 
