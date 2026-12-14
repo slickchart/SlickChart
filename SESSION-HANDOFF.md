@@ -11865,3 +11865,7 @@ to type in a drink that is not on the list.
 - **Bug fixed on the way:** editing a SAVED consult type opened with no questions (the draft never
   copied them) and Save then wiped them; `_vcEditType` now starts from `_vcTypeProfile`.
 - Test: `scratchpad/test-any-format-questions.mjs` (41 checks, Chromium and WebKit via `SC_ENGINE=webkit`).
+
+## 2026-12-14 daily brief fixes (build 2026-12-14a)
+- "Find a setting or tool": Christa searched "Service times" on 12-13 and got nothing. Added "Service times and descriptions" (-> booking-link, where each service's time and "What it includes" live).
+- Rage taps: quick taps in a typing box (input/textarea/select) no longer count. Haili's Brand name box on add-affiliate logged two false alarms. Checkboxes, radios and buttons still count.
