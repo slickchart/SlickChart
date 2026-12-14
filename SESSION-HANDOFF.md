@@ -11869,3 +11869,4 @@ to type in a drink that is not on the list.
 ## 2026-12-14 daily brief fixes (build 2026-12-14a)
 - "Find a setting or tool": Christa searched "Service times" on 12-13 and got nothing. Added "Service times and descriptions" (-> booking-link, where each service's time and "What it includes" live).
 - Rage taps: quick taps in a typing box (input/textarea/select) no longer count. Haili's Brand name box on add-affiliate logged two false alarms. Checkboxes, radios and buttons still count.
+- Setup checklist: 3 new providers stopped at "Set up card payments". Its line now says cash, Venmo or Zelle only is a choice too (the "I only take cash" button already existed on that screen). Build 2026-12-14b.
