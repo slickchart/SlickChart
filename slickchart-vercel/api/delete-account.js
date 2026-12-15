@@ -85,6 +85,10 @@ export default async function handler(req, res) {
     await del(() => q`DELETE FROM client_tombstones WHERE provider_id = ${providerId}`);
     await del(() => q`DELETE FROM google_accounts WHERE provider_id = ${providerId}`);
     await del(() => q`DELETE FROM google_connections WHERE provider_id = ${providerId}`);
+    // Her public page, its photos and her Instagram connection (2026-12-15, lib/site.js / lib/instagram.js).
+    await del(() => q`DELETE FROM provider_sites WHERE provider_id = ${providerId}`);
+    await del(() => q`DELETE FROM site_photos WHERE provider_id = ${providerId}`);
+    await del(() => q`DELETE FROM instagram_connections WHERE provider_id = ${providerId}`);
     if (email) {
       await del(() => q`DELETE FROM subscriptions WHERE email = ${email}`);
       await del(() => q`DELETE FROM login_attempts WHERE email = ${email} OR email = ${'reset:' + email}`);
