@@ -34,7 +34,7 @@ If you record nothing else, record these:
 - **Aftercare given.** What you actually told them, not what's on the printed sheet.
 - **Plan for next time.** Strength up, hold, or back off — and why.
 
-That last line is the one people skip, and it's the most valuable. It turns a pile of records into a plan.
+That last line is the one people skip, and it's the most valuable. It turns a pile of records into a plan. For the first consult, a [skin analysis form and treatment plan](/blog/skin-analysis-form) scores the same ten things every visit, so the plan has something to measure against.
 
 ## SOAP notes, adapted for skin
 
