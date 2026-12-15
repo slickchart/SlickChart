@@ -15,7 +15,7 @@ import { dbEnabled, sql } from '../lib/db.js';
 import { getProviderBySlug } from '../lib/consult.js';
 import { ensureClientTables, upsertClient, logEvent, logEventOnce, genToken } from '../lib/clients.js';
 import { getBookingConfig, getServices, getHours, openSlots, toMins, isoDay, DAY_KEYS,
-         pickService, serviceMins, serviceDeposit, horizonDaysFor, depositLinkFor, squareBookInstant, providerTz, slotInstant } from '../lib/booking.js';
+         pickService, serviceMins, serviceDeposit, horizonDaysFor, pickAddOns, addOnMins, addOnsText, depositLinkFor, squareBookInstant, providerTz, slotInstant } from '../lib/booking.js';
 import { getConnection } from '../lib/square.js';
 import { sendEmail, trustedOrigin, bookingGuestEmailHtml, bookingGuestEmailText,
          bookingProviderEmailHtml, bookingProviderEmailText } from '../lib/email.js';
@@ -72,7 +72,11 @@ export default async function handler(req, res) {
     if (!hours) { res.status(409).json({ error: 'This provider has not set their hours yet.' }); return; }
     const services = await getServices(prov.id, cfg);
     const svc = pickService(services, service);
-    const mins = serviceMins(svc, cfg);
+    // Add-ons the client picked (2026-12-15). Names only from the page; she sets what each costs and takes.
+    const adds = pickAddOns(cfg, svc.name, Array.isArray(b.adds) ? b.adds.slice(0, 12) : []);
+    const extraMins = addOnMins(adds);
+    const addsLine = addOnsText(adds);
+    const mins = serviceMins(svc, cfg) + extraMins;
     const within = (function () {
       const d = new Date(date + 'T12:00:00');
       if (isNaN(d)) return false;
@@ -103,7 +107,7 @@ export default async function handler(req, res) {
     // take it as a request instead of risking a double booking.
     let confirmed = false;
     if (cfg.mode === 'instant') {
-      const slots = await openSlots(prov.id, date, cfg, hours, svc.name);
+      const slots = await openSlots(prov.id, date, cfg, hours, svc.name, extraMins);
       if (slots === null) confirmed = false;
       else if (slots.indexOf(time) < 0) { res.status(409).json({ error: 'Sorry — that time was just taken. Please pick another.', code: 'taken' }); return; }
       else confirmed = true;
@@ -154,7 +158,7 @@ export default async function handler(req, res) {
     try { lbl = new Date(date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }); } catch (e) {}
     // A fixed key for this person + slot, so a retry, a double tap or a second tab records ONE request
     // and sends one set of emails.
-    const bkKey = 'bk' + crypto.createHash('sha256').update([prov.id, norm(email), date, time, treatment].join('|')).digest('hex').slice(0, 24);
+    const bkKey = 'bk' + crypto.createHash('sha256').update([prov.id, norm(email), date, time, treatment].concat(adds.length ? [addsLine] : []).join('|')).digest('hex').slice(0, 24);
     // Booked instantly: put it in HER Square now, so the slot is taken there too and it reaches the
     // Google Calendar Square feeds. Keyed on this person + slot, so a retry or double tap gets the same
     // Square booking back rather than a second one. If Square will not take it, the booking still
@@ -162,20 +166,25 @@ export default async function handler(req, res) {
     let squareBookingId = '';
     if (confirmed) {
       try {
-        const sq = await squareBookInstant(prov.id, { date, time, serviceName: treatment, name, email, phone, key: bkKey });
+        const sq = await squareBookInstant(prov.id, { date, time, serviceName: treatment, name, email, phone, key: bkKey, extraMins, sellerNote: addsLine });
         if (sq && sq.ok && sq.id) squareBookingId = sq.id;
         else if (sq && sq.why && sq.why !== 'no square') console.error('[book-request] not added to Square:', sq.why);
       } catch (e) { console.error('[book-request] Square booking failed:', e && e.message); }
     }
     const logged = await logEventOnce(prov.id, clientId, 'booking', {
       treatment, date, dateLabel: lbl, time, dur: mins,
-      note, via: 'booking-link', autoConfirmed: confirmed,
+      // The add-ons ride in the note too, so every build of her app (and the request card) shows them.
+      note: addsLine ? (addsLine + (note ? '\n' + note : '')) : note,
+      addOns: adds.length ? adds : undefined,
+      via: 'booking-link', autoConfirmed: confirmed,
       depositAmount: serviceDeposit(svc, cfg) || undefined,
       squareBookingId: squareBookingId || undefined
     }, bkKey);
     const firstTime = !!(logged && logged.inserted);
 
     const when = lbl + ' at ' + time;
+    // What the emails and her phone alert say it is for: the service plus any add-ons.
+    const forLabel = adds.length ? (treatment + ' + ' + adds.map(a => a.name).join(', ')) : treatment;
 
     // A deposit, if she asks for one and has Square to take it. Never fatal: a link we could not mint
     // must not cost her the appointment — she can chase it herself.
@@ -208,8 +217,8 @@ export default async function handler(req, res) {
           to: email,
           replyTo: prov.email || undefined,   // answering reaches HER, not our support inbox
           subject: (confirmed ? 'Booked: ' : 'Request sent: ') + when + ' — ' + bizName,
-          html: bookingGuestEmailHtml({ bizName, name, when, treatment, confirmed, note: cfg.note, depositUrl, depositLabel, address: addr, phone: biz.phone, manageUrl }),
-          text: bookingGuestEmailText({ bizName, name, when, treatment, confirmed, note: cfg.note, depositUrl, depositLabel, address: addr, phone: biz.phone, manageUrl })
+          html: bookingGuestEmailHtml({ bizName, name, when, treatment: forLabel, confirmed, note: cfg.note, depositUrl, depositLabel, address: addr, phone: biz.phone, manageUrl }),
+          text: bookingGuestEmailText({ bizName, name, when, treatment: forLabel, confirmed, note: cfg.note, depositUrl, depositLabel, address: addr, phone: biz.phone, manageUrl })
         });
       } catch (e) { console.error('[book-request] guest email failed:', e && e.message); }
     }
@@ -219,8 +228,8 @@ export default async function handler(req, res) {
           to: prov.email,
           replyTo: email,                      // so she can just hit reply to reach them
           subject: (confirmed ? 'Booked: ' : 'Booking request: ') + name + ' — ' + when,
-          html: bookingProviderEmailHtml({ name, email, phone, when, treatment, confirmed, note, link: trustedOrigin() + '/slickchart' }),
-          text: bookingProviderEmailText({ name, email, phone, when, treatment, confirmed, note, link: trustedOrigin() + '/slickchart' })
+          html: bookingProviderEmailHtml({ name, email, phone, when, treatment: forLabel, confirmed, note: addsLine ? (addsLine + (note ? '\n' + note : '')) : note, link: trustedOrigin() + '/slickchart' }),
+          text: bookingProviderEmailText({ name, email, phone, when, treatment: forLabel, confirmed, note: addsLine ? (addsLine + (note ? '\n' + note : '')) : note, link: trustedOrigin() + '/slickchart' })
         });
       } catch (e) { console.error('[book-request] provider email failed:', e && e.message); }
     }
@@ -236,7 +245,7 @@ export default async function handler(req, res) {
         // Phone app AND web push, her own switch in Notification preferences, once per booking.
         await alertProvider(prov.id, {
           event: confirmed ? 'new' : 'request', who: name,
-          detail: [treatment, when].filter(Boolean).join(', '),
+          detail: [forLabel, when].filter(Boolean).join(', '),
           url: '/slickchart?n=booking&c=' + encodeURIComponent(String(clientId)) + '&i=' + encodeURIComponent(id),
           tag: 'client-' + clientId, kind: 'booking', clientId: String(clientId), itemId: id,
           key: id ? ('link:' + id) : ''

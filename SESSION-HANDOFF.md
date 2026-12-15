@@ -11880,3 +11880,31 @@ to type in a drink that is not on the list.
   "Other length..." box for any minutes 5-480 (lib/booking.js already accepts that range), and a length not
   in the list shows as itself instead of "Default". Test: scratchpad/test-booking-service-lengths.mjs
   (Chromium + WebKit).
+
+## 2026-12-15 Add-ons at booking (build 2026-12-15c, Ashley chose "Yes, build add-ons")
+
+- Asked by Christa (email 2026-12-15): add-on pop-ups per treatment ("I was using Glas and they just
+  updated with that and our sales went up drastically") and add-ons with zero time ("I have take home
+  options for clients as an add on"). Ashley tapped "Yes, build add-ons" on the decision card.
+- Provider: Settings > Booking link, each service has "+ Add-ons" (`_bookSvcAddOns`): name, optional
+  price, extra time (No extra time = 0). Stored as `adds:[{name,price?,mins}]` on `sc_booking_page`
+  services; lib/booking.js clamps (12 per service, 0-240 min, $0-10000, deduped by name).
+- Public booking page (api/book-page.js): picking a service with add-ons opens "Add to your visit?";
+  if the client never changed the default service it shows once when they tap Book. "Added: ... Change
+  add-ons" line under the service. Picks go to /api/book-slots (`adds=` names, "|") so open times fit the
+  longer visit, and to /api/book-request (`adds: [names]`). The server keeps only names she offers with
+  THAT service (`pickAddOns`); a page cannot add items, prices or minutes.
+- Request: `dur` = service + add-on minutes, hours check and instant re-check use it, event carries
+  `addOns`, the note starts "Add-ons: X ($25, +15 min), Y ($40)" (so every app build shows them), emails
+  and her phone alert say "Service + X, Y". Square instant: segment `duration_minutes` + add-on minutes
+  and `seller_note` with the add-ons (Square type info: duration_minutes writable; seller_note "should not
+  be visible to customers").
+- Square-linked slots: with add-on minutes, Square's own times are also filtered by busyRanges (which
+  includes her Square bookings) at the longer length and must finish before close; if her day cannot be
+  read, the page falls back to a request.
+- App: booking events now carry `dur` and `addOns` onto the booking and its confirmed appointment.
+- Follow-up steps carry no add-ons.
+- Not yet: the client app's own "Request appointment" screen does not offer add-ons (public link only).
+- Tests: scratchpad/test-booking-addons.mjs (real page + slots + request, 45 checks) and
+  test-booking-addons-editor.mjs, Chromium and WebKit. Existing booking tests still pass;
+  test-booking-no-hours and sweep-book-page already failed before this change.

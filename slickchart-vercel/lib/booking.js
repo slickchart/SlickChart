@@ -123,6 +123,23 @@ export async function getBookingConfig(providerId) {
           }
           // Only bookable as someone's follow-up, not from the main list (2026-12-08, Naiomy: a $0 bundle follow-up).
           if (x && x.fuOnly === true) out.fuOnly = true;
+          // Add-ons offered when this service is booked (2026-12-15, Christa: add-on pop-ups "and our sales
+          // went up drastically"; take-home products take no time). Each: name, optional price, extra minutes
+          // (0 = no extra time). All hers; clamped so a bad value is harmless. Deduped by name.
+          if (Array.isArray(x && x.adds)) {
+            const seen = new Set(), adds = [];
+            x.adds.forEach(function (a) {
+              const an = String((a && a.name) || '').trim().slice(0, 80);
+              if (!an || seen.has(an.toLowerCase()) || adds.length >= 12) return;
+              seen.add(an.toLowerCase());
+              const mi = parseInt(a && a.mins, 10);
+              const o = { name: an, mins: isFinite(mi) ? Math.max(0, Math.min(240, mi)) : 0 };
+              const pr = (a.price != null && a.price !== '') ? parseFloat(a.price) : NaN;
+              if (isFinite(pr) && pr >= 0) o.price = Math.min(10000, Math.round(pr * 100) / 100);
+              adds.push(o);
+            });
+            if (adds.length) out.adds = adds;
+          }
           return out;
         }).filter(Boolean).slice(0, 40);
         // A follow-up must name a service she still offers.
@@ -299,6 +316,30 @@ export async function getServices(providerId, cfg) {
 export function followUpsFor(cfg, name) {
   const sv = ((cfg && cfg.services) || []).find(s => s && s.name === name);
   return (sv && sv.fu) ? sv.fu : null;
+}
+// Add-ons she offers with a service, from her own settings, matched by name (so they also apply when the
+// list itself comes from her Square). [] when it has none.
+export function addOnsFor(cfg, name) {
+  const sv = ((cfg && cfg.services) || []).find(s => s && s.name === name);
+  return (sv && Array.isArray(sv.adds)) ? sv.adds : [];
+}
+// The add-ons a client picked, by name, kept only if she offers them with THIS service. A public page
+// sends names; nothing it sends can add minutes, prices or items she did not set.
+export function pickAddOns(cfg, serviceName, names) {
+  const offered = addOnsFor(cfg, serviceName);
+  const want = new Set((Array.isArray(names) ? names : []).map(n => String(n || '').trim().toLowerCase()).filter(Boolean));
+  return offered.filter(a => want.has(a.name.toLowerCase()));
+}
+export function addOnMins(adds) { return (adds || []).reduce((t, a) => t + (parseInt(a.mins, 10) || 0), 0); }
+// One line for her notes, emails and Square: "Add-ons: Dermaplane ($25, +15 min), Take-home serum ($40)".
+export function addOnsText(adds) {
+  if (!adds || !adds.length) return '';
+  return 'Add-ons: ' + adds.map(a => {
+    const bits = [];
+    if (a.price > 0) bits.push('$' + (Math.round(a.price * 100) % 100 ? a.price.toFixed(2) : String(Math.round(a.price))));
+    if (a.mins > 0) bits.push('+' + a.mins + ' min');
+    return a.name + (bits.length ? ' (' + bits.join(', ') + ')' : '');
+  }).join(', ');
 }
 // A service she offers only as a follow-up: left out of the page's main list. Never ALL of them.
 export function followUpOnly(cfg, name) {
@@ -591,7 +632,7 @@ export async function squareOpenSlots(providerId, dateISO, serviceName) {
 // the server (CLAUDE.md 0.2). Nothing in the request body picks the account. Never throws: anything
 // it cannot do comes back as { ok:false, why }, and the app then finishes the job from her side
 // (_instantBookingsOut), with the same idempotency key, so Square still only ever holds one booking.
-export async function squareBookInstant(providerId, { date, time, serviceName, name, email, phone, key }) {
+export async function squareBookInstant(providerId, { date, time, serviceName, name, email, phone, key, extraMins, sellerNote }) {
   const day = isoDay(date);
   if (!providerId || !day || !time) return { ok: false, why: 'no time' };
   let conn = null;
@@ -660,13 +701,17 @@ export async function squareBookInstant(providerId, { date, time, serviceName, n
     const segment = {
       team_member_id: teamMemberId,
       service_variation_id: svc.variationId,
-      duration_minutes: Math.max(parseInt(seg0.duration_minutes, 10) || svc.durationMinutes || 60, 1)
+      // Square: AppointmentSegment.duration_minutes "The time span in minutes of an appointment segment"
+      // (writable). Add-on minutes lengthen the visit in her Square too.
+      duration_minutes: Math.max(parseInt(seg0.duration_minutes, 10) || svc.durationMinutes || 60, 1) + Math.max(0, Math.min(480, parseInt(extraMins, 10) || 0))
     };
     const ver = seg0.service_variation_version != null ? seg0.service_variation_version : svc.variationVersion;
     if (ver != null) segment.service_variation_version = ver;
     const r = await squareFetch('/v2/bookings', { method: 'POST', body: {
       idempotency_key: k || ('sc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10)),
-      booking: { location_id: locationId, customer_id: customerId, start_at: slot.start_at, appointment_segments: [segment] }
+      booking: Object.assign({ location_id: locationId, customer_id: customerId, start_at: slot.start_at, appointment_segments: [segment] },
+        // Square: Booking.seller_note, "should not be visible to customers". What add-ons they picked.
+        sellerNote ? { seller_note: String(sellerNote).slice(0, 4000) } : {})
     } }, tok);
     const b = (r && r.booking) || {};
     if (!b.id) return { ok: false, why: 'Square did not return a booking' };
@@ -677,7 +722,9 @@ export async function squareBookInstant(providerId, { date, time, serviceName, n
   }
 }
 
-export async function openSlots(providerId, dateISO, cfg, hours, serviceName) {
+// extraMins: the add-ons the client picked make the visit longer, so it has to fit that much more.
+export async function openSlots(providerId, dateISO, cfg, hours, serviceName, extraMins) {
+  const extra = Math.max(0, Math.min(480, parseInt(extraMins, 10) || 0));
   const day = isoDay(dateISO);
   if (!day) return [];
   const hrs = hours || await getHours(providerId);
@@ -695,18 +742,23 @@ export async function openSlots(providerId, dateISO, cfg, hours, serviceName) {
     // keeps in SlickChart, or a time her link already gave away. Take those out too.
     try {
       const busy = await busyRanges(providerId, day, cfg.slotMins, cfg.bufferMins);
-      if (!busy || !busy.length) return sq;
+      if (busy === null && extra) return null;   // longer than Square's own length and we cannot see her day: ask instead
       const svc0 = serviceName ? pickService(await getServices(providerId, cfg), serviceName) : null;
-      const len = svc0 ? serviceMins(svc0, cfg) : cfg.slotMins;
+      const len = (svc0 ? serviceMins(svc0, cfg) : cfg.slotMins) + extra;
+      const m12a = lbl => { const x = /^(\d{1,2}):(\d{2})\s*([AP]M)$/i.exec(String(lbl).trim()); if (!x) return null; let h = (+x[1]) % 12; if (/p/i.test(x[3])) h += 12; return h * 60 + (+x[2]); };
+      // With add-ons the whole visit still has to finish inside her hours.
+      const sqFit = extra ? sq.filter(lbl => { const t = m12a(lbl); return t == null || (t + len) <= close; }) : sq;
+      if (!busy || !busy.length) return sqFit;
       const m12 = lbl => { const x = /^(\d{1,2}):(\d{2})\s*([AP]M)$/i.exec(String(lbl).trim()); if (!x) return null; let h = (+x[1]) % 12; if (/p/i.test(x[3])) h += 12; return h * 60 + (+x[2]); };
-      return sq.filter(lbl => { const t = m12(lbl); if (t == null) return true; return !busy.some(b => t < b.end && (t + len) > b.start); });
-    } catch (e) { return sq; }
+      return sqFit.filter(lbl => { const t = m12(lbl); if (t == null) return true; return !busy.some(b => t < b.end && (t + len) > b.start); });
+    } catch (e) { return extra ? null : sq; }
   }
 
   // How long THIS service takes. A 20-minute brow tidy and a 2-hour facial should not offer the same
   // grid, and a long one must not be offered in a gap it cannot finish inside.
   const svc = serviceName ? pickService(await getServices(providerId, cfg), serviceName) : null;
   const step = svc ? serviceMins(svc, cfg) : cfg.slotMins;
+  const len = step + extra;   // the grid stays the service's own; the visit is as long as it really is
 
   busyRanges.why = '';
   const busy = await busyRanges(providerId, day, cfg.slotMins, cfg.bufferMins);
@@ -716,9 +768,9 @@ export async function openSlots(providerId, dateISO, cfg, hours, serviceName) {
   let tz = null; try { tz = await providerTz(providerId, await getConnection(providerId)); } catch (e) {}
   const earliest = Date.now() + cfg.leadHours * 3600000;
   const out = [];
-  for (let t = open; t + step <= close; t += step) {
+  for (let t = open; t + len <= close; t += step) {
     if (slotInstant(day, t, tz) < earliest) continue;
-    const clash = busy.some(b => t < b.end && (t + step) > b.start);
+    const clash = busy.some(b => t < b.end && (t + len) > b.start);
     if (!clash) out.push(fromMins(t));
     if (out.length >= 40) break;
   }

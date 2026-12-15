@@ -7,7 +7,7 @@
 import { dbEnabled } from '../lib/db.js';
 import { getProviderBySlug } from '../lib/consult.js';
 import { readBrand, brandVars, brandRowHtml, BRAND_CSS, esc, jsonForScript } from '../lib/public-brand.js';
-import { getBookingConfig, getServices, getHours, openDayKeys, toMins, DAY_KEYS, serviceMins, serviceDeposit, providerTz, followUpsFor, followUpOnly } from '../lib/booking.js';
+import { getBookingConfig, getServices, getHours, openDayKeys, toMins, DAY_KEYS, serviceMins, serviceDeposit, providerTz, followUpsFor, followUpOnly, addOnsFor } from '../lib/booking.js';
 
 // JSON.stringify escapes quotes but NOT `<`, so a business name containing `</script>` would break
 // out of the inline script. Escape the terminator so provider-controlled text can never inject.
@@ -57,7 +57,7 @@ textarea.f{height:90px;resize:none;line-height:1.5;}
 .done .ic{width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 18px;}
 .done h2{font-size:21px;font-weight:700;margin-bottom:8px;}
 .done p{font-size:14px;color:#6b5d52;line-height:1.6;}
-@media (prefers-color-scheme:dark){body{background:#141210;color:#f0ebe4;}.share{border-color:#332e28;color:#e8ddd3;}.f,.hours,.slot{background:#1e1b18;border-color:#332e28;color:#f0ebe4;}.sub,.done p,.foot,.hours,.muted{color:#b3a596;}.hours b{color:#f0ebe4;}.err{background:#2a1414;border-color:#5a2a2a;color:#e8a0a0;}}
+@media (prefers-color-scheme:dark){body{background:#141210;color:#f0ebe4;}.share{border-color:#332e28;color:#e8ddd3;}.f,.hours,.slot{background:#1e1b18;border-color:#332e28;color:#f0ebe4;}.sub,.done p,.foot,.hours,.muted{color:#b3a596;}.hours b{color:#f0ebe4;}.err{background:#2a1414;border-color:#5a2a2a;color:#e8a0a0;}.addcard{background:#1e1b18 !important;}.addrow{border-color:#332e28 !important;}}
 ${BRAND_CSS}</style></head><body><div class="wrap">${inner}</div></body></html>`;
 }
 
@@ -111,12 +111,22 @@ export default async function handler(req, res) {
     <label for="f-email">Email</label><input class="f" id="f-email" type="email" autocomplete="email" inputmode="email">
     <label for="f-phone">Phone${cfg.requirePhone ? '' : ' (optional)'}</label><input class="f" id="f-phone" type="tel" autocomplete="tel" inputmode="tel">
     <label for="f-svc">What for</label>
-    <select class="f" id="f-svc" onchange="onSvc()">${services.map(sv => {
+    <select class="f" id="f-svc" onchange="onSvc();if(!FUP)openAdds();">${services.map(sv => {
       const mins = serviceMins(sv, cfg), dep = serviceDeposit(sv, cfg);
       const bits = [mins + ' min']; if (dep > 0) bits.push('$' + dep + ' deposit');
       return `<option value="${esc(sv.name)}"${followUpOnly(cfg, sv.name) && !services.every(x => followUpOnly(cfg, x.name)) ? ' data-fuonly="1"' : ''}>${esc(sv.name)} \u00b7 ${esc(bits.join(' \u00b7 '))}</option>`;
     }).join('')}</select>
     <div id="svcdesc" class="muted" style="display:none;margin:-8px 0 14px;line-height:1.5;white-space:pre-line;"></div>
+    <div id="addline" class="muted" style="display:none;margin:-8px 0 14px;line-height:1.5;"></div>
+    </div>
+    <div id="addsheet" role="dialog" aria-modal="true" aria-labelledby="addsheet-h" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);align-items:flex-end;justify-content:center;">
+      <div class="addcard" style="background:#fff;width:100%;max-width:480px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:22px 20px 24px;box-sizing:border-box;">
+        <h2 id="addsheet-h" style="margin:0 0 4px;font-size:20px;">Add to your visit?</h2>
+        <p class="muted" id="addsheet-sub" style="margin:0 0 14px;line-height:1.5;"></p>
+        <div id="addsheet-list"></div>
+        <button class="btn" id="addsheet-ok" type="button" style="margin-top:14px;">Continue</button>
+        <button class="share" id="addsheet-no" type="button" style="margin-top:10px;">No thanks</button>
+      </div>
     </div>
     <div id="depnote" class="muted" style="display:none;margin:-8px 0 14px;"></div>
     <label for="f-date">Day</label><input class="f" id="f-date" type="date">
@@ -139,7 +149,7 @@ export default async function handler(req, res) {
 var SLUG=${jsStr(slug)}, MODE=${jsStr(cfg.mode)}, BIZ=${jsStr(bizName)}, OPEN=${jsonForScript(openDays)},
     TZ=${jsStr(tz)}, HORIZON=${cfg.horizonDays}, LEAD=${Math.max(0, parseInt(cfg.leadHours, 10) || 0)}, ACCENT=${jsStr(accent)}, DONEIC='\\u2713';
 // name → {mins, deposit}, so the page can say what each one costs in time and money up front.
-var SVC=${jsonForScript(services.reduce((m, sv) => { m[sv.name] = { mins: serviceMins(sv, cfg), dep: serviceDeposit(sv, cfg), desc: String(sv.desc || '').slice(0, 600), fu: followUpsFor(cfg, sv.name) }; return m; }, {}))};
+var SVC=${jsonForScript(services.reduce((m, sv) => { m[sv.name] = { mins: serviceMins(sv, cfg), dep: serviceDeposit(sv, cfg), desc: String(sv.desc || '').slice(0, 600), fu: followUpsFor(cfg, sv.name), adds: addOnsFor(cfg, sv.name) }; return m; }, {}))};
 // A friend passes the page on (2026-11-16 feedback: "a friend can share the link to invite another
 // person"). The address is the public booking page itself, nothing about the person who booked.
 function shareBook(){
@@ -175,7 +185,7 @@ function followStep(){
   var w=fuWin(), k=FUP.i+1;
   if(FUONLY[FUP.svc]&&!FUONLY[FUP.svc].parentNode)$('f-svc').appendChild(FUONLY[FUP.svc]);
   $('who').style.display='none'; $('fu-skip').style.display='';
-  $('f-svc').value=FUP.svc;
+  $('f-svc').value=FUP.svc; ADDS=[];
   document.querySelector('#form h1').textContent='Pick your follow-up visit'+(FUP.n>1?(' '+k+' of '+FUP.n):'');
   var wk=FUP.minW===FUP.maxW?(FUP.minW+' week'+(FUP.minW===1?'':'s')):(FUP.minW+' to '+FUP.maxW+' weeks');
   document.querySelector('#form .sub').textContent=(DONE.length===1?(DONE[0].confirmed?'You\u2019re booked for ':'Your request for ')+DONE[0].when+(DONE[0].confirmed?'. ':' is sent. '):'Got it. ')+'Now pick a day between '+nice(w.a)+' and '+nice(w.b)+' ('+wk+' after your visit on '+nice(FUP.prev)+').';
@@ -227,8 +237,52 @@ function setupDate(){
   el.min=iso(t); var max=new Date(t); max.setDate(max.getDate()+HORIZON); el.max=iso(max);
   el.value=firstOpen(); el.addEventListener('change',onDate); onDate();
 }
+// Add-ons (2026-12-15, Christa: add-on pop-ups for each treatment). When a service with add-ons is picked,
+// a sheet asks "Add to your visit?". Picks make the visit longer (open times change) and go with the booking.
+var ADDS=[], ASKED={}, AFTER=null;
+function money(n){n=+n||0;return '$'+(Math.round(n*100)%100?n.toFixed(2):String(Math.round(n)));}
+function addMins(){var s=SVC[$('f-svc').value]||{},t=0;(s.adds||[]).forEach(function(a){if(ADDS.indexOf(a.name)>=0)t+=(+a.mins||0);});return t;}
+function addLine(){
+  var el=$('addline'),s=SVC[$('f-svc').value]||{},list=s.adds||[];
+  if(!el)return;
+  if(!list.length||FUP){el.style.display='none';return;}
+  var got=list.filter(function(a){return ADDS.indexOf(a.name)>=0;});
+  el.innerHTML=(got.length?'Added: '+eh(got.map(function(a){return a.name;}).join(', '))+'. ':'')+'<a href="#" id="addline-a" style="color:inherit;font-weight:600;">'+(got.length?'Change add-ons':'See add-ons for this visit')+'</a>';
+  el.style.display='';
+  $('addline-a').onclick=function(e){e.preventDefault();openAdds();};
+}
+function openAdds(after){
+  var s=SVC[$('f-svc').value]||{},list=s.adds||[];
+  if(!list.length){if(after)after();return;}
+  ASKED[$('f-svc').value]=1; AFTER=after||null;
+  $('addsheet-sub').textContent='Optional extras for your '+$('f-svc').value+'.';
+  $('addsheet-list').innerHTML=list.map(function(a,i){
+    var bits=[];if(a.price>0)bits.push('+'+money(a.price));bits.push(a.mins>0?('+'+a.mins+' min'):'no extra time');
+    return '<label class="addrow" style="display:flex;gap:12px;align-items:center;padding:12px 4px;border-top:1px solid rgba(0,0,0,.08);cursor:pointer;font-size:16px;margin:0;">'
+      +'<input type="checkbox" data-i="'+i+'"'+(ADDS.indexOf(a.name)>=0?' checked':'')+' style="width:22px;height:22px;flex-shrink:0;">'
+      +'<span style="flex:1;min-width:0;">'+eh(a.name)+'<br><span class="muted" style="font-size:14px;">'+eh(bits.join(' \u00b7 '))+'</span></span></label>';
+  }).join('');
+  var sh=$('addsheet');sh.style.display='flex';
+  setTimeout(function(){var c=sh.querySelector('input');if(c)c.focus();},50);
+}
+function closeAdds(keep){
+  var s=SVC[$('f-svc').value]||{},list=s.adds||[],before=addMins();
+  if(keep){ADDS=[];Array.prototype.forEach.call($('addsheet-list').querySelectorAll('input:checked'),function(c){var a=list[+c.getAttribute('data-i')];if(a)ADDS.push(a.name);});}
+  else ADDS=[];
+  $('addsheet').style.display='none';
+  addLine();
+  var a=AFTER;AFTER=null;
+  if(addMins()!==before&&MODE==='instant'){var was=picked;onDate();if(a)AFTER_SLOTS={want:was,go:a};return;}
+  if(a)a();
+}
+var AFTER_SLOTS=null;
+$('addsheet-ok').addEventListener('click',function(){closeAdds(true);});
+$('addsheet-no').addEventListener('click',function(){closeAdds(false);});
+$('addsheet').addEventListener('click',function(e){if(e.target===$('addsheet'))closeAdds(true);});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('addsheet').style.display==='flex')closeAdds(true);});
 // A different service can be a different length, so the open times change with it.
 function onSvc(){
+  ADDS=[]; addLine();
   var s=SVC[$('f-svc').value]||{};
   var ds=$('svcdesc'); if(ds){ ds.textContent=s.desc||''; ds.style.display=s.desc?'':'none'; }
   var d=$('depnote');
@@ -247,17 +301,18 @@ function onDate(){
 // Request mode: any time inside her hours, she decides.
 function freeTime(){ var lt=leadText(); $('slots').innerHTML=lt?'<div class="muted">'+lt+'</div>':''; var t=$('f-time'); t.style.display=''; }
 function loadSlots(v){
-  slotsFor=v+'|'+$('f-svc').value;
+  slotsFor=v+'|'+$('f-svc').value+'|'+ADDS.join('|');
   $('f-time').style.display='none';
   $('slots').innerHTML='<div class="muted">Finding open times\\u2026</div>';
-  fetch('/api/book-slots?slug='+encodeURIComponent(SLUG)+'&date='+encodeURIComponent(v)+'&service='+encodeURIComponent($('f-svc').value))
+  fetch('/api/book-slots?slug='+encodeURIComponent(SLUG)+'&date='+encodeURIComponent(v)+'&service='+encodeURIComponent($('f-svc').value)+(ADDS.length?'&adds='+encodeURIComponent(ADDS.join('|')):''))
     .then(function(r){if(!r.ok)throw new Error('slots '+r.status);return r.json();}).then(function(j){
-      if(slotsFor!==v+'|'+$('f-svc').value)return;   // a later day or service was picked while this was in flight
+      if(slotsFor!==v+'|'+$('f-svc').value+'|'+ADDS.join('|'))return;   // a later day or service was picked while this was in flight
       // The server could not see the whole calendar, so it will not promise a slot is free.
       // Fall back to asking, rather than offering a time that might already be taken.
       if(j&&j.unknown){ askInstead(); return; }
       var s=(j&&j.slots)||[];
-      if(!s.length){ $('slots').innerHTML='<div class="muted">Nothing open that day \\u2014 try another.</div>'; return; }
+      var aw=AFTER_SLOTS; AFTER_SLOTS=null;
+      if(!s.length){ $('slots').innerHTML='<div class="muted">Nothing open that day \\u2014 try another.</div>'; if(aw)show('With your add-ons the visit is longer, and that day has no time left. Please pick another day.'); return; }
       $('slots').innerHTML=s.map(function(t){return '<button type="button" class="slot" aria-pressed="false" data-t="'+t.replace(/"/g,'')+'">'+t+'</button>';}).join('');
       Array.prototype.forEach.call($('slots').querySelectorAll('.slot'),function(b){
         b.addEventListener('click',function(){
@@ -265,7 +320,10 @@ function loadSlots(v){
           Array.prototype.forEach.call($('slots').querySelectorAll('.slot'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
         });
       });
-    }).catch(function(){ if(slotsFor===v+'|'+$('f-svc').value)askInstead(); });
+      // The time they had picked still fits with the add-ons: keep it and carry on booking.
+      if(aw&&aw.want&&s.indexOf(aw.want)>=0){ var bt=$('slots').querySelector('.slot[data-t="'+aw.want.replace(/"/g,'')+'"]'); if(bt)bt.click(); aw.go(); }
+      else if(aw&&aw.want){ show('With your add-ons the visit is longer, so that time no longer fits. Please pick another time.'); }
+    }).catch(function(){ if(slotsFor===v+'|'+$('f-svc').value+'|'+ADDS.join('|')){AFTER_SLOTS=null;askInstead();} });
 }
 // The open times could not be read (offline, or the server failed). Never say "nothing open":
 // she would lose the booking. Let them ask for a time inside her hours instead, and she confirms.
@@ -277,6 +335,9 @@ function timeValue(){
   return hh+':'+mi+' '+ap;
 }
 $('go').addEventListener('click',function(){
+  // The pop-up shows once per service before booking, if they have not seen it yet.
+  var sv0=SVC[$('f-svc').value]||{};
+  if(!FUP&&sv0.adds&&sv0.adds.length&&!ASKED[$('f-svc').value]){ openAdds(function(){ $('go').click(); }); return; }
   show('');
   var name=$('f-name').value.trim(), email=$('f-email').value.trim(), phone=$('f-phone').value.trim();
   if(!name)return show('Please add your name.');
@@ -289,7 +350,7 @@ $('go').addEventListener('click',function(){
   if(FUP)note=('Follow-up '+(FUP.i+1)+' of '+FUP.n+' after '+FUP.first+' on '+nice(FUP.start)+'.'+(note?' '+note:''));
   fetch('/api/book-request',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({slug:SLUG,name:name,email:email,phone:phone,service:svcNow,
-      date:dayNow,time:t,note:note})})
+      date:dayNow,time:t,note:note,adds:FUP?[]:ADDS.slice()})})
     .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j||{}};},function(){return {ok:false,j:{}};});})
     .then(function(x){
       if(!x.ok||!x.j.ok){
@@ -297,7 +358,7 @@ $('go').addEventListener('click',function(){
         if(x.j&&x.j.code==='taken'&&MODE==='instant'){ show(x.j.error); loadSlots($('f-date').value); return; }
         return show((x.j&&x.j.error)||'Something went wrong. Please try again.');
       }
-      DONE.push({when:x.j.when,confirmed:!!x.j.confirmed,depositUrl:x.j.depositUrl,depositLabel:x.j.depositLabel,svc:svcNow});
+      DONE.push({when:x.j.when,confirmed:!!x.j.confirmed,depositUrl:x.j.depositUrl,depositLabel:x.j.depositLabel,svc:svcNow+(!FUP&&ADDS.length?' + '+ADDS.join(', '):'')});
       var sv=SVC[svcNow]||{};
       if(!FUP&&sv.fu&&SVC[sv.fu.svc])FUP={svc:sv.fu.svc,n:sv.fu.n,minW:sv.fu.minW,maxW:sv.fu.maxW,i:0,prev:dayNow,start:dayNow,first:svcNow};
       else if(FUP){FUP.i++;FUP.prev=dayNow;}

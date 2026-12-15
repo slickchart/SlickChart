@@ -5,7 +5,7 @@
 // with, never how many. A caller learns exactly what her page already shows.
 import { dbEnabled } from '../lib/db.js';
 import { getProviderBySlug } from '../lib/consult.js';
-import { getBookingConfig, getHours, openSlots, isoDay, getServices, pickService } from '../lib/booking.js';
+import { getBookingConfig, getHours, openSlots, isoDay, getServices, pickService, pickAddOns, addOnMins } from '../lib/booking.js';
 
 const _hits = new Map();
 function burstOk(key, limit, windowMs) {
@@ -35,7 +35,10 @@ export default async function handler(req, res) {
     // page always fell back to the generic grid, and then some offered times were refused on booking).
     let svcName;
     try { const want = String((req.query || {}).service || '').trim(); if (want) { const sv = pickService(await getServices(prov.id, cfg), want); if (sv && sv.name) svcName = sv.name; } } catch (e) {}
-    const slots = await openSlots(prov.id, date, cfg, hours, svcName);
+    // Add-ons the client ticked (names, "|" between). Only ones she offers with this service count.
+    let extra = 0;
+    try { const raw = String((req.query || {}).adds || ''); if (raw && svcName) extra = addOnMins(pickAddOns(cfg, svcName, raw.split('|').slice(0, 12))); } catch (e) {}
+    const slots = await openSlots(prov.id, date, cfg, hours, svcName, extra);
     res.setHeader('Cache-Control', 'no-store');
     // null = we could not see her whole calendar. Say so, so the page asks for a request rather
     // than showing times that might already be taken.

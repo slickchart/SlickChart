@@ -411,7 +411,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-15b';
+const APP_BUILD='2026-12-15c';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -20173,6 +20173,64 @@ function _bookFuText(fu){
   const w=fu.minW===fu.maxW?(fu.minW+' week'+(fu.minW===1?'':'s')):(fu.minW+' to '+fu.maxW+' weeks');
   return fu.n+' follow-up'+(fu.n===1?'':'s')+' ('+fu.svc+'), '+w+' apart';
 }
+// Add-ons offered when a client books this service (2026-12-15, Christa: "let me know when the add on pop
+// ups are available for each treatment ... our sales went up drastically"; "is there an option of zero time?
+// I have take home options"). Each: a name, an optional price, and extra minutes (No extra time = 0). Her
+// booking page shows them in an "Add to your visit?" pop-up; picks lengthen the visit and go to her
+// request, emails and Square. Server clamps the same fields (lib/booking.js), so this is only the editor.
+function _bookSvcAddOns(i){
+  const list=(bookCfg.services||[]).slice();const svc=list[i];if(!svc)return;
+  let rows=(Array.isArray(svc.adds)?svc.adds:[]).map(function(a){return {name:a.name||'',price:(a.price!=null?String(a.price):''),mins:+a.mins||0};});
+  if(!rows.length)rows.push({name:'',price:'',mins:0});
+  const esc=_fileEsc;
+  const MINS=[0,5,10,15,20,30,45,60,90];
+  const minLbl=m=>m?('+'+m+' min'):'No extra time';
+  const ov=document.createElement('div');ov.id='addon-sheet';
+  ov.style.cssText='position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;width:var(--ov-w,390px);max-width:100%;z-index:99999;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;';
+  const close=()=>{try{ov.remove();}catch(e){}};
+  ov.onclick=e=>{if(e.target===ov)close();};
+  const inp='background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:10px;padding:10px;font-size:16px;color:var(--p-ink);font-family:inherit;box-sizing:border-box;min-width:0;';
+  const read=()=>{rows=[].map.call(ov.querySelectorAll('.ao-row'),function(r){return {name:r.querySelector('.ao-name').value,price:r.querySelector('.ao-price').value,mins:parseInt(r.querySelector('.ao-mins').value,10)||0};});};
+  const draw=()=>{
+    const body=ov.querySelector('#ao-rows');
+    body.innerHTML=rows.map(function(r,k){
+      const ms=MINS.indexOf(r.mins)<0?MINS.concat([r.mins]).sort((a,b)=>a-b):MINS;
+      return `<div class="ao-row" style="border-top:1px solid var(--p-line2);padding:10px 0;">
+        <div style="display:flex;gap:8px;align-items:center;"><input class="ao-name" aria-label="Add-on name" placeholder="Name, like Dermaplaning" value="${esc(r.name)}" maxlength="80" style="${inp}flex:1;">
+        <button class="ao-del" data-k="${k}" aria-label="Remove this add-on" style="border:none;background:none;color:var(--p-mut);cursor:pointer;font-size:18px;padding:4px;flex-shrink:0;"><i class="ti ti-x"></i></button></div>
+        <div style="display:flex;gap:8px;margin-top:8px;"><input class="ao-price" aria-label="Price" inputmode="decimal" placeholder="Price, like 25" value="${esc(r.price)}" style="${inp}flex:1;">
+        <select class="ao-mins" aria-label="Extra time" style="${inp}flex:1;">${ms.map(function(m){return '<option value="'+m+'"'+(m===r.mins?' selected':'')+'>'+minLbl(m)+'</option>';}).join('')}</select></div>
+      </div>`;}).join('');
+    [].forEach.call(body.querySelectorAll('.ao-del'),function(b){b.onclick=function(){read();rows.splice(+b.getAttribute('data-k'),1);if(!rows.length)rows.push({name:'',price:'',mins:0});draw();};});
+  };
+  ov.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="ao-title" style="background:var(--surf2);border:1px solid var(--p-line);border-radius:16px;padding:20px;max-width:380px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.5);box-sizing:border-box;">
+    <div id="ao-title" style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:6px;">Add-ons for ${esc(svc.name)}</div>
+    <div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:6px;">When someone books this, your booking page asks "Add to your visit?" and shows these. Pick No extra time for take-home products.</div>
+    <div id="ao-rows"></div>
+    <button id="ao-more" class="btng" style="width:100%;margin:8px 0 14px;"><i class="ti ti-plus"></i> Add another</button>
+    <div style="display:flex;gap:8px;">
+      <button id="ao-cancel" class="btng" style="flex:1;border-radius:12px;padding:11px;">Cancel</button>
+      <button id="ao-ok" style="flex:1;border:1px solid var(--btn-edge);border-radius:12px;padding:11px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;background:var(--accent);color:var(--accent-ink);">Save</button>
+    </div></div>`;
+  (document.querySelector('.shell')||document.body).appendChild(ov);
+  draw();
+  ov.querySelector('#ao-more').onclick=function(){read();if(rows.length>=12){showToast('Up to 12 add-ons per service');return;}rows.push({name:'',price:'',mins:0});draw();const n=ov.querySelectorAll('.ao-name');if(n.length)n[n.length-1].focus();};
+  ov.querySelector('#ao-cancel').onclick=close;
+  ov.querySelector('#ao-ok').onclick=function(){
+    read();
+    const seen={},out=[];
+    rows.forEach(function(r){
+      const nm=String(r.name||'').trim().slice(0,80);if(!nm||seen[nm.toLowerCase()]||out.length>=12)return;seen[nm.toLowerCase()]=1;
+      const o={name:nm,mins:Math.max(0,Math.min(240,r.mins|0))};
+      const t=String(r.price||'').trim();
+      if(t){const pr=Math.abs(_typedNum(t));if(isFinite(pr))o.price=Math.min(10000,Math.round(pr*100)/100);}
+      out.push(o);
+    });
+    close();
+    if(out.length)svc.adds=out;else delete svc.adds;
+    bookCfg.services=list;saveBookCfg();renderBookingLink();
+  };
+}
 function _bookSvcFollowUps(i){
   const list=(bookCfg.services||[]).slice();const svc=list[i];if(!svc)return;
   const fu=svc.fu||{};
@@ -20633,6 +20691,7 @@ function renderBookingLink(){
           ${sv.fuOnly?`<span onclick="_bookSvcFuOnlyOff(${i})" role="button" tabindex="0" style="color:var(--p-mut);cursor:pointer;">Only as a follow-up \u00b7 show it</span>`:''}
           <span onclick="_bookSvcDesc(${i})" role="button" tabindex="0" style="color:var(--accent-strong);cursor:pointer;">${sv.desc?'What it includes \u00b7 edit':'+ What it includes'}</span>
           <span onclick="_bookSvcFollowUps(${i})" role="button" tabindex="0" style="color:var(--accent-strong);cursor:pointer;">${sv.fu&&sv.fu.n>0?_fileEsc(_bookFuText(sv.fu))+' \u00b7 change':'+ Follow-up visits'}</span>
+          <span onclick="_bookSvcAddOns(${i})" role="button" tabindex="0" style="color:var(--accent-strong);cursor:pointer;">${Array.isArray(sv.adds)&&sv.adds.length?(sv.adds.length+' add-on'+(sv.adds.length===1?'':'s')+' \u00b7 change'):'+ Add-ons'}</span>
         </div>${sv.desc?`<div style="font-size:14px;color:var(--p-mut);line-height:1.45;margin-top:4px;white-space:pre-line;">${_fileEsc(sv.desc)}</div>`:''}`:''}
         ${(own&&bookCfg.depositOn&&!(_bookSqRules&&_bookSqRules.depositMode&&_bookSqRules.depositMode!=='none'))?`<div onclick="_bookSvcDeposit(${i})" style="font-size:14px;color:var(--accent-strong);margin-top:5px;cursor:pointer;">${sv.deposit>0?('Deposit $'+sv.deposit):(sv.deposit===0?'No deposit':('Deposit $'+(bookCfg.depositAmount||0)+' (your usual)'))} \u00b7 change</div>`:''}
       </div>`;}).join('')}
@@ -38346,6 +38405,9 @@ async function syncClientEvents(){
         const b={id:ev.id,clientId:cid,client:name,treatment:payload.treatment||'Appointment',
           date:payload.date||'',dateLabel:payload.dateLabel||'',time:payload.time||'',
           note:payload.note||'',status:'pending',created:ev.created_at||Date.now()};
+        // How long it really is (her service length plus any add-ons they picked, 2026-12-15), and the add-ons.
+        {const _dm=parseInt(payload.dur,10);if(_dm>0&&_dm<=600)b.dur=_dm;
+          if(Array.isArray(payload.addOns)&&payload.addOns.length)b.addOns=payload.addOns.slice(0,12).map(function(a){return {name:String((a&&a.name)||'').slice(0,80),price:+(a&&a.price)||0,mins:+(a&&a.mins)||0};}).filter(function(a){return a.name;});}
         // The deposit her Square takes, asked for when they booked (and the link they were given).
         {const _da=Number(payload.depositAmount);if(isFinite(_da)&&_da>0){b.depositAmount=_da;
           const _du=String(payload.depositUrl||'');if(_du.slice(0,8)==='https://')b.depositUrl=_du.slice(0,500);}}
@@ -40142,7 +40204,7 @@ function addConfirmedAppt(b){
   // accidental double confirm from creating duplicate calendar entries).
   const dupe=confirmedAppts.some(a=>a&&a.client===b.client&&a.date===b.date&&(a.time||'')===(b.time||''));
   if(dupe)return;
-  confirmedAppts.unshift({client:b.client,tx:b.treatment,date:b.date,dateLabel:fmtBookingDate(b),time:b.time,ic:'var(--p-green)'});
+  confirmedAppts.unshift(Object.assign({client:b.client,tx:b.treatment,date:b.date,dateLabel:fmtBookingDate(b),time:b.time,ic:'var(--p-green)'},(b.dur>0?{dur:b.dur}:{})));
   // Also stamp the client's own nextVisit so the session summary's "Next appointment" feeds
   // reliably from the client record (not only via cross-array name matching). Match by the
   // booking's clientId when present, else by name.

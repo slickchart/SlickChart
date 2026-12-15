@@ -132,6 +132,8 @@ saved anywhere", not "does this always call that".
 | `_bookSquareUrl` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcAdd` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_bookSvcAdd` | `/api/square/connection` | via `_bookCheckSquare` |
+| `_bookSvcAddOns` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookSvcAddOns` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcDeposit` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_bookSvcDeposit` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcDesc` | `/api/consult-slug` | via `_setConsultSlug` |
