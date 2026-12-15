@@ -52,10 +52,10 @@ async function run(size) {
   const card = n => st.cards.find(c => c.includes(n)) || '';
   ok(st.cards.length >= 3, T + ' Up next shows all three of today’s clients (' + st.cards.length + ')');
   ok(/Pre-visit check-in ready · 1 flagged · 2 photos/.test(card('Ava Ready')), T + ' Ava: check-in ready with flags and photos on Up next');
-  ok(/Forms done/.test(card('Ava Ready')) && !/not done/.test(card('Ava Ready')), T + ' Ava: forms done, no "not done" line');
-  ok(/1 form not done/.test(card('Bea Waiting')) && /Check-in not done/.test(card('Bea Waiting')), T + ' Bea (later today, short row): 1 form out, check-in not done');
-  ok(!/Check-in\b(?! not done)/.test(card('Cal').replace(/Check-in not done/g,'')) && /Check-in not done/.test(card('Cal')) && /Forms/.test(card('Cal')), T + ' Cal: a month-old check-in does not read as done');
-  ok(/Pre-visit check-in ready · 1 flagged · 2 photos/.test(st.today) && /1 form not done yet/.test(st.today) && /Forms done/.test(st.today), T + ' Today’s appointments says the same things');
+  ok(/Intake on file/.test(card('Ava Ready')) && !/Forms done/.test(card('Ava Ready')) && !/not done/.test(card('Ava Ready')), T + ' Ava: intake on file (no service forms, so not "Forms done"), no "not done" line');
+  ok(/not done yet[\s\S]*Send form|Send form/.test(card('Bea Waiting')) && /check-in not done/i.test(card('Bea Waiting')), T + ' Bea (later today, short row): the form out has a Send form nudge, check-in not done');
+  ok(!/Check-in done|check-in ready/i.test(card('Cal')) && /check-in not done/i.test(card('Cal')) && /Intake on file/.test(card('Cal')), T + ' Cal: a month-old check-in does not read as done');
+  ok(/Pre-visit check-in ready · 1 flagged · 2 photos/.test(st.today) && /not done yet/.test(st.today) && /Intake on file/.test(st.today), T + ' Today’s appointments says the same things');
   const opened = await page.evaluate(() => { const r = Array.from(document.querySelectorAll('#home-today div[onclick]')).find(d => /check-in ready/.test(d.textContent)); if (!r) return 'no row'; r.click(); return (_navCur && _navCur.screen) + '|' + (checkins.find(c => c.id === 'ci_ava') || {}).read; });
   ok(opened === 'checkin-detail|true', T + ' tapping the ready line opens the check-in and marks it read (' + opened + ')');
   if (size === 'phone') await page.evaluate(() => { nav('home'); const h = document.getElementById('home-today'); if (h) h.scrollIntoView(); }), await page.waitForTimeout(400), await page.screenshot({ path: '/tmp/upnext-' + (WK ? 'wk' : 'cr') + '.png', fullPage: false });

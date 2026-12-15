@@ -677,7 +677,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-15c';
+const APP_BUILD='2026-12-15d';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -11355,31 +11355,51 @@ function _homeGoToday(){
   nav('today-appts');
 }
 // Short status words for one visit: forms, check-in, and (for a visit that is over) treatment notes.
-function _homeChipsHTML(cid,a,withNotes){
+function _homeChipsHTML(cid,a,withNotes,doneOnly){
   const c=cid&&CL[cid];if(!c)return '';
-  const p=_visitPrep(cid,a.client,a.at),out=[];
+  const p=_visitPrep(cid,a.client,a.at,a.tx);let out=[];
   const ok=t=>'<span style="color:var(--p-green);white-space:nowrap;"><i class="ti ti-check" aria-hidden="true"></i> '+t+'</span>';
-  const no=t=>'<span style="color:var(--p-amber);white-space:nowrap;"><i class="ti ti-alert-circle" aria-hidden="true"></i> '+t+'</span>';
+  // doneOnly: the row has its own tappable nudge lines for what is NOT done, so the chips only say what is.
+  const no=t=>doneOnly?'':'<span style="color:var(--p-amber);white-space:nowrap;"><i class="ti ti-alert-circle" aria-hidden="true"></i> '+t+'</span>';
   if(withNotes){out.push(_notesDoneToday(cid)?ok('Notes done'):no('Notes not done'));}
   else{
-    if(!p.hasIntake)out.push(no('Forms not done'));
+    if(!p.hasIntake)out.push(no('Intake not done'));
     else if(p.formsOut)out.push(no(p.formsOut+' form'+(p.formsOut>1?'s':'')+' not done'));
-    else if(p.formsDone)out.push(ok('Forms'));
+    else if(p.formsDone)out.push(ok(p.formsDoneLabel));
     const fl=p.ci?(p.ci.flagged||[]).length:0;
     if(p.ciDone)out.push(ok('Check-in'+(fl?' · '+fl+' flagged':'')));
     else if(p.hasIntake&&(a.at.getTime()-Date.now())<=24*3600000)out.push(no('Check-in not done'));
   }
+  out=out.filter(Boolean);
   return out.length?'<div data-home-chips="1" style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;font-weight:600;margin-top:3px;">'+out.join('')+'</div>':'';
+}
+// The tappable "do this before the visit" lines for one upcoming visit: first-visit package, pre-visit check-in,
+// and the forms this visit still needs (Ashley 2026-12-15: "with the new home page we lost the nudges for sending
+// first visit packages, previsit check ins, forms"). Only what is NOT done; '' when nothing is needed.
+function _homeNudgesHTML(cid,a){
+  if(!cid||!CL[cid])return '';
+  let h='';try{h+=_firstVisitNudgeHTML(cid,a.at);}catch(e){}
+  try{const p=_visitPrep(cid,a.client,a.at,a.tx);
+    if(p.hasIntake&&p.formsOut){
+      const ids=p.formsOutIds.map(function(f){return String(f).replace(/[^A-Za-z0-9_-]/g,'');}).join(',');
+      h+='<div data-home-nudge="forms" onclick="event.stopPropagation();_sendVisitForms(\''+cid+'\',\''+ids+'\')" style="border-top:1px solid var(--p-line-ctl);background:var(--p-amber-bg);padding:9px 13px;display:flex;align-items:center;gap:8px;cursor:pointer;">'
+        +'<i class="ti ti-file-alert" aria-hidden="true" style="font-size:16px;color:var(--p-amber);flex-shrink:0;"></i>'
+        +'<span style="flex:1;min-width:0;font-size:16px;color:var(--p-amber);line-height:1.35;">'+_fileEsc(_visitFormsText(p.formsOutIds))+' not done yet</span>'
+        +'<span style="font-size:14px;font-weight:700;color:var(--accent-strong);white-space:nowrap;">Send '+(p.formsOut>1?'forms':'form')+' <i class="ti ti-chevron-right" aria-hidden="true" style="font-size:14px;"></i></span></div>';
+    }}catch(e){}
+  return h;
 }
 function _homeRowHTML(a,over){
   const cid=_homeApptCid(a);
   const time=a.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   const notesDue=over&&cid&&!_notesDoneToday(cid);
   const go=!cid?"nav('calendar')":notesDue?"_notesFrom='profile';nav('notes','"+cid+"')":"nav('client','"+cid+"')";
-  return '<div class="card" data-home-row="'+(over?'earlier':'later')+'" onclick="'+go+'" style="padding:11px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;'+(over?'opacity:.85;':'')+'">'
+  const nudges=over?'':_homeNudgesHTML(cid,a);
+  const head='<div style="padding:11px 14px;display:flex;align-items:center;gap:12px;">'
     +'<div style="width:74px;flex-shrink:0;font-size:16px;font-weight:600;color:var(--p-ink);">'+time+'</div>'
-    +'<div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+_fileEsc(a.client||'Appointment')+'</div>'+_homeChipsHTML(cid,a,over)+'</div>'
+    +'<div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+_fileEsc(a.client||'Appointment')+'</div>'+_homeChipsHTML(cid,a,over,!!nudges)+'</div>'
     +'<i class="ti ti-chevron-right" aria-hidden="true" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div>';
+  return '<div class="card" data-home-row="'+(over?'earlier':'later')+'" onclick="'+go+'" style="padding:0;overflow:hidden;cursor:pointer;'+(over?'opacity:.85;':'')+'">'+head+nudges+'</div>';
 }
 function _homeBigHTML(a,isToday){
   const cid=_homeApptCid(a),now=Date.now();
@@ -11398,7 +11418,7 @@ function _homeBigHTML(a,isToday){
       <div style="font-size:19px;font-weight:600;color:var(--p-ink);line-height:1.3;">${nm}</div>
       <div style="font-size:16px;color:var(--p-mut);">${sub}</div>
     </div>
-    ${cid?_upNextPrepHTML(cid,a.client,a.at)+_firstVisitNudgeHTML(cid,a.at):''}
+    ${cid?_upNextPrepHTML(cid,a.client,a.at,a.tx)+_firstVisitNudgeHTML(cid,a.at):''}
     <div style="display:flex;gap:8px;padding:12px 14px 14px;border-top:1px solid var(--p-line-ctl);">${btns}</div>
   </div>`;
 }
@@ -11417,8 +11437,22 @@ function _homeTodayHTML(){
         if(ahead.length>1)h+='<div style="padding:4px 16px 6px;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--p-mut);">Later today</div>'+ahead.slice(1).map(a=>_homeRowHTML(a,false)).join('');
       }else{
         const nx=all.find(a=>a.at>=d1);
-        h+='<div class="card"><div style="padding:16px;text-align:center;color:var(--p-mut);font-size:16px;">That’s everyone for today.'+(nx?'<div style="margin-top:4px;">Next: '+_fileEsc(nx.client||'')+', '+nx.at.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' at '+nx.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'</div>':'')+'</div></div>';
+        // Everyone today is done: show the next booked day underneath, each with its nudges, so the
+        // packages, check-ins and forms for tomorrow can be sent today (Up next did this before 2026-12-13f).
+        if(nx){const nd=nx.at.toDateString(),nl=all.filter(a=>a.at>=d1&&a.at.toDateString()===nd);
+          const tmr=new Date(d1).toDateString()===nd;
+          h+='<div class="card"><div style="padding:16px;text-align:center;color:var(--p-mut);font-size:16px;">That’s everyone for today.</div></div>'
+            +'<div data-home-nextday="1" style="padding:4px 16px 6px;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--p-mut);">'+(tmr?'Tomorrow':_fileEsc(nx.at.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})))+'</div>'
+            +nl.map(a=>_homeRowHTML(a,false)).join('');
+        }else h+='<div class="card"><div style="padding:16px;text-align:center;color:var(--p-mut);font-size:16px;">That’s everyone for today.'+(nx?'<div style="margin-top:4px;">Next: '+_fileEsc(nx.client||'')+', '+nx.at.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' at '+nx.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'</div>':'')+'</div></div>';
       }
+      // Tomorrow's visits that still need something sent (package, check-in, forms), so it can go out today.
+      // Only while today still has visits ahead; when today is done the whole next day shows above.
+      if(ahead.length){try{
+        const d2=new Date(d1.getTime()+86400000);
+        const need=all.filter(a=>a.at>=d1&&a.at<d2).filter(a=>_homeNudgesHTML(_homeApptCid(a),a));
+        if(need.length)h+='<div data-home-tomorrow="1" style="padding:4px 16px 6px;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--p-mut);">Tomorrow · to send</div>'+need.map(a=>_homeRowHTML(a,false)).join('');
+      }catch(e){}}
       if(over.length){
         const need=over.filter(a=>{const c=_homeApptCid(a);return c&&!_notesDoneToday(c);}).length;
         h+='<button type="button" data-home-earlier="1" aria-expanded="'+(_homeEarlierOpen?'true':'false')+'" onclick="_homeEarlierOpen=!_homeEarlierOpen;renderHome()" style="display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:0 16px 10px;min-height:48px;box-sizing:border-box;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:10px 14px;cursor:pointer;font-family:inherit;text-align:left;">'
@@ -25706,16 +25740,45 @@ function _todayCheckinSendHTML(cid,apptAt){
 // (Ashley 2026-12-12: "you shouldnt have to click into todays appointments to see peoples check ins").
 // ci is the check-in object only when it is for THIS visit (_ciMatchesVisit), so a month-old check-in
 // never reads as ready. ciDone also counts a check-in known only from the visit stamp / log.
-function _visitPrep(cid,name,apptAt){
+// The forms THIS visit still needs (Ashley 2026-12-15: "the forms check mark doesnt seem to actually mean
+// anything"). It used to be ticked whenever nothing was waiting and the client had EVER filled any form, so a
+// regular whose intake was from last year showed "Forms done" for a peel with no peel consent. Now: forms sent
+// and not filled since, plus every form she linked to this service (form editor "Goes with these services")
+// not filled within that form's own "skip if filled in the last N days" (none set: the last 14 days, the
+// window the automatic send uses). The intake is the first-visit package's job, so it is left out here.
+function _visitFormsOut(c,apptAt,tx){
+  if(!c)return [];
+  const subs=Array.isArray(c.submittedForms)?c.submittedForms.filter(Boolean):[];
+  const at=(apptAt&&!isNaN(apptAt))?apptAt.getTime():Date.now();
+  const out=[];
+  (Array.isArray(c.pendingForms)?c.pendingForms:[]).forEach(function(pf){
+    if(!pf||!pf.formId||out.indexOf(pf.formId)>=0)return;
+    if(subs.some(function(x){return x.formId===pf.formId&&(Number(x.at)||0)>=(Number(pf.assignedAt)||0);}))return;
+    out.push(pf.formId);
+  });
+  let svc=[];try{svc=(typeof _formsForService==='function')?_formsForService(tx||''):[];}catch(e){svc=[];}
+  svc.forEach(function(fid){
+    if(out.indexOf(fid)>=0)return;
+    const skip=(typeof _formSkipDays==='function')?_formSkipDays(fid):0;
+    const win=(skip>0?skip:14)*86400000;
+    if(subs.some(function(x){return x.formId===fid&&(Number(x.at)||0)>=at-win;}))return;
+    out.push(fid);
+  });
+  return out.filter(function(fid){try{return !(typeof _isIntakeForm==='function'&&_isIntakeForm(fid));}catch(e){return true;}});
+}
+function _visitPrep(cid,name,apptAt,tx){
   var c=cid&&(typeof CL!=='undefined')&&CL[cid]||null;
   var ci=null;try{ci=(typeof _checkinForClient==='function')?_checkinForClient(cid,name):null;}catch(e){}
   var ciReady=!!(ci&&_ciMatchesVisit(ci,apptAt));
   var ciDone=ciReady;
   if(!ciDone&&c){try{ciDone=(typeof _checkinDone==='function')&&!!_checkinDone(cid,c,apptAt);}catch(e){}}
-  var formsOut=(c&&Array.isArray(c.pendingForms))?c.pendingForms.filter(function(pf){return pf&&pf.formId;}).length:0;
-  var formsIn=c?((c.submittedForms||[]).filter(function(sf){return sf&&(sf.formId||sf.title);}).length+((c.signedForms||[]).length||0)):0;
   var hasIntake=false;try{hasIntake=!!(c&&typeof _hasIntakeOnFile==='function'&&_hasIntakeOnFile(c));}catch(e){}
-  return {c:c,ci:ciReady?ci:null,ciDone:ciDone,formsOut:formsOut,formsDone:!formsOut&&formsIn>0,hasIntake:hasIntake};
+  var outIds=_visitFormsOut(c,apptAt,tx);
+  var svcN=0;try{svcN=(typeof _formsForService==='function')?_formsForService(tx||'').length:0;}catch(e){}
+  // Done means: intake on file and nothing this visit needs is outstanding. "Forms done" only when this visit
+  // had forms of its own (linked to the service); otherwise it says what is true, "Intake on file".
+  return {c:c,ci:ciReady?ci:null,ciDone:ciDone,formsOut:outIds.length,formsOutIds:outIds,
+    formsDone:hasIntake&&!outIds.length,formsDoneLabel:svcN?'Forms done':'Intake on file',hasIntake:hasIntake};
 }
 function _ciReadyLabel(ci){
   var n=(ci.photos||[]).length||ci.photoCount||0,fl=(ci.flagged||[]).length;
@@ -25724,8 +25787,8 @@ function _ciReadyLabel(ci){
 // Up next card: full-bleed rows at the bottom of the card (same shape as _firstVisitNudgeHTML, which
 // still carries the "not done yet" prompts). Done = green. Forms still out = amber. Forms are only
 // spoken for here once the intake is on file; before that the first-visit nudge already says it.
-function _upNextPrepHTML(cid,name,apptAt){
-  var p=_visitPrep(cid,name,apptAt),out='';
+function _upNextPrepHTML(cid,name,apptAt,tx){
+  var p=_visitPrep(cid,name,apptAt,tx),out='';
   var row=function(click,icon,color,bg,label){
     return '<div'+(click?' onclick="event.stopPropagation();'+click+'"':'')+' style="border-top:1px solid var(--p-line-ctl);background:'+bg+';padding:9px 13px;display:flex;align-items:center;gap:8px;'+(click?'cursor:pointer;':'')+'">'
       +'<i class="ti '+icon+'" aria-hidden="true" style="font-size:16px;color:'+color+';flex-shrink:0;"></i>'
@@ -25739,19 +25802,32 @@ function _upNextPrepHTML(cid,name,apptAt){
     out+=row('','ti-clipboard-check','var(--p-green)','var(--p-surf2)','Pre-visit check-in done');
   }
   if(p.hasIntake){
-    if(p.formsOut)out+=row('','ti-file-alert','var(--p-amber)','var(--p-amber-bg)',p.formsOut+' form'+(p.formsOut>1?'s':'')+' not done yet');
-    else if(p.formsDone)out+=row('','ti-file-check','var(--p-green)','var(--p-surf2)','Forms done');
+    // Not done: say WHICH forms, and one tap sends them (Ashley 2026-12-15: the nudges to send forms).
+    if(p.formsOut)out+=row("_sendVisitForms('"+cid+"','"+p.formsOutIds.map(function(f){return String(f).replace(/[^A-Za-z0-9_-]/g,'');}).join(',')+"')",'ti-file-alert','var(--p-amber)','var(--p-amber-bg)',_fileEsc(_visitFormsText(p.formsOutIds))+' not done yet <span style="font-size:14px;font-weight:700;color:var(--accent-strong);white-space:nowrap;">Send '+(p.formsOut>1?'forms':'form')+'</span>');
+    else if(p.formsDone)out+=row('','ti-file-check','var(--p-green)','var(--p-surf2)',p.formsDoneLabel);
   }
   return out;
 }
+function _visitFormsText(ids){
+  var n=(ids||[]).map(function(f){return (formTmpls[f]&&formTmpls[f].name)||'A form';});
+  return n.length<=2?n.join(' and '):(n.slice(0,2).join(', ')+' and '+(n.length-2)+' more');
+}
+// Sends every form this visit still needs in one go: assigns them all, then the usual send sheet with the link.
+function _sendVisitForms(cid,csv){
+  const c=CL[cid];if(!c)return;
+  const ids=String(csv||'').split(',').filter(function(f){return f&&formTmpls[f];});
+  if(!ids.length){nav('client',cid);return;}
+  if(ids.length>1){try{_assignFormsToClient(c,ids.slice(0,-1));}catch(e){}}
+  shareFormLink(ids[ids.length-1],cid);
+}
 // Today's appointments card: the same facts, as the screen's own buttons.
-function _todayFormsHTML(cid,name,apptAt){
-  var p=_visitPrep(cid,name,apptAt);
+function _todayFormsHTML(cid,name,apptAt,tx){
+  var p=_visitPrep(cid,name,apptAt,tx);
   if(!p.formsOut&&!p.formsDone)return '';
   var done=!p.formsOut,col=done?'var(--p-green)':'var(--p-amber)';
   return '<div style="margin-top:9px;width:100%;box-sizing:border-box;display:flex;align-items:center;gap:7px;background:'+(done?'var(--p-surf2)':'var(--p-amber-bg)')+';border:1px solid '+(done?'var(--p-green-line)':'var(--p-amber-line)')+';border-radius:8px;padding:7px 10px;">'
     +'<i class="ti '+(done?'ti-file-check':'ti-file-alert')+'" aria-hidden="true" style="font-size:16px;color:'+col+';flex-shrink:0;"></i>'
-    +'<span style="flex:1;font-size:16px;color:'+col+';font-weight:600;">'+(done?'Forms done':p.formsOut+' form'+(p.formsOut>1?'s':'')+' not done yet')+'</span></div>';
+    +'<span style="flex:1;font-size:16px;color:'+col+';font-weight:600;">'+(done?p.formsDoneLabel:_fileEsc(_visitFormsText(p.formsOutIds))+' not done yet')+'</span></div>';
 }
 let _ciDismissed={};
 function loadCiDismissed(){try{const r=localStorage.getItem('sc_ci_dismissed');if(r)_ciDismissed=JSON.parse(r)||{};}catch(e){}}
@@ -41718,7 +41794,7 @@ function renderTodayAppts(){
     // Only treat the check-in as done for THIS visit if it actually falls in the pre-visit window \u2014 a
     // stale check-in from a prior month on the client's file must not read as "ready" for today.
     // Same reading as Home's Up next (_visitPrep), so the two screens always agree.
-    const _vp=_visitPrep(cid,a.client,a.at);
+    const _vp=_visitPrep(cid,a.client,a.at,a.tx);
     const ci=_vp.ci,ciReady=!!ci;
     return `<div ${cid?`onclick="nav('client','${cid}')" style="cursor:pointer;"`:''} style="margin:0 16px 10px;background:var(--surf2);border:1px solid var(--p-line-ctl);border-radius:12px;overflow:hidden;display:flex;${past?'opacity:.7;':''}">
       <div style="width:4px;background:${a.ic||'var(--accent)'};flex-shrink:0;"></div>
@@ -41732,7 +41808,7 @@ function renderTodayAppts(){
           <span style="flex:1;font-size:16px;color:var(--p-green);font-weight:600;">Pre-visit check-in ready${(ci.flagged||[]).length?' \u00b7 '+ci.flagged.length+' flagged':''}${_cip?' \u00b7 '+_cip+' photo'+(_cip>1?'s':''):''}</span>
           <i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-green);flex-shrink:0;"></i>
         </button>`;})():_vp.ciDone?`<div style="margin-top:9px;width:100%;box-sizing:border-box;display:flex;align-items:center;gap:7px;background:var(--p-surf2);border:1px solid var(--p-green-line);border-radius:8px;padding:7px 10px;"><i class="ti ti-clipboard-check" aria-hidden="true" style="font-size:16px;color:var(--p-green);flex-shrink:0;"></i><span style="flex:1;font-size:16px;color:var(--p-green);font-weight:600;">Pre-visit check-in done</span></div>`:(cid?_todayCheckinSendHTML(cid,a.at):'')}
-        ${cid?_todayFormsHTML(cid,a.client,a.at):''}
+        ${cid?_todayFormsHTML(cid,a.client,a.at,a.tx):''}
         ${cid?(()=>{const done=_notesDoneToday(cid);return `<button onclick="event.stopPropagation();_notesFrom='today';nav('notes','${cid}')" style="margin-top:9px;width:100%;display:flex;align-items:center;gap:7px;background:${done?'var(--p-surf2)':'var(--p-amber-bg)'};border:1px solid ${done?'var(--p-green-line)':'var(--p-amber-line)'};border-radius:8px;padding:7px 10px;cursor:pointer;font-family:inherit;text-align:left;">
           <i class="ti ${done?'ti-checkbox':'ti-writing'}" style="font-size:16px;color:${done?'var(--p-green)':'var(--p-amber)'};flex-shrink:0;"></i>
           <span style="flex:1;font-size:16px;color:${done?'var(--p-green)':'var(--p-amber)'};font-weight:600;">${done?'Treatment notes done':'Treatment notes not done yet'}</span>

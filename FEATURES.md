@@ -400,6 +400,7 @@ saved anywhere", not "does this always call that".
 | `_helpAsk` | `/api/feedback` | via `_sendBetaFeedback` |
 | `_helpAskBoxHTML` | `/api/ai` | via `_aiComplete` |
 | `_homeBigHTML` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_homeNudgesHTML` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_homeTodayHTML` | `/api/create-portal-session` | via `_openBillingPortal` |
 | `_homeTodayHTML` | `/api/referral` | via `_refLoad` |
 | `_homeTodayHTML` | `/api/square/appointments` | via `_loadSquareAppts` |
@@ -763,6 +764,7 @@ saved anywhere", not "does this always call that".
 | `_sendRebookInvite` | `/api/native-push` | via `_doLogout` |
 | `_sendRebookInvite` | `/api/provider-message` | via `_sendProviderMessageToClient` |
 | `_sendRebookInvite` | `/api/provider-push` | via `_doLogout` |
+| `_sendVisitForms` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_serverDeleteClients` | `/api/clients` | direct |
 | `_serverMergeClients` | `/api/clients` | direct |
 | `_setClientFilter` | `/api/square/appointments` | via `_syncSquareClientsNow` |

@@ -11908,3 +11908,20 @@ to type in a drink that is not on the list.
 - Tests: scratchpad/test-booking-addons.mjs (real page + slots + request, 45 checks) and
   test-booking-addons-editor.mjs, Chromium and WebKit. Existing booking tests still pass;
   test-booking-no-hours and sweep-book-page already failed before this change.
+
+## 2026-12-15d — Home nudges back, forms check means something
+
+Ashley: *"with the new home page we lost the nudges for sending first visit packages, previsit check
+ins, forms. I want that back into that area. also the forms check mark doesnt seem to actually mean
+anything"*.
+- Each upcoming visit card on Home shows its nudges again (`_homeNudgesHTML`: first-visit package /
+  check-in via `_firstVisitNudgeHTML`, plus a "Send form" nudge, `data-home-nudge="forms"`).
+- "Tomorrow · to send" (`data-home-tomorrow`) lists tomorrow's visits that still need something;
+  when today is finished, the next booked day is shown with its nudges (`data-home-nextday`).
+- The forms check was "has an intake on file", whatever else the visit needed. Now `_visitFormsOut`
+  counts forms assigned and not returned plus forms linked to the booked service not submitted in
+  `_formSkipDays` (14). The check reads "Forms done" only when none are out (or "Intake on file" if
+  the service has no linked forms); otherwise the row says what is not done and taps to send it
+  (`_sendVisitForms`).
+- Tests: scratchpad/test-home-nudges.mjs (new), test-home-today-list, test-upnext-checkin-status
+  (wording updated), both engines.

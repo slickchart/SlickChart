@@ -64,9 +64,9 @@ async function run(size) {
     return out;
   });
   ok(/Today/.test(r.head) && /5 appointments · 3 left/.test(r.head), T + ' heading: Today, 5 appointments, 3 left (' + r.head.replace(/\n/g, ' ') + ')');
-  ok(/Nina Next/.test(r.big) && /in 30 min/i.test(r.big) && /2:00 PM · Facial · 60 min/.test(r.big) && /Forms done/.test(r.big), T + ' next client big with time and status');
+  ok(/Nina Next/.test(r.big) && /in 30 min/i.test(r.big) && /2:00 PM · Facial · 60 min/.test(r.big) && /Intake on file|Forms done/.test(r.big), T + ' next client big with time and status');
   ok(r.aboveStats, T + ' the day sits above the numbers');
-  ok(r.later.length === 2 && /Lou Later/.test(r.later[0]) && /Check-in not done/.test(r.later[0]) && /Forms/.test(r.later[0]), T + ' later visits are short rows with status');
+  ok(r.later.length === 2 && /Lou Later/.test(r.later[0]) && /check-in not done/i.test(r.later[0]) && /Intake on file|Forms/.test(r.later[0]), T + ' later visits are short rows with status');
   ok(/Earlier today · 2 visits/.test(r.earlierBtn) && /1 needs notes/.test(r.earlierBtn) && r.earlierRows === 0, T + ' finished visits folded: ' + (r.earlierBtn || '').replace(/\n/g, ' '));
   ok(r.open.length === 2 && r.open.some(x => /Erin/.test(x) && /Notes done/.test(x)) && r.open.some(x => /Ella/.test(x) && /Notes not done/.test(x)), T + ' unfolded rows show notes done / not done');
   ok(r.ellaGoes === 'notes|e2', T + ' tapping a visit without notes opens its notes (' + r.ellaGoes + ')');
@@ -75,7 +75,7 @@ async function run(size) {
   ok(r.flashAgain, T + ' a second tap rings it again');
   ok(r.start === 'room|n1', T + ' Start session opens the session room');
   ok(!r.upNextDup, T + ' no separate Up next section when today has visits');
-  ok(/That’s everyone for today/.test(r.allDone) && /Next: Nina Next/.test(r.allDone) && /Earlier today · 1 visit/.test(r.allDone), T + ' all done today: says so, names the next visit, keeps the earlier fold');
+  ok(/That’s everyone for today/.test(r.allDone) && /(Tomorrow|Next: )[\s\S]*Nina Next/i.test(r.allDone) && /Earlier today · 1 visit/.test(r.allDone), T + ' all done today: says so, lists the next day’s visits, keeps the earlier fold');
   ok(/Up next/i.test(r.tomorrow) && /Nothing on the books today/.test(r.tomorrow) && /Nina Next/.test(r.tomorrow) && !r.tomorrowStart, T + ' nothing today: tomorrow shown, no Start session');
   ok(r.fits, T + ' Home fits the width');
   if (size === 'phone') { await page.evaluate(() => { manualAppts.splice(0, manualAppts.length); const add = (id, cid, name, time) => manualAppts.unshift({ id, clientId: cid, client: name, tx: 'Facial', dur: 60, date: '2026-12-14', time }); add('a1', 'e1', 'Erin Early', '9:00 AM'); add('a2', 'e2', 'Ella Earlier', '11:00 AM'); add('a3', 'n1', 'Nina Next', '2:00 PM'); add('a4', 'l1', 'Lou Later', '3:30 PM'); add('a5', 'l2', 'Liv Last', '5:00 PM'); _homeEarlierOpen = false; nav('home'); document.querySelectorAll('#pro-toast,.pro-toast,#getapp-banner').forEach(x => x.remove()); document.getElementById('home-today').scrollIntoView(); });
