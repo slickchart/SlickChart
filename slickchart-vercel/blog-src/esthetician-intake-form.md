@@ -45,7 +45,7 @@ If something on this list needs a doctor's input, say so and note it in the char
 
 ## What they want to work on
 
-Give them a checklist of common concerns so nobody has to find the right words: breakouts, fine lines, dark spots, redness, dryness, oiliness, texture, acne scarring, dark circles. Then ask for their **number one goal for today** in a short line. That one answer is often the most useful thing on the whole form.
+Give them a checklist of common concerns so nobody has to find the right words: breakouts, fine lines, dark spots, redness, dryness, oiliness, texture, acne scarring, dark circles. Then ask for their **number one goal for today** in a short line. That one answer is often the most useful thing on the whole form. Her concerns are what she sees. What you see goes on your own record: the [skin analysis form and treatment plan](/blog/skin-analysis-form).
 
 Ask whether this is their first facial, and what professional treatments they have had before, including any reaction to a product or treatment.
 

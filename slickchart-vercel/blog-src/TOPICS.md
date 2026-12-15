@@ -47,7 +47,7 @@ bundle; esthetician gets the most views but almost no sales. Tattoo, head spa an
 priority. Forms days take this list first, top down, then the intake gaps below. Each guide links its
 exact Etsy listing (Share & Save form, no parameters).
 
-- [ ] Skin analysis form and treatment plan (ec skin-analysis; Etsy 4594145537; most views and favorites in the shop)
+- [x] Skin analysis form and treatment plan (2026-12-15, `skin-analysis-form.md`, published; ec skin-analysis; Etsy 4594145537; most views and favorites in the shop)
 - [ ] PMU color theory cheat sheet (pm color-theory; Etsy 4600432445; sold)
 - [ ] Hair consultation form: service plan, color goals and quote (hs consult; Etsy 4616649977; sold)
 - [ ] Massage aftercare for deep tissue, cupping and prenatal (mt aftercare-cards and the aftercare pages; Etsy 4616695680; sold)
