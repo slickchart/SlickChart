@@ -11925,3 +11925,15 @@ anything"*.
   (`_sendVisitForms`).
 - Tests: scratchpad/test-home-nudges.mjs (new), test-home-today-list, test-upnext-checkin-status
   (wording updated), both engines.
+
+## 2026-12-15e — Check-in link opens the check-in
+
+Ashley: *"my client Sarah Cathey I sent a previsit check in to told me it was just taking her straight
+to the message section and not pulling up the form."* Observed (client's report via Ashley): opened
+the check-in link, did not see the form. The manual send (`sendCheckin` -> `_checkinMsg`) used the
+bare `/space?c=` link, which opens the client's Home; the nightly auto-send already used
+`s=previsit`. `_checkinMsg` now uses `_clientFormLink(id,'')` (`...&s=previsit`), which opens the
+pre-visit flow. Test: scratchpad/test-checkin-link-opens-form.mjs (both engines).
+Same message: she asked to delete Sarah's PROVIDER account (same email as her client record). The
+two are separate by design (client space is token-only; provider login is `providers`). No founder
+delete tool exists; only self-delete (More > Account & billing > Delete My Account). Not done; asked.
