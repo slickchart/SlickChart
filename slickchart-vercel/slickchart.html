@@ -411,7 +411,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-15a';
+const APP_BUILD='2026-12-15b';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -20128,6 +20128,16 @@ function _bookSvcMins(i,v){
   const list=(bookCfg.services||[]).slice();
   if(!list[i])return;
   const n=parseInt(v,10);
+  if(n===-1){
+    const svc=list[i];
+    _inputSheet({title:'How long does '+svc.name+' take?',body:'Type the minutes, for example 75.',
+      placeholder:'75',value:(svc.mins?String(svc.mins):''),action:'Save'},function(t){
+      const m=Math.round(Math.abs(_typedNum(String(t||'').trim())));
+      if(isFinite(m)&&m>=5&&m<=480)svc.mins=m;
+      bookCfg.services=list;saveBookCfg();renderBookingLink();
+    });
+    renderBookingLink();return;
+  }
   if(n>0)list[i].mins=n;else delete list[i].mins;
   bookCfg.services=list;saveBookCfg();renderBookingLink();
 }
@@ -20604,13 +20614,17 @@ function renderBookingLink(){
       const own=Array.isArray(bookCfg.services)&&bookCfg.services.length;
       if(!list.length)return `<div style="background:var(--surf2);border:1px dashed var(--p-line);border-radius:12px;padding:16px;margin-bottom:14px;font-size:16px;color:var(--p-mut);line-height:1.55;">Add a service below, or set up your <b>Service menu</b> first and this will use it.</div>
         <button class="btng" style="width:100%;margin-bottom:16px;" onclick="_bookSvcAdd()"><i class="ti ti-plus"></i> Add a service</button>`;
-      const mins=[[0,'Default'],[15,'15 min'],[20,'20 min'],[30,'30 min'],[45,'45 min'],[60,'1 hour'],[90,'1\u00bd hours'],[120,'2 hours'],[180,'3 hours'],[240,'4 hours']];
+      // Any length she needs (Christa, 2026-12-15: "I don't see a 75min option"). Every 15 min to 4 hours,
+      // a length she typed herself is kept and shown, and "Other length" takes any minutes 5-480 (the server's range).
+      const _mLbl=function(m){const h=Math.floor(m/60),r=m%60;return h?(h+(h===1?' hr':' hrs')+(r?' '+r+' min':'')):(m+' min');};
+      const _mBase=[0,10,15,20,30,45,60,75,90,105,120,135,150,165,180,210,240];
+      const _mList=function(cur){const a=_mBase.slice();if(cur>0&&a.indexOf(cur)<0){a.push(cur);a.sort(function(x,y){return x-y;});}return a.map(function(m){return [m,m?_mLbl(m):'Default'];}).concat([[-1,'Other length\u2026']]);};
       return `<div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;overflow:hidden;margin-bottom:10px;">
       ${list.map(function(sv,i){return `<div style="padding:11px 12px;${i<list.length-1?'border-bottom:1px solid var(--p-line2);':''}">
         <div style="display:flex;align-items:center;gap:10px;">
           <div style="flex:1;min-width:0;font-size:16px;color:var(--p-ink);">${_fileEsc(sv.name)}</div>
           ${own?`<select onchange="_bookSvcMins(${i},this.value)" aria-label="How long ${_jsAttr(sv.name)} takes" style="background:var(--p-bg);border:1px solid var(--p-line-ctl);border-radius:8px;padding:7px 5px;font-size:16px;color:var(--p-ink);font-family:inherit;flex-shrink:0;">
-            ${mins.map(function(m){return '<option value="'+m[0]+'"'+(((sv.mins||0)===m[0])?' selected':'')+'>'+m[1]+'</option>';}).join('')}
+            ${_mList(sv.mins||0).map(function(m){return '<option value="'+m[0]+'"'+(((sv.mins||0)===m[0])?' selected':'')+'>'+m[1]+'</option>';}).join('')}
           </select>
           <button onclick="_bookSvcRemove(${i})" aria-label="Remove ${_jsAttr(sv.name)}" style="border:none;background:none;color:var(--p-mut);cursor:pointer;font-size:18px;flex-shrink:0;padding:2px 4px;"><i class="ti ti-x"></i></button>`
           :`<span style="font-size:14px;color:var(--p-mut);flex-shrink:0;">${bookCfg.slotMins} min</span>`}

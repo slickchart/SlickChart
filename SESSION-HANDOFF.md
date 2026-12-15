@@ -11870,3 +11870,13 @@ to type in a drink that is not on the list.
 - "Find a setting or tool": Christa searched "Service times" on 12-13 and got nothing. Added "Service times and descriptions" (-> booking-link, where each service's time and "What it includes" live).
 - Rage taps: quick taps in a typing box (input/textarea/select) no longer count. Haili's Brand name box on add-affiliate logged two false alarms. Checkboxes, radios and buttons still count.
 - Setup checklist: 3 new providers stopped at "Set up card payments". Its line now says cash, Venmo or Zelle only is a choice too (the "I only take cash" button already existed on that screen). Build 2026-12-14b.
+
+## 2026-12-15 Christa: no 75 minute service length (build 2026-12-15b)
+
+- Observed (Christa, email reply 2026-12-15): "For appt times I don't see a 75min option." Also asked for
+  add-on pop-ups per treatment (Glas did it and "our sales went up drastically") and whether an add-on can
+  take zero time (take-home products). Add-ons do not exist in booking yet: that is Ashley's call.
+- Fix: Settings > Booking link service time box now offers every 15 min to 4 hours (plus 10 min), an
+  "Other length..." box for any minutes 5-480 (lib/booking.js already accepts that range), and a length not
+  in the list shows as itself instead of "Default". Test: scratchpad/test-booking-service-lengths.mjs
+  (Chromium + WebKit).
