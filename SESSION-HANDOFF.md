@@ -11937,3 +11937,42 @@ pre-visit flow. Test: scratchpad/test-checkin-link-opens-form.mjs (both engines)
 Same message: she asked to delete Sarah's PROVIDER account (same email as her client record). The
 two are separate by design (client space is token-only; provider login is `providers`). No founder
 delete tool exists; only self-delete (More > Account & billing > Delete My Account). Not done; asked.
+
+## 2026-12-15f — Her own website page (Settings > Your page)
+
+Ashley: *"a more well rounded landing page rather than just online booking ... 15 design templates ...
+their menu, portfolio, ability to integrate their instagram feed"*, then *"as easy to use as possible for
+providers with no tech experience ... help them with SEO as much as possible"*. She chose "Build both,
+apply to Meta now".
+
+- **Same link.** When she turns it on, `/book/<slug>` shows her page; every Book button goes to
+  `/book/<slug>?book=1` (the old form, untouched), and a service's Book button adds `&svc=<name>` which
+  the form preselects. Off = exactly the old booking page. `api/book-page.js` loads the page code with
+  a dynamic `import('../lib/site-render.js')` inside a try, so a fault there falls back to the form (and
+  the many tests that copy book-page.js into a temp dir with stubs keep working).
+- **Server-side, not synced.** Settings live in `provider_sites` (config JSON + `published`), photos in
+  `site_photos` (base64, served by `/api/site-photo?s=<slug>&id=`), Instagram in
+  `instagram_connections` (token encrypted with lib/crypto.js). `/api/site` GET/PUT/POST/DELETE, all
+  from `providerFromReqChecked`. No sc_* key, so no merge rules apply. `saveSiteConfig` drops any photo
+  id she does not own.
+- **15 looks** in `lib/site-templates.js` (one markup, 15 styles; fonts are the self-hosted ones).
+  Renderer `lib/site-page.js`. Empty sections hide themselves. Menu = Square catalog if connected, else
+  `sc_service_menu` (with prices).
+- **SEO:** indexable (preview is noindex), title "<Biz> | <Trade> in <City>, <ST>", meta description
+  from her About, canonical, og/twitter image = cover photo, LocalBusiness JSON-LD (BeautySalon/
+  HairSalon/NailSalon/DaySpa/TattooParlor by profession) with address, hours, services+prices,
+  ReserveAction. Reviews are NOT marked up (Google ignores/penalises self-serving review stars).
+  `/sites-sitemap.xml` (api/sites-sitemap.js, from `published` only) is in robots.txt. The app's
+  "Get found on Google" checklist (9 items) shows what to add, each with an Add button.
+- **Ease:** "Start it for me" drafts her About from business info, trade, city and menu. Client photos
+  can be added ONLY from clients whose release says yes to social/portfolio (`photoConsent.socialMedia`).
+  Preview before turning on uses a 6-hour signed key (`previewKey`, bound to her provider id).
+- **Instagram:** Instagram API with Instagram Login (`instagram_business_basic`), Business/Creator
+  accounts only. Needs Vercel env `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` (redirect
+  `https://slickchart.app/api/instagram-callback`). Until they are set the app says "coming soon" and the
+  page shows a Follow button from `bizInfo.instagram`. Posts cached 3 h per provider; token refreshed
+  when < 15 days left. Standard Access works for accounts added as testers in the Meta app before
+  approval; everyone else needs Advanced Access (App Review).
+- Tests: `scratchpad/site/test-site-page-app.mjs` (editor, 24 checks), `scratchpad/site/
+  test-site-book-page.mjs` (real book-page + page code, SEO, XSS, isolation, both widths, 32 checks),
+  `scratchpad/site/render-sample.mjs` + `shots.mjs` (all 15 looks to PNG).

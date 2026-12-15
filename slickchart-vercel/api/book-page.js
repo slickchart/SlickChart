@@ -78,6 +78,22 @@ export default async function handler(req, res) {
     const brand = await readBrand(prov.id, prov.name);
 
     const cfg = await getBookingConfig(prov.id);
+
+    // Her full page (2026-12-15). When she has switched it on, the same link she already shares opens
+    // her page; its Book buttons come back here with ?book=1 for the booking form. ?preview=<key> lets
+    // HER see it before it is on (the key is signed for her provider id only, lib/site.js).
+    const q = req.query || {};
+    if (!q.book) {
+      // Loaded only here, so a failure in the page code can never take the booking form down with it.
+      let page = null;
+      try { const m = await import('../lib/site-render.js'); page = await m.sitePageFor(req, prov, brand, cfg, slug, String(q.preview || '')); } catch (e) { page = null; try { console.error('[book-page] site', e && e.message); } catch (_) {} }
+      if (page) {
+        if (page.preview) res.setHeader('X-Robots-Tag', 'noindex');
+        else res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=600');
+        res.status(200).send(page.html);
+        return;
+      }
+    }
     if (!cfg.on) { res.status(404).send(notActive()); return; }
     // She books through her own Square page: her link forwards there. getBookingConfig has already
     // restricted it to Square's hosts, so this can never point anywhere else.
@@ -369,6 +385,8 @@ $('go').addEventListener('click',function(){
 });
 if(MODE==='instant')$('go').textContent='Book this time';
 $('fu-skip').addEventListener('click',function(){ finish(true); });
+// A Book button on one service of her page opens the form on that service.
+try{var _ps=new URLSearchParams(location.search).get('svc');if(_ps){var _so=$('f-svc').options;for(var _i=0;_i<_so.length;_i++){if(_so[_i].value===_ps){$('f-svc').value=_ps;break;}}}}catch(e){}
 setupDate();
 onSvc();
 </script>`;
@@ -382,3 +400,4 @@ onSvc();
     res.status(500).send(notActive());
   }
 }
+

@@ -1,0 +1,57 @@
+// /api/site — her public page settings (2026-12-15). Provider-authed.
+//   GET                      -> { cfg, photos:[{id,w,h,caption}], slug, previewKey, instagram:{connected,username,available} }
+//   PUT    { cfg }           -> { cfg }               save settings (cleaned in lib/site.js)
+//   POST   { photo, w, h, caption } -> { id }        add one photo (a resized JPEG data URL)
+//   DELETE ?id=<photoId>     -> { ok }                remove one of HER photos
+//
+// ISOLATION (CLAUDE.md §0.1): the provider is resolved from the verified, still-valid session only
+// (providerFromReqChecked). Every read and write below is keyed by that id; a photo id from the
+// request only ever matches within her own rows.
+import { dbEnabled } from '../lib/db.js';
+import { providerFromReqChecked } from '../lib/square.js';
+import { getSlugForProvider } from '../lib/consult.js';
+import { getSiteConfig, saveSiteConfig, listPhotos, addPhoto, deletePhoto, previewKey } from '../lib/site.js';
+import { connectionStatus } from '../lib/instagram.js';
+import { TEMPLATES } from '../lib/site-templates.js';
+import { SECTION_LABELS } from '../lib/site.js';
+
+export const config = { api: { bodyParser: { sizeLimit: '3mb' } } };
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!dbEnabled()) { res.status(200).json({ ok: false, error: 'Not available right now.' }); return; }
+  const provider = await providerFromReqChecked(req);
+  if (!provider) { res.status(401).json({ error: 'Please sign in again.' }); return; }
+  try {
+    if (req.method === 'GET') {
+      const [cfg, photos, slug, ig] = await Promise.all([getSiteConfig(provider), listPhotos(provider), getSlugForProvider(provider), connectionStatus(provider).catch(() => ({ connected: false, available: false }))]);
+      res.status(200).json({ ok: true, cfg, photos, slug, previewKey: previewKey(provider, 6 * 3600), instagram: ig, templates: TEMPLATES, sectionLabels: SECTION_LABELS });
+      return;
+    }
+    if (req.method === 'PUT') {
+      const cfg = await saveSiteConfig(provider, req.body && req.body.cfg);
+      res.status(200).json({ ok: true, cfg });
+      return;
+    }
+    if (req.method === 'POST') {
+      const b = req.body || {};
+      const r = await addPhoto(provider, b.photo, b.w, b.h, b.caption);
+      if (r.error) { res.status(400).json({ error: r.error }); return; }
+      res.status(200).json({ ok: true, id: r.id });
+      return;
+    }
+    if (req.method === 'DELETE') {
+      const id = String((req.query && req.query.id) || '');
+      await deletePhoto(provider, id);
+      // Take it off the page too, so a removed photo never leaves a broken square behind.
+      const cfg = await getSiteConfig(provider);
+      await saveSiteConfig(provider, cfg);
+      res.status(200).json({ ok: true });
+      return;
+    }
+    res.status(405).json({ error: 'Method not allowed' });
+  } catch (e) {
+    try { console.error('[site]', e && e.stack || e); } catch (_) {}
+    res.status(500).json({ error: 'Something went wrong. Please try again.' });
+  }
+}
