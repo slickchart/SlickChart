@@ -353,6 +353,10 @@ html.kb-open .shell{--nav-h:0px!important;}
 .sk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);animation:sk-sh 1.4s ease-in-out infinite;}
 :root[data-theme="light"] .sk::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);}
 @keyframes sk-sh{100%{transform:translateX(100%);}}
+/* Today's appts tile: brief ring on the Today list so the tap visibly lands even when the list is already in view. */
+@keyframes htflash{0%{box-shadow:0 0 0 0 transparent;}25%{box-shadow:0 0 0 3px var(--accent);}100%{box-shadow:0 0 0 0 transparent;}}
+.home-today-flash{border-radius:14px;animation:htflash 1.3s ease-out;}
+@media (prefers-reduced-motion: reduce){.home-today-flash{animation:none;box-shadow:0 0 0 3px var(--accent);}}
 .boot-skel{padding:20px 16px 8px;}
 .boot-skel .sk-h1{height:26px;width:62%;margin-bottom:8px;}
 .boot-skel .sk-h2{height:18px;width:40%;margin-bottom:20px;}
@@ -673,7 +677,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-14b';
+const APP_BUILD='2026-12-15a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -11344,7 +11348,10 @@ function _homeApptCid(a){return (a&&a.clientId&&CL[a.clientId])?a.clientId:(_cli
 function _homeApptEnd(a){return a.at.getTime()+((Number(a.dur||a.durationMinutes)||60)*60000);}
 function _homeGoToday(){
   const el=document.getElementById('home-today');
-  if(el&&el.textContent.trim()){try{el.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){el.scrollIntoView();}return;}
+  if(el&&el.textContent.trim()){try{el.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){el.scrollIntoView();}
+    // On most phones the list is already on screen, so the scroll alone looked like a dead tap (sweep 2026-12-15): ring it briefly.
+    el.classList.remove('home-today-flash');void el.offsetWidth;el.classList.add('home-today-flash');
+    clearTimeout(el._flashT);el._flashT=setTimeout(()=>el.classList.remove('home-today-flash'),1400);return;}
   nav('today-appts');
 }
 // Short status words for one visit: forms, check-in, and (for a visit that is over) treatment notes.

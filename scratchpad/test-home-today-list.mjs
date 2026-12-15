@@ -52,6 +52,8 @@ async function run(size) {
     nav('home'); window.__scrolled = 0; const el = document.getElementById('home-today'); el.scrollIntoView = () => { window.__scrolled++; };
     const st2 = [...document.querySelectorAll('#S button')].find(b => /Today's appts/.test(b.getAttribute('aria-label') || '')); st2.click();
     out.tile = _navCur.screen + '|' + window.__scrolled;
+    out.flash = el.classList.contains('home-today-flash'); out.flashAnim = getComputedStyle(el).animationName;
+    st2.click(); out.flashAgain = el.classList.contains('home-today-flash') && window.__scrolled === 2;
     nav('home'); document.querySelector('[data-home-next-start]').click(); out.start = _navCur.screen + '|' + _navCur.data;
     // A day with nothing left: everyone today is over -> "That's everyone", tomorrow named.
     manualAppts.splice(0, manualAppts.length); add('b1', 'e1', 'Erin Early', '9:00 AM'); add('b2', 'n1', 'Nina Next', '10:00 AM', '2026-12-15');
@@ -69,6 +71,8 @@ async function run(size) {
   ok(r.open.length === 2 && r.open.some(x => /Erin/.test(x) && /Notes done/.test(x)) && r.open.some(x => /Ella/.test(x) && /Notes not done/.test(x)), T + ' unfolded rows show notes done / not done');
   ok(r.ellaGoes === 'notes|e2', T + ' tapping a visit without notes opens its notes (' + r.ellaGoes + ')');
   ok(r.tile === 'home|1', T + ' Today\'s appts tile jumps to the list instead of a second screen (' + r.tile + ')');
+  ok(r.flash && /htflash|none/.test(r.flashAnim), T + ' the tap rings the list so it visibly lands even when it is already on screen (' + r.flashAnim + ')');
+  ok(r.flashAgain, T + ' a second tap rings it again');
   ok(r.start === 'room|n1', T + ' Start session opens the session room');
   ok(!r.upNextDup, T + ' no separate Up next section when today has visits');
   ok(/That’s everyone for today/.test(r.allDone) && /Next: Nina Next/.test(r.allDone) && /Earlier today · 1 visit/.test(r.allDone), T + ' all done today: says so, names the next visit, keeps the earlier fold');
