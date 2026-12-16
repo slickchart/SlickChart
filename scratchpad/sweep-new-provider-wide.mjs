@@ -89,6 +89,8 @@ await page.route('**/api/**', async r => { const u = r.request().url(); const m 
   if (process.env.SQ === 'off' && u.includes('/api/square/connection')) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"oauth":true,"connected":false}' });
   if (process.env.SQ === 'off' && /\/api\/square\//.test(u)) return r.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"Square is not connected.","code":"nosquare"}' });
   if (u.includes('/api/square/connection')) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"oauth":true,"connected":true,"env":"production","merchantName":"Frances Skin Studio"}' });
+  // Your page (2026-12-15f): GET /api/site always answers with cfg (api/site.js); a new provider's is the default, here the bare minimum.
+  if (/\/api\/site(\?|$)/.test(u) && m === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, cfg: {}, photos: [], slug: 'frances-skin', previewKey: 'k', instagram: { connected: false, available: false }, templates: [], sectionLabels: {} }) });
   if (u.includes('/api/billing-status')) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"active":true,"status":"trialing","plan":"pro"}' });
   return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"data":{},"clients":[],"events":[],"appointments":[],"items":[]}' }); });
 await page.route(/^(?!http:\/\/localhost:\d+).*/, r => r.abort());
