@@ -64,7 +64,7 @@ the app stores, launch.
       charge money and store other people's information. No scaremongering.
 - [x] **Why your app needs a privacy policy and terms before you submit anywhere.** (2026-12-12, `privacy-policy-before-app-store.md`, published 2026-12-12 with her answer; Apple and Google pages checked that day) Real URLs, real
       answers that match the store forms.
-- [ ] **Do you need an LLC to sell an app?** Honest, non-legal-advice version: what it is for, what
+- [x] **Do you need an LLC to sell an app?** (2026-12-16, `do-you-need-an-llc-to-sell-an-app.md`, draft; Apple and Google help pages checked that day) Honest, non-legal-advice version: what it is for, what
       it is not, look up your own state, never pay hundreds for a form.
 - [ ] **What to do when the store turns you down.** Rejection is normal, it comes with a reason code,
       and it is usually a small fix.
