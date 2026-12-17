@@ -34,9 +34,16 @@ file when they book, for her 50% no-show fee. Ashley chose "Yes, build it with S
   that in request mode). Help article `cal-card`.
 - **Tests**: `scratchpad/test-booking-card-on-file.mjs` (server + page, 44, both engines; CONTROL=1 fails;
   SERVER_ONLY=1 part runs in CI) and `scratchpad/test-booking-card-app.mjs` (app, 14, both engines).
-- **Not yet**: the CLIENT APP's own Book button (`api/client-submit.js`, existing clients) still sends the
-  deposit link right after booking. Same treatment is the next step. Square OAuth cannot be completed on a
-  preview, but a provider already connected can test the card box on the preview with a real card.
+- **Client app too** (same day, second commit): `api/client-data.js` sends `bookingPay` (public app id,
+  location, card/policy) and `api/client-submit.js` takes the deposit / saves the card BEFORE logging the
+  booking event, keyed on the client's `_idem` (a retry never charges twice). The card token, card info
+  and consent are stripped from the payload, never stored. `slickchart-client.html` shows the card box on
+  Request Appointment (`_rbPayHTML`, `_rbPayInit`), a refusal (402) returns to the form with Square's
+  reason, and the "accept suggested time" banner opens the form instead of sending unpaid.
+  Tests: `scratchpad/test-client-app-card.mjs` (22, both engines) and the client-app part of
+  test-booking-card-on-file (server, in CI).
+- Square OAuth cannot be completed on a preview, but a provider already connected can test the card box
+  on the preview with a real card. No real card has been run through it yet.
 
 ### 2026-12-13: Home opens on today, Simple view, Undo instead of "Are you sure?", plain words (thread "Make SlickChart easier to learn"), build `2026-12-13e`
 

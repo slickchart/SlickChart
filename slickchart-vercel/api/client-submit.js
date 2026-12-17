@@ -77,16 +77,62 @@ export default async function handler(req, res) {
     // retried submission that already committed doesn't create a second event.
     const idem = payload && payload._idem;
     if (payload && payload._idem) { delete payload._idem; }
+    // Square's one-time card token and their yes to saving it ride in the payload but are NEVER stored.
+    const cardToken = String((payload && payload.cardToken) || '').trim().slice(0, 600);
+    const cardConsent = !!(payload && payload.cardConsent === true);
+    const ci = (payload && payload.cardInfo && typeof payload.cardInfo === 'object') ? payload.cardInfo : {};
+    const cardInfo = { last4: String(ci.last4 || '').replace(/\D/g, '').slice(0, 4), expMonth: parseInt(ci.expMonth, 10) || 0, expYear: parseInt(ci.expYear, 10) || 0 };
+    if (payload && typeof payload === 'object') { delete payload.cardToken; delete payload.cardConsent; delete payload.cardInfo; }
     let stored = kind === 'my_products' ? cleanMyProducts(payload) : payload;
     // A booking from the client's own app takes the same deposit her Square takes online (Ashley,
     // 2026-12-07: "any appointment booked ... is charging the $50 booking deposit"). The provider and
     // the catalog come from the TOKEN's row, never from the request (CLAUDE.md 0.1, 0.3). Never fatal.
-    let dep = null, depositUrl = '', depositAmount = 0, depositLabel = '';
+    let dep = null, depositUrl = '', depositAmount = 0, depositLabel = '', paidNow = false, cardLine = '';
     if (kind === 'booking' && c.provider_id) {
       try {
         const { depositForService, depositLinkFor } = await import('../lib/booking.js');
         dep = await depositForService(c.provider_id, payload && payload.treatment);
-        if (dep && dep.amount > 0) {
+        // PAID BEFORE IT IS SENT (Ashley, 2026-12-16: "they cannot book until the deposit is paid, not
+        // after"), and the card saved when she asks for that, exactly like her booking link. Only when
+        // her Square can take a card here; otherwise the pay link after, as before.
+        const cardOnFile = !!(dep && dep.cfg && dep.cfg.cardOnFile);
+        let pay = null;
+        if ((dep && dep.amount > 0) || cardOnFile) {
+          let BP = null; try { BP = await import('../lib/booking-pay.js'); } catch (e) {}
+          let pc = null; try { pc = BP && await BP.bookingPayConfig(c.provider_id); } catch (e) {}
+          if (pc) {
+            const key = 'cs' + String(c.id).replace(/[^A-Za-z0-9]/g, '').slice(-12) + String(idem || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20);
+            // Already went through (a retry): never charge twice; the stored event says what was paid.
+            let prior = null;
+            if (idem) {
+              try {
+                const { sql } = await import('../lib/db.js');
+                const eid = 'ev_idem_' + (String(c.provider_id) + '_' + String(c.id)).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48) + '_' + String(idem).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+                const rows = await sql()`SELECT payload FROM client_events WHERE id = ${eid} AND provider_id = ${c.provider_id} LIMIT 1`;
+                if (rows && rows[0]) prior = rows[0].payload || {};
+              } catch (e) {}
+            }
+            if (prior) pay = { paid: prior.depositPaid || 0, paymentId: prior.depositPaymentId || '', customerId: prior.squareCustomerId || '', card: prior.card || null, cardSaved: !!(prior.card && prior.card.saved) };
+            else {
+              if (!cardToken) { res.status(402).json({ error: (dep && dep.amount > 0) ? 'Please add your card to pay the deposit.' : 'Please add your card.', code: 'needcard' }); return; }
+              if (cardOnFile && !cardConsent) { res.status(402).json({ error: 'Please tick the box to save your card on file.', code: 'consent' }); return; }
+              if (!burstOk('pay:' + token, 5, 600000)) { res.status(429).json({ error: 'Too many card tries. Please wait a few minutes and try again.', code: 'cardlimit' }); return; }
+              const r = await BP.payForBooking(c.provider_id, { name: c.name || '', email: c.email || '', phone: c.phone || '', token: cardToken,
+                amount: (dep && dep.amount) || 0, saveCard: cardOnFile, serviceName: String((payload && payload.treatment) || '').slice(0, 120), clientId: c.id, key, cardInfo });
+              if (!r || !r.ok) { res.status(402).json({ error: (r && r.error) || 'Your card could not be used. Please try again.', code: (r && r.code) || 'declined' }); return; }
+              pay = r;
+            }
+            stored = Object.assign({}, payload, {
+              depositAmount: (dep && dep.amount) || undefined,
+              depositPaid: pay.paid || undefined, depositPaymentId: pay.paymentId || undefined,
+              squareCustomerId: pay.customerId || undefined,
+              card: pay.card ? { brand: pay.card.brand || '', last4: pay.card.last4 || '', saved: !!pay.cardSaved || undefined } : undefined
+            });
+            if (pay.paid) { depositAmount = pay.paid; depositLabel = 'Your $' + (Math.round(pay.paid * 100) % 100 ? pay.paid.toFixed(2) : String(pay.paid)) + ' deposit is paid.'; paidNow = true; }
+            if (pay.cardSaved && pay.card && pay.card.last4) cardLine = 'Your card ending ' + pay.card.last4 + ' is saved on file.' + (dep.cfg.cardPolicy ? (' ' + dep.cfg.cardPolicy) : '');
+          }
+        }
+        if (!pay && dep && dep.amount > 0) {
           depositAmount = dep.amount;
           // Keyed on the client's own idempotency key, so a retried submit gets the SAME link back.
           try {
@@ -140,6 +186,8 @@ export default async function handler(req, res) {
     }
     const out = { ok: true, id };
     if (depositAmount > 0) { out.depositAmount = depositAmount; out.depositUrl = depositUrl; out.depositLabel = depositLabel; }
+    if (paidNow) out.depositPaid = depositAmount;
+    if (cardLine) out.cardLine = cardLine;
     res.status(200).json(out);
   } catch (e) { console.error('[client-submit] failed:', e && e.stack || e); res.status(e.status || 500).json({ error: 'Something went wrong. Please try again.' }); }
 }

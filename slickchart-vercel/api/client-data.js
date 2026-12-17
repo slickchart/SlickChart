@@ -79,6 +79,15 @@ export default async function handler(req, res) {
       } catch (e) {}
       // Her own Square booking page, when she chose it: the client's Book button opens it there.
       if (svcCfg.squareUrl) data.squareBookingUrl = svcCfg.squareUrl;
+      // Card on the booking screen (2026-12-16): a deposit is paid, and/or the card saved, BEFORE the
+      // request goes. Public values only (Square's app id and her location), as her booking page shows.
+      if (svcCfg.cardOnFile || data.serviceDeposits) {
+        try {
+          const { bookingPayConfig } = await import('../lib/booking-pay.js');
+          const pc = await bookingPayConfig(c.provider_id);
+          if (pc) data.bookingPay = { appId: pc.appId, locationId: pc.locationId, env: pc.env, currency: pc.currency, card: !!svcCfg.cardOnFile, policy: svcCfg.cardPolicy || '' };
+        } catch (e) {}
+      }
     } catch (e) { /* Square or the menu unreadable — the client app shows its empty state */ }
     // The products this client said they use (their own latest list). Her comments ride in the blob
     // (data.myProducts), written by her app; this is only the client's own list, by their own token.

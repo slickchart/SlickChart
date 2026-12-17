@@ -18,6 +18,9 @@ for (const f of ['square.js', 'google-cal.js', 'booking.js', 'booking-pay.js']) 
 let brSrc = fs.readFileSync(path.join(V, 'api', 'book-request.js'), 'utf8');
 if (process.env.CONTROL) brSrc = brSrc.replace('if (depositAmount > 0 || cfg.cardOnFile) {', 'if (false) {');
 fs.writeFileSync(path.join(root, 'api', 'book-request.js'), brSrc);
+let csSrc = fs.readFileSync(path.join(V, 'api', 'client-submit.js'), 'utf8');
+if (process.env.CONTROL) csSrc = csSrc.replace('if ((dep && dep.amount > 0) || cardOnFile) {', 'if (false) {');
+fs.writeFileSync(path.join(root, 'api', 'client-submit.js'), csSrc);
 fs.writeFileSync(path.join(root, 'lib', 'db.js'), `
 export const KV = {}; export const EV = globalThis.__EV = [];
 export function dbEnabled(){ return true; }
@@ -34,7 +37,8 @@ fs.writeFileSync(path.join(root, 'lib', 'consult.js'), "export async function ge
 fs.writeFileSync(path.join(root, 'lib', 'booking-alerts.js'), 'export async function alertProvider(){}\n');
 fs.writeFileSync(path.join(root, 'lib', 'clients.js'), `const EV = globalThis.__EV;
 export async function ensureClientTables(){} export async function upsertClient(){ return {}; }
-export async function logEvent(){ return 'x'; }
+export async function logEvent(p,c,k,pl,key){ if(key&&EV.some(e=>e.key===key&&e.p===p)) return 'ev_dup'; EV.push({p,c,k,pl,key,via:'app'}); return 'ev'+EV.length; }
+export async function getClientByToken(t){ return t==='TOKA'?{id:'c1',provider_id:'p1',name:'Cam Client',email:'cam@x.com',phone:'5555550199'}:(t==='TOKB'?{id:'c9',provider_id:'p2',name:'Bea',email:'bea@x.com'}:null); }
 export async function logEventOnce(p,c,k,pl,key){ if(EV.some(e=>e.key===key&&e.p===p)) return {id:key,inserted:false}; EV.push({p,c,k,pl,key}); return {id:key,inserted:true}; }
 export function genToken(){ return Math.random().toString(36).slice(2); }
 `);
@@ -134,6 +138,37 @@ check('no Square: card on file and deposits do not block her bookings, and nothi
     codes.push(st); await new Promise(r => setTimeout(r, 10)); }
   SQ.decline = false;
   check('card tries are limited per person (5, then a wait)', codes.slice(0, 5).every(c => c === 402) && codes[5] === 429, JSON.stringify(codes)); }
+
+// The client's OWN app (api/client-submit): the same rule, by their link token.
+{ const cs = (await import(path.join(root, 'api', 'client-submit.js'))).default;
+  const csCall = async (t, payload) => { let st = 0, out = null; await cs({ method: 'POST', body: { t, kind: 'booking', payload } }, { status(x) { st = x; return this; }, json(x) { out = x; return this; }, setHeader() {} }); return { st, out }; };
+  setCfg('p1', { depositOn: true, depositAmount: 25 });
+  const nP = SQ.payments.length, nE = EV.length;
+  let q = await csCall('TOKA', { treatment: 'Facial', date: DAY, time: '10:00 AM', _idem: 'k1' });
+  check('client app: deposit due, no card -> refused, nothing sent to her', q.st === 402 && q.out.code === 'needcard' && EV.length === nE, JSON.stringify(q));
+  SQ.decline = true;
+  q = await csCall('TOKA', { treatment: 'Facial', date: DAY, time: '10:00 AM', _idem: 'k2', cardToken: 'cnon:CA' });
+  SQ.decline = false;
+  check('client app: declined -> refused with the reason, nothing sent', q.st === 402 && /declined/i.test(q.out.error) && EV.length === nE, JSON.stringify(q));
+  q = await csCall('TOKA', { treatment: 'Facial', date: DAY, time: '10:00 AM', _idem: 'k3', cardToken: 'cnon:CB', cardInfo: { last4: '1111' } });
+  const evA = EV[EV.length - 1];
+  check('client app: paid, then her request lands', q.st === 200 && q.out.depositPaid === 25 && !q.out.depositUrl && SQ.payments.length === nP + 1 && SQ.payments[nP].amount_money.amount === 2500, JSON.stringify(q.out));
+  check('client app: the card token is never stored with the request', evA && !('cardToken' in evA.pl) && !('cardInfo' in evA.pl) && !JSON.stringify(evA.pl).includes('cnon:'), JSON.stringify(evA && evA.pl));
+  check('client app: her request carries the paid deposit and their Square customer', evA.pl.depositPaid === 25 && evA.pl.depositPaymentId && evA.pl.squareCustomerId === 'CUST1', JSON.stringify(evA.pl));
+  q = await csCall('TOKA', { treatment: 'Facial', date: DAY, time: '10:00 AM', _idem: 'k3', cardToken: 'cnon:CC' });
+  check('client app: a retry of the same request never charges twice', q.st === 200 && SQ.payments.length === nP + 1, JSON.stringify(q.out));
+  setCfg('p1', { cardOnFile: true, depositOn: true, cardPolicy: 'No-shows pay 50%.' });
+  q = await csCall('TOKA', { treatment: 'Brow tidy', date: DAY, time: '2:00 PM', _idem: 'k4', cardToken: 'cnon:CD' });
+  check('client app: card on file needs their yes', q.st === 402 && q.out.code === 'consent', JSON.stringify(q));
+  const nC = SQ.cards.length;
+  q = await csCall('TOKA', { treatment: 'Brow tidy', date: DAY, time: '2:00 PM', _idem: 'k5', cardToken: 'cnon:CE', cardConsent: true });
+  check('client app: card saved, her policy told', q.st === 200 && SQ.cards.length === nC + 1 && /ending 1111 is saved on file\. No-shows pay 50%/.test(q.out.cardLine || ''), JSON.stringify(q.out));
+  setCfg('p2', { cardOnFile: true, depositOn: true, depositAmount: 25 });
+  q = await csCall('TOKB', { treatment: 'Facial', date: DAY, time: '10:00 AM', _idem: 'k6' });
+  check('client app: a provider with no Square is never blocked', q.st === 200 && q.out.ok, JSON.stringify(q));
+  setCfg('p1', {});
+  q = await csCall('TOKA', { kind: 'x', treatment: 'Brow tidy', date: DAY, time: '3:00 PM', _idem: 'k7' });
+  check('client app: no deposit, no card on file -> sends as before', q.st === 200 && q.out.ok, JSON.stringify(q)); }
 
 // Card entry not configured on this deployment: the old pay-after link, as before.
 delete process.env.SQUARE_APP_ID;

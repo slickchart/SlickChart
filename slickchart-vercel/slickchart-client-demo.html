@@ -5685,10 +5685,45 @@ function _svcShort(name){
 // The deposit her Square takes for this service, said BEFORE they send (never a surprise after).
 function _rbDeposit(name){try{var m=(activeProvider()||{}).serviceDeposits||{};var v=Number(m[name]);return (isFinite(v)&&v>0)?v:0;}catch(e){return 0;}}
 function _rbMoney(v){return '$'+(Math.round(v)===v?String(v):v.toFixed(2));}
-function _rbDepositLineHTML(name){var d=_rbDeposit(name);return d?`<div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;color:var(--c-mut);line-height:1.5;"><i class="ti ti-credit-card" aria-hidden="true" style="font-size:15px;margin-top:1px;color:var(--accent-ink-lt);"></i><span>A <strong style="color:var(--c-ink);">${_rbMoney(d)} deposit</strong> holds this appointment and goes toward your treatment. You can pay it right after you send this.</span></div>`:'';}
+// PAID BEFORE IT IS SENT (Ashley, 2026-12-16: "they cannot book until the deposit is paid, not after"),
+// and the card saved on file when she asks for that. Square's own card box (Web Payments SDK): the card
+// number is typed into Square's frame and only a one-time token reaches us. Only for a real client
+// whose provider's Square can take a card here; otherwise the pay link after, as before.
+function _rbPayCfg(){try{var p=activeProvider()||{};return (client&&client._real&&p.bookingPay)?p.bookingPay:null;}catch(e){return null;}}
+function _rbPayDep(name){return _rbPayCfg()?_rbDeposit(name):0;}
+function _rbPayNeed(name){var c=_rbPayCfg();return !!(c&&(c.card||_rbDeposit(name)>0));}
+function _rbPayHTML(name){
+  if(!_rbPayNeed(name))return '';
+  var c=_rbPayCfg();setTimeout(_rbPayInit,0);
+  return `<div class="sh"><h2>Your card</h2></div><div style="padding:0 16px 6px;">
+    <div id="rb-card-box" style="min-height:56px;"></div>
+    <div id="rb-card-msg" style="font-size:12px;color:var(--c-mut);line-height:1.5;margin:2px 2px 10px;">Your card goes straight to Square. This app never sees the number.</div>
+    ${c.card?`<label style="display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--c-ink);line-height:1.5;cursor:pointer;margin-bottom:6px;"><input type="checkbox" id="rb-consent" style="width:20px;height:20px;flex-shrink:0;margin-top:1px;accent-color:var(--accent);"><span>Save my card on file with ${_txt(client.studio||client.providerFirst||'my provider')} through Square.${c.policy?' '+_txt(c.policy):''}</span></label>`:''}
+  </div>`;
+}
+var _rbPayments=null,_rbCard=null,_rbCardFor=null;
+function _rbPayInit(){
+  var el=document.getElementById('rb-card-box');var c=_rbPayCfg();if(!el||!c)return Promise.resolve(null);
+  if(_rbCard&&_rbCardFor===el)return Promise.resolve(_rbCard);
+  if(_rbCardFor===el&&_rbPayInit._p)return _rbPayInit._p;
+  _rbCardFor=el;_rbCard=null;
+  _rbPayInit._p=new Promise(function(ok,bad){
+    if(window.Square)return ok();
+    var sc=document.createElement('script');sc.src=c.env==='production'?'https://web.squarecdn.com/v1/square.js':'https://sandbox.web.squarecdn.com/v1/square.js';
+    sc.onload=function(){ok();};sc.onerror=function(){bad(new Error('load'));};document.head.appendChild(sc);
+  }).then(function(){if(!_rbPayments)_rbPayments=window.Square.payments(c.appId,c.locationId);return _rbPayments;})
+    .then(function(p){return p.card();})
+    .then(function(card){if(_rbCardFor!==el||!document.body.contains(el))return null;return card.attach(el).then(function(){_rbCard=card;return card;});})
+    .catch(function(e){_rbCardFor=null;var m=document.getElementById('rb-card-msg');if(m)m.textContent='The card box did not load. Please check your connection and try again.';return null;});
+  return _rbPayInit._p;
+}
+function _rbPayRefresh(){try{var w=document.getElementById('rebook-pay');if(w)w.innerHTML=_rbPayHTML(rebookState.treatment);var b=document.getElementById('rebook-go');if(b)b.innerHTML=_rbGoLabel();}catch(e){}}
+function _rbGoLabel(){var d=_rbPayDep(rebookState.treatment);return d?('<i class="ti ti-credit-card" aria-hidden="true"></i> Pay '+_rbMoney(d)+' deposit and send request'):('<i class="ti ti-send" aria-hidden="true"></i> Send request to '+_txt(client.providerFirst));}
+function _rbDepositLineHTML(name){var d=_rbDeposit(name);if(d&&_rbPayCfg())return `<div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;color:var(--c-mut);line-height:1.5;"><i class="ti ti-credit-card" aria-hidden="true" style="font-size:15px;margin-top:1px;color:var(--accent-ink-lt);"></i><span>A <strong style="color:var(--c-ink);">${_rbMoney(d)} deposit</strong> is paid with your card when you send this, and goes toward your treatment. If ${_txt(client.providerFirst||'your provider')} can't fit you in, it is refunded.</span></div>`;return d?`<div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;color:var(--c-mut);line-height:1.5;"><i class="ti ti-credit-card" aria-hidden="true" style="font-size:15px;margin-top:1px;color:var(--accent-ink-lt);"></i><span>A <strong style="color:var(--c-ink);">${_rbMoney(d)} deposit</strong> holds this appointment and goes toward your treatment. You can pay it right after you send this.</span></div>`:'';}
 function selectRebookService(v){
   rebookState.treatment=v;
   try{var _dl=document.getElementById('rebook-dep');if(_dl)_dl.innerHTML=_rbDepositLineHTML(v);}catch(e){}
+  _rbPayRefresh();
   refreshRebookTimes();   // her Square rules are per service, so the open times change with it
 }
 function selectRebookDate(key){
@@ -5812,9 +5847,10 @@ function renderRebook(){
     <textarea class="fi" aria-label="Note for ${_txt(client.providerFirst)}" placeholder="Optional: special requests, questions, scheduling notes..." style="height:80px;resize:none;line-height:1.6;" oninput="rebookState.note=this.value">${_txt(rebookState.note)}</textarea>
   </div>
 
+  <div id="rebook-pay">${_rbPayHTML(rebookState.treatment)}</div>
   <div style="padding:0 16px 24px;">
-    <button class="btnp" style="border-radius:10px;" onclick="submitRebook()">
-      <i class="ti ti-send" aria-hidden="true"></i> Send request to ${_txt(client.providerFirst)}
+    <button class="btnp" id="rebook-go" style="border-radius:10px;" onclick="submitRebook()">
+      ${_rbGoLabel()}
     </button>
   </div>`;
 }
@@ -5849,6 +5885,7 @@ function _dismissSuggestedTime(){
   nav('rebook');
 }
 let lastBookingId=null;
+function _rbCardErr(m){var el=document.getElementById('rb-card-msg');if(el){el.textContent=m;el.style.color='var(--c-red,#b3261e)';el.setAttribute('role','alert');try{el.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}}showToast(m,false);}
 function submitRebook(){
   if(!rebookState.date||!rebookState.time){
     showToast('Please pick a date and time first',false);
@@ -5875,10 +5912,12 @@ function submitRebook(){
     // address from our own server is ever turned into a button.
     const _dUrl=(res&&typeof res.depositUrl==='string'&&res.depositUrl.slice(0,8)==='https://')?res.depositUrl:'';
     const _dAmt=(res&&Number(res.depositAmount)>0)?Number(res.depositAmount):0;
-    const _depHTML=_dAmt?`<div id="rebook-deposit" style="width:100%;max-width:300px;background:var(--c-surf3);border:1.5px solid #f0e2c8;border-radius:12px;padding:12px 14px;margin:4px 0 8px;text-align:left;">
+    const _paidHTML=(res&&res.depositPaid>0)?`<div id="rebook-paid" style="width:100%;max-width:300px;font-size:13px;color:var(--c-ink);line-height:1.55;margin:4px 0 8px;text-align:center;"><i class="ti ti-circle-check" aria-hidden="true"></i> ${_txt(res.depositLabel||('Your '+_rbMoney(Number(res.depositPaid))+' deposit is paid.'))}</div>`:'';
+    const _cardHTML=(res&&typeof res.cardLine==='string'&&res.cardLine)?`<div id="rebook-cardline" style="width:100%;max-width:300px;font-size:13px;color:var(--c-mut);line-height:1.55;margin:4px 0 8px;text-align:center;">${_txt(res.cardLine)}</div>`:'';
+    const _depHTML=(res&&res.depositPaid>0)?(_paidHTML+_cardHTML):_cardHTML+(_dAmt?`<div id="rebook-deposit" style="width:100%;max-width:300px;background:var(--c-surf3);border:1.5px solid #f0e2c8;border-radius:12px;padding:12px 14px;margin:4px 0 8px;text-align:left;">
         <div style="font-size:13px;color:var(--c-ink);line-height:1.55;margin-bottom:${_dUrl?'10':'0'}px;">${_txt((res&&res.depositLabel)||('A '+_rbMoney(_dAmt)+' deposit holds this appointment and goes toward your treatment.'))}${_dUrl?'':' '+_txt(client.providerFirst)+' will send you a link to pay it.'}</div>
         ${_dUrl?`<a href="${_urlAttr(_dUrl)}" target="_blank" rel="noopener" class="btnp" style="display:flex;justify-content:center;align-items:center;gap:8px;border-radius:10px;text-decoration:none;"><i class="ti ti-credit-card" aria-hidden="true"></i> Pay the ${_rbMoney(_dAmt)} deposit</a>`:''}
-      </div>`:'';
+      </div>`:'');
     if(rebookState._sugg){try{localStorage.setItem('sc_suggestion_handled',rebookState._sugg);}catch(e){}client._suggestedBooking=null;delete rebookState._sugg;}
     S.innerHTML=`
     <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70vh;padding:24px;text-align:center;">
@@ -5904,14 +5943,35 @@ function submitRebook(){
     return;
   }
   if(client._real){
-    // Confirm the request actually reached the server before telling them it's sent.
-    S.innerHTML=_sendingHTML('Sending your request…');
-    _clientSubmit('booking',{treatment:booking.treatment,date:booking.date,dateLabel:booking.dateLabel,time:booking.time,note:booking.note,client:client.name,_idem:_bkStableIdem(booking)})
-      .then(function(res){
-        if(res&&res.duplicate)return;
-        if(res&&res.ok!==false){try{_bkClearIdem(booking);}catch(e){}_showRebookSent(res);}
-        else S.innerHTML=_submitFailedHTML('submitRebook()',"Couldn't send your request");
-      });
+    const _send=function(card){
+      // Confirm the request actually reached the server before telling them it's sent.
+      S.innerHTML=_sendingHTML(card&&_rbPayDep(booking.treatment)?'Paying your deposit…':'Sending your request…');
+      const _pl={treatment:booking.treatment,date:booking.date,dateLabel:booking.dateLabel,time:booking.time,note:booking.note,client:client.name,_idem:_bkStableIdem(booking)};
+      if(card){_pl.cardToken=card.token;_pl.cardInfo=card.info;_pl.cardConsent=!!card.consent;}
+      _clientSubmit('booking',_pl)
+        .then(function(res){
+          if(res&&res.duplicate)return;
+          if(res&&res.ok!==false){try{_bkClearIdem(booking);}catch(e){}_showRebookSent(res);}
+          // Square said no: back to the form with the reason. Nothing was sent to her.
+          else if(res&&res.error==='card'){renderRebook();_rbCardErr(res.message||'Your card could not be used. Please try again.');}
+          else S.innerHTML=_submitFailedHTML('submitRebook()',"Couldn't send your request");
+        });
+    };
+    if(!_rbPayNeed(booking.treatment))return _send(null);
+    // From the "suggested time" banner there is no card box on screen yet: show the form to finish.
+    if(!document.getElementById('rb-card-box')){renderRebook();showToast('Add your card to send this request',false);return;}
+    const _cons=document.getElementById('rb-consent');
+    if(_rbPayCfg().card&&_cons&&!_cons.checked){_rbCardErr('Please tick the box to save your card on file.');return;}
+    const _dep=_rbPayDep(booking.treatment),_c=_rbPayCfg(),_parts=String(client.name||'').trim().split(/\s+/);
+    const _vd={intent:_dep>0?(_c.card?'CHARGE_AND_STORE':'CHARGE'):'STORE',customerInitiated:true,sellerKeyedIn:false,
+      billingContact:{givenName:_parts[0]||'',familyName:_parts.slice(1).join(' '),email:String(client.email||''),phone:String(client.phone||'')}};
+    if(_dep>0){_vd.amount=(Math.round(_dep*100)/100).toFixed(2);_vd.currencyCode=_c.currency||'USD';}
+    const _btn=document.getElementById('rebook-go');if(_btn){_btn.disabled=true;_btn.textContent='Checking your card…';}
+    _rbPayInit().then(function(card){if(!card)throw new Error('nocard');return card.tokenize(_vd);}).then(function(r){
+      if(!r||r.status!=='OK'||!r.token){if(_btn){_btn.disabled=false;_btn.innerHTML=_rbGoLabel();}return _rbCardErr((r&&r.errors&&r.errors[0]&&r.errors[0].message)||'Please check your card details.');}
+      const cd=(r.details&&r.details.card)||{};
+      _send({token:r.token,info:{last4:cd.last4||'',expMonth:cd.expMonth||0,expYear:cd.expYear||0},consent:!!(_cons&&_cons.checked)});
+    },function(){if(_btn){_btn.disabled=false;_btn.innerHTML=_rbGoLabel();}_rbCardErr('Your card could not be checked. Please try again.');});
     return;
   }
   // demo provider (no live provider app) → simulate a confirmation shortly after
@@ -7467,6 +7527,8 @@ function _clientSubmit(kind,payload,_retried){
         // callers on critical paths (check-in, booking, forms) don't show a false "sent".
         if(!r.ok){
           if(r.status===413)return _clear({ok:false,error:'too-large'});
+          // The card was refused (or too many tries): never retried, the reason goes back to the screen.
+          if(r.status===402||(r.status===429&&kind==='booking'))return r.json().then(function(j){return _clear({ok:false,error:'card',message:(j&&typeof j.error==='string')?j.error.slice(0,200):''});},function(){return _clear({ok:false,error:'card'});});
           if(!_retried)return new Promise(function(res){setTimeout(res,1200);}).then(function(){return _clientSubmit(kind,payload,true);}).then(_clear);
           return {ok:false,error:'server'};
         }
@@ -7630,6 +7692,10 @@ function _applyRealClientData(j){
   p.services=Array.isArray(d.services)?d.services:[];   // provider's real service menu (for the request-appointment picker)
   // What each service needs up front (her Square's deposit, mirrored server-side). Numbers only.
   p.serviceDeposits={};try{if(d.serviceDeposits&&typeof d.serviceDeposits==='object')Object.keys(d.serviceDeposits).forEach(function(k){var v=Number(d.serviceDeposits[k]);if(isFinite(v)&&v>0&&v<=10000)p.serviceDeposits[k]=v;});}catch(e){}
+  // Card on the booking screen (2026-12-16): her Square's public app id and location, and whether she
+  // saves a card on file. Only these fields, checked, are kept.
+  p.bookingPay=null;try{var _bp=d.bookingPay;if(_bp&&typeof _bp==='object'&&typeof _bp.appId==='string'&&/^[A-Za-z0-9_-]{6,80}$/.test(_bp.appId)&&typeof _bp.locationId==='string'&&/^[A-Za-z0-9_-]{1,60}$/.test(_bp.locationId))
+    p.bookingPay={appId:_bp.appId,locationId:_bp.locationId,env:_bp.env==='production'?'production':'sandbox',currency:/^[A-Z]{3}$/.test(String(_bp.currency||''))?_bp.currency:'USD',card:_bp.card===true,policy:String(_bp.policy||'').slice(0,300)};}catch(e){p.bookingPay=null;}
   // Her own Square booking page, when she chose to take bookings there (prepayment, several services).
   p.squareBookingUrl=(typeof d.squareBookingUrl==='string'&&/^https:\/\/([a-z0-9-]+\.)*(squareup\.com|square\.site|square\.online|squareupsandbox\.com)(\/|$)/i.test(d.squareBookingUrl))?d.squareBookingUrl:'';
   // Store availability PER PROVIDER (like services) — it used to live on one global client field that
