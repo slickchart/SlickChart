@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-17k';
+const APP_BUILD='2026-12-17l';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -20675,7 +20675,11 @@ function renderSitePage(){
     ${h('10. Contact & policies','')}
     ${card([['showAddress','Show my address and a directions button',(bizInfo&&bizInfo.address)?'':'Add your address in Business info first.'],['showPhone','Show my phone number',(bizInfo&&bizInfo.phone)?'':'Add your phone in Business info first.'],['showEmail','Show my email',(bizInfo&&bizInfo.email)?'':'']].map(r=>`<div style="display:flex;align-items:center;gap:11px;padding:8px 0;"><div style="flex:1;"><div style="font-size:15px;color:var(--p-ink);">${r[1]}</div>${r[2]?`<div style="font-size:13px;color:var(--p-mut);">${r[2]}</div>`:''}</div>${togBtn(r[0]==='showAddress'?c.showAddress!==false:!!c[r[0]],`_siteSet('${r[0]}',!(${r[0]==='showAddress'?"_site.cfg.showAddress!==false":"_site.cfg."+r[0]}))`,r[1])}</div>`).join('')
       +`<div style="border-top:1px solid var(--p-line2);margin-top:6px;padding-top:10px;"><div style="font-size:15px;color:var(--p-ink);margin-bottom:6px;">Policies</div><div style="font-size:14px;color:var(--p-mut);line-height:1.5;white-space:pre-line;margin-bottom:8px;">${_fileEsc(c.policies||'Cancellation, late arrival, deposits. Optional.')}</div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="${c.policies?'btng':'btnp'}" style="padding:7px 12px;font-size:14px;border-radius:8px;" onclick="_siteEditPolicyBuilder()"><i class="ti ti-list-check"></i> ${c.policies?'Choose again':'Choose my policies'}</button>${c.policies?'<button class="btng" style="padding:7px 12px;font-size:14px;" onclick="_siteEditPolicies()">Edit text</button>':''}</div></div>`)}
-  </div>`;
+  </div>
+  ${slug?`<div id="site-prevbar" style="position:sticky;bottom:0;z-index:3;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--p-bg);border-top:1px solid var(--p-line);display:flex;gap:8px;">
+    <button class="btnp" style="flex:1;border-radius:10px;justify-content:center;min-height:48px;font-size:16px;" onclick="_sitePreview()"><i class="ti ti-eye"></i> ${c.on?'View my page':'Preview my page'}</button>
+    ${c.on?`<button class="btng" style="flex:0 0 auto;min-height:48px;" onclick="_shareOrCopy('${full}','${_jsAttr((bizInfo&&bizInfo.name)||'My page')}')" aria-label="Share my page"><i class="ti ti-share"></i></button>`:''}
+  </div>`:''}`;
 }
 function _siteDefaultHeadline(){const bi=bizInfo||{},tr=_siteTrade(),pl=[bi.city,bi.state].map(x=>String(x||'').trim()).filter(Boolean).join(', ');return tr&&pl?tr+' in '+pl:(tr||pl||'');}
 async function _siteToggle(){
@@ -21071,12 +21075,13 @@ function _siteEditSvc(name){
       ${_siteQ('Photos of '+_fileEsc(name),ph.length?ph.length+' photo'+(ph.length===1?'':'s')+' on this page.':'Add 1 or more. Photos you add here also go in your portfolio.')}
       ${ph.length?`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;">${ph.slice(0,8).map(p=>`<img src="${_fileEsc(_sitePhotoUrl(p.id))}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;">`).join('')}</div>`:''}
       <button type="button" class="btng" data-ph><i class="ti ti-photo-plus"></i> Add a photo</button>
-      ${_site.cfg.on?`<div><button type="button" class="btng" data-view style="margin-top:14px;"><i class="ti ti-eye"></i> View this page</button></div>`:''}`;
+      <div><button type="button" class="btng" data-view style="margin-top:14px;"><i class="ti ti-eye"></i> Preview this page</button></div>`;
     const ta=box.querySelector('#svc-t');
     ta.oninput=()=>{st.text=ta.value;const n=_siteNoBr(ta.value).replace(/\s+/g,' ').length,el=box.querySelector('#svc-n');el.textContent=n>=_SITE_SVC_MIN?'✓ Enough words for Google':n+' of '+_SITE_SVC_MIN+' characters for Google';el.style.color=n>=_SITE_SVC_MIN?'var(--p-green)':'var(--p-mut)';};
     box.querySelector('[data-help]').onclick=()=>{st.text=ta.value;_siteSvcQs(name,mins,t=>{st.text=t;draw();});};
     box.querySelector('[data-ph]').onclick=()=>{st.text=ta.value;_sitePickPhotos('svc:'+name,()=>draw());};
-    const v=box.querySelector('[data-view]');if(v)v.onclick=()=>window.open(url,'_blank','noopener');
+    const v=box.querySelector('[data-view]');if(v)v.onclick=()=>{st.text=ta.value;const t=String(st.text||'').trim();const sv=Object.assign({},_site.cfg.svc||{});if(t)sv[k]=t.slice(0,2500);else delete sv[k];_site.cfg.svc=sv;
+      _siteSave(true).then(()=>{try{window.open(url+(_site.cfg.on?'':'?preview='+encodeURIComponent(_site.previewKey||'')),'_blank','noopener');}catch(e){}});};
   };
   draw();
 }

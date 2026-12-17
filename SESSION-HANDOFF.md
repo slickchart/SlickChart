@@ -12141,3 +12141,5 @@ Ashley: "build in those 2 saved for later items. also we should add in a shop th
   test-site-svc-app.mjs (21, Chromium+WebKit, 390+1280), test-site-svc-shop-ui.mjs (both engines),
   test-site-book-page.mjs (+6 service-address cases). Crons do not run on previews: review requests
   only start after promotion.
+
+- 2026-12-17l: Ashley asked for an easy "preview my page" button. Your page now has a sticky "Preview my page" (or "View my page" + Share when live) bar at the bottom of the screen at every scroll position, and the service-page editor has "Preview this page" (saves first, uses her preview key when the page is off).
