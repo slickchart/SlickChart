@@ -6,6 +6,12 @@ and sends people to it.
 
 Files are `YYYY-MM-DD-slickchart.txt` and `YYYY-MM-DD-build.txt`, plain text, ready to paste.
 
+## The Content Team & Board: every piece passes its gate (Ashley's rule, 2026-12-16)
+
+Every post, page edit, Google Business post, listing, pin and caption passes the gate in
+`content-board/charter.md` before it ships, and the daily runs work the Now items in
+`content-board/plan.md`. Read both first. Write the result in the commit message ("Board: pass", or what changed).
+
 ## The rules Ashley set
 
 1. **Use as close to the 1500 character limit as possible.** Target **1480 to 1499**. A short GBP
