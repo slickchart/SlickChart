@@ -86,6 +86,15 @@ res.push(['shop counts only products she switched on with a way to buy', /2 prod
 await p.click('button[aria-label="Show my shop"]'); await p.waitForTimeout(800);
 res.push(['the shop switch saves the section on', server.cfg.sections.find(s => s.id === 'shop').on === true]);
 res.push(['headings renumbered', /6\. Shop/.test(await txt()) && /10\. Contact & policies/.test(await txt())]);
+// "Preview my page" stays on screen wherever she has scrolled, and opens her page with her preview key
+await p.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null; }; });
+for (const y of [0, 1500, 99999]) {
+  await p.evaluate(y => { window.scrollTo(0, y); const sc = document.scrollingElement; (document.getElementById('S').closest('[style*="overflow"]') || sc).scrollTop = y; }, y); await p.waitForTimeout(250);
+  res.push(['preview button on screen at scroll ' + y, await p.evaluate(() => { const b = document.querySelector('#site-prevbar button'); if (!b) return false; const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && /Preview my page/.test(b.textContent); })]);
+}
+await p.click('#site-prevbar button'); await p.waitForTimeout(800);
+res.push(['preview opens her page with her preview key', await p.evaluate(() => (window.__opened || []).some(u => /\/book\/glow-studio\?preview=123\.abc$/.test(u))), await p.evaluate(() => JSON.stringify(window.__opened))]);
+await p.evaluate(() => window.scrollTo(0, 1500)); await p.waitForTimeout(200); await p.screenshot({ path: '/tmp/prevbar-' + W + '.png' });
 res.push(['no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)]);
 await p.setViewportSize({ width: W, height: 5200 }); await p.waitForTimeout(300); await p.screenshot({ path: '/tmp/site-svc-app-' + W + '.png', fullPage: true });
 res.push(['no page errors', !errs.length, errs.join('|')]);
