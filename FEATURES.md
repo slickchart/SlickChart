@@ -108,6 +108,10 @@ saved anywhere", not "does this always call that".
 | `_billingHTML` | `/api/billing-status` | via `_loadBillingStatus` |
 | `_billingHTML` | `/api/create-portal-session` | via `_openBillingPortal` |
 | `_billingHTML` | `/api/feedback` | via `_cancelAskSend` |
+| `_bookCardPolicy` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookCardPolicy` | `/api/square/connection` | via `_bookCheckSquare` |
+| `_bookCardToggle` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookCardToggle` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookCheckSquare` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_bookCheckSquare` | `/api/square/connection` | direct |
 | `_bookDepositAmount` | `/api/consult-slug` | via `_setConsultSlug` |
@@ -677,6 +681,7 @@ saved anywhere", not "does this always call that".
 | `_refMoment` | `/api/referral` | via `_refLoad` |
 | `_refNudge` | `/api/referral` | via `_refLoad` |
 | `_refShare` | `/api/referral` | via `_refLoad` |
+| `_refundBookingDeposit` | `/api/square/refund` | direct |
 | `_reloadTopLevelStores` | `/api/google-cal` | via `_gcalPush` |
 | `_remClearDone` | `/api/provider-push` | via `_pushDisable` |
 | `_remDelete` | `/api/provider-push` | via `_pushDisable` |
@@ -1322,11 +1327,6 @@ saved anywhere", not "does this always call that".
 | `renderWriteNote` | `/api/referral` | via `_refLoad` |
 | `renderWriteNote` | `/api/square/catalog` | via `_autoSyncCatalog` |
 | `replayOnboarding` | `/api/square/connection` | via `_sqConnState` |
-| `requestCard` | `/api/clients` | via `_syncSpecificClientsToServer` |
-| `requestCard` | `/api/provider-message` | via `_sendProviderMessageToClient` |
-| `requestCard` | `/api/square/appointments` | via `_loadSquareAppts` |
-| `requestCard` | `/api/square/book` | via `_reqSyncOut` |
-| `requestCard` | `/api/square/booking-options` | via `_reqSyncOut` |
 | `resendFormToClient` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `resendRoutine` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `resendRoutine` | `/api/square/catalog` | via `_autoSyncCatalog` |

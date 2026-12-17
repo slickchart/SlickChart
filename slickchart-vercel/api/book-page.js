@@ -102,6 +102,12 @@ export default async function handler(req, res) {
     if (!hours) { res.status(404).send(notActive()); return; }
     const services = await getServices(prov.id, cfg);
     const openDays = openDayKeys(hours);
+    // Card on the page (2026-12-16): the deposit is paid, and/or the card saved, BEFORE the booking is
+    // made. Only when her Square can take it; otherwise the page works as before (pay link after).
+    let PAY = null;
+    if (cfg.cardOnFile || services.some(sv => serviceDeposit(sv, cfg) > 0)) {
+      try { const pc = await (await import('../lib/booking-pay.js')).bookingPayConfig(prov.id); if (pc) PAY = Object.assign(pc, { card: !!cfg.cardOnFile, policy: cfg.cardPolicy || '' }); } catch (e) { PAY = null; }
+    }
     // Her time zone, so a client somewhere else is told the times are hers (2026-11-20 sweep: a client in
     // another zone saw "10:00 AM" with nothing saying whose 10 o'clock). Only from what her app saved; no
     // Square call here. Unknown = no note, as before.
@@ -155,6 +161,12 @@ export default async function handler(req, res) {
     <div class="hours"><div style="margin-bottom:5px;"><b>Hours</b></div>${hoursHtml}</div>
     <label for="f-note">Anything to share before your visit (optional)</label>
     <textarea class="f" id="f-note" placeholder="First time, something you're working on, a question…"></textarea>
+    <div id="paybox" style="display:none;">
+      <label>Card</label>
+      <div id="card-box" style="min-height:56px;"></div>
+      <div id="cardmsg" class="muted" style="margin:-4px 0 12px;">Your card goes straight to Square. This page never sees the number.</div>
+      ${PAY && PAY.card ? `<label style="display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:14px;line-height:1.5;color:inherit;margin:0 0 16px;cursor:pointer;"><input type="checkbox" id="f-consent" style="width:20px;height:20px;flex-shrink:0;margin-top:1px;accent-color:var(--accent);"><span>Save my card on file with ${esc(bizName)} through Square.${PAY.policy ? ' ' + esc(PAY.policy) : ''}</span></label>` : ''}
+    </div>
     <button class="btn" id="go" type="button">Request this time</button>
     <button class="share" id="fu-skip" type="button" style="display:none;margin-top:12px;">Skip for now, I’ll book my follow-ups later</button>
   </div>
@@ -163,6 +175,7 @@ export default async function handler(req, res) {
 
     const boot = `<script>
 var SLUG=${jsStr(slug)}, MODE=${jsStr(cfg.mode)}, BIZ=${jsStr(bizName)}, OPEN=${jsonForScript(openDays)},
+    PAY=${jsonForScript(PAY)},
     TZ=${jsStr(tz)}, HORIZON=${cfg.horizonDays}, LEAD=${Math.max(0, parseInt(cfg.leadHours, 10) || 0)}, ACCENT=${jsStr(accent)}, DONEIC='\\u2713';
 // name → {mins, deposit}, so the page can say what each one costs in time and money up front.
 var SVC=${jsonForScript(services.reduce((m, sv) => { m[sv.name] = { mins: serviceMins(sv, cfg), dep: serviceDeposit(sv, cfg), desc: String(sv.desc || '').slice(0, 600), fu: followUpsFor(cfg, sv.name), adds: addOnsFor(cfg, sv.name) }; return m; }, {}))};
@@ -192,7 +205,28 @@ function nice(v){try{return new Date(v+'T12:00:00').toLocaleDateString('en-US',{
 // Follow-up visits (2026-12-08). After a service with follow-ups is booked, the same form asks for each
 // one in turn, limited to the window she set after the visit before it. Each is an ordinary booking.
 var FUP=null, DONE=[];
-function btnText(){return (MODE==='instant'?'Book this ':'Request this ')+(FUP?'follow-up':'time');}
+function depNow(){var s=SVC[$('f-svc').value]||{};return (PAY&&s.dep>0)?s.dep:0;}
+function money(n){n=Math.round((+n||0)*100)/100;return '$'+(n%1?n.toFixed(2):String(n));}
+function btnText(){var d=depNow();if(d)return 'Pay '+money(d)+' deposit and '+(MODE==='instant'?'book':'request');return (MODE==='instant'?'Book this ':'Request this ')+(FUP?'follow-up':'time');}
+// CARD ON THE PAGE (2026-12-16). Square's own card box (Web Payments SDK): the number is typed into
+// Square's frame and we only ever get a one-time token. Loaded only when this booking needs a card.
+function needPay(){return !!(PAY&&(PAY.card||depNow()>0));}
+var CARDP=null;
+function initCard(){
+  if(CARDP)return CARDP;
+  CARDP=new Promise(function(ok,bad){
+    if(window.Square)return ok();
+    var sc=document.createElement('script');
+    sc.src=PAY.env==='production'?'https://web.squarecdn.com/v1/square.js':'https://sandbox.web.squarecdn.com/v1/square.js';
+    sc.onload=function(){ok();}; sc.onerror=function(){bad(new Error('load'));};
+    document.head.appendChild(sc);
+  }).then(function(){return window.Square.payments(PAY.appId,PAY.locationId);})
+    .then(function(p){return p.card();})
+    .then(function(c){return c.attach('#card-box').then(function(){return c;});})
+    .catch(function(e){CARDP=null;var m=$('cardmsg');if(m)m.textContent='The card box did not load. Please check your connection and refresh the page.';throw e;});
+  return CARDP;
+}
+function payUI(){var n=needPay();$('paybox').style.display=n?'':'none';if(n)initCard().catch(function(){});$('go').textContent=btnText();}
 function fuWin(){return FUP?{a:addDays(FUP.prev,FUP.minW*7),b:addDays(FUP.prev,FUP.maxW*7)}:null;}
 // Follow-up-only services are taken out of the main list on load and put back for their follow-up step.
 var FUONLY={};
@@ -214,7 +248,8 @@ function finish(skipped){
   var rows=DONE.map(function(d){
     var durl=String(d.depositUrl||''); if(durl.slice(0,8)!=='https://')durl='';
     return '<div style="text-align:left;border-top:1px solid rgba(0,0,0,.08);padding:12px 0;"><b>'+eh(d.when)+'</b><br><span class="muted">'+eh(d.svc)+(d.confirmed?' \u00b7 booked':' \u00b7 waiting for '+eh(BIZ)+' to confirm')+'</span>'
-      +(durl?'<p style="font-size:14px;color:#6b5d52;line-height:1.6;margin:10px 0 10px;">'+eh(d.depositLabel||'A deposit is needed to hold this appointment.')+'</p><a class="btn" style="display:block;text-decoration:none;text-align:center;" href="'+eh(durl)+'">Pay the deposit</a>':'')+'</div>';
+      +(durl?'<p style="font-size:14px;color:#6b5d52;line-height:1.6;margin:10px 0 10px;">'+eh(d.depositLabel||'A deposit is needed to hold this appointment.')+'</p><a class="btn" style="display:block;text-decoration:none;text-align:center;" href="'+eh(durl)+'">Pay the deposit</a>':'')
+      +(!durl&&d.paid?'<br><span class="muted">'+eh(d.paid)+'</span>':'')+'</div>';
   }).join('');
   var one=DONE.length===1, d0=DONE[0];
   var msg=one
@@ -224,9 +259,12 @@ function finish(skipped){
   var later=skipped?'<p style="margin-top:14px;">You can book your follow-up visits any time on this same page.</p>':'';
   var dep='';
   if(one){var durl=String(d0.depositUrl||''); if(durl.slice(0,8)!=='https://')durl='';
-    dep=durl?('<div style="margin-top:20px;"><p style="font-size:14px;color:#6b5d52;line-height:1.6;margin-bottom:12px;">'+eh(d0.depositLabel||'A deposit is needed to hold this appointment.')+'</p><a class="btn" style="display:block;text-decoration:none;text-align:center;" href="'+eh(durl)+'">Pay the deposit</a></div>'):'';}
+    dep=durl?('<div style="margin-top:20px;"><p style="font-size:14px;color:#6b5d52;line-height:1.6;margin-bottom:12px;">'+eh(d0.depositLabel||'A deposit is needed to hold this appointment.')+'</p><a class="btn" style="display:block;text-decoration:none;text-align:center;" href="'+eh(durl)+'">Pay the deposit</a></div>'):'';
+    if(!durl&&d0.paid)dep+='<p id="paidline" style="margin-top:14px;">'+eh(d0.paid)+'</p>';}
+  var cl='';DONE.forEach(function(d){if(d.cardLine)cl=d.cardLine;});
+  var cardHtml=cl?'<p id="cardline" style="margin-top:14px;">'+eh(cl)+'</p>':'';
   document.querySelector('.wrap').innerHTML='<div class="done"><div class="ic">'+DONEIC+'</div><h2>'
-    +(allOk?'You\u2019re booked':'Request sent')+'</h2><p>'+msg+'</p>'+(one?dep:'<div style="margin-top:16px;">'+rows+'</div>')+later
+    +(allOk?'You\u2019re booked':'Request sent')+'</h2><p>'+msg+'</p>'+(one?dep:'<div style="margin-top:16px;">'+rows+'</div>')+cardHtml+later
     +'<button class="share" type="button" onclick="shareBook()" style="margin-top:22px;">Know someone who would love '+eh(BIZ)+'? Send them this page</button></div>';
   window.scrollTo(0,0);
 }
@@ -303,7 +341,8 @@ function onSvc(){
   var ds=$('svcdesc'); if(ds){ ds.textContent=s.desc||''; ds.style.display=s.desc?'':'none'; }
   var d=$('depnote');
   if(d){ d.style.display=(s.dep>0)?'':'none';
-    if(s.dep>0)d.textContent='This one needs a $'+s.dep+' deposit. You\\u2019ll get a link to pay it as soon as you book.'; }
+    if(s.dep>0)d.textContent=PAY?('This one needs a '+money(s.dep)+' deposit, paid with your card to hold your time.'+(MODE==='instant'?'':' If '+BIZ+' can\\u2019t fit you in, it is refunded.')):('This one needs a $'+s.dep+' deposit. You\\u2019ll get a link to pay it as soon as you book.'); }
+  payUI();
   onDate();
 }
 function onDate(){
@@ -361,12 +400,32 @@ $('go').addEventListener('click',function(){
   ${cfg.requirePhone ? "if(!phone)return show('Please add a phone number.');" : ''}
   var t=timeValue();
   if(!$('f-date').value||!t)return show(MODE==='instant'?'Please pick a time.':'Please pick a day and time.');
-  var b=$('go'); b.disabled=true; b.textContent='Sending\\u2026';
+  var cons=$('f-consent');
+  if(needPay()&&PAY.card&&cons&&!cons.checked)return show('Please tick the box to save your card on file.');
+  var b=$('go'); b.disabled=true; b.textContent=needPay()?'Checking your card\\u2026':'Sending\\u2026';
+  if(!needPay())return send(name,email,phone,t,null);
+  var dep=depNow(), parts=name.split(/\\s+/);
+  var vd={intent:dep>0?(PAY.card?'CHARGE_AND_STORE':'CHARGE'):'STORE',customerInitiated:true,sellerKeyedIn:false,
+    billingContact:{givenName:parts[0]||'',familyName:parts.slice(1).join(' '),email:email,phone:phone}};
+  if(dep>0){vd.amount=(Math.round(dep*100)/100).toFixed(2);vd.currencyCode=PAY.currency||'USD';}
+  initCard().then(function(c){return c.tokenize(vd);}).then(function(r){
+    if(!r||r.status!=='OK'||!r.token){
+      var m=(r&&r.errors&&r.errors[0]&&r.errors[0].message)||'Please check your card details.';
+      b.disabled=false; b.textContent=btnText(); return show(m);
+    }
+    var cd=(r.details&&r.details.card)||{};
+    send(name,email,phone,t,{token:r.token,info:{last4:cd.last4||'',expMonth:cd.expMonth||0,expYear:cd.expYear||0}});
+  },function(){ b.disabled=false; b.textContent=btnText(); show('Your card could not be checked. Please try again.'); });
+});
+function send(name,email,phone,t,card){
+  var b=$('go'); b.textContent=card&&depNow()?'Paying\\u2026':'Sending\\u2026';
   var svcNow=$('f-svc').value, dayNow=$('f-date').value, note=$('f-note').value.trim();
   if(FUP)note=('Follow-up '+(FUP.i+1)+' of '+FUP.n+' after '+FUP.first+' on '+nice(FUP.start)+'.'+(note?' '+note:''));
+  var cons=$('f-consent');
   fetch('/api/book-request',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({slug:SLUG,name:name,email:email,phone:phone,service:svcNow,
-      date:dayNow,time:t,note:note,adds:FUP?[]:ADDS.slice()})})
+      date:dayNow,time:t,note:note,adds:FUP?[]:ADDS.slice(),
+      cardToken:card?card.token:undefined,cardInfo:card?card.info:undefined,cardConsent:!!(cons&&cons.checked)})})
     .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j||{}};},function(){return {ok:false,j:{}};});})
     .then(function(x){
       if(!x.ok||!x.j.ok){
@@ -374,7 +433,7 @@ $('go').addEventListener('click',function(){
         if(x.j&&x.j.code==='taken'&&MODE==='instant'){ show(x.j.error); loadSlots($('f-date').value); return; }
         return show((x.j&&x.j.error)||'Something went wrong. Please try again.');
       }
-      DONE.push({when:x.j.when,confirmed:!!x.j.confirmed,depositUrl:x.j.depositUrl,depositLabel:x.j.depositLabel,svc:svcNow+(!FUP&&ADDS.length?' + '+ADDS.join(', '):'')});
+      DONE.push({when:x.j.when,confirmed:!!x.j.confirmed,depositUrl:x.j.depositUrl,depositLabel:x.j.depositLabel,paid:x.j.depositPaid>0?x.j.depositLabel:'',cardLine:x.j.cardLine||'',svc:svcNow+(!FUP&&ADDS.length?' + '+ADDS.join(', '):'')});
       var sv=SVC[svcNow]||{};
       if(!FUP&&sv.fu&&SVC[sv.fu.svc])FUP={svc:sv.fu.svc,n:sv.fu.n,minW:sv.fu.minW,maxW:sv.fu.maxW,i:0,prev:dayNow,start:dayNow,first:svcNow};
       else if(FUP){FUP.i++;FUP.prev=dayNow;}
@@ -382,7 +441,7 @@ $('go').addEventListener('click',function(){
       finish(false);
     })
     .catch(function(){ b.disabled=false; b.textContent=btnText(); show('Couldn\\u2019t reach the server. Please try again.'); });
-});
+}
 if(MODE==='instant')$('go').textContent='Book this time';
 $('fu-skip').addEventListener('click',function(){ finish(true); });
 // A Book button on one service of her page opens the form on that service.

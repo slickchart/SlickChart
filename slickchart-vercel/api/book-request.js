@@ -32,6 +32,7 @@ function burstOk(key, limit, windowMs) {
   return true;
 }
 function norm(s) { return String(s || '').trim().toLowerCase(); }
+function money(n) { const v = Math.round((+n || 0) * 100) / 100; return (v % 1) ? v.toFixed(2) : String(v); }
 function initialsOf(n) {
   const p = String(n || '').trim().split(/\s+/).filter(Boolean);
   return ((p[0] || '?')[0] + (p[1] ? p[1][0] : '')).toUpperCase();
@@ -49,6 +50,11 @@ export default async function handler(req, res) {
   const date = isoDay(b.date);
   const time = String(b.time || '').trim().slice(0, 20);
   const note = String(b.note || '').trim().slice(0, 1000);
+  // Square's one-time card token from the page (never a card number), and their yes to saving it.
+  const cardToken = String(b.cardToken || '').trim().slice(0, 600);
+  const cardConsent = b.cardConsent === true;
+  const ci = (b.cardInfo && typeof b.cardInfo === 'object') ? b.cardInfo : {};
+  const cardInfo = { last4: String(ci.last4 || '').replace(/\D/g, '').slice(0, 4), expMonth: parseInt(ci.expMonth, 10) || 0, expYear: parseInt(ci.expYear, 10) || 0 };
 
   if (!slug) { res.status(400).json({ error: 'Missing link.' }); return; }
   if (!name) { res.status(400).json({ error: 'Please add your name.' }); return; }
@@ -163,10 +169,48 @@ export default async function handler(req, res) {
     // Google Calendar Square feeds. Keyed on this person + slot, so a retry or double tap gets the same
     // Square booking back rather than a second one. If Square will not take it, the booking still
     // stands here and her app finishes it from her side (squareBookingId tells it whether to).
+    // PAID BEFORE IT IS BOOKED (Ashley, 2026-12-16: "they cannot book until the deposit is paid, not
+    // after"), and the card saved on file when she asks for that. Nothing below runs until Square says
+    // yes: a declined card books nothing. Only when she cannot take a card on the page (no Square, or
+    // card entry not set up) does it fall back to the pay link after booking, as before.
+    let depositAmount = serviceDeposit(svc, cfg);
+    let pay = null;          // what Square did: { paymentId, paid, customerId, card }
+    let payNeeded = false;
+    if (depositAmount > 0 || cfg.cardOnFile) {
+      // Loaded here, so a fault in the payment code can never take every booking down with it.
+      let BP = null; try { BP = await import('../lib/booking-pay.js'); } catch (e) { console.error('[book-request] booking-pay:', e && e.message); }
+      let pc = null; try { pc = BP && await BP.bookingPayConfig(prov.id); } catch (e) {}
+      if (pc) {
+        payNeeded = true;
+        // A retry of a booking that already went through: never charge twice. The stored event says what was paid.
+        let prior = null;
+        try {
+          // The id logEventOnce gives this booking (lib/clients _logEventRow).
+          const eid = 'ev_idem_' + (String(prov.id) + '_' + String(clientId)).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48) + '_' + bkKey.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+          const rows = eid ? await q`SELECT payload FROM client_events WHERE id = ${eid} AND provider_id = ${prov.id} LIMIT 1` : [];
+          if (rows[0]) prior = rows[0].payload || {};
+        } catch (e) {}
+        if (prior) {
+          pay = { paymentId: prior.depositPaymentId || '', paid: prior.depositPaid || 0, customerId: prior.squareCustomerId || '', card: prior.card || null, cardSaved: !!(prior.card && prior.card.saved), again: true };
+        } else {
+          if (!cardToken) { res.status(402).json({ error: depositAmount > 0 ? 'Please add your card to pay the deposit.' : 'Please add your card.', code: 'needcard' }); return; }
+          if (cfg.cardOnFile && !cardConsent) { res.status(400).json({ error: 'Please tick the box to let them keep your card on file.', code: 'consent' }); return; }
+          // A public card form is what card testers look for: a few tries per person, and a cap per link.
+          if (!burstOk('bkpay:' + ip, 5, 600000) || !burstOk('bkpayslug:' + slug, 30, 3600000)) {
+            res.status(429).json({ error: 'Too many card tries. Please wait a few minutes and try again, or contact them to book.', code: 'cardlimit' }); return;
+          }
+          const r = await BP.payForBooking(prov.id, { name, email, phone, token: cardToken, amount: depositAmount, saveCard: !!cfg.cardOnFile,
+            serviceName: treatment, clientId, key: bkKey, cardInfo });
+          if (!r || !r.ok) { res.status(402).json({ error: (r && r.error) || 'Your card could not be used. Please try again.', code: (r && r.code) || 'declined' }); return; }
+          pay = r;
+        }
+      }
+    }
+
     let squareBookingId = '';
     if (confirmed) {
       try {
-        const sq = await squareBookInstant(prov.id, { date, time, serviceName: treatment, name, email, phone, key: bkKey, extraMins, sellerNote: addsLine });
+        const sq = await squareBookInstant(prov.id, { date, time, serviceName: treatment, name, email, phone, key: bkKey, extraMins, sellerNote: addsLine, customerId: (pay && pay.customerId) || '' });
         if (sq && sq.ok && sq.id) squareBookingId = sq.id;
         else if (sq && sq.why && sq.why !== 'no square') console.error('[book-request] not added to Square:', sq.why);
       } catch (e) { console.error('[book-request] Square booking failed:', e && e.message); }
@@ -177,8 +221,13 @@ export default async function handler(req, res) {
       note: addsLine ? (addsLine + (note ? '\n' + note : '')) : note,
       addOns: adds.length ? adds : undefined,
       via: 'booking-link', autoConfirmed: confirmed,
-      depositAmount: serviceDeposit(svc, cfg) || undefined,
-      squareBookingId: squareBookingId || undefined
+      depositAmount: depositAmount || undefined,
+      squareBookingId: squareBookingId || undefined,
+      // Paid on the page (lib/booking-pay): her app shows "Deposit paid" and can refund it if she declines.
+      depositPaid: (pay && pay.paid) || undefined,
+      depositPaymentId: (pay && pay.paymentId) || undefined,
+      squareCustomerId: (pay && pay.customerId) || undefined,
+      card: (pay && pay.card) ? { brand: pay.card.brand || '', last4: pay.card.last4 || '', saved: !!pay.cardSaved || undefined } : undefined
     }, bkKey);
     const firstTime = !!(logged && logged.inserted);
 
@@ -188,13 +237,17 @@ export default async function handler(req, res) {
 
     // A deposit, if she asks for one and has Square to take it. Never fatal: a link we could not mint
     // must not cost her the appointment — she can chase it herself.
-    let depositUrl = '', depositAmount = serviceDeposit(svc, cfg);
-    if (depositAmount > 0) {
+    let depositUrl = '';
+    if (depositAmount > 0 && !payNeeded) {
       try { depositUrl = await depositLinkFor(prov.id, { amount: depositAmount, serviceName: treatment, email, clientId, idem: logged && logged.id }); }
       catch (e) { depositUrl = ''; }
     }
-    const depositLabel = depositUrl
-      ? (cfg.depositLabel || ('A $' + depositAmount + ' deposit holds this appointment.'))
+    const paidAmt = pay && pay.paid;
+    const depositLabel = paidAmt
+      ? ('Your $' + money(paidAmt) + ' deposit is paid.')
+      : (depositUrl ? (cfg.depositLabel || ('A $' + depositAmount + ' deposit holds this appointment.')) : '');
+    const cardLine = (pay && pay.cardSaved && pay.card && pay.card.last4)
+      ? ('Your card ending ' + pay.card.last4 + ' is saved on file.' + (cfg.cardPolicy ? (' ' + cfg.cardPolicy) : ''))
       : '';
 
     // Emails. Both are optional — a provider on Square already gets confirmations from Square and
@@ -217,8 +270,8 @@ export default async function handler(req, res) {
           to: email,
           replyTo: prov.email || undefined,   // answering reaches HER, not our support inbox
           subject: (confirmed ? 'Booked: ' : 'Request sent: ') + when + ' — ' + bizName,
-          html: bookingGuestEmailHtml({ bizName, name, when, treatment: forLabel, confirmed, note: cfg.note, depositUrl, depositLabel, address: addr, phone: biz.phone, manageUrl }),
-          text: bookingGuestEmailText({ bizName, name, when, treatment: forLabel, confirmed, note: cfg.note, depositUrl, depositLabel, address: addr, phone: biz.phone, manageUrl })
+          html: bookingGuestEmailHtml({ bizName, name, when, treatment: forLabel, confirmed, note: cfg.note, depositUrl, depositLabel, address: addr, phone: biz.phone, manageUrl, paidLine: [paidAmt ? depositLabel : '', cardLine].filter(Boolean).join(' ') }),
+          text: bookingGuestEmailText({ bizName, name, when, treatment: forLabel, confirmed, note: cfg.note, depositUrl, depositLabel, address: addr, phone: biz.phone, manageUrl, paidLine: [paidAmt ? depositLabel : '', cardLine].filter(Boolean).join(' ') })
         });
       } catch (e) { console.error('[book-request] guest email failed:', e && e.message); }
     }
@@ -253,7 +306,7 @@ export default async function handler(req, res) {
       } catch (e) { console.error('[book-request] push failed:', e && e.message); }
     }
 
-    res.status(200).json({ ok: true, confirmed, when, treatment, depositUrl, depositLabel });
+    res.status(200).json({ ok: true, confirmed, when, treatment, depositUrl, depositLabel, depositPaid: paidAmt || 0, cardLine });
   } catch (e) {
     console.error('[book-request] failed:', e && e.stack || e);
     res.status(500).json({ error: 'Something went wrong. Please try again.' });

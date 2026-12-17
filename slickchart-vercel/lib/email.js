@@ -238,7 +238,7 @@ export function consultLeadEmailText({ providerName, name, email, phone, message
 // `confirmed` is the difference between the two states the link can produce: instant mode books the
 // slot outright, request mode asks. The wording has to be honest about which happened, because
 // "You're booked" for something she hasn't agreed to yet is how someone turns up to a locked door.
-export function bookingGuestEmailHtml({ bizName, name, when, treatment, confirmed, note, depositUrl, depositLabel, address, phone, manageUrl }) {
+export function bookingGuestEmailHtml({ bizName, name, when, treatment, confirmed, note, depositUrl, depositLabel, address, phone, manageUrl, paidLine }) {
   const first = (String(name || '').trim().split(/\s+/)[0]) || 'there';
   const head = confirmed ? 'You’re booked' : 'Request sent';
   const lede = confirmed
@@ -259,6 +259,7 @@ export function bookingGuestEmailHtml({ bizName, name, when, treatment, confirme
         <div style="font-size:14px;line-height:1.6;color:#3a3a3a;margin-bottom:11px;">${esc(depositLabel || 'A deposit is needed to hold this appointment.')}</div>
         <a href="${depositUrl}" style="background:#26c1b0;color:#03201e;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:10px;display:inline-block;font-size:14px;">Pay the deposit</a>
       </div>` : ''}
+      ${(!depositUrl && paidLine) ? `<div style="background:#eef6f4;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.6;color:#3a3a3a;margin-bottom:18px;">${esc(paidLine)}</div>` : ''}
       ${note ? `<div style="background:#eef6f4;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.6;color:#3a3a3a;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:18px;">${esc(note)}</div>` : ''}
       ${manageUrl ? `<div style="margin-bottom:16px;"><a href="${esc(manageUrl)}" style="background:#ffffff;color:#0a1719;border:1.5px solid #cfdcd8;text-decoration:none;font-weight:700;padding:11px 22px;border-radius:10px;display:inline-block;font-size:14px;">Change or cancel</a></div>
       <p style="font-size:13px;line-height:1.7;color:#7a948c;margin:0;">Or just reply to this email. It goes straight to ${esc(bizName)}.</p>`
@@ -266,7 +267,7 @@ export function bookingGuestEmailHtml({ bizName, name, when, treatment, confirme
     </div>
   </div>`;
 }
-export function bookingGuestEmailText({ bizName, name, when, treatment, confirmed, note, depositUrl, depositLabel, address, phone, manageUrl }) {
+export function bookingGuestEmailText({ bizName, name, when, treatment, confirmed, note, depositUrl, depositLabel, address, phone, manageUrl, paidLine }) {
   const first = (String(name || '').trim().split(/\s+/)[0]) || 'there';
   const lines = [confirmed ? 'You’re booked' : 'Request sent', ''];
   lines.push('Hi ' + first + ' — ' + (confirmed
@@ -278,6 +279,7 @@ export function bookingGuestEmailText({ bizName, name, when, treatment, confirme
   if (address) lines.push('Where: ' + address);
   if (phone) lines.push('Their phone: ' + phone);
   if (depositUrl) { lines.push('', depositLabel || 'A deposit is needed to hold this appointment.', 'Pay the deposit: ' + depositUrl); }
+  else if (paidLine) lines.push('', paidLine);
   if (note) lines.push('', note);
   if (manageUrl) lines.push('', 'Change or cancel: ' + manageUrl, 'Or reply to this email. It goes straight to ' + bizName + '.');
   else lines.push('', 'Need to change or cancel? Reply to this email — it goes straight to ' + bizName + '.');

@@ -48,7 +48,12 @@ export const DEFAULT_CONFIG = {
   // "Change or cancel" in the person's confirmation email (lib/booking-manage). Hers to switch off,
   // and the cut-off is hers too (CLAUDE.md §1f): inside it the page says to contact her instead.
   clientChanges: true,
-  changeHours: 24
+  changeHours: 24,
+  // Card on file when they book (Christa, 2026-12-16: "have them put their card in when they book, just
+  // to have it on file ... I do charge you 50% if no showed"). Square keeps the card; we never see it.
+  // cardPolicy is HER words, shown beside the "save my card" box (CLAUDE.md §1f: never ours).
+  cardOnFile: false,
+  cardPolicy: ''
 };
 
 // Only a Square booking address is accepted, https, on Square's own hosts. Her /book/<slug> link
@@ -97,6 +102,8 @@ export async function getBookingConfig(providerId) {
       cfg.squareUrl = normalizeSquareBookingUrl(o.squareUrl);
       cfg.clientChanges = o.clientChanges !== false;
       cfg.changeHours = clampInt(o.changeHours, 0, 720, DEFAULT_CONFIG.changeHours);
+      cfg.cardOnFile = o.cardOnFile === true;
+      cfg.cardPolicy = String(o.cardPolicy || '').replace(/\s+/g, ' ').trim().slice(0, 300);
       // Services were names only to begin with. Both shapes are accepted, for ever — a provider who
       // set hers up before durations existed must not have her list silently emptied.
       if (Array.isArray(o.services)) {
@@ -632,7 +639,44 @@ export async function squareOpenSlots(providerId, dateISO, serviceName) {
 // the server (CLAUDE.md 0.2). Nothing in the request body picks the account. Never throws: anything
 // it cannot do comes back as { ok:false, why }, and the app then finishes the job from her side
 // (_instantBookingsOut), with the same idempotency key, so Square still only ever holds one booking.
-export async function squareBookInstant(providerId, { date, time, serviceName, name, email, phone, key, extraMins, sellerNote }) {
+// Her existing Square customer by email, then phone, so a regular never gets a second customer; else a
+// new one. Her OWN connection only (conn comes from getConnection(providerId)). Keyed on `key` so a
+// retry finds the same customer rather than minting a second.
+export async function findOrCreateSquareCustomer(providerId, conn, { name, email, phone, key, src }) {
+  const tok = conn && conn.token;
+  if (!tok) return '';
+  let customerId = '';
+  const em = String(email || '').trim();
+  if (em) {
+    try {
+      const f = await squareFetch('/v2/customers/search', { method: 'POST', body: { limit: 1, query: { filter: { email_address: { exact: em } } } } }, tok);
+      if (f.customers && f.customers[0]) customerId = f.customers[0].id;
+    } catch (e) {}
+  }
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!customerId && digits.length >= 7) {
+    try {
+      const e164 = String(phone).trim().startsWith('+') ? ('+' + digits) : ('+1' + digits.slice(-10));
+      const f = await squareFetch('/v2/customers/search', { method: 'POST', body: { limit: 1, query: { filter: { phone_number: { exact: e164 } } } } }, tok);
+      if (f.customers && f.customers[0]) customerId = f.customers[0].id;
+    } catch (e) {}
+  }
+  if (!customerId) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    const k = squareIdemKey(key, 43);
+    const created = await squareFetch('/v2/customers', { method: 'POST', body: {
+      idempotency_key: k ? (k + '-c') : undefined,
+      given_name: parts[0] || 'Client',
+      family_name: parts.length > 1 ? parts.slice(1).join(' ') : undefined,
+      email_address: em || undefined
+    } }, tok);
+    customerId = (created.customer && created.customer.id) || '';
+    try { await logSquareCreate(providerId, conn.merchantId, src || 'book-link', false); } catch (e) {}
+  }
+  return customerId;
+}
+
+export async function squareBookInstant(providerId, { date, time, serviceName, name, email, phone, key, extraMins, sellerNote, customerId: knownCustomerId }) {
   const day = isoDay(date);
   if (!providerId || !day || !time) return { ok: false, why: 'no time' };
   let conn = null;
@@ -668,34 +712,8 @@ export async function squareBookInstant(providerId, { date, time, serviceName, n
     const teamMemberId = seg0.team_member_id || (svc.teamMemberIds && svc.teamMemberIds[0]) || '';
     if (!teamMemberId) return { ok: false, why: 'no bookable team member in Square' };
 
-    // Her existing Square customer by email, then phone, so a regular never gets a second customer.
-    let customerId = '';
-    const em = String(email || '').trim();
-    if (em) {
-      try {
-        const f = await squareFetch('/v2/customers/search', { method: 'POST', body: { limit: 1, query: { filter: { email_address: { exact: em } } } } }, tok);
-        if (f.customers && f.customers[0]) customerId = f.customers[0].id;
-      } catch (e) {}
-    }
-    const digits = String(phone || '').replace(/\D/g, '');
-    if (!customerId && digits.length >= 7) {
-      try {
-        const e164 = String(phone).trim().startsWith('+') ? ('+' + digits) : ('+1' + digits.slice(-10));
-        const f = await squareFetch('/v2/customers/search', { method: 'POST', body: { limit: 1, query: { filter: { phone_number: { exact: e164 } } } } }, tok);
-        if (f.customers && f.customers[0]) customerId = f.customers[0].id;
-      } catch (e) {}
-    }
-    if (!customerId) {
-      const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-      const created = await squareFetch('/v2/customers', { method: 'POST', body: {
-        idempotency_key: k ? (squareIdemKey(key, 43) + '-c') : undefined,
-        given_name: parts[0] || 'Client',
-        family_name: parts.length > 1 ? parts.slice(1).join(' ') : undefined,
-        email_address: em || undefined
-      } }, tok);
-      customerId = created.customer && created.customer.id;
-      try { await logSquareCreate(providerId, conn.merchantId, 'book-link', false); } catch (e) {}
-    }
+    let customerId = String(knownCustomerId || '');
+    if (!customerId) customerId = await findOrCreateSquareCustomer(providerId, conn, { name, email, phone, key, src: 'book-link' });
     if (!customerId) return { ok: false, why: 'could not find or create the Square customer' };
 
     const segment = {

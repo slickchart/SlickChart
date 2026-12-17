@@ -411,7 +411,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-15g';
+const APP_BUILD='2026-12-17a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -10297,7 +10297,7 @@ const _SCREEN_HELP={
   notes:{a:['ses-notes','ses-voice','ses-summary']},'write-note':{a:['ses-notes','ses-voice']},
   photos:{a:['ses-photos']},'session-summary':{a:['ses-summary']},rebook:{a:['cl-rebook','cal-link']},
   calendar:{a:['cal-add','cal-requests','cal-link','cal-sync','cal-hours'],g:['booking-link']},
-  requests:{a:['cal-requests','cal-hours']},'booking-link':{a:['cal-link','cal-hours'],g:['booking-link']},
+  requests:{a:['cal-requests','cal-hours']},'booking-link':{a:['cal-link','cal-card','cal-hours'],g:['booking-link']},
   'connect-calendar':{a:['cal-sync']},'biz-info':{a:['cal-hours','br-logo']},'business-branding':{a:['cal-hours','br-logo','br-sync']},
   messages:{a:['msg-inbox','msg-all','msg-auto'],g:['send-all']},chat:{a:['msg-inbox','msg-auto']},
   payments:{a:['pay-take','int-square'],g:['take-payment']},checkout:{a:['pay-take','int-square'],g:['take-payment']},
@@ -20022,7 +20022,8 @@ function renderVirtual(){
 // rather than burying it, because it is her call to make and she can only make it if she is told.
 let bookCfg={on:false,mode:'request',slotMins:60,bufferMins:0,leadHours:12,horizonDays:60,note:'',requirePhone:true,
   emailGuest:true,emailMe:true,depositOn:false,depositAmount:0,depositLabel:'',services:[],
-  clientChanges:true,changeHours:24};   // "Change or cancel" in their confirmation email, and her cut-off (api/book-manage)
+  clientChanges:true,changeHours:24,   // "Change or cancel" in their confirmation email, and her cut-off (api/book-manage)
+  cardOnFile:false,cardPolicy:''};     // their card saved in HER Square when they book, and her no-show words beside it (2026-12-16)
 let _bookSquare=null;   // null = not checked yet; deposits need her own Square to take the money
 function loadBookCfg(){
   try{const raw=localStorage.getItem('sc_booking_page');if(raw){const o=JSON.parse(raw);if(o&&typeof o==='object')bookCfg=Object.assign(bookCfg,o);}}catch(e){}
@@ -20387,6 +20388,27 @@ function _bookDepositToggle(){
   bookCfg.depositOn=!bookCfg.depositOn;
   if(bookCfg.depositOn&&!(bookCfg.depositAmount>0))bookCfg.depositAmount=25;
   saveBookCfg();renderBookingLink();
+}
+// Card on file when they book (Christa, 2026-12-16). Square keeps the card; it needs her Square.
+function _bookCardToggle(){
+  if(!bookCfg.cardOnFile&&_bookSquare===false){
+    if(typeof confirmModal==='function')confirmModal({title:'Card on file needs Square',
+      body:'The card is kept safely in your own Square, never in SlickChart. Connect your Square and this turns on.',
+      action:'Set up Square'},function(){if(typeof nav==='function')nav('square-guide');});
+    else if(typeof proToast==='function')proToast('Connect Square first. The card is kept in your own Square.',0);
+    return;
+  }
+  bookCfg.cardOnFile=!bookCfg.cardOnFile;
+  saveBookCfg();renderBookingLink();
+  if(bookCfg.cardOnFile&&!bookCfg.cardPolicy)setTimeout(_bookCardPolicy,250);
+}
+// Her own words, shown beside "Save my card" on the booking page (CLAUDE.md §1f: never ours).
+function _bookCardPolicy(){
+  _inputSheet({title:'Your no-show policy',body:'Shown next to the card box when they book. For example: 50% of the service is charged for a no-show or a cancel with less than 24 hours notice.',
+    placeholder:'50% of the service is charged for a no-show.',value:bookCfg.cardPolicy||'',action:'Save'},function(v){
+    bookCfg.cardPolicy=String(v||'').replace(/\s+/g,' ').trim().slice(0,300);
+    saveBookCfg();renderBookingLink();
+  });
 }
 function _bookDepositAmount(){
   _inputSheet({title:'Usual deposit',body:'Charged when someone books, unless a service sets its own.',placeholder:'25',
@@ -21056,7 +21078,7 @@ function renderBookingLink(){
     <div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;overflow:hidden;margin-bottom:16px;">
       <div style="display:flex;align-items:center;gap:11px;padding:13px 14px;${bookCfg.depositOn?'border-bottom:1px solid var(--p-line2);':''}">
         <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Ask for a deposit</div>
-        <div style="font-size:14px;color:var(--p-mut);line-height:1.4;margin-top:2px;">${_bookSquare===false?'Needs your Square connected \u2014 that\u2019s where the money lands.':'They get a link to pay as soon as they book. Paid through your own Square.'}</div></div>
+        <div style="font-size:14px;color:var(--p-mut);line-height:1.4;margin-top:2px;">${_bookSquare===false?'Needs your Square connected \u2014 that\u2019s where the money lands.':'Paid with their card before the booking goes through. The money goes to your own Square.'}</div></div>
         ${togBtn(!!bookCfg.depositOn,'_bookDepositToggle()','Ask for a deposit')}
       </div>
       ${bookCfg.depositOn?`<div onclick="_bookDepositAmount()" style="display:flex;align-items:center;gap:11px;padding:13px 14px;cursor:pointer;">
@@ -21064,6 +21086,18 @@ function renderBookingLink(){
         <div style="font-size:16px;color:var(--accent-strong);font-weight:600;">$${_fileEsc(String(bookCfg.depositAmount||0))}</div>
         <i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);"></i></div>`:''}
     </div>`}
+    <div style="font-size:14px;font-weight:500;color:var(--p-mut);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Card on file</div>
+    <div id="bk-card" style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;overflow:hidden;margin-bottom:16px;">
+      <div style="display:flex;align-items:center;gap:11px;padding:13px 14px;${bookCfg.cardOnFile?'border-bottom:1px solid var(--p-line2);':''}">
+        <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Save their card when they book</div>
+        <div style="font-size:14px;color:var(--p-mut);line-height:1.4;margin-top:2px;">${_bookSquare===false?'Needs your Square connected \u2014 that\u2019s where the card is kept.':'They add a card to book, and it is saved in your Square. Charge a no-show fee from their client file at Checkout.'}</div></div>
+        ${togBtn(!!bookCfg.cardOnFile,'_bookCardToggle()','Save their card when they book')}
+      </div>
+      ${bookCfg.cardOnFile?`<div onclick="_bookCardPolicy()" style="display:flex;align-items:center;gap:11px;padding:13px 14px;cursor:pointer;">
+        <div style="flex:1;min-width:0;"><div style="font-size:16px;color:var(--p-ink);">Your no-show policy</div>
+        <div style="font-size:14px;color:var(--p-mut);line-height:1.4;margin-top:2px;">${bookCfg.cardPolicy?_fileEsc(bookCfg.cardPolicy):'Shown next to the card box, so they know before they book.'}</div></div>
+        <i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);"></i></div>`:''}
+    </div>
     ${(_bookSqRules&&(_bookSqRules.allowCancel!=null||_bookSqRules.cancelHours!=null))?'':`<div style="font-size:14px;font-weight:500;color:var(--p-mut);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Changes and cancellations</div>
     <div id="bk-changes" style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;overflow:hidden;margin-bottom:16px;">
       <div style="display:flex;align-items:center;gap:11px;padding:13px 14px;${bookCfg.clientChanges!==false?'border-bottom:1px solid var(--p-line2);':''}">
@@ -37290,6 +37324,7 @@ Thank you so much for your time and support. SlickChart is a brand new app, and 
   {id:'cal-requests',cat:'Calendar & booking',title:'Booking requests from clients',kw:'booking request requests confirm approve pending client asked time',body:`When a client asks for a time from their app or your booking link, it waits on the <b>Calendar</b> tab under <b>Booking requests</b>. Tap it to see who asked, for what, and any note they left, then tap <b>Confirm</b>.`},
   {id:'site-page',cat:'Calendar & booking',title:'Your own website page',kw:'website landing page portfolio template design seo google instagram reviews about',body:`On <b>Settings</b>, tap <b>Your page</b>. Pick a look, add your cover photo and your best work, write a few lines about you, and turn on <b>Show my full page</b>. It uses the same link as your booking link. The <b>Get found on Google</b> list shows what to add next.`},
   {id:'cal-link',cat:'Calendar & booking',title:'Your booking link',kw:'booking link instagram bio website online booking book me handle',body:`On the <b>Calendar</b> tab, tap <b>Your booking link</b>. Choose your link name, then turn on <b>Take bookings from this link</b>. Put the link in your Instagram bio, on your website, or in a text.<br><br>Anyone can use it. They do not need the app, and whoever books lands on your client list. You can turn it off any time. Nothing is deleted.<br><br>Prefer your Square booking page? Tap <b>Add my Square link</b> on the same screen.`},
+  {id:'cal-card',cat:'Calendar & booking',title:'Deposits and card on file when they book',kw:'deposit card on file no show noshow fee save card prepay booking link cancellation policy refund',body:`Your booking link can take a deposit and save their card, through your own Square. Square keeps the card. SlickChart never sees the number.<br><br><b>Deposit:</b> on the <b>Calendar</b> tab, tap <b>Your booking link</b> and turn on <b>Ask for a deposit</b>. They pay it with their card before the booking goes through. If the card is declined, nothing is booked. If you decline a request, the deposit is refunded for you.<br><br><b>Card on file:</b> on the same screen, turn on <b>Save their card when they book</b> and type your no-show policy. They tick a box to agree before they can book.<br><br><b>Charge a no-show fee:</b> open the client, tap <b>Take payment</b>, type the amount, then tap <b>Charge card on file</b>.`},
   {id:'cal-sync',cat:'Calendar & booking',title:'Seeing appointments in Google or Apple Calendar',kw:'google calendar apple calendar iphone calendar sync subscribe ical outlook',body:`On the <b>Calendar</b> tab, tap <b>Sync to Google/Apple</b>.<br><br><b>Google:</b> connect once and it works both ways. Your SlickChart appointments show in Google, and busy times in Google stop clients booking over them.<br><br><b>Apple:</b> copy your private calendar link and follow the steps on that screen. This one is one way, and Apple refreshes it on its own schedule, often every few hours.`},
   {id:'cal-hours',cat:'Calendar & booking',title:'Setting your working hours',kw:'hours open closed working days schedule availability time off',body:`Tap the <b>gear</b> at the top, then <b>Business & Branding</b>, and scroll to <b>Business hours</b>. Set each day, or set Monday and tap <b>Copy Mon to all</b>. Then tap <b>Save</b>.<br><br>Clients can only ask for times inside these hours.`},
   {id:'svc-add',cat:'Services & forms',title:'Adding your services and prices',kw:'services menu prices price list treatments add service tax products',body:`On <b>More</b>, tap <b>Services & products</b>. Tap <b>Add a service</b> and type its name and price.<br><br>Have a price list already? Tap <b>Snap your price list</b> and take a photo of it. Your services and prices fill in, and you check them before anything is saved.`},
@@ -38810,7 +38845,12 @@ async function syncClientEvents(){
           if(Array.isArray(payload.addOns)&&payload.addOns.length)b.addOns=payload.addOns.slice(0,12).map(function(a){return {name:String((a&&a.name)||'').slice(0,80),price:+(a&&a.price)||0,mins:+(a&&a.mins)||0};}).filter(function(a){return a.name;});}
         // The deposit her Square takes, asked for when they booked (and the link they were given).
         {const _da=Number(payload.depositAmount);if(isFinite(_da)&&_da>0){b.depositAmount=_da;
-          const _du=String(payload.depositUrl||'');if(_du.slice(0,8)==='https://')b.depositUrl=_du.slice(0,500);}}
+          const _du=String(payload.depositUrl||'');if(_du.slice(0,8)==='https://')b.depositUrl=_du.slice(0,500);}
+          // Paid on her booking page before it was booked (2026-12-16), and the card they saved there.
+          const _dp=Number(payload.depositPaid);if(isFinite(_dp)&&_dp>0){b.depositPaid=_dp;if(payload.depositPaymentId)b.depositPaymentId=String(payload.depositPaymentId).slice(0,80);}
+          if(payload.card&&typeof payload.card==='object'&&payload.card.last4)b.card={brand:String(payload.card.brand||'').slice(0,30),last4:String(payload.card.last4).replace(/\D/g,'').slice(0,4),saved:!!payload.card.saved};
+          // Their Square customer, so the saved card shows on the client file and Checkout can charge it.
+          if(payload.squareCustomerId&&c&&!c.squareId){try{c.squareId=String(payload.squareCustomerId).slice(0,80);saveClients({noSync:true});if(typeof _scheduleSpecificClientSync==='function')_scheduleSpecificClientSync(cid);}catch(e){}}}
         // Booked INSTANTLY by her booking link: the person was already told "Booked", so it is a
         // confirmed visit on her calendar, not a request waiting on her (it used to sit as pending).
         const _instant=!!(payload.autoConfirmed===true);
@@ -41201,6 +41241,19 @@ function declineBooking(id){
   pushBookingNotif({icon:'ti-calendar-x',col:'var(--p-red-bg)',ic:'var(--p-red)',title:'Request declined',body:`You let ${b.client} know that slot wasn't available.`});
   suggestOpenFor=null;
   renderRequests();
+  // They paid a deposit on her booking page to ask for this time (2026-12-16). The page told them it
+  // is refunded if she can't fit them in, so declining gives it back, through her own Square.
+  if(b.depositPaid>0&&b.depositPaymentId&&!b.depositRefunded)_refundBookingDeposit(b.id);
+}
+async function _refundBookingDeposit(id){
+  let all=SlickBridge.getBookings()||[];let b=all.find(x=>x&&x.id===id);if(!b||!b.depositPaymentId||b.depositRefunded)return;
+  try{
+    await _sqFetch('/api/square/refund',{method:'POST',body:{paymentId:b.depositPaymentId,reason:'Booking request declined'}});
+    all=SlickBridge.getBookings()||[];b=all.find(x=>x&&x.id===id);if(b){b.depositRefunded=Date.now();SlickBridge.setBookings(all);}
+    if(typeof proToast==='function')proToast('Their $'+(b?b.depositPaid:'')+' deposit was refunded');
+  }catch(e){
+    if(typeof proToast==='function')proToast('The deposit refund didn\u2019t go through. Please refund it in your Square.',0);
+  }
 }
 // Copy the deposit link a client was given when they booked, to send again if they have not paid.
 function _copyDepositLink(id){
@@ -41255,7 +41308,9 @@ function requestCard(b){
           <div style="font-size:16px;font-weight:600;color:var(--p-ink);">${_clientNameLink(b.clientId,b.client,{color:'var(--p-ink)'})}</div>
           <div style="font-size:16px;color:var(--accent-strong);margin-top:1px;">${_fileEsc(b.treatment)}</div>
           <div style="display:flex;align-items:center;gap:6px;font-size:16px;color:var(--p-mut);margin-top:6px;"><i class="ti ti-calendar" style="font-size:16px;color:var(--p-mut);"></i> ${_fileEsc(fmtBookingDate(b))} · ${_fileEsc(b.time)}</div>
-          ${b.depositAmount>0?`<div style="display:flex;align-items:center;gap:6px;font-size:14px;color:var(--p-mut);margin-top:5px;"><i class="ti ti-credit-card" style="font-size:15px;color:var(--p-mut);"></i> $${_fileEsc(String(b.depositAmount))} deposit link sent${b.depositUrl?` · <span role="button" tabindex="0" onclick="event.stopPropagation();_copyDepositLink('${_fileEsc(b.id)}')" style="color:var(--accent-strong);cursor:pointer;text-decoration:underline;">copy link</span>`:''}</div>`:''}
+          ${b.depositPaid>0?`<div style="display:flex;align-items:center;gap:6px;font-size:14px;color:var(--p-green,#1f7a4d);margin-top:5px;"><i class="ti ti-circle-check" style="font-size:15px;"></i> $${_fileEsc(String(b.depositPaid))} deposit paid</div>`:''}
+          ${(b.card&&b.card.saved&&b.card.last4)?`<div style="display:flex;align-items:center;gap:6px;font-size:14px;color:var(--p-mut);margin-top:5px;"><i class="ti ti-credit-card" style="font-size:15px;color:var(--p-mut);"></i> Card on file ending ${_fileEsc(b.card.last4)}</div>`:''}
+          ${(b.depositAmount>0&&!(b.depositPaid>0))?`<div style="display:flex;align-items:center;gap:6px;font-size:14px;color:var(--p-mut);margin-top:5px;"><i class="ti ti-credit-card" style="font-size:15px;color:var(--p-mut);"></i> $${_fileEsc(String(b.depositAmount))} deposit link sent${b.depositUrl?` · <span role="button" tabindex="0" onclick="event.stopPropagation();_copyDepositLink('${_fileEsc(b.id)}')" style="color:var(--accent-strong);cursor:pointer;text-decoration:underline;">copy link</span>`:''}</div>`:''}
           ${b.note?`<div style="margin-top:8px;background:var(--p-surf);border-radius:8px;padding:8px 10px;font-size:16px;color:var(--p-mut);line-height:1.5;"><i class="ti ti-quote" style="font-size:14px;color:var(--p-mut2);"></i> ${_fileEsc(b.note)}</div>`:''}
         </div>
       </div>

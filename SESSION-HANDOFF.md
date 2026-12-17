@@ -8,6 +8,36 @@ break quietly if nobody touches it.
 
 
 
+### 2026-12-17: booking link takes the deposit and saves the card BEFORE it books (thread "SlickChart Daily Ops"), build `2026-12-17a`
+
+Ashley, 2026-12-16: *"also can you build in being able to take booking deposits?"* then *"we should make it
+so that they cannot book until the deposit is paid, not after"*. Christa (provider) the same day: card on
+file when they book, for her 50% no-show fee. Ashley chose "Yes, build it with Square".
+
+- **Page** (`api/book-page.js`): when the chosen service has a deposit, or she turned on card on file, and
+  her Square can take a card here (`lib/booking-pay.js bookingPayConfig`: her connection + location +
+  `SQUARE_APP_ID`), Square's Web Payments SDK card box shows above the button. Tokenize intent CHARGE /
+  STORE / CHARGE_AND_STORE with billingContact and customerInitiated. Card on file shows a "Save my card
+  on file with <her business> through Square. <her policy>" box they must tick (Square requires the
+  buyer's permission). Otherwise the page is exactly as before (pay link after booking).
+- **Server** (`api/book-request.js` -> `lib/booking-pay.js payForBooking`): the payment / card save runs
+  BEFORE squareBookInstant and logEventOnce; a decline returns 402 with Square's reason in plain words and
+  books nothing. Card saved from the payment id (tokens are single-use); a card the customer already has
+  with the same last4 + expiry is not saved again (follow-up visits, returning clients). A retry of the
+  same booking (same bkKey event already stored) never charges again. Card tries limited 5 per IP per
+  10 min and 30 per link per hour (card testers). `findOrCreateSquareCustomer` extracted from
+  squareBookInstant and shared. The event carries depositPaid, depositPaymentId, squareCustomerId, card.
+- **App**: Booking link settings has "Card on file" (needs Square) and her no-show policy (`cardOnFile`,
+  `cardPolicy` in `sc_booking_page`). A paid request shows "$X deposit paid" and "Card on file ending
+  1234"; the booking sets the client's `squareId` if empty, so "Charge card on file" at Take payment works
+  for the no-show fee. Declining a paid request refunds it via `/api/square/refund` (the page promises
+  that in request mode). Help article `cal-card`.
+- **Tests**: `scratchpad/test-booking-card-on-file.mjs` (server + page, 44, both engines; CONTROL=1 fails;
+  SERVER_ONLY=1 part runs in CI) and `scratchpad/test-booking-card-app.mjs` (app, 14, both engines).
+- **Not yet**: the CLIENT APP's own Book button (`api/client-submit.js`, existing clients) still sends the
+  deposit link right after booking. Same treatment is the next step. Square OAuth cannot be completed on a
+  preview, but a provider already connected can test the card box on the preview with a real card.
+
 ### 2026-12-13: Home opens on today, Simple view, Undo instead of "Are you sure?", plain words (thread "Make SlickChart easier to learn"), build `2026-12-13e`
 
 The rest of the ranked list from the research doc.
