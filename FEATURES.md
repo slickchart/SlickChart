@@ -805,6 +805,9 @@ saved anywhere", not "does this always call that".
 | `_setupPayCard` | `/api/consult-slug` | via `_loadConsultLink` |
 | `_setupPayCard` | `/api/square/connect` | via `_sqConnect` |
 | `_setupPayCard` | `/api/square/connection` | via `_sqConnState` |
+| `_setupSkip` | `/api/consult-slug` | via `_loadConsultLink` |
+| `_setupSkip` | `/api/square/connect` | via `_sqConnect` |
+| `_setupSkip` | `/api/square/connection` | via `_sqConnState` |
 | `_setupSqRefresh` | `/api/consult-slug` | via `_loadConsultLink` |
 | `_setupSqRefresh` | `/api/square/connect` | via `_sqConnect` |
 | `_setupSqRefresh` | `/api/square/connection` | via `_sqConnState` |
