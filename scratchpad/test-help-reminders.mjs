@@ -20,7 +20,7 @@ for (const width of [390,1280]) {
   }
   await page.evaluate(()=>nav('help-article','cal-remind')); await page.waitForTimeout(300);
   const t = await page.evaluate(()=>document.getElementById('S').textContent);
-  ok(/Appointment reminders/.test(t) && /morning before/.test(t) && /does not get a reminder from SlickChart yet/.test(t) && /Invite to the app/.test(t), `${width}: article opens and is honest about who gets reminders`);
+  ok(/Appointment reminders/.test(t) && /72 hours before/.test(t) && /More → Appointment reminders/.test(t) && /email on file/.test(t), `${width}: article opens and says what goes out and where to change it`);
   await page.evaluate(()=>{nav('calendar');}); await page.waitForTimeout(400);
   await page.evaluate(()=>openScreenHelp&&openScreenHelp()); await page.waitForTimeout(300);
   const sh = await page.evaluate(()=>{const m=document.getElementById('screen-help');return m?m.textContent:'';});

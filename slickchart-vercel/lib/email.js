@@ -285,6 +285,40 @@ export function bookingGuestEmailText({ bizName, name, when, treatment, confirme
   else lines.push('', 'Need to change or cancel? Reply to this email — it goes straight to ' + bizName + '.');
   return lines.join('\n');
 }
+// The reminder a client gets before a visit (lib/appt-reminders.js, api/cron-appt-reminders.js). Same
+// look as the booking confirmation. Replying reaches the provider; the change link appears only for a
+// booking made from her link when she lets people change bookings themselves.
+export function apptReminderEmailHtml({ bizName, name, when, treatment, address, phone, note, manageUrl }) {
+  const first = (String(name || '').trim().split(/\s+/)[0]) || 'there';
+  const row = (label, val) => val ? `<tr><td style="padding:6px 12px 6px 0;font-size:13px;color:#7a948c;white-space:nowrap;vertical-align:top;">${esc(label)}</td><td style="padding:6px 0;font-size:14px;color:#1a1a1a;overflow-wrap:anywhere;">${esc(val)}</td></tr>` : '';
+  return `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:8px;color:#1a1a1a;">
+    <div style="background:#0a1719;border-radius:14px;padding:22px 24px;color:#eaf6f4;">
+      <div style="font-size:12px;color:#a2beb9;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px;">${esc(bizName)}</div>
+      <div style="font-size:20px;font-weight:700;">Appointment reminder</div>
+    </div>
+    <div style="padding:20px 6px 6px;">
+      <p style="font-size:15px;line-height:1.7;color:#3a3a3a;margin:0 0 16px;">Hi ${esc(first)}, this is a reminder of your appointment with ${esc(bizName)}.</p>
+      <table role="presentation" style="width:100%;border-collapse:collapse;margin-bottom:18px;">
+        ${row('When', when)}${row('What', treatment)}${row('Where', address)}${row('Their phone', phone)}
+      </table>
+      ${note ? `<div style="background:#eef6f4;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.6;color:#3a3a3a;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:18px;">${esc(note)}</div>` : ''}
+      ${manageUrl ? `<div style="margin-bottom:16px;"><a href="${esc(manageUrl)}" style="background:#ffffff;color:#0a1719;border:1.5px solid #cfdcd8;text-decoration:none;font-weight:700;padding:11px 22px;border-radius:10px;display:inline-block;font-size:14px;">Change or cancel</a></div>` : ''}
+      <p style="font-size:13px;line-height:1.7;color:#7a948c;margin:0;">Need to change or cancel? Just reply to this email. It goes straight to ${esc(bizName)}.</p>
+    </div>
+  </div>`;
+}
+export function apptReminderEmailText({ bizName, name, when, treatment, address, phone, note, manageUrl }) {
+  const first = (String(name || '').trim().split(/\s+/)[0]) || 'there';
+  const lines = ['Appointment reminder', '', 'Hi ' + first + ', this is a reminder of your appointment with ' + bizName + '.', ''];
+  if (when) lines.push('When: ' + when);
+  if (treatment) lines.push('What: ' + treatment);
+  if (address) lines.push('Where: ' + address);
+  if (phone) lines.push('Their phone: ' + phone);
+  if (note) lines.push('', note);
+  if (manageUrl) lines.push('', 'Change or cancel: ' + manageUrl);
+  lines.push('', 'Need to change or cancel? Reply to this email. It goes straight to ' + bizName + '.');
+  return lines.join('\n');
+}
 // And the provider's own copy. She already gets a push, but a push is gone the moment it is swiped
 // and it does not carry the person's email and phone.
 export function bookingProviderEmailHtml({ name, email, phone, when, treatment, confirmed, note, link }) {

@@ -67,6 +67,7 @@ const KNOWN=new Set([
   'sc_calendar_feed',        // one feed token, not a list
   'sc_booking_page',         // one booking-page config
   'sc_checkin_cfg',          // one pre-visit check-in config
+  'sc_appt_reminders',       // one appointment-reminder schedule (lib/appt-reminders.js)
   'sc_login_email',          // one email
   'sc_professions',          // one selection
   'sc_totp_enabled',         // one flag

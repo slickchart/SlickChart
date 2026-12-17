@@ -23,6 +23,7 @@ import { withCronRun } from '../lib/cron-runs.js';
 import { reconcileDeletedClients } from '../lib/clients.js';
 
 const HOUR = 3600 * 1000;
+const APPT_LEGACY = false;   // see the RETIRED note in the handler
 // How often Vercel Cron invokes this (vercel.json). Client-set routine reminders need finer than
 // hourly to honour a time like 7:30, and this is the window a slot is considered "due" in. Keep the
 // two in step: a schedule change without changing this either double-sends or drops reminders.
@@ -168,7 +169,10 @@ async function handler(req, res) {
       const apptList = (Array.isArray(rem.appts) && rem.appts.length)
         ? rem.appts.filter(a => a && a.at).map(a => ({ at: Number(a.at) || 0, label: a.label || '', treatment: a.treatment || '' }))
         : (rem.apptAt ? [{ at: Number(rem.apptAt) || 0, label: rem.apptLabel || '', treatment: rem.treatment || '' }] : []);
-      if (apptList.length) {
+      // RETIRED 2026-12-17: appointment reminders now go on each provider's OWN schedule, by email and
+      // app, from api/cron-appt-reminders.js (lib/appt-reminders.js). Sending these fixed ones too would
+      // give a client two of every reminder. Kept (off) only so the shape of the old path stays readable.
+      if (APPT_LEGACY && apptList.length) {
         // Tomorrow's local calendar date by incrementing the day component (DST-safe — a fixed
         // +24h of milliseconds can skip a calendar day across a spring-forward boundary).
         const _dp = String(nowL.date || '').split('-').map(Number);
