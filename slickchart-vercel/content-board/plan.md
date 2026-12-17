@@ -34,6 +34,13 @@ Score = Impact (1-5) x Confidence (1-3) / Effort (S=1, M=2, L=4). Minutes and se
    free.html main same day; the blog template through the release train. Metric: Etsy and trial clicks
    from /blog and the hubs; Build clicks from those pages, watched so the move doesn't kill them.
 
+5. **Visitor counting, website and blogs only** (her yes, 2026-12-17). First confirm on Vercel's own
+   pricing page that Web Analytics costs nothing on her plan; if it costs anything, stop and ask her.
+   Then enable it for the project and add the script to marketing pages and both blog templates only.
+   Never on slickchart.html, slickchart-client.html, the client page or any /api route (client PII, §0).
+   Ships: release train (scripts/ and the enable step). Metric: page views and referrers visible in the
+   Friday meeting.
+
 ## Next
 
 - Comparison posts link the competitor pricing page they cite; monthly re-fetch. 6. Seat 10, main.
@@ -62,8 +69,9 @@ Score = Impact (1-5) x Confidence (1-3) / Effort (S=1, M=2, L=4). Minutes and se
 - 2026-12-17, question 2: **yes**, move the $97 Build banner below the article on blog posts, forms
   pages and /free; it stays everywhere else. Now item 4 (release train for the template, main for the
   hub and /free pages).
-- Questions 1 and 3: she asked what they mean; the coordinator explained in the project chat. Hold both
-  until she answers. Do not re-ask here.
+- 2026-12-17, question 3: **yes**. Done the same night: "Keep Square for payments. Add charting, forms and
+  a client app for $17." sits under the homepage headline (index.html), headline unchanged.
+- 2026-12-17, question 1: **yes**, count visitors on the website and blogs only, never the apps. Now item 5.
 
 ## Questions for Ashley
 
