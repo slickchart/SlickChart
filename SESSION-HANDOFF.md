@@ -8,7 +8,7 @@ break quietly if nobody touches it.
 
 
 
-### 2026-12-17: whole-app repeat sweep (build 2026-12-17i)
+### 2026-12-17: whole-app repeat sweep (build 2026-12-17j)
 
 Ashley, after the client file cleanup: *"great much better. do a sweep on the whole app for things like this"*.
 Scanned all 126 provider screens and 22 client screens at 390 and 1280 for buttons that run the same
