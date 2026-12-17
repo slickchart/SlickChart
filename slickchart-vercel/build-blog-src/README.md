@@ -8,6 +8,12 @@ Posts are markdown files in this folder. They build to `build-blog/` and are ser
 second generator would clobber the first one's entries. Adding a post here does not require touching
 the script.
 
+## The Content Team & Board: every piece passes its gate (Ashley's rule, 2026-12-16)
+
+Every post, page edit, Google Business post, listing, pin and caption passes the gate in
+`content-board/charter.md` before it ships, and the daily runs work the Now items in
+`content-board/plan.md`. Read both first. Write the result in the commit message ("Board: pass", or what changed).
+
 ## Frontmatter
 
 ```

@@ -586,6 +586,16 @@ itself). Run anything touching storage, sync, boot or the native app in BOTH eng
   sync store), `providers`, `square_connections`, plus small helpers. `@neondatabase/serverless` isn't
   installed in the scratch env, so `node --check` a file for syntax rather than importing it locally.
 
+## 3b. Content Team & Board (her rule, 2026-12-16)
+
+Her words: *"enact a whole team and board of directors ... I want this to oversee every piece of content we
+make and create this as rule."* Every piece of content (both blogs, forms hubs, landing and marketing pages,
+Google Business posts, Etsy listing copy, Pinterest pins, social captions, What's new, store listing copy)
+passes the gate in `slickchart-vercel/content-board/charter.md` before it ships. The ranked plan is
+`content-board/plan.md`; the board meets weekly in the Friday daily SEO run and keeps minutes in
+`/mnt/project-files/seo/board/minutes/`. It sits beside the app's Improvement Board
+(`/mnt/project-files/board/charter.md`), which owns the product.
+
 ## 4. The weekly blog drafts — RE-POINT THESE IN A NEW SESSION
 
 **DAILY since 2026-12-10 (Ashley, 2026-12-09: "every day until you feel like they are getting thin then we can do the mon - thurs").** One focus a day, rotating app / forms / beauty build / any-business build (days since 2026-12-10 mod 4), each with one post, one Google Business post + image + link, and one website update; Mondays also carry What's new, the demo reel list and the $20 boost reminder. If a focus runs thin, the task says so and recommends Mon-Thu; she decides.
