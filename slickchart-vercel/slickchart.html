@@ -411,7 +411,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-17h';
+const APP_BUILD='2026-12-17i';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -11258,7 +11258,7 @@ function _gettingStartedHTML(){
   try{_setupSqRefresh();}catch(e){}
   const {n,of,steps}=_setupDone();
   if(n>=of)return '';
-  const todo=steps.filter(s=>!s.done).slice(0,3);
+  const _sk=_setupSkipped();const todo=steps.filter(s=>!s.done&&_sk.indexOf(s.id)<0).concat(steps.filter(s=>!s.done&&_sk.indexOf(s.id)>=0)).slice(0,3);
   return `<div data-gs-card="1" style="background:linear-gradient(135deg,var(--accent-tint),var(--accent-tint2));border:1px solid var(--accent-a30);border-radius:16px;padding:14px 15px;">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;">
       <i class="ti ti-sparkles" style="font-size:16px;color:var(--accent-strong);"></i>
@@ -36743,6 +36743,17 @@ function closeSetupWalkthrough(){
 // account data, so they never ride sync.
 const _SETUP_LS={started:'scsetup_started',cash:'scsetup_cashonly',forms:'scsetup_forms_seen'};
 function _setupFlag(k){try{return localStorage.getItem(_SETUP_LS[k])==='1';}catch(e){return false;}}
+// Skipped steps (Ashley 2026-12-17: "providers should be able to skip any step, but show that part still
+// needs to be finished"). 4 new providers stopped at payments because the Next step card had no way past it.
+// A skip only moves the Next step card on: the step stays un-ticked, keeps its place in the list with a
+// "Still to do" tag, and tapping it opens it as before. Device-only, same as the other setup marks.
+function _setupSkipped(){try{const a=JSON.parse(localStorage.getItem('scsetup_skipped')||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}}
+function _setupSkip(id){
+  try{const a=_setupSkipped();if(a.indexOf(id)<0)a.push(id);localStorage.setItem('scsetup_skipped',JSON.stringify(a));}catch(e){}
+  try{if(_navCur&&_navCur.screen==='data-setup')_navCur.data='';}catch(e){}
+  try{_alAdd('setup-skip',id);}catch(e){}
+  renderDataSetup();
+}
 function _setupMark(k,on){try{if(on===false)localStorage.removeItem(_SETUP_LS[k]);else localStorage.setItem(_SETUP_LS[k],'1');}catch(e){}}
 let _setupSqLoading=false;
 function _setupSqRefresh(){
@@ -36847,26 +36858,29 @@ function renderDataSetup(){
   const coreDone=coreN>=coreOf;
   const celebrate=coreDone&&_setupReadyMoment();
   const focus=(_navCur&&_navCur.screen==='data-setup'&&_navCur.data)||'';
-  const next=(focus==='pay'&&!(_setupSq()&&_setupSq().oauth)&&steps.find(s=>s.id==='pay'))||steps.find(s=>!s.done);
+  const skipped=_setupSkipped(),allDone=n>=of;
+  const next=(focus==='pay'&&!(_setupSq()&&_setupSq().oauth)&&steps.find(s=>s.id==='pay'))||steps.find(s=>!s.done&&skipped.indexOf(s.id)<0);
+  const leftN=steps.filter(s=>!s.done).length;
+  const skipBtn=next?`<button onclick="_setupSkip('${next.id}')" data-setup-skip="${next.id}" style="display:block;width:100%;margin-top:10px;background:none;border:none;color:var(--p-mut2);font-size:16px;font-weight:600;padding:8px;cursor:pointer;font-family:inherit;">Skip for now</button>`:'';
   const card=(icon,ic,bg,title,desc,onclick)=>`<div onclick="${onclick}" style="margin:0 16px 12px;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;"><div style="width:44px;height:44px;border-radius:12px;background:${bg};display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ${icon}" style="font-size:22px;color:${ic};"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">${title}</div><div style="font-size:16px;color:var(--p-mut);line-height:1.45;margin-top:2px;">${desc}</div></div><i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div>`;
   const nextBody=!next?'':next.id==='pay'?_setupPayCard()
     :`<div style="font-size:16px;color:var(--p-mut2);line-height:1.55;margin-bottom:12px;">${next.s}</div><button onclick="${next.act}" data-setup-next="${next.id}" style="width:100%;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">${next.t} →</button>${next.guide&&_GUIDES[next.guide]?`<div style="display:flex;gap:8px;margin-top:8px;"><button onclick="startGuide('${next.guide}')" data-setup-guide="${next.guide}" style="flex:1;background:none;border:1px solid var(--accent);color:var(--accent-strong);border-radius:12px;padding:11px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-hand-finger" aria-hidden="true"></i> Show me how</button>${_GUIDE_VIDEOS[next.guide]?`<button onclick="openGuideVideo('${next.guide}')" data-setup-video="${next.guide}" style="flex:0 0 auto;background:none;border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:12px;padding:11px 14px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-player-play" aria-hidden="true"></i> Watch</button>`:''}</div>`:''}`;
   const row=s=>`<div data-setup-step="${s.id}" data-done="${s.done?1:0}" onclick="${s.act}" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--p-line3);cursor:pointer;">
       <div style="width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:${s.done?'var(--p-green)':'var(--p-surf3)'};border:1.5px solid ${s.done?'var(--p-green)':'var(--p-chip)'};">${s.done?'<i class="ti ti-check" style="font-size:16px;color:#fff;"></i>':`<i class="ti ${s.icon}" style="font-size:16px;color:var(--accent-strong);"></i>`}</div>
-      <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">${s.t}</div><div style="font-size:14px;color:var(--p-mut);line-height:1.45;margin-top:1px;">${s.s}</div></div>
+      <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">${s.t}${(!s.done&&skipped.indexOf(s.id)>=0)?' <span data-setup-todo="1" style="display:inline-block;vertical-align:2px;margin-left:4px;font-size:12px;font-weight:700;color:var(--p-amber);background:var(--p-amber-bg);border-radius:99px;padding:2px 8px;">Still to do</span>':''}</div><div style="font-size:14px;color:var(--p-mut);line-height:1.45;margin-top:1px;">${s.s}</div></div>
       <i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div>`;
   S.innerHTML=`
   <div style="padding:14px 16px 6px;">
-    <div style="font-size:18px;font-weight:600;color:var(--p-ink);margin-bottom:4px;">${!next?'You’re all set up ✨':coreDone?'You’re ready to see clients':'Get ready to see clients'}</div>
-    <div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:10px;">${!next?'Every step is done. You can change any of it whenever you like.':coreDone?'The must-haves are done. The steps below make SlickChart yours, whenever you have a minute.':'Everything your practice needs, one step at a time. Each step ticks itself off when it is done, and you can come back here any time from Home.'}</div>
+    <div style="font-size:18px;font-weight:600;color:var(--p-ink);margin-bottom:4px;">${allDone?'You’re all set up ✨':coreDone?'You’re ready to see clients':'Get ready to see clients'}</div>
+    <div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:10px;">${allDone?'Every step is done. You can change any of it whenever you like.':coreDone?'The must-haves are done. The steps below make SlickChart yours, whenever you have a minute.':'Everything your practice needs, one step at a time. Each step ticks itself off when it is done, and you can come back here any time from Home.'}</div>
     <div style="display:flex;align-items:center;gap:10px;"><div style="flex:1;height:8px;border-radius:4px;background:var(--p-chip);overflow:hidden;"><div style="width:${Math.round(n/of*100)}%;height:100%;background:var(--accent);"></div></div><span data-setup-count style="font-size:14px;font-weight:700;color:var(--p-mut2);">${n} of ${of} done</span></div>
   </div>
   ${celebrate?`<div data-setup-ready="1" style="margin:12px 16px 2px;background:var(--p-green-bg);border:1.5px solid var(--p-green-line);border-radius:16px;padding:15px;display:flex;gap:12px;align-items:center;"><div style="font-size:34px;line-height:1;">🎉</div><div style="flex:1;min-width:0;"><div style="font-size:17px;font-weight:700;color:var(--p-ink);">You’re ready to see clients!</div><div style="font-size:16px;color:var(--p-mut2);line-height:1.5;margin-top:2px;">Payments, clients, services, hours and your booking link are all set.</div></div></div>`:''}
   ${next?`<div data-setup-nextcard="${next.id}" style="margin:12px 16px 14px;background:var(--accent-tint);border:1.5px solid var(--accent);border-radius:16px;padding:15px;">
     <div style="font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-strong);margin-bottom:6px;">Next step</div>
     <div style="font-size:18px;font-weight:600;color:var(--p-ink);margin-bottom:8px;">${next.t}</div>
-    ${nextBody}
-  </div>`:''}
+    ${nextBody}${skipBtn}
+  </div>`:(!allDone?`<div data-setup-skipped-note="1" style="margin:12px 16px 14px;background:var(--accent-tint);border:1.5px solid var(--accent);border-radius:16px;padding:15px;font-size:16px;color:var(--p-ink);line-height:1.55;"><b>${leftN} step${leftN===1?'':'s'} still to finish.</b> You skipped ${leftN===1?'it':'them'} for now. ${leftN===1?'It is':'They are'} marked below, tap one whenever you are ready.</div>`:'')}
   ${[['core','Ready to see clients'],['extra','Make it yours']].map(([g,label])=>{const gs=steps.filter(s=>s.grp===g),gn=gs.filter(s=>s.done).length;return `<div data-setup-group="${g}" style="margin:0 16px 14px;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:12px;overflow:hidden;">
     <div style="padding:11px 14px;display:flex;align-items:center;gap:8px;"><span style="font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--p-mut2);">${label}</span><span style="margin-left:auto;font-size:14px;font-weight:700;color:${gn>=gs.length?'var(--p-green)':'var(--p-mut2)'};">${gn} of ${gs.length}</span></div>
     ${gs.map(row).join('')}
