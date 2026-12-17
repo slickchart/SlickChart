@@ -12095,3 +12095,30 @@ test-site-page-app.mjs (Chromium 390/1280 + WebKit), test-site-book-page.mjs.
 - Ashley: "when providers are doing the setup flow and stop at the payments one they dont get stuck. providers should be able to skip any step, but show that part still needs to be finished." The brief showed 4 new providers stopped at Set up card payments; the Next step card on Get Set Up had no way past it.
 - Every Next step card now has "Skip for now". A skipped step stays un-ticked, keeps a "Still to do" tag in the list, and tapping it opens it again. When everything left is skipped, the top says "N steps still to finish" instead of "all set up". Home's card lists unskipped steps first. Device-only mark `scsetup_skipped`; launch log event `setup-skip`.
 - Test: scratchpad/test-setup-skip.mjs (Chromium + WebKit, phone and computer width); test-setup-checklist and test-setup-come-back still pass.
+
+## 2026-12-17j — Provider page: a page per service, Google review requests, a Shop
+Ashley: "build in those 2 saved for later items. also we should add in a shop that shows their products from the app".
+- **Service pages** `/book/<slug>/<service>` (vercel.json route → api/book-page.js `sp`). Address part =
+  `svcSlug` (lib/site-svc.js) = `_siteSvcSlug` in the app (test checks they agree). Her words live in
+  `provider_sites.config.svc[<slug>]`. Indexable ONLY with ≥250 chars of her words + ≥1 photo captioned
+  with that service (`svcIndexable`); otherwise noindex but still opens. `provider_sites.svc_pages` (set on
+  save) feeds sites-sitemap. Unknown service → 301 to her page; page off → 302. Menu rows link only
+  services whose page has more than the row (words or a tagged photo). JSON-LD: Service + BreadcrumbList.
+- **Google review requests**: lib/review-requests.js + api/cron-review-requests.js (every 15 min, in
+  health-sweep CRONS). Settings `config.rr` (cleanRR): off by default; Google links only
+  (isGoogleReviewLink); delay/repeat/email/app/message hers; `onAt` stamped by the SERVER so turning on
+  never reaches older visits. Same three appointment sources as appt reminders (app appts, link bookings,
+  her Square ACCEPTED only); no-show/cancel/moved in sc_attendance skipped. Dedupe in reminder_log
+  (`prov:<id>`, `revreq:<personhash>:<visit>`). Opt-out: /api/review-optout (signed token with an email
+  HASH, GET confirm + POST), review_optouts table, List-Unsubscribe headers (sendEmail now takes
+  `headers`). Google policy read 2026-12-17: no incentives, no asking only happy clients, no asking
+  for specific content → every client gets the same ask, RR_BANNED drops incentive wording.
+  "Email me a test" = POST /api/site {rrTest} → her account email only.
+- **Shop** section (`shop`, added OFF to existing pages per the sections rule, ON for new pages) from
+  `sc_shop_catalog`: only products with an https store/brand/Amazon link or in-office; client discount
+  codes are never shown publicly; links rel="sponsored noopener"; FTC line + the Amazon Associates
+  sentence when an Amazon button shows.
+- Tests: scratchpad/site/test-site-svc-shop.mjs (45), test-review-requests.mjs (35),
+  test-site-svc-app.mjs (21, Chromium+WebKit, 390+1280), test-site-svc-shop-ui.mjs (both engines),
+  test-site-book-page.mjs (+6 service-address cases). Crons do not run on previews: review requests
+  only start after promotion.

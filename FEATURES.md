@@ -109,16 +109,22 @@ saved anywhere", not "does this always call that".
 | `_billingHTML` | `/api/create-portal-session` | via `_openBillingPortal` |
 | `_billingHTML` | `/api/feedback` | via `_cancelAskSend` |
 | `_bookCardPolicy` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookCardPolicy` | `/api/site` | via `draw` |
 | `_bookCardPolicy` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookCardToggle` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookCardToggle` | `/api/site` | via `draw` |
 | `_bookCardToggle` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookCheckSquare` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookCheckSquare` | `/api/site` | via `draw` |
 | `_bookCheckSquare` | `/api/square/connection` | direct |
 | `_bookDepositAmount` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookDepositAmount` | `/api/site` | via `draw` |
 | `_bookDepositAmount` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookDepositToggle` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookDepositToggle` | `/api/site` | via `draw` |
 | `_bookDepositToggle` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookNote` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookNote` | `/api/site` | via `draw` |
 | `_bookNote` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookOpenPreview` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `_bookOpenPreview` | `/api/consult-slug` | via `_setConsultSlug` |
@@ -127,38 +133,53 @@ saved anywhere", not "does this always call that".
 | `_bookQrSheet` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_bookQrSheet` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSet` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookSet` | `/api/site` | via `draw` |
 | `_bookSet` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSqRulesHTML` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_bookSqRulesHTML` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSquareCardHTML` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookSquareCardHTML` | `/api/site` | via `draw` |
 | `_bookSquareCardHTML` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSquareUrl` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookSquareUrl` | `/api/site` | via `draw` |
 | `_bookSquareUrl` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcAdd` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookSvcAdd` | `/api/site` | via `draw` |
 | `_bookSvcAdd` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcAddOns` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookSvcAddOns` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_bookSvcAddOns` | `/api/site` | via `draw` |
 | `_bookSvcAddOns` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcDeposit` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookSvcDeposit` | `/api/site` | via `draw` |
 | `_bookSvcDeposit` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcDesc` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookSvcDesc` | `/api/site` | via `draw` |
 | `_bookSvcDesc` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcFollowUps` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookSvcFollowUps` | `/api/site` | via `draw` |
 | `_bookSvcFollowUps` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcFuOnlyOff` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookSvcFuOnlyOff` | `/api/site` | via `draw` |
 | `_bookSvcFuOnlyOff` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcLink` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `_bookSvcLink` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_bookSvcLink` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcMins` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookSvcMins` | `/api/site` | via `draw` |
 | `_bookSvcMins` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcMove` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookSvcMove` | `/api/site` | via `draw` |
 | `_bookSvcMove` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookSvcRemove` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookSvcRemove` | `/api/site` | via `draw` |
 | `_bookSvcRemove` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookToggle` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `_bookToggle` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookToggle` | `/api/site` | via `draw` |
 | `_bookToggle` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookUseMenu` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookUseMenu` | `/api/site` | via `draw` |
 | `_bookUseMenu` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_buildResumeCheck` | `/api/build-id` | via `_checkForNewBuild` |
 | `_calBookLinkRowHTML` | `/api/consult-slug` | via `_setConsultSlug` |
@@ -385,8 +406,17 @@ saved anywhere", not "does this always call that".
 | `_growPause` | `/api/create-portal-session` | direct |
 | `_growUnpause` | `/api/billing-status` | via `_loadBillingStatus` |
 | `_growUnpause` | `/api/create-portal-session` | direct |
+| `_guideDraw` | `/api/site` | via `draw` |
+| `_guideListHTML` | `/api/site` | via `draw` |
+| `_guideNext` | `/api/site` | via `draw` |
+| `_guideStep` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_guideStep` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_guideStep` | `/api/site` | via `draw` |
 | `_handlePushParams` | `/api/clients` | via `_wholeSlimEvents` |
 | `_handlePushParams` | `/api/provider-form` | via `_flushInPersonForms` |
+| `_hasCloudAccountSigns` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_hasCloudAccountSigns` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_hasCloudAccountSigns` | `/api/site` | via `draw` |
 | `_hasIntakeOnFile` | `/api/square/charge-card` | via `_loadClientCards` |
 | `_hasIntakeOnFile` | `/api/square/loyalty` | via `_loadClientLoyalty` |
 | `_hasIntakeOnFile` | `/api/square/orders` | via `_autoHomecareFromPurchases` |
@@ -750,6 +780,7 @@ saved anywhere", not "does this always call that".
 | `_sendAdHocBundle` | `/api/provider-push` | via `_doLogout` |
 | `_sendAnnouncement` | `/api/announcements` | direct |
 | `_sendAnnouncement` | `/api/billing-status` | via `_checkBillingBanner` |
+| `_sendAnnouncement` | `/api/site` | via `draw` |
 | `_sendAnnouncement` | `/api/square/catalog` | via `_autoSyncCatalog` |
 | `_sendAnnouncement` | `/api/square/customers` | via `_autoSyncCustomers` |
 | `_sendAutomation` | `/api/automation-claim` | via `_ssSend` |
@@ -778,6 +809,7 @@ saved anywhere", not "does this always call that".
 | `_setClientFilter` | `/api/square/customers` | via `_autoSyncCustomers` |
 | `_setConsultSlug` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `_setConsultSlug` | `/api/consult-slug` | direct |
+| `_setConsultSlug` | `/api/site` | via `draw` |
 | `_setConsultSlug` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_setDepositMode` | `/api/square/appointments` | via `_sqLoadAppointments` |
 | `_setDepositMode` | `/api/square/catalog` | via `_sqLoadCatalog` |
@@ -825,14 +857,19 @@ saved anywhere", not "does this always call that".
 | `_showPhotoViewer` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_signedOutBannerHTML` | `/api/account-setup` | via `doSetupAccount` |
 | `_signedOutBannerHTML` | `/api/client-code` | via `_clientSendCode` |
+| `_signedOutBannerHTML` | `/api/site` | via `draw` |
 | `_signinClientHint` | `/api/account-setup` | via `doSetupAccount` |
 | `_signinClientHint` | `/api/client-code` | via `_clientSendCode` |
 | `_signinRefusedHint` | `/api/account-setup` | via `doSetupAccount` |
 | `_signinRefusedHint` | `/api/client-code` | via `_clientSendCode` |
 | `_simpleViewRowHTML` | `/api/announcements` | via `_checkNews` |
 | `_simpleViewRowHTML` | `/api/billing-status` | via `_checkBillingBanner` |
+| `_simpleViewRowHTML` | `/api/site` | via `draw` |
 | `_simpleViewRowHTML` | `/api/square/catalog` | via `_autoSyncCatalog` |
 | `_simpleViewRowHTML` | `/api/square/customers` | via `_autoSyncCustomers` |
+| `_siteAboutQs` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteAboutQs` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_siteAboutQs` | `/api/site` | via `draw` |
 | `_siteAddReview` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteAddReview` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteAddReview` | `/api/site` | via `_siteSave` |
@@ -860,10 +897,18 @@ saved anywhere", not "does this always call that".
 | `_siteEditPolicyBuilder` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteEditPolicyBuilder` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteEditPolicyBuilder` | `/api/site` | via `_siteSave` |
+| `_siteEditRR` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteEditRR` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_siteEditRR` | `/api/site` | via `_siteSave` |
+| `_siteEditSvc` | `/api/consult-requests` | via `_loadConsultRequests` |
+| `_siteEditSvc` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteEditSvc` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_siteEditSvc` | `/api/site` | via `_siteSave` |
+| `_siteEditSvc` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_siteFromClients` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `_siteFromClients` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteFromClients` | `/api/instagram` | via `_siteIgDisconnect` |
-| `_siteFromClients` | `/api/site` | via `_siteUpload` |
+| `_siteFromClients` | `/api/site` | via `draw` |
 | `_siteFromClients` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_siteGoogleGuide` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `_siteGoogleGuide` | `/api/consult-slug` | via `_setConsultSlug` |
@@ -890,6 +935,12 @@ saved anywhere", not "does this always call that".
 | `_sitePreview` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_sitePreview` | `/api/site` | via `_siteSave` |
 | `_sitePreview` | `/api/square/connection` | via `_bookCheckSquare` |
+| `_siteRRCard` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteRRCard` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_siteRRCard` | `/api/site` | via `_siteSave` |
+| `_siteRRToggle` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteRRToggle` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_siteRRToggle` | `/api/site` | via `_siteSave` |
 | `_siteSave` | `/api/site` | direct |
 | `_siteScore` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteScore` | `/api/site` | via `_siteUpload` |
@@ -910,9 +961,10 @@ saved anywhere", not "does this always call that".
 | `_siteSetup` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteSetup` | `/api/site` | via `_siteSave` |
 | `_siteSetup` | `/api/square/connection` | via `_bookCheckSquare` |
+| `_siteShopCard` | `/api/site` | via `_siteSave` |
 | `_siteStarterAbout` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteStarterAbout` | `/api/instagram` | via `_siteIgDisconnect` |
-| `_siteStarterAbout` | `/api/site` | via `_siteSave` |
+| `_siteStarterAbout` | `/api/site` | via `draw` |
 | `_siteSteps` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteSteps` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteSteps` | `/api/site` | via `_siteUpload` |
@@ -1144,6 +1196,9 @@ saved anywhere", not "does this always call that".
 | `doSetupAccount` | `/api/billing-status` | via `_checkBillingBanner` |
 | `doSetupAccount` | `/api/client-code` | via `_clientSendCode` |
 | `doSignup` | `/api/app-launch` | via `_alSend` |
+| `draw` | `/api/consult-slug` | via `_setConsultSlug` |
+| `draw` | `/api/instagram` | via `_siteIgDisconnect` |
+| `draw` | `/api/site` | direct |
 | `editSavedSummary` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `editSentRoutine` | `/api/square/catalog` | via `_autoSyncCatalog` |
 | `editSummaryNote` | `/api/ai` | via `_aiComplete` |
@@ -1203,6 +1258,7 @@ saved anywhere", not "does this always call that".
 | `openClientFormSender` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `openCourseHistory` | `/api/course-versions` | via `_cvFetchList` |
 | `openFormNotif` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `openGuideVideo` | `/api/site` | via `draw` |
 | `openLocalQuickAdd` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `openQuickAdd` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `openQuickAdd` | `/api/square/availability` | via `_sqLoadSlots` |
@@ -1210,6 +1266,7 @@ saved anywhere", not "does this always call that".
 | `openQuickAdd` | `/api/square/booking-options` | via `openSquareBook` |
 | `openScreenHelp` | `/api/ai` | via `_aiComplete` |
 | `openScreenHelp` | `/api/feedback` | via `_sendBetaFeedback` |
+| `openScreenHelp` | `/api/site` | via `draw` |
 | `openSendSheet` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `openSendSheet` | `/api/logout` | via `_doLogout` |
 | `openSendSheet` | `/api/native-push` | via `_doLogout` |
@@ -1238,6 +1295,7 @@ saved anywhere", not "does this always call that".
 | `renderBetaStats` | `/api/waitlist` | via `_downloadWaitlistCSV` |
 | `renderBookingLink` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `renderBookingLink` | `/api/consult-slug` | via `_setConsultSlug` |
+| `renderBookingLink` | `/api/site` | via `draw` |
 | `renderBookingLink` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `renderBookingLink` | `/api/square/connection` | via `_bookCheckSquare` |
 | `renderBrief` | `/api/ai` | via `_aiComplete` |
@@ -1254,6 +1312,7 @@ saved anywhere", not "does this always call that".
 | `renderConnectCalendar` | `/api/google-cal` | via `_gcalStatus` |
 | `renderCourseBuilder` | `/api/course-versions` | via `_cvMarkDeleted` |
 | `renderDataSetup` | `/api/consult-slug` | via `_loadConsultLink` |
+| `renderDataSetup` | `/api/site` | via `draw` |
 | `renderDataSetup` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `renderDataSetup` | `/api/square/connect` | via `_sqConnect` |
 | `renderDataSetup` | `/api/square/connection` | via `_sqConnState` |
@@ -1411,6 +1470,7 @@ saved anywhere", not "does this always call that".
 | `showDemoInfo` | `/api/square/save-card` | via `_addCardOnFile` |
 | `showOnboarding` | `/api/square/connect` | via `_sqConnect` |
 | `showOnboarding` | `/api/square/connection` | via `_sqConnState` |
+| `startGuide` | `/api/site` | via `draw` |
 | `startProductDictate` | `/api/transcribe` | via `_probeWhisper` |
 | `startVoiceNote` | `/api/transcribe` | via `_probeWhisper` |
 | `submitSignOnDevice` | `/api/clients` | via `_syncSpecificClientsToServer` |
@@ -1520,6 +1580,7 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 | `/api/cron-orphan-checkout` | — | founder, cron | Scheduled PAID-BUT-NO-ACCOUNT rescue — invoked by Vercel Cron (see vercel.json). |
 | `/api/cron-provider-reminders` | — | cron | Scheduled sender for PROVIDER reminders — the thing that makes her reminder arrive when the app is |
 | `/api/cron-reminders` | — | cron | Scheduled reminder sender — invoked by Vercel Cron (see vercel.json). Walks every |
+| `/api/cron-review-requests` | — | cron | Google review requests after a visit (2026-12-17) — invoked by Vercel Cron every 15 minutes |
 | `/api/cron-ship` | — | cron | Nightly "start the overnight update" — invoked by Vercel Cron (see vercel.json). |
 | `/api/delete-account` | POST | provider session | POST /api/delete-account  (provider session Bearer token) |
 | `/api/device-report` | POST | **public** | POST /api/device-report — provider-authed. The app sends a small health report about the device it is |
@@ -1542,12 +1603,13 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 | `/api/referral` | GET, POST | **public** | GET  /api/referral          — the signed-in provider's own referral code, link, share message and |
 | `/api/request-reset` | POST | **public** | POST /api/request-reset  { email }  — emails a password-reset link. |
 | `/api/reset` | POST | **public** | POST /api/reset  { token, password }  — sets a new password from a reset link. |
+| `/api/review-optout` | POST | **public** | ?t=<signed token> — PUBLIC. A client stops one provider's Google review requests. |
 | `/api/sessions` | GET, POST | provider session | GET  /api/sessions          — provider-authed: list this provider's real sessions |
 | `/api/signup-source` | GET, POST | founder, provider session | GET  /api/signup-source  -> { ask: true\|false }   should the app ask "How did you find SlickChart?" |
 | `/api/signup` | POST | founder | POST /api/signup  { email, password, name } |
 | `/api/site-photo` | — | **public** | GET /api/site-photo?s=<slug>&id=<photoId> — PUBLIC. One photo she put on her public page. |
 | `/api/site` | GET, PUT, POST, DELETE | provider session | her public page settings (2026-12-15). Provider-authed. |
-| `/api/sites-sitemap` | — | **public** | GET /sites-sitemap.xml — PUBLIC. The provider pages that are switched on, so Google finds them. |
+| `/api/sites-sitemap` | — | **public** | GET /sites-sitemap.xml — PUBLIC. The provider pages that are switched on (and their service pages |
 | `/api/square/appointments` | GET | **public** | GET /api/square/appointments?days=14   (or ?from=YYYY-MM-DD&days=33 for a past stretch) |
 | `/api/square/availability` | POST | **public** | POST /api/square/availability  { serviceVariationId, teamMemberId?, date 'YYYY-MM-DD' } |
 | `/api/square/book` | POST | **public** | POST /api/square/book |
@@ -1590,7 +1652,7 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 
 ## Server tables
 
-`announcement_emails`, `announcements`, `app_launch_logs`, `auth_tokens`, `beta_events`, `booking_alert_log`, `booking_blind`, `build_purchases`, `cancel_confirmations`, `cancel_feedback`, `client_events`, `client_login_codes`, `client_prefs`, `client_tombstones`, `clients`, `consult_requests`, `course_versions`, `cron_runs`, `device_reports`, `feedback`, `files`, `founder_accounts`, `founder_settings`, `free_signups`, `google_accounts`, `google_connections`, `instagram_connections`, `kv`, `kv_history`, `login_attempts`, `membership_billing_reports`, `membership_charges`, `native_push_log`, `notify_log`, `nurture_optout`, `nurture_sends`, `provider_blast_emails`, `provider_push_subscriptions`, `provider_sites`, `providers`, `push_subscriptions`, `referral_codes`, `referral_promos`, `referral_shares`, `referrals`, `reminder_log`, `sessions`, `signup_help_sent`, `signup_problems`, `signup_sources`, `site_photos`, `square_booking_seen`, `square_connections`, `square_create_log`, `square_webhook_seen`, `subscription_pauses`, `subscriptions`, `sync_requests`, `trial_outcomes`, `waitlist`.
+`announcement_emails`, `announcements`, `app_launch_logs`, `auth_tokens`, `beta_events`, `booking_alert_log`, `booking_blind`, `build_purchases`, `cancel_confirmations`, `cancel_feedback`, `client_events`, `client_login_codes`, `client_prefs`, `client_tombstones`, `clients`, `consult_requests`, `course_versions`, `cron_runs`, `device_reports`, `feedback`, `files`, `founder_accounts`, `founder_settings`, `free_signups`, `google_accounts`, `google_connections`, `instagram_connections`, `kv`, `kv_history`, `login_attempts`, `membership_billing_reports`, `membership_charges`, `native_push_log`, `notify_log`, `nurture_optout`, `nurture_sends`, `provider_blast_emails`, `provider_push_subscriptions`, `provider_sites`, `providers`, `push_subscriptions`, `referral_codes`, `referral_promos`, `referral_shares`, `referrals`, `reminder_log`, `review_optouts`, `sessions`, `signup_help_sent`, `signup_problems`, `signup_sources`, `site_photos`, `square_booking_seen`, `square_connections`, `square_create_log`, `square_webhook_seen`, `subscription_pauses`, `subscriptions`, `sync_requests`, `trial_outcomes`, `waitlist`.
 
 Anything in these survives a lost or wiped device. Anything only in localStorage or IndexedDB
 does not.
