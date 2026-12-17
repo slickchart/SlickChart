@@ -86,7 +86,14 @@ export default async function handler(req, res) {
     if (!q.book) {
       // Loaded only here, so a failure in the page code can never take the booking form down with it.
       let page = null;
-      try { const m = await import('../lib/site-render.js'); page = await m.sitePageFor(req, prov, brand, cfg, slug, String(q.preview || '')); } catch (e) { page = null; try { console.error('[book-page] site', e && e.message); } catch (_) {} }
+      // /book/<slug>/<service> (2026-12-17): one service's own page. Only ever HER service, found in her
+      // own menu by its address part; anything else goes back to her page.
+      const sp = /^[a-z0-9-]{1,60}$/.test(String(q.sp || '')) ? String(q.sp) : '';
+      try { const m = await import('../lib/site-render.js'); page = await m.sitePageFor(req, prov, brand, cfg, slug, String(q.preview || ''), sp); } catch (e) { page = null; try { console.error('[book-page] site', e && e.message); } catch (_) {} }
+      if (q.sp && (!page || page.missing)) {
+        const back = '/book/' + encodeURIComponent(slug) + (page && page.preview && q.preview ? '?preview=' + encodeURIComponent(String(q.preview)) : '');
+        res.setHeader('Location', back); res.status(page ? 301 : 302).send(''); return;
+      }
       if (page) {
         if (page.preview) res.setHeader('X-Robots-Tag', 'noindex');
         else res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=600');

@@ -11,15 +11,41 @@ import crypto from 'crypto';
 import { sql } from './db.js';
 import { TEMPLATES, DEFAULT_TEMPLATE } from './site-templates.js';
 
-export const SECTION_IDS = ['about', 'menu', 'portfolio', 'instagram', 'reviews', 'hours', 'policies', 'contact', 'faq'];
+export const SECTION_IDS = ['about', 'menu', 'portfolio', 'instagram', 'reviews', 'hours', 'policies', 'contact', 'faq', 'shop'];
 // The order a NEW page starts in (2026-12-17 board review): prices first (the #1 reason a client picks a
 // new provider), then her work, then proof, then the rest. Instagram last: it sends the visitor away.
-export const DEFAULT_ORDER = ['menu', 'portfolio', 'reviews', 'about', 'policies', 'hours', 'faq', 'contact', 'instagram'];
-export const SECTION_LABELS = { about: 'About me', menu: 'Service menu', portfolio: 'Portfolio', instagram: 'Instagram feed', reviews: 'Reviews', hours: 'Hours & location', policies: 'Policies', contact: 'Contact', faq: 'Questions (FAQ)' };
+// The shop (2026-12-17) sits after About: proof first, then what she sells, then the practical parts.
+export const DEFAULT_ORDER = ['menu', 'portfolio', 'reviews', 'about', 'shop', 'policies', 'hours', 'faq', 'contact', 'instagram'];
+export const SECTION_LABELS = { about: 'About me', menu: 'Service menu', portfolio: 'Portfolio', instagram: 'Instagram feed', reviews: 'Reviews', hours: 'Hours & location', policies: 'Policies', contact: 'Contact', faq: 'Questions (FAQ)', shop: 'Shop (your products)' };
 export const MAX_FAQ = 8;
 export const MAX_PHOTOS = 40;
 export const MAX_PHOTO_CHARS = 1600000;   // a data URL; the app sends ~1600px JPEGs well under this
 export const MAX_REVIEWS = 30;
+export const MAX_SVC_PAGES = 60;
+// A service gets its own page in Google only with HER words about it (this many characters, not
+// counting [brackets]) AND at least one photo she tagged with it. Fewer, and the page still opens
+// (she can share it) but says noindex: a page that only repeats the menu row is thin, and the same
+// template for every provider's every service is what Google calls scaled content (board, 2026-12-17).
+export { SVC_MIN_CHARS, svcSlug, svcIndexable, isGoogleReviewLink } from './site-svc.js';
+import { svcIndexable, isGoogleReviewLink } from './site-svc.js';
+
+// Starting values only (CLAUDE.md §1f): every one of them is hers to change in the app.
+export const RR_DEFAULTS = { on: false, link: '', delayH: 3, repeatDays: 0, email: true, app: true, msg: '', onAt: 0 };
+export const RR_DELAYS = [1, 2, 3, 6, 12, 24, 48, 72];
+export const RR_REPEATS = [0, 90, 180, 365];
+// Words that would turn a request into an offer for a review (Google: no incentives, no steering).
+export const RR_BANNED = /(\bdiscount|\bcoupon|% ?off\b|\$\s?\d+\s?off\b|\bgiveaway|\braffle|enter to win|\bgift card|\breward|in exchange|\b5[- ]?stars?\b|\bfive[- ]?stars?\b)/i;
+export function cleanRR(r) {
+  r = (r && typeof r === 'object') ? r : {};
+  const d = RR_DEFAULTS;
+  const link = isGoogleReviewLink(r.link) ? String(r.link).trim().slice(0, 400) : '';
+  const delayH = Math.max(1, Math.min(168, parseInt(r.delayH, 10) || d.delayH));
+  const rp = parseInt(r.repeatDays, 10);
+  const repeatDays = isNaN(rp) ? d.repeatDays : Math.max(0, Math.min(730, rp));
+  let msg = String(r.msg == null ? '' : r.msg).replace(/\u0000/g, '').slice(0, 400).trim();
+  if (RR_BANNED.test(msg)) msg = '';
+  return { on: !!r.on && !!link, link, delayH, repeatDays, email: r.email !== false, app: r.app !== false, msg, onAt: Math.max(0, Number(r.onAt) || 0) };
+}
 
 let _ready = false;
 export async function ensureSiteSchema() {
@@ -34,6 +60,10 @@ export async function ensureSiteSchema() {
   await q`ALTER TABLE provider_sites ADD COLUMN IF NOT EXISTS published boolean DEFAULT false`;
   // False while her page is still nearly empty: the page says noindex and the sitemap leaves it out.
   await q`ALTER TABLE provider_sites ADD COLUMN IF NOT EXISTS indexable boolean DEFAULT true`;
+  // Her service pages that qualify for Google (JSON array of slugs), for the sitemap; and whether she
+  // asks clients for reviews, so the cron finds who to look at without reading anyone's settings.
+  await q`ALTER TABLE provider_sites ADD COLUMN IF NOT EXISTS svc_pages text`;
+  await q`ALTER TABLE provider_sites ADD COLUMN IF NOT EXISTS rr_on boolean DEFAULT false`;
   await q`CREATE TABLE IF NOT EXISTS site_photos (
     provider_id text NOT NULL,
     id text NOT NULL,
@@ -72,7 +102,7 @@ export function defaultConfig() {
     on: false, template: DEFAULT_TEMPLATE, useBrand: false,
     headline: '', about: '', policies: '', offer: '',
     sections: DEFAULT_ORDER.map(id => ({ id, on: true })),   // an empty section never shows
-    coverId: '', aboutPhotoId: '', portfolio: [], reviews: [], faq: [], popular: [], pol: null,
+    coverId: '', aboutPhotoId: '', portfolio: [], reviews: [], faq: [], popular: [], pol: null, svc: {}, rr: { ...RR_DEFAULTS },
     showPrices: true, showPhone: false, showEmail: false, showAddress: true
   };
 }
@@ -131,6 +161,17 @@ export function cleanConfig(c) {
     late: Math.max(0, Math.min(60, parseInt(pol.late, 10) || 0)),
     patch: !!pol.patch, minors: !!pol.minors, sick: !!pol.sick
   } : null;
+  // Her own words for each service's page, keyed by the service's address part.
+  const sv = {};
+  if (c.svc && typeof c.svc === 'object' && !Array.isArray(c.svc)) {
+    Object.keys(c.svc).slice(0, MAX_SVC_PAGES * 2).forEach(k => {
+      if (Object.keys(sv).length >= MAX_SVC_PAGES) return;
+      if (!/^[a-z0-9-]{1,60}$/.test(k)) return;
+      const t = str(c.svc[k], 2500); if (t) sv[k] = t;
+    });
+  }
+  out.svc = sv;
+  out.rr = cleanRR(c.rr);
   return out;
 }
 
@@ -154,10 +195,18 @@ export async function saveSiteConfig(providerId, cfg) {
   if (clean.coverId && !own.has(clean.coverId)) clean.coverId = '';
   if (clean.aboutPhotoId && !own.has(clean.aboutPhotoId)) clean.aboutPhotoId = '';
   const q = sql();
+  // When she turned review requests on is the SERVER's to stamp: only visits that end after that are
+  // asked, so switching it on never sends to everyone she has ever seen.
+  let prevRR = null;
+  try { const pr = await q`SELECT config FROM provider_sites WHERE provider_id = ${providerId}`; prevRR = pr[0] && pr[0].config ? cleanRR((JSON.parse(pr[0].config) || {}).rr) : null; } catch (e) { prevRR = null; }
+  clean.rr.onAt = clean.rr.on ? ((prevRR && prevRR.on && prevRR.onAt) ? prevRR.onAt : Date.now()) : 0;
+  const photos = await listPhotos(providerId);
+  const svcPages = Object.keys(clean.svc).filter(k => svcIndexable(clean, k, photos));
   const v = JSON.stringify(clean);
   const idx = !isThin(clean);
-  await q`INSERT INTO provider_sites (provider_id, config, published, indexable, updated_at) VALUES (${providerId}, ${v}, ${clean.on}, ${idx}, now())
-    ON CONFLICT (provider_id) DO UPDATE SET config = ${v}, published = ${clean.on}, indexable = ${idx}, updated_at = now()`;
+  const sp = JSON.stringify(svcPages);
+  await q`INSERT INTO provider_sites (provider_id, config, published, indexable, svc_pages, rr_on, updated_at) VALUES (${providerId}, ${v}, ${clean.on}, ${idx}, ${sp}, ${clean.rr.on}, now())
+    ON CONFLICT (provider_id) DO UPDATE SET config = ${v}, published = ${clean.on}, indexable = ${idx}, svc_pages = ${sp}, rr_on = ${clean.rr.on}, updated_at = now()`;
   return clean;
 }
 
@@ -219,7 +268,10 @@ export function previewOk(providerId, key) {
 export async function publishedSlugs() {
   await ensureSiteSchema();
   const q = sql();
-  const rows = await q`SELECT p.consult_slug AS slug, s.updated_at FROM provider_sites s JOIN providers p ON p.id = s.provider_id
+  const rows = await q`SELECT p.consult_slug AS slug, s.updated_at, s.svc_pages FROM provider_sites s JOIN providers p ON p.id = s.provider_id
     WHERE s.published = true AND COALESCE(s.indexable, true) AND p.consult_slug IS NOT NULL ORDER BY s.updated_at DESC LIMIT 5000`;
-  return rows.map(r => ({ slug: r.slug, at: r.updated_at }));
+  return rows.map(r => {
+    let svc = []; try { svc = JSON.parse(r.svc_pages || '[]'); } catch (e) { svc = []; }
+    return { slug: r.slug, at: r.updated_at, svc: (Array.isArray(svc) ? svc : []).filter(k => /^[a-z0-9-]{1,60}$/.test(String(k))).slice(0, MAX_SVC_PAGES) };
+  });
 }

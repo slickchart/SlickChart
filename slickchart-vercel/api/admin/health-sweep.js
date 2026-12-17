@@ -40,7 +40,7 @@ const SHRINK_KEYS = ['sc_clients', 'sc_session_summaries', 'sc_client_recs', 'sc
 // Settings that once saved as the literal text `null` and reset a provider's hours/branding (§2q).
 const SETTINGS_KEYS = ['sc_availability', 'sc_bizinfo', 'sc_brand_colors', 'sc_business_hours', 'sc_workspace', 'sc_forms'];
 // Each scheduled job and the most time that may pass without a successful run (2-3x its schedule).
-const CRONS = { 'cron-reminders': 45, 'cron-appt-reminders': 45, 'cron-provider-reminders': 45, 'cron-checkins': 150, 'cron-automations': 150, 'cron-events': 150, 'cron-nurture': 150, 'cron-orphan-checkout': 150, 'cron-ship': 1560 };
+const CRONS = { 'cron-reminders': 45, 'cron-appt-reminders': 45, 'cron-review-requests': 45, 'cron-provider-reminders': 45, 'cron-checkins': 150, 'cron-automations': 150, 'cron-events': 150, 'cron-nurture': 150, 'cron-orphan-checkout': 150, 'cron-ship': 1560 };
 
 const buildDate = b => { const m = /^(\d{4}-\d{2}-\d{2})/.exec(String(b || '')); return m ? Date.parse(m[1] + 'T00:00:00Z') : 0; };
 const tail = id => '…' + String(id || '').slice(-4);

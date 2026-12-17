@@ -17,7 +17,7 @@ ok('real page is indexable', /index, follow/.test(h) && !isThin({ about: long, p
 ok('a [bracket] placeholder never reaches the page', !/\[Add a line/.test(h));
 ok('H1 holds name + trade + town', /<h1>Glow Studio<span class="h1s">Lash Extensions in Austin, TX<\/span><\/h1>/.test(h));
 ok('title does not repeat when the name says it all', /<title>Austin Lash Extensions<\/title>/.test(base({}, { brand: { name: 'Austin Lash Extensions' } })));
-ok('popular service comes first with a tag', (() => { const x = base({ popular: ['Lash Lift'] }); return x.indexOf('Lash Lift<span class="tag">') > 0 && x.indexOf('Lash Lift<span class="tag">') < x.indexOf('<h3>Classic Set'); })());
+ok('popular service comes first with a tag', (() => { const x = base({ popular: ['Lash Lift'] }); return /Lash Lift(<\/a>)?<span class="tag">/.test(x) && x.search(/Lash Lift(<\/a>)?<span class="tag">/) < x.indexOf('<h3>Classic Set'); })());
 ok('services heading names top 2 + town once', /<p class="h2s">Classic Set &amp; Lash Lift in Austin<\/p>/.test(h));
 ok('priceRange from her menu', /"priceRange":"\$65-\$120"/.test(h));
 ok('no review rating in structured data', !/aggregateRating|"review"/.test(base({ reviews: Array.from({ length: 6 }, (_, i) => ({ id: 'rr' + i + 'aa', name: 'A', text: 'Great', stars: 5 })) })));

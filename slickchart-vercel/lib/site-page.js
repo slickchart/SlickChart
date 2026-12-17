@@ -16,6 +16,7 @@
 // jsonForScript.
 import { esc, jsonForScript, inkOn, accentText, hex } from './public-brand.js';
 import { templateById, FONT_FILES } from './site-templates.js';
+import { svcSlug, svcIndexable, isGoogleReviewLink } from './site-svc.js';
 
 const DAY_LABEL = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
 const DAY_SCHEMA = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
@@ -108,7 +109,14 @@ export function renderSite(o) {
   const place = [city, state].filter(Boolean).join(', ');
   const tradeLine = trade.words.slice(0, 3).join(' · ');
   const where = trade.main && place ? `${trade.main} in ${place}` : (trade.main || place);
-  const pageUrl = o.origin + '/book/' + encodeURIComponent(o.slug);
+  // One service's own page (/book/<slug>/<service>, 2026-12-17) shares everything below with her main
+  // page: same look, same Book buttons, same footer. Only the middle and the search details differ.
+  const svcItem = o.svcItem || null, svcKey = svcItem ? (o.svcKey || svcSlug(svcItem.name)) : '';
+  const mainPath = '/book/' + encodeURIComponent(o.slug);
+  const mainUrl = o.origin + mainPath;
+  const pageUrl = svcItem ? mainUrl + '/' + svcKey : mainUrl;
+  const toMain = svcItem ? mainPath : '';          // in-page links (#menu) point back to her main page
+  const svcWords = k => noBrackets((cfg.svc || {})[k]);
   const photoUrl = id => '/api/site-photo?s=' + encodeURIComponent(o.slug) + '&id=' + encodeURIComponent(id);
   const absPhoto = id => o.origin + photoUrl(id);
   const photoById = {}; (o.photos || []).forEach(p => { photoById[p.id] = p; });
@@ -166,6 +174,9 @@ export function renderSite(o) {
   const popSet = new Set((cfg.popular || []).map(n => String(n).toLowerCase().trim()));
   const isPop = m => popSet.has(String(m.name).toLowerCase().trim());
   if (popSet.size) menu = menu.filter(isPop).concat(menu.filter(m => !isPop(m)));
+  const taggedSlugs = new Set((o.photos || []).filter(p => p && p.caption).map(p => svcSlug(p.caption)));
+  const hasPage = m => { const k = svcSlug(m.name); return !!k && (svcWords(k).length > 0 || taggedSlugs.has(k)); };
+  const svcName = m => hasPage(m) ? `<a class="sl" href="${esc(mainPath + '/' + svcSlug(m.name))}">${esc(m.name)}</a>` : esc(m.name);
   if (menu.length) {
     const rows = menu.map(m => {
       const price = cfg.showPrices ? money(m.price) : '';
@@ -174,8 +185,8 @@ export function renderSite(o) {
       const bk = book ? `<a class="mini" href="${esc(book)}&amp;svc=${encodeURIComponent(m.name)}" aria-label="Book ${esc(m.name)}">Book</a>` : '';
       const tag = isPop(m) ? '<span class="tag">Popular</span>' : '';
       return t.menu === 'cards'
-        ? `<div class="mcard"><div class="mtop"><h3>${esc(m.name)}${tag}</h3>${price ? `<span class="price">${esc(price)}</span>` : ''}</div>${m.desc ? `<p>${esc(String(m.desc).slice(0, 300))}</p>` : ''}<div class="mfoot"><span class="small">${esc(meta)}</span>${bk}</div></div>`
-        : `<div class="mrow"><div class="mline"><h3>${esc(m.name)}${tag}</h3><span class="dots"></span>${price ? `<span class="price">${esc(price)}</span>` : ''}</div>${m.desc ? `<p>${esc(String(m.desc).slice(0, 300))}</p>` : ''}<div class="mfoot"><span class="small">${esc(meta)}</span>${bk}</div></div>`;
+        ? `<div class="mcard"><div class="mtop"><h3>${svcName(m)}${tag}</h3>${price ? `<span class="price">${esc(price)}</span>` : ''}</div>${m.desc ? `<p>${esc(String(m.desc).slice(0, 300))}</p>` : ''}<div class="mfoot"><span class="small">${esc(meta)}</span>${bk}</div></div>`
+        : `<div class="mrow"><div class="mline"><h3>${svcName(m)}${tag}</h3><span class="dots"></span>${price ? `<span class="price">${esc(price)}</span>` : ''}</div>${m.desc ? `<p>${esc(String(m.desc).slice(0, 300))}</p>` : ''}<div class="mfoot"><span class="small">${esc(meta)}</span>${bk}</div></div>`;
     }).join('');
     // The heading names her real top services and her town once (never the whole list: stuffing).
     const top2 = menu.slice(0, 2).map(m => String(m.name).trim()).filter(n => n.length <= 40);
@@ -192,8 +203,32 @@ export function renderSite(o) {
     secs.instagram = `<section id="instagram" class="sec center"><h2>Follow along</h2><p>See my latest work on Instagram.</p><p><a class="btn ghost" href="https://www.instagram.com/${esc(ig)}/" target="_blank" rel="noopener">@${esc(ig)} on Instagram</a></p></section>`;
   }
   const reviews = reviewsAll.slice().reverse();   // the one she added last first
+  // Her Google review link (Google addresses only): visitors who have been to her can add one.
+  const gReview = isGoogleReviewLink(cfg.rr && cfg.rr.link) ? String(cfg.rr.link) : '';
+  const gBtn = gReview ? `<p class="center gr"><a class="btn ghost" href="${esc(gReview)}" target="_blank" rel="noopener">Leave a review on Google</a></p>` : '';
+  const revCard = r => `<figure class="rev">${r.stars ? `<div class="stars" role="img" aria-label="${r.stars} out of 5 stars"><span aria-hidden="true">${'★'.repeat(r.stars)}${'<span class="off">★</span>'.repeat(5 - r.stars)}</span></div>` : ''}<blockquote>${esc(r.text)}</blockquote>${r.name || r.svc ? `<figcaption>${esc([r.name, r.svc ? r.svc + ' client' : ''].filter(Boolean).join(' · '))}</figcaption>` : ''}</figure>`;
+  if (!reviews.length && gReview) secs.reviews = `<section id="reviews" class="sec center"><h2>Reviews</h2><p>Been in to see me? I would love to hear how it went.</p>${gBtn}</section>`;
   if (reviews.length) {
-    secs.reviews = `<section id="reviews" class="sec"><h2>Client reviews</h2><div class="revs">${reviews.map(r => `<figure class="rev">${r.stars ? `<div class="stars" role="img" aria-label="${r.stars} out of 5 stars"><span aria-hidden="true">${'★'.repeat(r.stars)}${'<span class="off">★</span>'.repeat(5 - r.stars)}</span></div>` : ''}<blockquote>${esc(r.text)}</blockquote>${r.name || r.svc ? `<figcaption>${esc([r.name, r.svc ? r.svc + ' client' : ''].filter(Boolean).join(' · '))}</figcaption>` : ''}</figure>`).join('')}</div></section>`;
+    secs.reviews = `<section id="reviews" class="sec"><h2>Client reviews</h2><div class="revs">${reviews.map(r => `<figure class="rev">${r.stars ? `<div class="stars" role="img" aria-label="${r.stars} out of 5 stars"><span aria-hidden="true">${'★'.repeat(r.stars)}${'<span class="off">★</span>'.repeat(5 - r.stars)}</span></div>` : ''}<blockquote>${esc(r.text)}</blockquote>${r.name || r.svc ? `<figcaption>${esc([r.name, r.svc ? r.svc + ' client' : ''].filter(Boolean).join(' · '))}</figcaption>` : ''}</figure>`).join('')}</div>${gBtn}</section>`;
+  }
+  // ── shop (2026-12-17): the products she recommends, from her app's product list ──
+  const shop = (o.shop || []).filter(x => x && x.name);
+  if (shop.length) {
+    let amz = false, ext = false;
+    const cards = shop.map(x => {
+      const href = x.site || x.url || x.amazon || '';
+      if (href) ext = true;
+      if (href && href === x.amazon) amz = true;
+      const pr = /^\d+(\.\d+)?$/.test(String(x.price)) ? money(parseFloat(x.price)) : (/^\$/.test(x.price) ? x.price : '');
+      const pic = x.image ? `<img src="${esc(x.image)}" alt="${esc((x.brand ? x.brand + ' ' : '') + x.name)}" loading="lazy" referrerpolicy="no-referrer">` : `<span class="pic" aria-hidden="true">${esc(x.icon || '🛍️')}</span>`;
+      const act = href ? `<a class="mini" href="${esc(href)}" target="_blank" rel="sponsored noopener">${href === x.amazon && !x.site && !x.url ? 'Buy on Amazon' : 'Buy'}<span class="sr"> ${esc(x.name)}</span></a>`
+        : `<span class="small">Available at your visit</span>`;
+      return `<div class="prod"><div class="pimg">${pic}</div><div class="pin">${x.brand ? `<div class="small">${esc(x.brand)}</div>` : ''}<h3>${esc(x.name)}</h3>${pr ? `<div class="price">${esc(pr)}</div>` : ''}<div class="pact">${act}</div></div></div>`;
+    }).join('');
+    // Disclosures sit next to the links (FTC endorsement guides; Amazon's Associates agreement asks
+    // for this exact sentence wherever its links appear). Affiliate links are rel="sponsored" (Google).
+    const disc = (ext ? 'Products I use and recommend. Some links may earn me a small commission, at no extra cost to you.' : 'Products I use and recommend. Ask about them at your visit.') + (amz ? ' As an Amazon Associate I earn from qualifying purchases.' : '');
+    secs.shop = `<section id="shop" class="sec"><h2>Shop</h2><p class="h2s">${esc(disc)}</p><div class="shop">${cards}</div></section>`;
   }
   const hours = o.hours || null;
   const openDays = hours ? DAY_ORDER.filter(d => hours[d] && hours[d].open) : [];
@@ -212,9 +247,10 @@ export function renderSite(o) {
   if (phone || email || ig || site) {
     secs.contact = `<section id="contact" class="sec center"><h2>Get in touch</h2><div class="contact">${phone ? `<a class="btn ghost" href="tel:${esc(phone.replace(/[^\d+]/g, ''))}">Call ${esc(phone)}</a>` : ''}${email ? `<a class="btn ghost" href="mailto:${esc(email)}">Email me</a>` : ''}${ig ? `<a class="btn ghost" href="https://www.instagram.com/${esc(ig)}/" target="_blank" rel="noopener">Instagram</a>` : ''}${site ? `<a class="btn ghost" href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}</div>${bookBtn('Book your visit', 'big')}</section>`;
   }
-  const body = (cfg.sections || []).filter(s => s.on && secs[s.id]).map(s => secs[s.id]).join('');
-  const navLinks = (cfg.sections || []).filter(s => s.on && secs[s.id] && ['about', 'menu', 'portfolio', 'reviews', 'faq', 'contact'].includes(s.id))
-    .map(s => `<a href="#${s.id}">${{ about: 'About', menu: 'Services', portfolio: 'Work', reviews: 'Reviews', faq: 'FAQ', contact: 'Contact' }[s.id]}</a>`).join('');
+  let body = (cfg.sections || []).filter(s => s.on && secs[s.id]).map(s => secs[s.id]).join('');
+  const NAV = { about: 'About', menu: 'Services', portfolio: 'Work', reviews: 'Reviews', shop: 'Shop', faq: 'FAQ', contact: 'Contact' };
+  const navLinks = (cfg.sections || []).filter(s => s.on && secs[s.id] && NAV[s.id] && (!svcItem || s.id !== 'shop'))
+    .map(s => `<a href="${toMain}#${s.id}">${NAV[s.id]}</a>`).join('');
   // A page with almost nothing on it is kept out of Google until she adds an About or a few photos
   // (board, SEO seat: near-empty template pages on one domain look like scaled content). Same rule as
   // the sitemap (lib/site.js isThin).
@@ -230,7 +266,7 @@ export function renderSite(o) {
   let desc = descSrc ? descSrc.replace(/\s+/g, ' ').trim() : '';
   if (!desc) desc = `${name}${where ? ', ' + where : ''}.${menu.length ? ' ' + menu.slice(0, 4).map(m => m.name).join(', ') + '.' : ''}${book ? ' Book online.' : ''}`;
   if (desc.length > 158) desc = desc.slice(0, 155).replace(/\s+\S*$/, '') + '…';
-  const ogImg = cover ? absPhoto(cfg.coverId) : (pf[0] ? absPhoto(pf[0].id) : (/^https:\/\//.test(brand.logo || '') ? brand.logo : ''));
+  let ogImg = cover ? absPhoto(cfg.coverId) : (pf[0] ? absPhoto(pf[0].id) : (/^https:\/\//.test(brand.logo || '') ? brand.logo : ''));
   const ld = {
     '@context': 'https://schema.org', '@type': trade.type, '@id': pageUrl + '#business', name, url: pageUrl,
     description: desc
@@ -254,7 +290,53 @@ export function renderSite(o) {
   const nums = menu.map(m => typeof m.price === 'number' ? m.price : (/^\$?\d+(\.\d+)?$/.test(String(m.price || '').trim()) ? parseFloat(String(m.price).replace('$', '')) : NaN)).filter(n => isFinite(n) && n > 0);
   if (cfg.showPrices && nums.length) { const lo = Math.round(Math.min(...nums)), hi = Math.round(Math.max(...nums)); ld.priceRange = lo === hi ? '$' + lo : '$' + lo + '-$' + hi; }
   if (book) ld.potentialAction = { '@type': 'ReserveAction', target: o.origin + book };
-  const ldJson = jsonForScript(JSON.parse(JSON.stringify(ld)));
+  let ldOut = ld, robotsIndex = !(o.preview || thin);
+  // ── one service's page ──
+  if (svcItem) {
+    const m = svcItem, k = svcKey, words = svcWords(k);
+    const price = cfg.showPrices ? money(m.price) : '';
+    const meta = [price, m.mins ? m.mins + ' min' : ''].filter(Boolean).join(' · ');
+    const bookSvc = book ? book + '&svc=' + encodeURIComponent(m.name) : '';
+    const tagged = (o.photos || []).filter(p => p && p.caption && svcSlug(p.caption) === k);
+    const order = new Map((cfg.portfolio || []).map((id, i) => [id, i]));
+    tagged.sort((a, b) => (order.has(a.id) ? order.get(a.id) : 999) - (order.has(b.id) ? order.get(b.id) : 999));
+    const rv = reviewsAll.filter(r => r.svc && svcSlug(r.svc) === k).slice().reverse();
+    const sHero = `<header class="hero centered${tagged[0] ? '' : ' soft'}"><div class="hin">
+      <nav class="crumb" aria-label="Breadcrumb"><a href="${esc(mainPath)}">${esc(name)}</a> <span aria-hidden="true">›</span> <span>${esc(m.name)}</span></nav>
+      <h1>${esc(m.name)}${place ? `<span class="h1s">${esc((trade.main ? trade.main + ' · ' : '') + place)}</span>` : ''}</h1>
+      ${meta ? `<p class="lead">${esc(meta)}</p>` : ''}
+      <div class="hbtns" id="hbtns">${bookSvc ? `<a class="btn big" href="${esc(bookSvc)}">Book ${esc(m.name.length > 28 ? 'now' : m.name)}</a>` : ''}${tel ? `<a class="btn ghost big onlym" href="tel:${esc(tel)}">Call</a>` : ''}<a class="btn ghost big${tel ? ' onlyd' : ''}" href="${esc(mainPath)}#menu">All services</a></div></div></header>`;
+    let mid = '';
+    if (m.desc || words) mid += `<section id="details" class="sec"><h2>About ${esc(m.name)}</h2>${m.desc && !words.includes(String(m.desc).trim().slice(0, 60)) ? paras(String(m.desc).slice(0, 600)) : ''}${paras(words)}</section>`;
+    if (tagged.length) mid += `<section id="portfolio" class="sec"><h2>${esc(m.name)} photos</h2><div class="grid">${tagged.slice(0, 18).map((p, i) => `<button type="button" class="ph" data-full="${esc(photoUrl(p.id))}"${bookSvc ? ` data-book="${esc(bookSvc)}" data-svc="${esc(m.name)}"` : ''} aria-label="Open photo ${i + 1}"><img src="${esc(photoUrl(p.id))}" alt="${esc(`${m.name} by ${name}${i === 0 && place ? ' in ' + place : ''}${i ? ', photo ' + (i + 1) : ''}`)}" loading="lazy"${p.w && p.h ? ` width="${p.w}" height="${p.h}"` : ''}></button>`).join('')}</div></section>`;
+    if (rv.length) mid += `<section id="reviews" class="sec"><h2>What ${esc(m.name)} clients say</h2><div class="revs">${rv.map(revCard).join('')}</div>${gBtn}</section>`;
+    const others = menu.filter(x => x !== m && svcSlug(x.name) !== k).slice(0, 8);
+    if (others.length) mid += `<section id="more" class="sec"><h2>More services</h2><ul class="olist">${others.map(x => `<li><a href="${esc(hasPage(x) ? mainPath + '/' + svcSlug(x.name) : mainPath + '#menu')}">${esc(x.name)}</a>${cfg.showPrices && money(x.price) ? `<span class="price">${esc(money(x.price))}</span>` : ''}</li>`).join('')}</ul></section>`;
+    if (secs.policies && on('policies')) mid += secs.policies;
+    if (secs.hours && on('hours')) mid += secs.hours;
+    if (secs.contact && on('contact')) mid += secs.contact;
+    hero = sHero; body = mid;
+    title = m.name + (place ? ' in ' + place : '') + ' | ' + name;
+    if (title.length > 70) { title = m.name + ' | ' + name; if (title.length > 70) title = title.slice(0, 70).replace(/\s+\S*$/, ''); }
+    let d2 = (words || String(m.desc || '')).replace(/\s+/g, ' ').trim();
+    if (!d2) d2 = `${m.name} with ${name}${place ? ' in ' + place : ''}.${price ? ' ' + price + '.' : ''}${book ? ' Book online.' : ''}`;
+    desc = d2.length > 158 ? d2.slice(0, 155).replace(/\s+\S*$/, '') + '…' : d2;
+    if (tagged[0]) ogImg = absPhoto(tagged[0].id);
+    robotsIndex = robotsIndex && svcIndexable(cfg, k, o.photos || []);
+    const svcLd = { '@context': 'https://schema.org', '@graph': [
+      { '@type': 'Service', '@id': pageUrl + '#service', name: m.name, url: pageUrl, serviceType: m.name,
+        description: desc, provider: { '@type': trade.type, '@id': mainUrl + '#business', name, url: mainUrl, address: ld.address, telephone: ld.telephone },
+        areaServed: city ? { '@type': 'City', name: place } : undefined, image: tagged[0] ? absPhoto(tagged[0].id) : undefined },
+      { '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name, item: mainUrl },
+        { '@type': 'ListItem', position: 2, name: m.name, item: pageUrl }] }
+    ] };
+    const n = typeof m.price === 'number' ? m.price : (/^\$?\d+(\.\d+)?$/.test(String(m.price || '').trim()) ? parseFloat(String(m.price).replace('$', '')) : NaN);
+    if (cfg.showPrices && isFinite(n) && n > 0) svcLd['@graph'][0].offers = { '@type': 'Offer', price: String(n), priceCurrency: 'USD', url: pageUrl };
+    if (book) svcLd['@graph'][0].potentialAction = { '@type': 'ReserveAction', target: o.origin + bookSvc };
+    ldOut = svcLd;
+  }
+  const ldJson = jsonForScript(JSON.parse(JSON.stringify(ldOut)));
 
   const fonts = [...new Set([t.head, t.body])].map(fontFace).join('');
   const r = t.radius;
@@ -369,13 +451,29 @@ footer a{color:var(--mut)}
 .lb .x{position:absolute;top:10px;right:12px;background:none;border:0;color:#fff;font-size:34px;cursor:pointer;width:48px;height:48px}
 .lb .lbk{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:none;white-space:nowrap}
 .lb figure{display:flex;align-items:center;justify-content:center;max-width:100%}
-.pv{background:#1f2937;color:#fff;text-align:center;font-size:14px;padding:8px}`;
+.pv{background:#1f2937;color:#fff;text-align:center;font-size:14px;padding:8px}
+.sl{color:inherit;text-decoration:none;border-bottom:1px solid ${rgba(t.dark ? '#ffffff' : '#000000', .3)}}.sl:hover{border-bottom-color:currentColor}
+.gr{margin-top:22px}
+.crumb{font-size:14px;color:var(--mut);margin-bottom:14px}.crumb a{color:var(--mut)}
+.olist{list-style:none;columns:1}.olist li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.olist a{color:var(--ink);font-weight:500}
+@media(min-width:760px){.olist{columns:2;column-gap:40px}.olist li{break-inside:avoid}}
+.shop{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:760px){.shop{grid-template-columns:repeat(4,1fr);gap:16px}}
+.prod{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.pimg{aspect-ratio:1;background:#fff;display:flex;align-items:center;justify-content:center}
+.pimg img{width:100%;height:100%;object-fit:contain}
+.pimg .pic{font-size:44px}
+.pin{padding:12px 14px 14px;display:flex;flex-direction:column;flex:1}
+.pin h3{font-size:16px;margin:2px 0 4px;text-transform:none;letter-spacing:0}
+.pin .price{font-size:15px}
+.pact{margin-top:auto;padding-top:10px}.pact .mini{width:100%;justify-content:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}`;
 
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-${o.preview || thin ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="index, follow, max-image-preview:large">'}
+${!robotsIndex ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="index, follow, max-image-preview:large">'}
 <link rel="canonical" href="${esc(pageUrl)}">
 <meta name="theme-color" content="${esc(t.bg)}">
 <meta property="og:type" content="website">
@@ -391,10 +489,10 @@ ${FONT_FILES[t.head] ? `<link rel="preload" href="/assets/fonts/${FONT_FILES[t.h
 <style>${css}</style></head><body>
 ${o.preview ? `<div class="pv">Preview: only you can see this until you turn your page on.</div>` : ''}
 <a class="skip" href="#main">Skip to content</a>
-<div class="top"><a class="nm" href="#">${brand.logo && heroKind !== 'centered' ? `<img src="${esc(brand.logo)}" alt="" height="34">` : ''}<span>${esc(name)}</span></a><nav aria-label="Sections">${navLinks}</nav>${bookBtn('Book', 'tb')}</div>
+<div class="top"><a class="nm" href="${svcItem ? esc(mainPath) : '#'}">${brand.logo && heroKind !== 'centered' ? `<img src="${esc(brand.logo)}" alt="" height="34">` : ''}<span>${esc(name)}</span></a><nav aria-label="Sections">${navLinks}</nav>${bookBtn('Book', 'tb')}</div>
 <main id="main">${hero}${body}</main>
 <footer><p><strong>${esc(name)}</strong>${where ? ' · ' + esc(where) : ''}</p>${showAddr ? `<p>${esc(addr)}</p>` : ''}<p>© ${new Date().getFullYear()} ${esc(name)} · <a href="https://slickchart.app/?utm_source=provider_site&amp;utm_medium=footer" rel="noopener">Made with SlickChart</a></p></footer>
-${book ? `<div class="bar" id="bar">${bookBtn('Book now', 'big')}${tel ? `<a class="btn ghost big" href="tel:${esc(tel)}">Call</a>` : ''}</div>` : ''}
+${book ? `<div class="bar" id="bar">${svcItem ? `<a class="btn big" href="${esc(book)}&amp;svc=${encodeURIComponent(svcItem.name)}">Book now</a>` : bookBtn('Book now', 'big')}${tel ? `<a class="btn ghost big" href="tel:${esc(tel)}">Call</a>` : ''}</div>` : ''}
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo" hidden><button type="button" class="x" aria-label="Close">×</button><figure><img alt=""></figure><a class="btn lbk" href="#">Book this</a></div>
 <script>(function(){var lb=document.getElementById('lb'),im=lb.querySelector('img'),bk=lb.querySelector('.lbk'),x=lb.querySelector('.x'),last=null;
 function close(){lb.style.display='none';lb.hidden=true;im.src='';document.body.style.overflow='';if(last)last.focus();}

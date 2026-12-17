@@ -2,6 +2,7 @@
 //   GET                      -> { cfg, photos:[{id,w,h,caption}], slug, previewKey, instagram:{connected,username,available} }
 //   PUT    { cfg }           -> { cfg }               save settings (cleaned in lib/site.js)
 //   POST   { photo, w, h, caption } -> { id }        add one photo (a resized JPEG data URL)
+//   POST   { rrTest: true }  -> { ok }                send her a test Google review request (to her own email)
 //   DELETE ?id=<photoId>     -> { ok }                remove one of HER photos
 //
 // ISOLATION (CLAUDE.md §0.1): the provider is resolved from the verified, still-valid session only
@@ -35,6 +36,14 @@ export default async function handler(req, res) {
     }
     if (req.method === 'POST') {
       const b = req.body || {};
+      // Her review-request test: the email as clients get it, sent to HER account address only.
+      if (b.rrTest) {
+        const { sendTest } = await import('../lib/review-requests.js');
+        const r = await sendTest(provider);
+        if (r.error) { res.status(400).json({ error: r.error }); return; }
+        res.status(200).json({ ok: true });
+        return;
+      }
       const r = await addPhoto(provider, b.photo, b.w, b.h, b.caption);
       if (r.error) { res.status(400).json({ error: r.error }); return; }
       res.status(200).json({ ok: true, id: r.id });
