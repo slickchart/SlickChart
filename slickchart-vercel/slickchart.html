@@ -411,7 +411,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-17b';
+const APP_BUILD='2026-12-17c';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -20325,6 +20325,12 @@ function _bookSvcFuOnlyOff(i){
   const list=(bookCfg.services||[]).slice();if(!list[i])return;delete list[i].fuOnly;
   bookCfg.services=list;saveBookCfg();renderBookingLink();
 }
+// Move a service up or down the list, the order clients see it on her booking page (Christa,
+// 2026-12-16: "a way to rearrange the services without having to completely delete and re-enter them").
+function _bookSvcMove(i,d){
+  const list=(bookCfg.services||[]).slice();const j=i+d;if(!list[i]||j<0||j>=list.length)return;
+  const t=list[i];list[i]=list[j];list[j]=t;bookCfg.services=list;saveBookCfg();renderBookingLink();
+}
 function _bookSvcRemove(i){
   const list=(bookCfg.services||[]).slice();const gone=list[i]&&list[i].name;list.splice(i,1);
   // A follow-up that pointed at the service she just removed has nothing left to book.
@@ -21068,6 +21074,7 @@ function renderBookingLink(){
           ${own?`<select onchange="_bookSvcMins(${i},this.value)" aria-label="How long ${_jsAttr(sv.name)} takes" style="background:var(--p-bg);border:1px solid var(--p-line-ctl);border-radius:8px;padding:7px 5px;font-size:16px;color:var(--p-ink);font-family:inherit;flex-shrink:0;">
             ${_mList(sv.mins||0).map(function(m){return '<option value="'+m[0]+'"'+(((sv.mins||0)===m[0])?' selected':'')+'>'+m[1]+'</option>';}).join('')}
           </select>
+          ${list.length>1?`<span style="display:flex;flex-direction:column;flex-shrink:0;"><button onclick="_bookSvcMove(${i},-1)" ${i===0?'disabled':''} aria-label="Move ${_jsAttr(sv.name)} up" style="border:none;background:none;color:var(--p-mut);cursor:pointer;font-size:15px;padding:0 4px;line-height:1;${i===0?'opacity:.3;':''}"><i class="ti ti-chevron-up"></i></button><button onclick="_bookSvcMove(${i},1)" ${i===list.length-1?'disabled':''} aria-label="Move ${_jsAttr(sv.name)} down" style="border:none;background:none;color:var(--p-mut);cursor:pointer;font-size:15px;padding:0 4px;line-height:1;${i===list.length-1?'opacity:.3;':''}"><i class="ti ti-chevron-down"></i></button></span>`:''}
           <button onclick="_bookSvcRemove(${i})" aria-label="Remove ${_jsAttr(sv.name)}" style="border:none;background:none;color:var(--p-mut);cursor:pointer;font-size:18px;flex-shrink:0;padding:2px 4px;"><i class="ti ti-x"></i></button>`
           :`<span style="font-size:14px;color:var(--p-mut);flex-shrink:0;">${bookCfg.slotMins} min</span>`}
         </div>
