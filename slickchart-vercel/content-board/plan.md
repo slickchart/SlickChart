@@ -29,6 +29,11 @@ Score = Impact (1-5) x Confidence (1-3) / Effort (S=1, M=2, L=4). Minutes and se
    (hydrodermabrasion, perm, waxing-software) to 5+ inbound links.
    **6** (3x2/1). Seat 1. Main same day. Metric: inbound links per post now; Search Console later.
 
+4. **Build banner below the article** on blog posts, forms guides, forms hubs and /free (her yes,
+   2026-12-17). Homepage, /build, /build-an-app and the Build blog unchanged. Seat 5. Ships: hubs and
+   free.html main same day; the blog template through the release train. Metric: Etsy and trial clicks
+   from /blog and the hubs; Build clicks from those pages, watched so the move doesn't kill them.
+
 ## Next
 
 - Comparison posts link the competitor pricing page they cite; monthly re-fetch. 6. Seat 10, main.
@@ -51,6 +56,14 @@ Score = Impact (1-5) x Confidence (1-3) / Effort (S=1, M=2, L=4). Minutes and se
 - Video card per post, only if Ashley chooses to film.
 - Capterra / G2 / GetApp: accounts, so an Ashley question once we can measure.
 - Free one-page consent sample: risks Etsy sales.
+
+## Ashley's answers
+
+- 2026-12-17, question 2: **yes**, move the $97 Build banner below the article on blog posts, forms
+  pages and /free; it stays everywhere else. Now item 4 (release train for the template, main for the
+  hub and /free pages).
+- Questions 1 and 3: she asked what they mean; the coordinator explained in the project chat. Hold both
+  until she answers. Do not re-ask here.
 
 ## Questions for Ashley
 
