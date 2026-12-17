@@ -411,7 +411,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-17g';
+const APP_BUILD='2026-12-17h';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -12239,12 +12239,14 @@ function _clientVitalsHTML(id){
   const meds=val('medications'); if(meds&&!isNone(meds))chips.push(chip('warn',lab('medications')+': '+meds));
   const preg=val('pregnancy'); if(preg&&/^y/i.test(preg))chips.push(chip('warn',lab('pregnancy')));
   const out=(Array.isArray(c.pendingForms)?c.pendingForms.length:0);
-  if(out)chips.push('<button onclick="_setClientTab(\''+id+'\',\'file\')" style="font:inherit;cursor:pointer;background:none;border:0;padding:0;">'
+  // "Still open in their app" (with Take back) is on the Visit tab, so the chip goes there.
+  if(out)chips.push('<button onclick="_setClientTab(\''+id+'\',\'visit\')" style="font:inherit;cursor:pointer;background:none;border:0;padding:0;">'
     +chip('warn',out+' form'+(out>1?'s':'')+' not back')+'</button>');
   if(!chips.length)chips.push(chip('','Nothing flagged','<i class="ti ti-check" style="font-size:12px;color:var(--p-green);"></i>'));
 
   const na=(typeof _nextApptForClient==='function')?_nextApptForClient(id):null;
-  const when=na&&na.dateLabel?(_fileEsc(na.dateLabel)+(na.treatment?(' · '+_fileEsc(na.treatment)):'')):'';
+  // The Next appointment card sits right above this strip, so the date is not repeated here (2026-12-17).
+  const when='';void na;
 
   // Three facts, and they are the three she named: the concern/goal, the type, the scale. Two lines
   // each rather than one, because truncating an allergy or a goal to fit a tile is the wrong failure.
@@ -12286,7 +12288,6 @@ function _sendToClientHTML(id){
   const nG=(typeof resources!=='undefined'&&Array.isArray(resources))?resources.length:0;
   const nC=(typeof courses!=='undefined'&&Array.isArray(courses))?courses.length:0;
   const nOut=(Array.isArray(c.pendingForms)?c.pendingForms.length:0);
-  const nSum=(typeof sessionSummaries!=='undefined'&&sessionSummaries[id])?sessionSummaries[id].length:0;
   const row=function(icon,colour,name,sub,act){
     return '<button onclick="'+act+'" style="width:100%;text-align:left;background:var(--surf2);border:1px solid var(--p-line-ctl);border-radius:12px;padding:11px 13px;margin-bottom:8px;display:flex;align-items:center;gap:11px;cursor:pointer;font-family:inherit;min-height:56px;">'
       +'<i class="ti '+icon+'" style="font-size:19px;width:22px;text-align:center;color:'+colour+';flex-shrink:0;"></i>'
@@ -12325,7 +12326,6 @@ function _sendToClientHTML(id){
     })()
     +row('ti-file-text','var(--accent-strong)','Forms','Intake, consent, or one you wrote'+(nOut?(' · '+nOut+' still out'):''),"openClientFormSender('"+id+"')")
     +row('ti-book','var(--p-amber)','Guides + Courses',nG+' guide'+(nG===1?'':'s')+', '+nC+' course'+(nC===1?'':'s'),"openClientFormSender('"+id+"','guides')")
-    +row('ti-pencil','var(--p-green)','Session summary',nSum?(nSum+' saved · they read it in their app'):'Written when you finish a session',"nav('summary-history','"+id+"')")
     +'</div>'
     +_stillOutHTML(id);
 }
@@ -12429,22 +12429,6 @@ function _productConsult(id){
   inviteVirtualConsult(id,false,optId);
 }
 
-// Photos get their own tab because she reaches for them far more often than anything in the file.
-function _clientPhotosTabHTML(id){
-  const c=CL[id]||{};
-  const consent=c.photoConsent
-    ? ((c.photoConsent.beforeAfter?'✓':'✗')+' Before/after · '+(c.photoConsent.socialMedia?'✓':'✗')+' Social/portfolio')
-    : 'Captured once they sign an intake';
-  const tone=c.photoConsent?'var(--p-green)':'var(--p-mut)';
-  return '<div style="padding:14px 16px 4px;">'
-    +'<button class="btnp" onclick="nav(\'photos\',\''+id+'\')" style="width:100%;justify-content:center;border-radius:12px;padding:12px;font-size:16px;font-weight:600;">'
-    +'<i class="ti ti-camera" style="font-size:17px;"></i> Open their photos</button>'
-    +'<div style="margin-top:10px;background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;padding:11px 13px;">'
-    +'<div style="font-size:14px;color:var(--p-mut);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;">Photo consent</div>'
-    +'<div style="font-size:15px;color:'+tone+';line-height:1.5;">'+_fileEsc(consent)+'</div>'
-    +(c.photoConsent&&!c.photoConsent.socialMedia?'<div style="font-size:13px;color:var(--p-mut);margin-top:6px;line-height:1.5;">They have not agreed to marketing use, so sharing these anywhere public is not covered.</div>':'')
-    +'</div></div>';
-}
 
 // Vitals and tabs travel together as ONE sticky block: the strip is only useful if it cannot be
 // scrolled away, which is the whole point of promoting allergies out of the details list.
@@ -12464,16 +12448,15 @@ function _clientTabBar(id){
   const tabs=[
     ['visit','Visit','ti-player-play',false,false],
     ['journey','Journey','ti-timeline',false,true],
-    ['photos','Photos','ti-camera',false,false],
     ['homecare','Homecare','ti-sparkles',false,true],
-    ['file','Their file','ti-folder',(_clientTabHasFlag(c)||!!nOut),false]
+    ['file','Their file','ti-folder',_clientTabHasFlag(c),false]
   ];
   return `<div class="ctbar" role="tablist" style="display:flex;gap:4px;padding:8px 10px 9px;border-bottom:1px solid var(--p-line2);background:var(--p-surf);">
     ${tabs.map(([k,l,ic,flag,mir])=>{const on=_clientTab===k;return `<button role="tab" aria-selected="${on}" data-tab="${k}" class="ctseg" onclick="_setClientTab('${id}','${k}')" style="position:relative;flex:1;min-width:0;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:7px 2px 6px;border-radius:9px;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;border:1px solid ${on?'var(--accent-a30,#123a2c)':'var(--p-line-ctl)'};background:${on?'var(--accent-tint)':'var(--p-surf)'};color:${on?'var(--accent-strong)':'var(--p-mut)'};"><i class="ti ${ic}" style="font-size:16px;"></i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;">${l}</span>${mir?mirror:''}${flag?`<span style="position:absolute;top:4px;left:6px;width:7px;height:7px;border-radius:50%;background:#e87070;"></span>`:''}</button>`;}).join('')}
   </div>`;
 }
 function _setClientTab(id,tab){
-  if(['visit','journey','photos','homecare','file'].indexOf(tab)<0)tab='visit';
+  if(['visit','journey','homecare','file'].indexOf(tab)<0)tab='visit';   // 'photos' was folded into Visit 2026-12-17
   _clientTab=tab;_clientTabFor=id;
   document.querySelectorAll('.ctab').forEach(p=>{p.hidden=(p.getAttribute('data-tab')!==tab);});
   document.querySelectorAll('.ctseg').forEach(b=>{
@@ -12506,8 +12489,7 @@ function renderClient(id){
   document.getElementById('tt').textContent=c.name;
   S.innerHTML=`
   <div id="client-screen-${id}" hidden></div>${_practiceBannerHTML(id)}
-  <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:space-between;"><button onclick="exportClientFile('${id}')" aria-label="Export or print client file" style="background:var(--accent-tint);border:1px solid var(--accent-a30,var(--p-line-ctl));color:var(--accent-strong);border-radius:8px;padding:5px 11px;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-family:inherit;"><i class="ti ti-file-download" style="font-size:16px;"></i> Export file</button></div>
-  <div style="padding:14px 16px 0;display:flex;flex-direction:column;align-items:center;gap:8px;">${av(c,64)}<div style="text-align:center;"><div style="font-size:18px;font-weight:500;color:var(--p-ink);">${_fileEsc(c.name)}</div><div style="font-size:16px;color:var(--p-mut);display:inline-flex;align-items:center;gap:6px;">${_fileEsc(_clientSvcLabel(id))} <button onclick="_editClientDetails('${id}')" style="border:1px solid var(--accent-a30,var(--p-line-ctl));background:var(--accent-tint);color:var(--accent-strong);cursor:pointer;padding:7px 12px;min-height:32px;border-radius:24px;line-height:1;display:inline-flex;align-items:center;gap:3px;font-size:14px;font-weight:600;font-family:inherit;"><i class="ti ti-pencil" style="font-size:14px;"></i> Edit</button></div></div></div>
+  <div style="padding:14px 16px 0;display:flex;flex-direction:column;align-items:center;gap:8px;">${av(c,64)}<div style="text-align:center;"><div style="font-size:18px;font-weight:500;color:var(--p-ink);">${_fileEsc(c.name)}</div><div style="font-size:16px;color:var(--p-mut);display:inline-flex;align-items:center;gap:6px;">${_fileEsc(_clientSvcLabel(id))} ${_oc?`<button onclick="_editClientDetails('${id}')" style="border:1px solid var(--accent-a30,var(--p-line-ctl));background:var(--accent-tint);color:var(--accent-strong);cursor:pointer;padding:7px 12px;min-height:32px;border-radius:24px;line-height:1;display:inline-flex;align-items:center;gap:3px;font-size:14px;font-weight:600;font-family:inherit;"><i class="ti ti-pencil" style="font-size:14px;"></i> Edit</button>`:''}</div></div></div>
   <div style="margin:14px 16px 0;background:var(--surf1);border:1px solid var(--p-line3);border-radius:12px;padding:12px 14px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:14px;color:var(--p-mut);text-transform:uppercase;letter-spacing:.06em;">${_oc?('Contact \u00b7 '+_fileEsc(String(_ocC.name||'owner').split(' ')[0])):'Contact'}</span><button onclick="_editClientDetails('${_oc||id}')" style="background:var(--accent-tint);border:1px solid var(--accent-a30,var(--p-line-ctl));color:var(--accent-strong);border-radius:8px;padding:4px 10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-pencil" style="font-size:14px;"></i> Edit</button></div><div style="font-size:16px;color:var(--p-mut);line-height:1.9;word-break:break-word;overflow-wrap:anywhere;"><div><i class="ti ti-mail" style="color:var(--p-mut);margin-right:7px;"></i>${_ocC.email?String(_ocC.email).replace(/</g,'&lt;'):'<span style="color:var(--p-mut);">No email</span>'}</div><div><i class="ti ti-phone" style="color:var(--p-mut);margin-right:7px;"></i>${_ocC.phone?_fmtPhone(_ocC.phone).replace(/</g,'&lt;'):'<span style="color:var(--p-mut);">No phone</span>'}</div>${_oc?'':`<div><i class="ti ti-cake" style="color:var(--p-mut);margin-right:7px;"></i>${c.birthday?_fmtDOB(c.birthday):'<span style="color:var(--p-mut);">No date of birth</span>'}</div>`}</div></div>
   ${(typeof _animalOwnerHTML==='function')?_animalOwnerHTML(id):''}
   ${(typeof _linkOwnerHTML==='function')?_linkOwnerHTML(id):''}
@@ -12560,8 +12542,10 @@ function renderClient(id){
     <button class="btng" onclick="nav('photos','${id}')"><i class="ti ti-camera" style="color:var(--accent-strong);"></i> Photos</button>
     <button class="btng" onclick="nav('rebook','${id}')"><i class="ti ti-calendar-plus" style="color:var(--p-purple);"></i> Rebook</button>
   </div>
-  ${(function(){var _b=_clientBalance(id);return _b>0?'<div style="padding:0 16px 8px;"><div style="background:var(--p-amber-bg);border:1px solid var(--p-line-ctl);border-radius:8px;padding:8px 12px;font-size:16px;color:var(--p-amber);display:flex;justify-content:space-between;"><span>Balance due</span><b>$'+_fmtMoney(_b)+'</b></div></div>':'';})()}
-  <div style="padding:0 16px 14px;"><button class="btng" onclick="nav('checkout','${id}')" style="width:100%;justify-content:center;border-radius:12px;"><i class="ti ti-cash" style="color:var(--accent-strong);"></i> Take payment</button></div>
+  ${(function(){var _b=_clientBalance(id);
+    // One button, not a banner plus a button: the balance rides on Take payment (2026-12-17 client file cleanup).
+    return _b>0?'<div style="padding:0 16px 14px;"><button class="btng" data-client-pay="1" onclick="nav(\'checkout\',\''+id+'\')" style="width:100%;justify-content:center;border-radius:12px;background:var(--p-amber-bg);border-color:var(--p-line-ctl);color:var(--p-amber);"><i class="ti ti-cash"></i> Take payment \u00b7 $'+_fmtMoney(_b)+' due</button></div>'
+      :'<div style="padding:0 16px 14px;"><button class="btng" data-client-pay="1" onclick="nav(\'checkout\',\''+id+'\')" style="width:100%;justify-content:center;border-radius:12px;"><i class="ti ti-cash" style="color:var(--accent-strong);"></i> Take payment</button></div>';})()}
   ${(typeof _sendToClientHTML==='function')?_sendToClientHTML(id):''}
   <div class="sh"><h2>Private notes</h2></div>
   <div style="padding:0 16px 14px;">
@@ -12576,42 +12560,7 @@ function renderClient(id){
       <i class="ti ti-chevron-right" aria-hidden="true" style="font-size:16px;color:var(--p-mut);"></i>
     </button>
   </div>`:''}
-  ${(()=>{const v=_vcProfileFor(id);const inv=vcInvites[id]||{};const nm=c.name.split(' ')[0];
-  // Starting a consult lives in "Send to <name>" now, so this block is only the STATE of one
-  // already in flight: waiting on them, or waiting on you. With neither, a second invite card
-  // directly under the Send row was simply the same button twice.
-  if(!inv.submitted)return '';   // waiting-on-them is shown on the Send-to row above, not twice
-  // Not a second heading called "Photo consult": the Send-to row above is already called that, and
-  // two identical headings on one screen is what read as duplication. This one names the STATE.
-  const _hd='<div class="sh"><h2>'+(inv.submitted?'Photo consult \u00b7 ready to review':'Photo consult \u00b7 waiting on '+nm)+'</h2></div>';
-  if(inv.submitted){const _sub=vcSubmissions[id];const _rmx=(_sub&&_sub.measures&&typeof _metricsFromMeasures==='function')?_metricsFromMeasures(v.kind,_sub.measures):null;const _mx=(_rmx&&_rmx.length)?_rmx:v.metrics;const _dl=(_rmx&&_rmx.length)?'AI detected':'Sample analysis';const det=_mx.map(m=>m[0]+' '+m[1]).slice(0,4).join(' · ');return _hd+`
-  <div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 14px;overflow:hidden;">
-    <div style="padding:12px 14px;display:flex;align-items:center;gap:12px;">
-      <div style="width:38px;height:38px;border-radius:8px;background:var(--p-purple-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ${v.icon}" style="font-size:18px;color:var(--p-purple);"></i></div>
-      <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">${v.short}</div><div style="font-size:16px;color:var(--p-mut);">Submitted today${(v.photoLabels&&v.photoLabels.length)?' · '+v.photoLabels.length+' photos'+(v.refLabels?' + '+v.refLabels.length+' refs':''):''}</div></div>
-      <span class="aic" style="font-size:16px;"><i class="ti ti-sparkles" style="font-size:16px;"></i> AI ready</span>
-    </div>
-    <div style="background:var(--p-purple-bg);border-top:1px solid var(--p-purple-line);padding:10px 14px;">
-      <div style="font-size:14px;font-weight:500;color:var(--p-purple);margin-bottom:4px;text-transform:uppercase;letter-spacing:.07em;">${_dl}</div>
-      <div style="font-size:16px;color:var(--p-mut);line-height:1.5;">${det}</div>
-    </div>
-    <div style="border-top:1px solid var(--p-line);padding:6px 6px;">
-      <button onclick="_vcBack='client';nav('virtual-client','${id}')" style="border:none;background:none;font-size:16px;color:var(--accent-strong);cursor:pointer;display:flex;align-items:center;gap:4px;width:100%;justify-content:space-between;padding:8px;font-family:inherit;"><span style="display:flex;align-items:center;gap:6px;"><i class="ti ti-photo" style="font-size:16px;"></i> Review ${v.refLabels?'photos &amp; refs':'photos'} &amp; send notes</span><i class="ti ti-chevron-right" style="font-size:16px;"></i></button>
-    </div>
-  </div>`;}
-  return _hd+`
-  <div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 14px;padding:14px;">
-    <div style="display:flex;gap:11px;align-items:flex-start;margin-bottom:12px;">
-      <div style="width:38px;height:38px;border-radius:8px;background:var(--p-purple-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ${v.icon}" style="font-size:18px;color:var(--p-purple);"></i></div>
-      <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">${v.title}</div><div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-top:2px;">Invite ${nm} to submit photos before their visit, review with AI and confirm the look in the right terms.</div></div>
-    </div>
-    ${inv.invited?`
-    <div style="display:flex;align-items:center;gap:8px;background:var(--p-blue-bg);border:1px solid var(--p-blue-line);border-radius:8px;padding:9px 12px;margin-bottom:10px;"><i class="ti ti-clock" style="font-size:16px;color:var(--p-blue);"></i><span style="font-size:16px;color:var(--p-blue);flex:1;">Invited · awaiting ${nm}'s photos</span></div>
-    <button onclick="inviteVirtualConsult('${id}')" style="width:100%;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:8px;padding:10px;font-size:16px;color:var(--p-mut);cursor:pointer;font-family:inherit;"><i class="ti ti-send" style="font-size:16px;"></i> Resend invite</button>`
-    :`
-    <div style="display:flex;align-items:center;gap:7px;background:var(--accent-a08);border:1px solid var(--accent-a20,var(--p-line3));border-radius:8px;padding:9px 12px;margin-bottom:10px;"><i class="ti ti-lock" style="font-size:16px;color:var(--accent-strong);"></i><span style="font-size:14px;color:var(--p-mut);line-height:1.4;">Provider-initiated, clients can't start one on their own.</span></div>
-    <button onclick="inviteVirtualConsult('${id}')" class="btnp" style="width:100%;border-radius:8px;padding:11px;"><i class="ti ti-mail-share"></i> Invite ${nm} to a photo consult</button>`}
-  </div>`;})()}
+  <!-- The photo consult's state lives on its row in Send to (Ashley: the card at the bottom was redundant). -->
   ${(function(){try{return _pkClientCard(id);}catch(e){return '';}})()}
   </div>
   <div class="ctab" data-tab="journey"${_clientTab==='journey'?'':' hidden'}>
@@ -12625,9 +12574,6 @@ function renderClient(id){
     </button>
     <button onclick="_addPastVisit('${id}')" style="width:100%;margin-top:8px;background:none;border:1px dashed var(--p-line-ctl);border-radius:12px;padding:11px 14px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-family:inherit;font-size:16px;color:var(--accent-strong);font-weight:600;"><i class="ti ti-calendar-plus" aria-hidden="true" style="font-size:18px;"></i> Add a past visit</button>
   </div>
-  </div>
-  <div class="ctab" data-tab="photos"${_clientTab==='photos'?'':' hidden'}>
-  ${(typeof _clientPhotosTabHTML==='function')?_clientPhotosTabHTML(id):''}
   </div>
   <div class="ctab" data-tab="homecare"${_clientTab==='homecare'?'':' hidden'}>
   ${(typeof _mirrorNoteHTML==='function')?_mirrorNoteHTML('Homecare','What you put here is what they open at home.'):''}
@@ -12721,9 +12667,7 @@ function renderClient(id){
       <div style="flex:1;min-width:0;">${(function(){const subs=c.submittedForms||[];const extra=(c.signedForms||[]).filter(x=>!subs.some(s=>s.title===x)).length;const n=subs.length+extra+((typeof _paperForms==='function')?_paperForms(id).length:0);return `<div style="font-size:16px;font-weight:500;color:var(--p-ink);">${n} form${n===1?'':'s'} on file</div><div style="font-size:14px;color:var(--p-mut);">${n?'Intakes, consents &amp; signed forms, tap to view':'Send an intake or consent to get started'}</div>`;})()}</div>
       <i class="ti ti-chevron-right" aria-hidden="true" style="font-size:16px;color:var(--p-mut);"></i>
     </button>
-    <button onclick="openClientFormSender('${id}')" class="btnp" style="width:100%;border-radius:12px;margin-top:8px;padding:11px;"><i class="ti ti-send" aria-hidden="true"></i> Send a form to ${_fileEsc(c.name.split(' ')[0])}</button>
   </div>
-  <div style="padding:14px 16px 4px;"><button class="btng" onclick="inviteClientToApp('${id}')" style="width:100%;justify-content:center;"><i class="ti ti-device-mobile" style="color:var(--p-purple);"></i> ${c.appInvited?'Resend app invite':'Invite to the app'}</button>${c.appInvited?`<div style="font-size:14px;color:var(--p-green);text-align:center;margin-top:6px;"><i class="ti ti-check" style="font-size:16px;"></i> Already invited — send it again anytime</div>`:''}</div>
   ${selectedProfessions.includes('tattoo')?`<div style="padding:0 16px 14px;">
     ${_aftercareDripActive(c)
       ? `<button class="btng" onclick="_stopAftercareDrip('${id}')" style="width:100%;justify-content:center;color:var(--p-green);"><i class="ti ti-heartbeat" style="color:var(--p-green);"></i> Healing check-ins on · stop</button><div style="font-size:14px;color:var(--p-mut);text-align:center;margin-top:6px;">Day 1, 3 &amp; 30 aftercare messages auto-send</div>`
@@ -12742,6 +12686,7 @@ function renderClient(id){
     <div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:14px;color:var(--p-mut);text-transform:uppercase;letter-spacing:.06em;">Card on file</span><button onclick="_addCardOnFile('${id}')" style="background:var(--accent-tint);border:1px solid var(--accent-a30,var(--p-line-ctl));color:var(--accent-strong);border-radius:8px;padding:4px 10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-credit-card" style="font-size:14px;"></i> Add card</button></div>
     <div id="sq-cards-body" style="margin-top:9px;font-size:16px;color:var(--p-mut);line-height:1.5;">Checking Square for a saved card…</div>
   </div>`:''}
+  <div style="padding:10px 16px 4px;"><button class="btng" onclick="exportClientFile('${id}')" aria-label="Export or print client file" style="width:100%;justify-content:center;border-radius:12px;"><i class="ti ti-file-download" style="color:var(--accent-strong);"></i> Export or print file</button></div>
   <!-- Remove lives at the bottom of Their file, not at the top of every client (UX sweep 2026-12-09: a destructive button was the first thing under her thumb). -->
   <div style="padding:18px 16px 24px;border-top:1px solid var(--p-line3);margin-top:8px;"><button onclick="deleteClient('${id}')" aria-label="Remove client" style="width:100%;min-height:44px;background:none;border:1px solid var(--p-red-line);color:var(--p-red);border-radius:12px;padding:10px;font-size:16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;"><i class="ti ti-trash" aria-hidden="true" style="font-size:16px;"></i> Remove ${_fileEsc(String(c.name||'this client').split(' ')[0])} from my clients</button></div>
   </div>`;

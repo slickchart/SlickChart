@@ -14,7 +14,7 @@ await page.route('**/api/**', r => { const u = r.request().url(); if (u.includes
 await page.goto('http://localhost:8899/' + PAGE, { waitUntil: 'load' });
 await page.waitForTimeout(3000);
 if (process.argv[4]) await page.evaluate(process.argv[4]);
-const tabs = ['visit', 'journey', 'photos', 'homecare', 'file'];
+const tabs = ['visit', 'journey', 'homecare', 'file'];
 const report = [];
 for (const tab of tabs) {
   const n = await page.evaluate(([cid, tab]) => { nav('client', cid); _setClientTab(cid, tab);

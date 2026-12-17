@@ -8,7 +8,24 @@ break quietly if nobody touches it.
 
 
 
-### 2026-12-17: appointment reminders on each provider's own schedule, email + client app (thread "Build continuous app improvement board"), build `2026-12-17f`
+### 2026-12-17: client file cleanup (build 2026-12-17h)
+
+Ashley: *"overview the client file page - there seems to be redundancy between the buttons, tabs, etc.
+make sure this section is as simple and easy to use as possible"*. Each action now has ONE home:
+- Photos tab removed (it only held "Open their photos" + consent): the Visit tab's Photos button opens
+  them in one tap; consent is in Their file. `_setClientTab(id,'photos')` lands on Visit.
+- Export file moved from a lone button above the name to "Export or print file" in Their file.
+- The Edit pill beside the name is gone (it opened the same sheet as Contact's Edit); a pet keeps it.
+- Balance due banner + Take payment are one button ("Take payment · $X due").
+- The bottom "Photo consult · ready to review" card is gone (Ashley called it redundant 2026-10-12);
+  its state is on the Send-to row. Session summary row left Send-to (it is the Journey tab).
+- Their file no longer repeats Invite to the app or Send a form (both are in Send-to on Visit, the tab
+  the file opens on; the 2026-10-10 "second home" reason no longer applies).
+- The sticky strip no longer repeats the next appointment date (the card right above has it); the
+  "forms not back" chip goes to Visit, where Still open + Take back is.
+Test: `scratchpad/test-client-file-simple.mjs` (Chromium + WebKit, 390 + 1280).
+
+## 2026-12-17: appointment reminders on each provider's own schedule, email + client app (thread "Build continuous app improvement board"), build `2026-12-17f`
 Ashley chose email reminders on a card, then: "start with a reminder 72 hours before and 24 hours before.
 make all sorts of custom options ... also have in app reminders be auto and customizable."
 - **Schedule** `sc_appt_reminders` (plain-overwrite settings object, in check-merge-coverage KNOWN):

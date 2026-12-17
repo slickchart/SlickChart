@@ -18,8 +18,7 @@ await p.click('#ni-clients'); await p.waitForTimeout(1000);
 await p.evaluate(()=>{const el=[...document.querySelectorAll('*')].find(e=>e.offsetParent&&/^Maya/.test((e.innerText||'').trim())&&e.children.length<6);(el.closest('[onclick]')||el).click();});
 await p.waitForTimeout(1500);
 const clickTxt=async re=>p.evaluate(s=>{const r=new RegExp(s);const el=[...document.querySelectorAll('button,[onclick]')].find(e=>e.offsetParent&&r.test((e.innerText||'').trim()));el&&el.click();return !!el;},re);
-await clickTxt('^Photos'); await p.waitForTimeout(1000);
-await clickTxt('Open their photos'); await p.waitForTimeout(1500);
+await clickTxt('^Photos$'); await p.waitForTimeout(1500);
 const res=await p.evaluate(()=>{
   const rgba=s=>{const m=s.match(/[\d.]+/g).map(Number);return {r:m[0],g:m[1],b:m[2],a:m.length>3?m[3]:1};};
   const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b)};

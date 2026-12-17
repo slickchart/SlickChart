@@ -31,7 +31,7 @@ const tapText = (tab, re) => page.evaluate(([tab, src]) => { const re = new RegE
   const el = Array.from(pane.querySelectorAll('button,[onclick],[role=button]')).find(e => re.test((e.getAttribute('aria-label') || '') + ' ' + e.textContent)); if (!el) return 'MISSING'; el.click(); return document.getElementById('tt').textContent; }, [tab, re.source]);
 
 // ---------- VISIT ----------
-const navs = [['AI Brief', /Brief/i], ['Visit notes', /Note/i], ['^\\s*Photos', /Photo/i], ['Rebook', /Rebook|Book/i], ['Take payment', /Checkout|Payment|Charge/i], ['Session summary', /Summar/i]];
+const navs = [['AI Brief', /Brief/i], ['Visit notes', /Note/i], ['^\\s*Photos', /Photo/i], ['Rebook', /Rebook|Book/i], ['Take payment', /Checkout|Payment|Charge/i]];   // Session summary left Send-to 2026-12-17: it is the Journey tab
 for (const [lbl, want] of navs) {
   await go('visit'); errs = [];
   const tt = await tapText('visit', new RegExp(lbl)); await page.waitForTimeout(250);
@@ -126,16 +126,18 @@ check('RELOAD · edited client detail kept', vtAfter === 'EDITED-' + vt.key, Str
 await go('file'); errs = [];
 const fl = await tapText('file', /forms on file|No forms|Forms on file/); await page.waitForTimeout(200);
 check('File · forms on file opens', fl !== 'MISSING' && !errs.length, fl);
-await go('file'); errs = [];
-const inv = await tapText('file', /Invite to the app/); await page.waitForTimeout(800);
+await go('visit'); errs = [];
+const inv = await tapText('visit', /Invite to the app|Resend app invite/); await page.waitForTimeout(800);
 const invSheet = await page.evaluate(() => !!document.getElementById('invite-sheet') && /Copy message/.test(document.getElementById('invite-sheet').innerText));
-check('File · Invite to the app opens the invite sheet', inv !== 'MISSING' && invSheet && !errs.length, inv + ' ' + errs.join(';'));
+check('Visit · Invite to the app opens the invite sheet', inv !== 'MISSING' && invSheet && !errs.length, inv + ' ' + errs.join(';'));
 // ---------- JOURNEY / PHOTOS ----------
 await go('journey'); errs = [];
 const jr = await page.evaluate(() => { const pane = document.querySelector('.ctab[data-tab="journey"]'); const b = pane.querySelector('[onclick]'); if (!b) return { txt: pane.innerText.slice(0, 120) }; b.click(); return { tt: document.getElementById('tt').textContent }; });
 check('Journey · its button works (or explains there is nothing yet)', (jr.tt && !errs.length) || (jr.txt && jr.txt.length > 5), JSON.stringify(jr));
-await go('photos'); errs = [];
-const ph = await tapText('photos', /Open their photos/); check('Photos · Open their photos', ph !== 'MISSING' && !errs.length, ph);
+await go('visit'); errs = [];
+const ph = await tapText('visit', /^\s*Photos\s*$/); await page.waitForTimeout(200);
+const phScreen = await page.evaluate(() => typeof _navCur !== 'undefined' && _navCur && _navCur.screen);
+check('Visit · Photos opens their photos (the Photos tab was folded in 2026-12-17)', ph !== 'MISSING' && phScreen === 'photos' && !errs.length, ph + ' ' + phScreen);
 
 // ---------- a brand-new client: the empty-state buttons ----------
 await page.evaluate(() => { CL.c9 = { name: 'New Person', _token: 'TOKC9' }; try { saveClients(); } catch (e) {} });
