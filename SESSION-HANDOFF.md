@@ -12109,3 +12109,8 @@ local SEO/Google, conversion, provider ease-of-use, design/accessibility. What s
   (views -> Book taps), Instagram image caching, in-app preview.
 Tests: scratchpad/site/test-site-board.mjs, test-site-contrast.mjs, test-site-public-ui.mjs,
 test-site-page-app.mjs (Chromium 390/1280 + WebKit), test-site-book-page.mjs.
+
+## 2026-12-17i: setup checklist, every step can be skipped
+- Ashley: "when providers are doing the setup flow and stop at the payments one they dont get stuck. providers should be able to skip any step, but show that part still needs to be finished." The brief showed 4 new providers stopped at Set up card payments; the Next step card on Get Set Up had no way past it.
+- Every Next step card now has "Skip for now". A skipped step stays un-ticked, keeps a "Still to do" tag in the list, and tapping it opens it again. When everything left is skipped, the top says "N steps still to finish" instead of "all set up". Home's card lists unskipped steps first. Device-only mark `scsetup_skipped`; launch log event `setup-skip`.
+- Test: scratchpad/test-setup-skip.mjs (Chromium + WebKit, phone and computer width); test-setup-checklist and test-setup-come-back still pass.
