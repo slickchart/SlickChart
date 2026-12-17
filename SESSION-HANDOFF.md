@@ -8,6 +8,19 @@ break quietly if nobody touches it.
 
 
 
+### 2026-12-17: all-day sweeps, afternoon (build 2026-12-17r)
+- Booking page: 32 runs (Chromium+WebKit x instant/request x phone/computer x ok/500/taken/offline), clean.
+- Two devices: 11 xdevice sweeps both engines pass, except `sweep-dup-xdevice-stale` 11/12, which fails
+  the same way on 2026-12-09 code (a stale computer's push still carries a merged-away copy; the account,
+  every device and a fresh sign-in all converge without it). Strict observation, not a regression.
+- Offline/weak signal at launch (`sweep-offline-boot`): pass both engines.
+- Screen reader (scanner /tmp only; waits for the MutationObserver that adds labels): fixed Add bundle
+  rows (row onclick flipped the box back, so tapping the box itself did nothing; now a <label>),
+  unnamed course banner, Session date on Write note. `scratchpad/test-bundle-pick.mjs` (fails on old code).
+- Dark mode: the provider demo FORCES light, so test dark by calling `_scSetTheme('dark')` after load.
+  Clean except Luxe picked option (#8a6a2c on panel 4.49:1) -> #85672a; `_scfAccentStyle` (both apps)
+  now needs 4.5:1 against the darkest form panel, not white.
+
 ### 2026-12-17: all-day sweeps, morning (build 2026-12-17p)
 
 Ashley: "keep doing different sweeps all day today to do a thorough check of all the app".

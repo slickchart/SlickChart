@@ -296,7 +296,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,[role=button]:fo
 .scf{--scf-band:#f4f1ec;--scf-band-ink:#2a2622;--scf-kick:#6e6350;--scf-acc:#6e6350;--scf-line:#ddd5ca;--scf-panel:#f4f1ec;--scf-ink:#2a2622;--scf-mut:#6f675e;--scf-paper:#fffefc;
   background:var(--scf-paper);color:var(--scf-ink);border-radius:14px;overflow:hidden;font-family:'DM Sans',system-ui,-apple-system,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.10),0 8px 24px rgba(0,0,0,.06);text-align:left;}
 .scf[data-style="blush"]{--scf-band:#f3e2df;--scf-band-ink:#2e2322;--scf-kick:#94524a;--scf-acc:#94524a;--scf-line:#ead3cf;--scf-panel:#f8edeb;}
-.scf[data-style="luxe"]{--scf-band:#171717;--scf-band-ink:#ffffff;--scf-kick:#c8b078;--scf-acc:#8a6a2c;--scf-line:#e2d6bb;--scf-panel:#f5f2ea;}
+.scf[data-style="luxe"]{--scf-band:#171717;--scf-band-ink:#ffffff;--scf-kick:#c8b078;--scf-acc:#85672a;--scf-line:#e2d6bb;--scf-panel:#f5f2ea;}
 .scf *{box-sizing:border-box;}
 .scf-head{background:var(--scf-band);padding:20px 18px 18px;display:flex;gap:12px;align-items:flex-start;justify-content:space-between;}
 .scf-kick{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--scf-kick);font-weight:500;}
@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-17q';
+const APP_BUILD='2026-12-17r';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -15308,7 +15308,7 @@ function renderWriteNote(id){
   <div style="padding:6px 16px 4px;font-size:16px;color:var(--p-mut);display:flex;align-items:center;flex-wrap:wrap;gap:4px;">${_fileEsc(c.name)} · <span style="color:var(--p-mut);">${_fileEsc(_todayServiceFor(id)||'Session')}</span><button onclick="changeTreatment('${id}','write-note')" aria-label="Edit treatment" style="border:none;background:none;color:var(--accent-strong);font-size:16px;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:3px;padding:2px 4px;"><i class="ti ti-pencil" aria-hidden="true" style="font-size:14px;"></i> Edit</button></div>
   <div style="padding:0 16px 10px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
     <span style="font-size:14px;color:var(--p-mut);">Session date</span>
-    <input id="wn-date" type="date" value="${dateVal}" oninput="_autosaveWriteNote('${id}')" style="background:var(--surf1);border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:8px;padding:6px 10px;font-size:16px;font-family:inherit;">
+    <input id="wn-date" type="date" aria-label="Session date" value="${dateVal}" oninput="_autosaveWriteNote('${id}')" style="background:var(--surf1);border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:8px;padding:6px 10px;font-size:16px;font-family:inherit;">
     <span style="font-size:14px;color:${_past?'var(--accent-strong)':'var(--p-mut)'};">${_past?'Pick the day of this past visit. Each date is its own visit in their history.':"(change this if you're catching up on a note from another day)"}</span>
   </div>
   ${_faceChartField(id)}
@@ -25973,7 +25973,8 @@ function _scfAccentStyle(hex){
   const m=/^#?([0-9a-f]{6})$/i.exec(String(hex||'').trim());if(!m)return '';
   const n=parseInt(m[1],16),ch=[n>>16&255,n>>8&255,n&255].map(v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);});
   const L=0.2126*ch[0]+0.7152*ch[1]+0.0722*ch[2];
-  return (1.05/(L+0.05))>=4.5?` style="--scf-acc:#${m[1]}"`:'';
+  // 4.5:1 against the darkest form panel (Blush #f8edeb, L .8652), not white: a picked option sits on the panel.
+  return (0.9152/(L+0.05))>=4.5?` style="--scf-acc:#${m[1]}"`:'';
 }
 function _scfLogoHTML(logo,name){
   const src=_imgSrc(logo);
@@ -29656,7 +29657,7 @@ function _coursesTabHTML(){
     ${_searchBar('Search courses…','.course-card','courses-noresults').replace('padding:14px 16px 6px;','padding:2px 16px 6px;')}
     ${courses.map((c,i)=>`
     <div class="course-card" data-search="${((c.title||'')+' '+(c.status||'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['‘’`"]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}" style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 10px;overflow:hidden;">
-      <div style="height:70px;background:${c.bg};display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="nav('course-detail','${c.id}')"><i class="ti ${c.icon}" style="font-size:30px;color:${c.ic};"></i></div>
+      <div style="height:70px;background:${c.bg};display:flex;align-items:center;justify-content:center;cursor:pointer;" role="button" tabindex="0" aria-label="Open ${_fileEsc(c.title||'course')}" onclick="nav('course-detail','${c.id}')"><i class="ti ${c.icon}" style="font-size:30px;color:${c.ic};"></i></div>
       <div style="padding:10px 12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">${_fileEsc(c.title)}</div><span class="bdg ${c.bdg}" style="font-size:16px;">${_fileEsc(c.status)}</span></div>
         <div class="course-meta" style="font-size:16px;color:var(--p-mut);">${(Array.isArray(c.lessons)&&c.lessons.length)?`${c.lessons.length} lesson${c.lessons.length===1?'':'s'}`:'No lessons yet'} · ${_fileEsc(c.price)}</div>
@@ -45451,11 +45452,11 @@ function renderAddBundle(){
     <span class="fl-lbl">Total price shown</span><input class="fi" id="bn-price" aria-label="Bundle price" placeholder="$149" style="margin-bottom:12px;">
     <span class="fl-lbl">Products to include</span>
     <div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;overflow:hidden;margin-bottom:12px;">
-      ${affiliateLinks.map((a,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 13px;border-bottom:1px solid var(--p-line-ctl);" onclick="this.querySelector('input').checked=!this.querySelector('input').checked">
+      ${affiliateLinks.map((a,i)=>`<label for="bn-prod-${i}" style="display:flex;align-items:center;gap:10px;padding:10px 13px;border-bottom:1px solid var(--p-line-ctl);cursor:pointer;">
         <input type="checkbox" id="bn-prod-${i}" style="accent-color:var(--accent-strong);width:16px;height:16px;">
-        <span style="font-size:16px;">${_fileEsc(a.icon)}</span>
+        <span style="font-size:16px;" aria-hidden="true">${_fileEsc(a.icon)}</span>
         <div style="flex:1;"><div style="font-size:16px;color:var(--p-ink);">${_fileEsc(a.name)}</div><div style="font-size:14px;color:var(--p-mut);">${_fileEsc(a.brand)}</div></div>
-      </div>`).join('')}
+      </label>`).join('')}
     </div>
     <span class="fl-lbl">Icon (emoji)</span><input class="fi" id="bn-icon" aria-label="Bundle icon emoji" value="✨" style="margin-bottom:16px;font-size:22px;width:60px;">
     <button class="btnp" style="border-radius:8px;margin-bottom:20px;" onclick="saveBundle()"><i class="ti ti-check"></i> Save bundle</button>
