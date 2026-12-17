@@ -12115,7 +12115,7 @@ test-site-page-app.mjs (Chromium 390/1280 + WebKit), test-site-book-page.mjs.
 - Every Next step card now has "Skip for now". A skipped step stays un-ticked, keeps a "Still to do" tag in the list, and tapping it opens it again. When everything left is skipped, the top says "N steps still to finish" instead of "all set up". Home's card lists unskipped steps first. Device-only mark `scsetup_skipped`; launch log event `setup-skip`.
 - Test: scratchpad/test-setup-skip.mjs (Chromium + WebKit, phone and computer width); test-setup-checklist and test-setup-come-back still pass.
 
-## 2026-12-17j — Provider page: a page per service, Google review requests, a Shop
+## 2026-12-17k — Provider page: a page per service, Google review requests, a Shop
 Ashley: "build in those 2 saved for later items. also we should add in a shop that shows their products from the app".
 - **Service pages** `/book/<slug>/<service>` (vercel.json route → api/book-page.js `sp`). Address part =
   `svcSlug` (lib/site-svc.js) = `_siteSvcSlug` in the app (test checks they agree). Her words live in
