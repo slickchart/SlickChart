@@ -5,7 +5,7 @@ Score = Impact (1-5) x Confidence (1-3) / Effort (S=1, M=2, L=4). Minutes and se
 
 ## Now (ranked; the team does these without Ashley)
 
-1. **Every "Try SlickChart free" reaches checkout, credited to its page.** 104 pages send new
+1. **[On release 2026-12-17, live overnight] Every "Try SlickChart free" reaches checkout, credited to its page.** Done via the new /try page (same Stripe link and source tagging as the homepage, CI-checked identical). Left for a later run: about 60 inline "try SlickChart" links inside blog-src posts still go to /slickchart; on esthetician-app the new button sits below the first phone screen because the Build banner fills it (board to decide). 104 pages send new
    visitors to the sign-in screen (`/slickchart`); only the homepage goes straight to the Stripe
    trial with its source. (a) `pricing.html`, `esthetician-app.html`: a "Try it free for 14 days"
    button under the H1 and at the end, with the homepage's trial link and source script.
