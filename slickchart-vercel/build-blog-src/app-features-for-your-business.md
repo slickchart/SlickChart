@@ -4,7 +4,6 @@ h1: Which app features does your business need? Answer these questions first
 description: A feature wishlist builds the wrong app. The questions that decide which features your business app needs, and how to sort them into now, later and never.
 date: 2026-12-17
 keywords: app features for my business, what features should my business app have, business app features list, plan an app for my business, mvp features small business app
-draft: true
 ---
 
 The features your business app needs come from how your business already runs, not from a list of things other apps have. So before you pick a single feature, answer a short set of questions about who uses the app, the one job it does, and what you do by hand today. Your answers turn into a short list. Then you sort that list into three piles: what goes in at launch, what waits, and what never goes in at all.
@@ -46,6 +45,12 @@ Now take every feature your answers point to, plus anything left on your old wis
 **Never.** Things that do not fit how you work, or that another tool already does well. If your accounting software handles invoices, your app does not need its own. A "never" pile is not a failure. It is what keeps the app small enough to finish.
 
 A quick check for the launch pile: if a customer could not tell the feature was missing on their first visit, it probably belongs in "later."
+
+## How it went for SlickChart
+
+SlickChart's founder, Ashley, is a solo esthetician, and she started with one thing: charting. That was the one job, so it was the launch pile. Everything else came after it.
+
+One of her business rules turned into a feature too: booking deposits. If your business takes a deposit to hold a spot, that rule belongs in the launch pile, because customers meet it the first time they book.
 
 ## Examples from different businesses
 
