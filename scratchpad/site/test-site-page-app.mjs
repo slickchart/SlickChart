@@ -23,7 +23,7 @@ await p.route('http://sc.test/**', async r => {
     server.auth.push(req.headers()['authorization'] || '');
     if (req.method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, cfg: server.cfg, photos: server.photos, slug: 'glow-studio', previewKey: '123.abc', instagram: { connected: false, available: true }, templates: TPL, sectionLabels: SECTION_LABELS }) });
     if (req.method() === 'PUT') { server.puts++; server.cfg = cleanConfig(JSON.parse(req.postData()).cfg); const own = new Set(server.photos.map(x => x.id)); server.cfg.portfolio = server.cfg.portfolio.filter(id => own.has(id)); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, cfg: server.cfg }) }); }
-    if (req.method() === 'POST') { server.posts++; const j = JSON.parse(req.postData()); const id = 'abcdef' + String(++n).padStart(6, '0'); server.photos.push({ id, w: j.w, h: j.h, caption: '' }); server.lastPhoto = j.photo.slice(0, 30); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, id }) }); }
+    if (req.method() === 'POST') { server.posts++; const j = JSON.parse(req.postData()); const id = 'abcdef' + String(++n).padStart(6, '0'); server.photos.push({ id, w: j.w, h: j.h, caption: j.caption || '' }); server.lastPhoto = j.photo.slice(0, 30); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, id }) }); }
     if (req.method() === 'DELETE') { server.photos = server.photos.filter(x => x.id !== u.searchParams.get('id')); return r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); }
   }
   if (u.pathname === '/api/site-photo') return r.fulfill({ body: fs.readFileSync(PH), contentType: 'image/jpeg' });
@@ -34,43 +34,88 @@ await p.route('http://sc.test/**', async r => {
 });
 await p.goto('http://sc.test/slickchart.html'); await p.waitForTimeout(7000);
 await p.evaluate(() => { Cloud.token = Cloud.token || 'T'; bizInfo.name = 'Glow Studio'; bizInfo.ownerName = 'Ashley Watson'; bizInfo.city = 'Austin'; bizInfo.state = 'TX'; selectedProfessions = ['esty'];
-  _svcMenu.length = 0; _svcMenu.push({ id: 's1', name: 'Signature Facial', price: 95 }, { id: 's2', name: 'Brow Wax', price: 20 }); nav('site-page'); });
+  _svcMenu.length = 0; _svcMenu.push({ id: 's1', name: 'Signature Facial', price: 95 }, { id: 's2', name: 'Brow Wax', price: 20 }, { id: 's3', name: 'Chemical Peel', price: 120 });
+  bizInfo.address = '1 Main St'; bizInfo.phone = '555 111 2222'; bookCfg.on = true; bookCfg.services = [{ name: 'Signature Facial', mins: 60 }, { name: 'Brow Wax', mins: 15 }, { name: 'Chemical Peel' }]; nav('site-page'); });
 await p.waitForTimeout(1200);
 const txt = () => p.evaluate(() => document.getElementById('S') ? S.innerText : document.body.innerText);
 res.push(['the screen loads with its title', await p.evaluate(() => document.getElementById('tt').textContent) === 'Your page']);
 res.push(['all 15 looks are offered', (await p.$$('button[aria-label$=" design"]')).length === 15]);
 res.push(['the link is shown', /\/book\/glow-studio/.test(await txt())]);
-res.push(['Google checklist shows progress', /Get found on Google/.test(await txt()) && /\d of 9 done/.test(await txt())]);
+res.push(['readiness score and next best step show', /Your page is \d+% ready/.test(await txt()) && /Next best step/i.test(await txt())]);
+// "Set it up for me": one screen of taps fills the page in
+res.push(['a new page offers "Set it up for me"', /Set it up for me/.test(await txt())]);
+await p.click('text=Set it up for me'); await p.waitForTimeout(300);
+await p.fill('#site-q-yrs', '6');
+await p.click('#site-qs [data-sp="0"]'); await p.click('#site-qs [data-sp="2"]');
+await p.click('#site-qs [data-lic="1"]'); await p.fill('#site-q-love', 'how calm every visit is');
+await p.click('#site-qs [data-st="0"]'); await p.click('#site-qs [data-ph="1"]');
+await p.click('#site-qs-ov [data-ok]'); await p.waitForTimeout(1800);
+res.push(['set-up writes a true About from her answers', /Hi, I’m Ashley, the owner of Glow Studio\. I’m a licensed esthetician in Austin with 6 years of experience\./.test(server.cfg.about) && /I specialize in signature facial and chemical peel\./.test(server.cfg.about) && /Clients tell me they love how calm every visit is\./.test(server.cfg.about) && !/\[/.test(server.cfg.about), server.cfg.about]);
+res.push(['set-up stars her picks as popular', server.cfg.popular.join() === 'Signature Facial,Chemical Peel', server.cfg.popular.join()]);
+res.push(['set-up picks a headline from her services and town', server.cfg.headline === 'Signature Facial & Chemical Peel in Austin', server.cfg.headline]);
+res.push(['home-based: address off; phone on as she chose', server.cfg.showAddress === false && server.cfg.showPhone === true]);
+res.push(['set-up adds only questions her data answers', server.cfg.faq.some(f => f.q === 'How long does each service take?' && /Signature Facial: about 1 hour/.test(f.a)) && server.cfg.faq.some(f => f.q === 'How do I book?') && !server.cfg.faq.some(f => /located/.test(f.q)), JSON.stringify(server.cfg.faq)]);
+// headline ideas
+await p.click('button[onclick="_siteEditHeadline()"]'); await p.waitForTimeout(300);
+const ideas = await p.$$eval('#site-hl [data-i]', b => b.map(x => x.textContent));
+res.push(['headline ideas come from her services and town', ideas.length >= 2 && ideas.every(x => /Signature Facial|Chemical Peel|Brow Wax|Austin/.test(x)), ideas.join('|')]);
+await p.click('#site-hl [data-i="1"]'); await p.waitForTimeout(1000);
+res.push(['tapping an idea saves it', server.cfg.headline === ideas[1]]);
+// offer
+await p.click('text=Add an offer'); await p.fill('#_is-input', '$10 off your first facial'); await p.click('#_is-ok'); await p.waitForTimeout(1000);
+res.push(['the new client offer saves', server.cfg.offer === '$10 off your first facial']);
+// popular chips
+await p.click('button:has-text("Brow Wax")'); await p.waitForTimeout(1000);
+res.push(['a third popular pick saves', server.cfg.popular.length === 3]);
+// policies builder
+await p.click('text=Choose my policies'); await p.waitForTimeout(300);
+await p.fill('#pp-notice', '48'); await p.fill('#pp-fee', '$25');
+await p.click('#site-pol [data-ok]'); await p.waitForTimeout(1000);
+res.push(['policies are written from her choices', /at least 48 hours notice/.test(server.cfg.policies) && /charged \$25/.test(server.cfg.policies) && /more than 15 minutes late/.test(server.cfg.policies) && server.cfg.pol.notice === 48, server.cfg.policies]);
+// FAQ: add the cancellation answer from her policies, and a typed one
+await p.click('text=Edit questions'); await p.waitForTimeout(300);
+await p.click('#site-faq [data-auto]'); await p.waitForTimeout(100);
+await p.click('#site-faq [data-idea="Is there parking?"]'); await p.waitForTimeout(100);
+const fa = await p.$$('#site-faq .fa'); await fa[fa.length - 1].fill('Free street parking out front.');
+await p.click('#site-faq [data-ok]'); await p.waitForTimeout(1000);
+res.push(['FAQ saves her answers incl. one from her policies', server.cfg.faq.some(f => /48 hours/.test(f.a)) && server.cfg.faq.some(f => f.q === 'Is there parking?' && /street parking/.test(f.a)), JSON.stringify(server.cfg.faq.map(f => f.q))]);
 await p.click('button[aria-label="Noir design"]'); await p.waitForTimeout(1200);
 res.push(['picking a look saves it', server.cfg.template === 'noir', server.cfg.template]);
 res.push(['the picked look is marked', await p.getAttribute('button[aria-label="Noir design"]', 'aria-pressed') === 'true']);
-await p.click('button[aria-label="Show my full page"]'); await p.waitForTimeout(800);
+await p.click('button[aria-label="Show my full page"]'); await p.waitForTimeout(500);
+res.push(['going live with no photos lists what would help first', await p.$('#site-golive') !== null && /photos of your work/.test(await p.textContent('#site-golive'))]);
+await p.click('#site-golive [data-any]'); await p.waitForTimeout(800);
 res.push(['turning the page on saves on:true', server.cfg.on === true]);
 res.push(['it says it is live', /Live at your link/.test(await txt())]);
 // phone photos
 const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('text=From my phone')]);
-await fc.setFiles([PH, PH]); await p.waitForTimeout(2500);
+await fc.setFiles([PH, PH]); await p.waitForTimeout(400);
+await p.click('#site-svcq [data-i="0"]'); await p.waitForTimeout(2500);
+res.push(['the service she picked is the photos caption', server.photos.length === 2 && server.photos.every(x => x.caption === 'Signature Facial'), JSON.stringify(server.photos)]);
 res.push(['two phone photos upload as JPEGs', server.posts === 2 && /^data:image\/jpeg/.test(server.lastPhoto || ''), server.posts]);
 res.push(['both are on the portfolio', server.cfg.portfolio.length === 2, JSON.stringify(server.cfg.portfolio)]);
 res.push(['thumbnails show', (await p.$$('button[aria-label^="Remove photo"]')).length === 2]);
-// starter about
-await p.click('text=Start it for me'); await p.waitForTimeout(300);
-const draft = await p.inputValue('#_is-input');
-res.push(['the starter draft uses her name, trade, city and services', /Ashley/.test(draft) && /esthetician in Austin/.test(draft) && /signature facial/.test(draft), draft]);
+// about: rewrite with nothing answered never claims "licensed" or a number of years
+await p.click('text=Rewrite it for me'); await p.waitForTimeout(300);
+await p.click('#site-qs-ov [data-ok]'); await p.waitForTimeout(1200);
+res.push(['skipped answers are left out, never guessed', /I’m an esthetician in Austin\./.test(server.cfg.about) && !/licensed|years/.test(server.cfg.about), server.cfg.about]);
+await p.click('button:text-is("Edit")'); await p.waitForTimeout(200);
 await p.fill('#_is-input', 'Hi, I am Ashley. I love skin.'); await p.click('#_is-ok'); await p.waitForTimeout(1200);
 res.push(['the about text saves', server.cfg.about === 'Hi, I am Ashley. I love skin.']);
 // review
 await p.click('text=Add a review'); await p.waitForTimeout(200);
 await p.fill('#_is-input', 'Best facial ever!'); await p.click('#_is-ok'); await p.waitForTimeout(200);
 await p.fill('#_is-input', 'Jenna M.'); await p.click('#_is-ok'); await p.waitForTimeout(200);
-await p.click('#site-stars [data-n="5"]'); await p.waitForTimeout(800);
-res.push(['a review saves with name and stars', server.cfg.reviews.length === 1 && server.cfg.reviews[0].name === 'Jenna M.' && server.cfg.reviews[0].stars === 5, JSON.stringify(server.cfg.reviews)]);
+await p.click('#site-stars [data-n="5"]'); await p.waitForTimeout(300);
+await p.click('#site-rsvc [data-i="1"]'); await p.waitForTimeout(800);
+res.push(['a review saves with name, stars and service', server.cfg.reviews.length === 1 && server.cfg.reviews[0].name === 'Jenna M.' && server.cfg.reviews[0].stars === 5 && server.cfg.reviews[0].svc === 'Brow Wax', JSON.stringify(server.cfg.reviews)]);
 await p.click('button[aria-label="Remove review"]'); await p.waitForTimeout(1200);
 res.push(['removing a review saves', server.cfg.reviews.length === 0]);
 // sections
 const first = server.cfg.sections[0].id;
-await p.click('button[aria-label="Move About me down"]'); await p.waitForTimeout(1200);
-res.push(['moving a section down saves the order', server.cfg.sections[1].id === first && server.cfg.sections[0].id === 'menu', server.cfg.sections.map(s => s.id).join(',')]);
+res.push(['new pages start with services', first === 'menu']);
+await p.click('button[aria-label="Move Service menu down"]'); await p.waitForTimeout(1200);
+res.push(['moving a section down saves the order', server.cfg.sections[1].id === first && server.cfg.sections[0].id === 'portfolio', server.cfg.sections.map(s => s.id).join(',')]);
 await p.click('button[aria-label="Show Reviews"]'); await p.waitForTimeout(1200);
 res.push(['switching a section off saves', server.cfg.sections.find(s => s.id === 'reviews').on === false]);
 // client photos: consent only
@@ -83,7 +128,8 @@ await p.evaluate(async () => {
 });
 await p.click('text=From client photos'); await p.waitForTimeout(300);
 res.push(['only the consenting client is offered', (await p.$$('#site-cp [data-i]')).length === 1 && await p.getAttribute('#site-cp [data-i] img', 'alt') === 'Yes Client']);
-await p.click('#site-cp [data-i]'); await p.click('#site-cp-ok'); await p.waitForTimeout(2000);
+await p.click('#site-cp [data-i]'); await p.click('#site-cp-ok'); await p.waitForTimeout(300);
+await p.click('#site-svcq [data-skip]'); await p.waitForTimeout(2000);
 res.push(['the consented client photo is added', server.cfg.portfolio.length === 3, server.cfg.portfolio.length]);
 await p.click('button[aria-label="Remove photo 1"]'); await p.waitForTimeout(1200);
 res.push(['removing a photo takes it off and deletes it', server.cfg.portfolio.length === 2 && server.photos.length === 2]);

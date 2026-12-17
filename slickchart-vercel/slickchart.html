@@ -411,7 +411,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-17e';
+const APP_BUILD='2026-12-17f';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -20478,23 +20478,6 @@ function _siteUrl(){return _site&&_site.slug?('https://'+_consultHost()+'/book/'
 function _siteTrade(){
   try{const names=(selectedProfessions||[]).map(id=>{const p=(typeof allProfessions!=='undefined'&&allProfessions.find(x=>x.id===id));return p&&p.name;}).filter(Boolean);return names[0]||'';}catch(e){return '';}
 }
-// Everything Google looks at, as a checklist she can fix one tap at a time.
-function _siteSeoChecks(){
-  const c=_site.cfg,bi=bizInfo||{},ph=_site.photos||[];
-  const menu=(_svcMenu||[]).filter(s=>s&&s.name);
-  const withDesc=menu.filter(s=>String(s.desc||s.description||'').trim().length>=20).length;
-  return [
-    {ok:!!String(bi.name||'').trim(),t:'Your business name',why:'It is the title Google shows.',fix:"nav('biz-info')"},
-    {ok:!!String(bi.city||'').trim()&&!!String(bi.state||'').trim(),t:'Your city and state',why:'People search "'+(_siteTrade()||'esthetician').toLowerCase()+' near me". Your town is how Google matches you.',fix:"nav('biz-info')"},
-    {ok:String(c.about||'').length>=300,t:'An "About me" of a few sentences',why:'Real words about you and your work are what Google reads. Aim for 300+ characters.',fix:'_siteEditAbout()'},
-    {ok:menu.length>=3,t:'At least 3 services on your menu',why:'Each service name is a search people type.',fix:"nav('service-menu')"},
-    {ok:menu.length>0&&withDesc>=Math.min(3,menu.length),t:'Short descriptions on your services',why:'One line each, like "Deep cleanse and extractions for clear skin".',fix:"nav('service-menu')"},
-    {ok:ph.length>=6&&(c.portfolio||[]).length>=6,t:'6 or more photos of your work',why:'Photos keep visitors on your page, and Google shows them in image search.',fix:'_sitePickPhotos()'},
-    {ok:!!c.coverId,t:'A cover photo',why:'It is the picture shown when your link is shared.',fix:"_sitePickPhotos('cover')"},
-    {ok:_bookHasOpenHours(),t:'Your hours',why:'Google shows open hours to people nearby.',fix:"nav('biz-info')"},
-    {ok:(c.reviews||[]).length>=3,t:'3 or more client reviews',why:'Visitors trust what other clients say.',fix:'_siteAddReview()'}
-  ];
-}
 function _siteTplTile(t,on){
   const f=t.head;
   return `<button onclick="_siteSetLook('${t.id}')" aria-pressed="${on}" aria-label="${_fileEsc(t.name)} design" style="text-align:left;background:${t.bg};border:2px solid ${on?'var(--accent)':'var(--p-line)'};border-radius:12px;padding:10px;cursor:pointer;font-family:inherit;position:relative;min-height:104px;">
@@ -20516,7 +20499,9 @@ function renderSitePage(){
   const url=_siteUrl(),full=_jsAttr(url);
   const card=(inner,pad)=>`<div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;padding:${pad==null?14:pad}px;margin-bottom:14px;">${inner}</div>`;
   const h=(t,s)=>`<div style="font-size:17px;font-weight:600;color:var(--p-ink);margin:22px 0 4px;">${t}</div>${s?`<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-bottom:10px;">${s}</div>`:''}`;
-  const checks=_siteSeoChecks(),done=checks.filter(x=>x.ok).length;
+  const steps=_siteSteps(),score=_siteScore(),todo=steps.filter(x=>!x.ok).sort((a,b)=>b.w-a.w),next=todo[0];
+  const fresh=!_siteNoBr(c.about)&&!(c.portfolio||[]).length;
+  const menuNames=_siteMenuNames(),pop=c.popular||[];
   const tpls=_site.templates||[];
   const photos=_site.photos||[];
   const thumb=(p,extra)=>`<div style="position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--p-bg);">
@@ -20546,20 +20531,24 @@ function renderSitePage(){
       </div>
     </div>`}
 
-    ${card(`<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><i class="ti ti-search" style="font-size:22px;color:var(--accent);"></i>
-      <div style="flex:1;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Get found on Google</div><div style="font-size:14px;color:var(--p-mut);">${done} of ${checks.length} done</div></div></div>
-      <div style="height:6px;background:var(--p-bg);border-radius:4px;overflow:hidden;margin-bottom:10px;"><div style="height:100%;width:${Math.round(done/checks.length*100)}%;background:var(--accent);"></div></div>
-      ${checks.map(x=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--p-line2);">
+    ${slug&&fresh?card(`<div style="font-size:17px;font-weight:600;color:var(--p-ink);margin-bottom:4px;">Let us set it up for you</div><div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">A few quick taps and your page is filled in from your app: services, prices, hours, About, questions and client photos you’re allowed to use. Then you look it over.</div><button class="btnp" style="width:100%;border-radius:8px;justify-content:center;" onclick="_siteSetup()"><i class="ti ti-wand"></i> Set it up for me</button>`):''}
+    ${card(`<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><i class="ti ti-rocket" style="font-size:22px;color:var(--accent);"></i>
+      <div style="flex:1;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Your page is ${score}% ready</div><div style="font-size:14px;color:var(--p-mut);">For bookings and for Google</div></div></div>
+      <div style="height:6px;background:var(--p-bg);border-radius:4px;overflow:hidden;margin-bottom:10px;"><div style="height:100%;width:${score}%;background:var(--accent);"></div></div>
+      ${next?`<div style="background:var(--p-bg);border-radius:10px;padding:12px;"><div style="font-size:13px;color:var(--p-mut);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;">Next best step</div><div style="font-size:16px;font-weight:600;color:var(--p-ink);">${_fileEsc(next.t)}</div><div style="font-size:14px;color:var(--p-mut);line-height:1.45;margin:3px 0 10px;">${_fileEsc(next.why)}</div><button class="btnp" style="border-radius:8px;" onclick="${next.fix}">${_fileEsc(next.btn)}</button></div>`
+        :`<div style="font-size:15px;color:var(--p-green);font-weight:500;"><i class="ti ti-circle-check-filled"></i> Everything is in place.</div>`}
+      ${todo.length>1?`<button class="btng" style="margin-top:10px;padding:6px 12px;font-size:14px;" onclick="_siteAllSteps=!_siteAllSteps;renderSitePage()">${_siteAllSteps?'Hide':'See all '+todo.length+' steps'}</button>`:''}
+      ${_siteAllSteps?steps.map(x=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--p-line2);">
         <i class="ti ${x.ok?'ti-circle-check-filled':'ti-circle'}" style="font-size:20px;color:${x.ok?'var(--p-green)':'var(--p-mut)'};margin-top:1px;"></i>
-        <div style="flex:1;min-width:0;"><div style="font-size:15px;color:var(--p-ink);font-weight:500;">${x.t}</div>${x.ok?'':`<div style="font-size:14px;color:var(--p-mut);line-height:1.45;">${_fileEsc(x.why)}</div>`}</div>
-        ${x.ok?'':`<button class="btng" style="flex:0 0 auto;padding:6px 12px;font-size:14px;" onclick="${x.fix}">Add</button>`}</div>`).join('')}
-      <div style="font-size:14px;color:var(--p-mut);line-height:1.5;border-top:1px solid var(--p-line2);padding-top:10px;margin-top:2px;"><b style="color:var(--p-ink);">Two free boosts:</b> put this link in your Instagram bio, and add it as the website and booking link on your Google Business Profile.</div>`)}
+        <div style="flex:1;min-width:0;font-size:15px;color:var(--p-ink);">${_fileEsc(x.t)}</div>
+        ${x.ok?'':`<button class="btng" style="flex:0 0 auto;padding:6px 12px;font-size:14px;" onclick="${x.fix}">${_fileEsc(x.btn)}</button>`}</div>`).join(''):''}
+      <div style="border-top:1px solid var(--p-line2);padding-top:12px;margin-top:12px;display:flex;align-items:center;gap:10px;"><i class="ti ti-brand-google" style="font-size:20px;color:var(--p-ink);"></i><div style="flex:1;font-size:14px;color:var(--p-mut);line-height:1.45;"><b style="color:var(--p-ink);">Biggest free boost:</b> add your page to your Google Business Profile, and put your link in your Instagram bio.</div><button class="btng" style="flex:0 0 auto;padding:6px 12px;font-size:14px;" onclick="_siteGoogleGuide()">Show me</button></div>`)}
 
     ${h('1. Pick a look','Tap one. You can change it any time and nothing you typed is lost.')}
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">${tpls.map(t=>_siteTplTile(t,t.id===c.template)).join('')}</div>
     ${brandColors&&brandColors.primary?`<div style="display:flex;align-items:center;gap:11px;padding:12px 2px;"><div style="flex:1;font-size:15px;color:var(--p-ink);">Use my brand color for buttons</div>${togBtn(!!c.useBrand,"_siteSet('useBrand',!_site.cfg.useBrand)",'Use my brand color')}</div>`:''}
 
-    ${h('2. Add your photos','Your best work. A cover photo goes at the top and shows when your link is shared.')}
+    ${h('2. Add your photos','Your best work, 5 or more. Real photos in natural light work best: before and afters, no text on top, and only clients who said yes.')}
     ${card(`<div style="display:flex;gap:12px;align-items:center;">
       <div style="width:84px;flex-shrink:0;">${c.coverId&&photos.find(p=>p.id===c.coverId)?thumb({id:c.coverId}):'<div style="aspect-ratio:1;border-radius:10px;background:var(--p-bg);display:flex;align-items:center;justify-content:center;"><i class="ti ti-photo" style="font-size:26px;color:var(--p-mut);"></i></div>'}</div>
       <div style="flex:1;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);margin-bottom:6px;">Cover photo</div>
@@ -20573,36 +20562,44 @@ function renderSitePage(){
 
     ${h('3. Tell people about you','A few friendly sentences in your own words. This is the text Google reads most.')}
     ${card(`<div style="font-size:14px;color:var(--p-mut);margin-bottom:4px;">Headline</div>
-      <div style="font-size:16px;color:${c.headline?'var(--p-ink)':'var(--p-mut)'};margin-bottom:8px;">${_fileEsc(c.headline||_siteDefaultHeadline()||'Add a short headline')}</div>
-      <button class="btng" style="padding:7px 12px;font-size:14px;margin-bottom:14px;" onclick="_siteEditHeadline()">Edit headline</button>
+      <div style="font-size:16px;color:${c.headline?'var(--p-ink)':'var(--p-mut)'};margin-bottom:8px;">${_fileEsc(c.headline||'None yet. Under your name your page shows: '+(_siteDefaultHeadline()||'your trade and city'))}</div>
+      <button class="btng" style="padding:7px 12px;font-size:14px;margin-bottom:14px;" onclick="_siteEditHeadline()">${c.headline?'Change':'Pick a headline'}</button>
       <div style="font-size:14px;color:var(--p-mut);margin-bottom:4px;">About me</div>
       <div style="font-size:15px;color:${c.about?'var(--p-ink)':'var(--p-mut)'};line-height:1.55;white-space:pre-line;margin-bottom:8px;">${_fileEsc(c.about?(c.about.length>260?c.about.slice(0,260)+'…':c.about):'Not written yet.')}</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btng" style="padding:7px 12px;font-size:14px;" onclick="_siteEditAbout()">${c.about?'Edit':'Write it'}</button>${c.about?'':'<button class="btnp" style="padding:7px 12px;font-size:14px;border-radius:8px;" onclick="_siteStarterAbout()"><i class="ti ti-wand"></i> Start it for me</button>'}</div>`)}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btng" style="padding:7px 12px;font-size:14px;" onclick="_siteEditAbout()">${c.about?'Edit':'Type it myself'}</button><button class="${c.about?'btng':'btnp'}" style="padding:7px 12px;font-size:14px;border-radius:8px;" onclick="_siteStarterAbout()"><i class="ti ti-wand"></i> ${c.about?'Rewrite it for me':'Write it for me'}</button></div>
+      <div style="border-top:1px solid var(--p-line2);margin-top:14px;padding-top:12px;"><div style="font-size:14px;color:var(--p-mut);margin-bottom:4px;">New client offer <span style="font-size:13px;">(optional)</span></div>
+      <div style="font-size:15px;color:${c.offer?'var(--p-ink)':'var(--p-mut)'};margin-bottom:8px;">${_fileEsc(c.offer||'None. A first-visit offer near the top helps new clients book.')}</div>
+      <button class="btng" style="padding:7px 12px;font-size:14px;" onclick="_siteEditOffer()">${c.offer?'Change':'Add an offer'}</button></div>`)}
 
     ${h('4. Your services','Your page shows the services and prices on your menu, with a Book button on each.')}
     ${card(`<div style="font-size:15px;color:var(--p-ink);margin-bottom:10px;">${(_svcMenu||[]).filter(s=>s&&s.name).length} services on your menu</div>
       <div style="display:flex;align-items:center;gap:11px;margin-bottom:10px;"><div style="flex:1;font-size:15px;color:var(--p-ink);">Show prices</div>${togBtn(c.showPrices!==false,"_siteSet('showPrices',!(_site.cfg.showPrices!==false))",'Show prices')}</div>
-      <button class="btng" style="padding:7px 12px;font-size:14px;" onclick="nav('service-menu')">Edit my services</button>`)}
+      ${menuNames.length?`<div style="font-size:14px;color:var(--p-mut);margin:4px 0 8px;">Most popular <span style="font-size:13px;">(up to 3, shown first)</span></div><div>${menuNames.slice(0,20).map(n=>_siteChip((pop.includes(n)?'★ ':'')+n,pop.includes(n),`onclick="_siteTogglePopular('${_jsAttr(n)}')"`)).join('')}</div>`:''}
+      <button class="btng" style="padding:7px 12px;font-size:14px;margin-top:4px;" onclick="nav('service-menu')">Edit my services</button>`)}
 
-    ${h('5. Reviews','Copy kind words clients sent you. First name or initials only is best.')}
-    ${card(`${(c.reviews||[]).map((r,i)=>`<div style="padding:9px 0;border-bottom:1px solid var(--p-line2);display:flex;gap:10px;"><div style="flex:1;min-width:0;"><div style="color:var(--accent-strong);font-size:14px;">${'★'.repeat(r.stars||0)}</div><div style="font-size:15px;color:var(--p-ink);line-height:1.45;">“${_fileEsc(r.text.length>140?r.text.slice(0,140)+'…':r.text)}”</div><div style="font-size:14px;color:var(--p-mut);">${_fileEsc(r.name||'')}</div></div><button onclick="_siteDelReview(${i})" aria-label="Remove review" style="background:none;border:0;color:var(--p-mut);cursor:pointer;font-size:20px;"><i class="ti ti-trash"></i></button></div>`).join('')}
+    ${h('5. Reviews','Kind words clients sent you, with their OK. First name or initials is best. Showing 5 or more adds a review count at the top.')}
+    ${card(`${(c.reviews||[]).map((r,i)=>`<div style="padding:9px 0;border-bottom:1px solid var(--p-line2);display:flex;gap:10px;"><div style="flex:1;min-width:0;"><div style="color:var(--accent-strong);font-size:14px;">${'★'.repeat(r.stars||0)}</div><div style="font-size:15px;color:var(--p-ink);line-height:1.45;">“${_fileEsc(r.text.length>140?r.text.slice(0,140)+'…':r.text)}”</div><div style="font-size:14px;color:var(--p-mut);">${_fileEsc([r.name||'',r.svc?r.svc+' client':''].filter(Boolean).join(' · '))}</div></div><button onclick="_siteDelReview(${i})" aria-label="Remove review" style="background:none;border:0;color:var(--p-mut);cursor:pointer;font-size:20px;"><i class="ti ti-trash"></i></button></div>`).join('')}
       <button class="btng" style="padding:7px 12px;font-size:14px;margin-top:${(c.reviews||[]).length?10:0}px;" onclick="_siteAddReview()"><i class="ti ti-plus"></i> Add a review</button>`)}
 
-    ${h('6. Instagram','Show your latest posts on your page.')}
+    ${h('6. Questions','What clients ask before booking. Some answers fill in from your info.')}
+    ${card(`${(c.faq||[]).length?(c.faq||[]).map(f=>`<div style="padding:7px 0;border-bottom:1px solid var(--p-line2);font-size:15px;color:var(--p-ink);">${_fileEsc(f.q)}</div>`).join(''):'<div style="font-size:15px;color:var(--p-mut);">No questions yet.</div>'}
+      <button class="btng" style="padding:7px 12px;font-size:14px;margin-top:10px;" onclick="_siteEditFaq()">${(c.faq||[]).length?'Edit questions':'Add questions'}</button>`)}
+
+    ${h('7. Instagram','Show your latest posts on your page.')}
     ${card(ig.connected?`<div style="display:flex;align-items:center;gap:10px;"><i class="ti ti-circle-check-filled" style="font-size:22px;color:var(--p-green);"></i><div style="flex:1;font-size:16px;color:var(--p-ink);">Connected as @${_fileEsc(ig.username||'')}</div><button class="btng" style="padding:7px 12px;font-size:14px;" onclick="_siteIgDisconnect()">Disconnect</button></div>`
       :ig.available?`<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-bottom:10px;">Works with an Instagram <b>Business</b> or <b>Creator</b> account. To switch (free, about a minute): in Instagram, go to Settings, then Account type and tools. You can sign in with Instagram or Facebook.</div><button class="btnp" style="width:100%;border-radius:8px;justify-content:center;" onclick="_siteIgConnect()"><i class="ti ti-link"></i> Connect Instagram</button>`
       :`<div style="font-size:15px;color:var(--p-mut);line-height:1.5;">Showing your posts is coming soon. ${handle?'Until then your page has a button to your Instagram, @'+_fileEsc(handle)+'.':'Until then, add your Instagram name in Business info and your page links to it.'}</div>${handle?'':`<button class="btng" style="padding:7px 12px;font-size:14px;margin-top:10px;" onclick="nav('biz-info')">Add my Instagram</button>`}`)}
 
-    ${h('7. What shows, and in what order','Turn parts on or off. Anything empty is hidden on its own.')}
+    ${h('8. What shows, and in what order','Turn parts on or off. Anything empty is hidden on its own.')}
     ${card(secs.map((s,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:${i<secs.length-1?'1px solid var(--p-line2)':'0'};">
       <div style="flex:1;font-size:15px;color:var(--p-ink);">${_fileEsc(secLbl[s.id]||s.id)}</div>
       <button onclick="_siteSecMove(${i},-1)" ${i===0?'disabled':''} aria-label="Move ${_fileEsc(secLbl[s.id]||s.id)} up" style="background:none;border:0;cursor:pointer;color:var(--p-mut);font-size:20px;padding:6px;opacity:${i===0?.3:1};"><i class="ti ti-arrow-up"></i></button>
       <button onclick="_siteSecMove(${i},1)" ${i===secs.length-1?'disabled':''} aria-label="Move ${_fileEsc(secLbl[s.id]||s.id)} down" style="background:none;border:0;cursor:pointer;color:var(--p-mut);font-size:20px;padding:6px;opacity:${i===secs.length-1?.3:1};"><i class="ti ti-arrow-down"></i></button>
       ${togBtn(!!s.on,`_siteSecToggle(${i})`,'Show '+(secLbl[s.id]||s.id))}</div>`).join(''),0)}
 
-    ${h('8. Contact & policies','')}
+    ${h('9. Contact & policies','')}
     ${card([['showAddress','Show my address and a directions button',(bizInfo&&bizInfo.address)?'':'Add your address in Business info first.'],['showPhone','Show my phone number',(bizInfo&&bizInfo.phone)?'':'Add your phone in Business info first.'],['showEmail','Show my email',(bizInfo&&bizInfo.email)?'':'']].map(r=>`<div style="display:flex;align-items:center;gap:11px;padding:8px 0;"><div style="flex:1;"><div style="font-size:15px;color:var(--p-ink);">${r[1]}</div>${r[2]?`<div style="font-size:13px;color:var(--p-mut);">${r[2]}</div>`:''}</div>${togBtn(r[0]==='showAddress'?c.showAddress!==false:!!c[r[0]],`_siteSet('${r[0]}',!(${r[0]==='showAddress'?"_site.cfg.showAddress!==false":"_site.cfg."+r[0]}))`,r[1])}</div>`).join('')
-      +`<div style="border-top:1px solid var(--p-line2);margin-top:6px;padding-top:10px;"><div style="font-size:15px;color:var(--p-ink);margin-bottom:6px;">Policies</div><div style="font-size:14px;color:var(--p-mut);line-height:1.5;white-space:pre-line;margin-bottom:8px;">${_fileEsc(c.policies||'Cancellation, late arrival, deposits. Optional.')}</div><button class="btng" style="padding:7px 12px;font-size:14px;" onclick="_siteEditPolicies()">${c.policies?'Edit':'Add policies'}</button></div>`)}
+      +`<div style="border-top:1px solid var(--p-line2);margin-top:6px;padding-top:10px;"><div style="font-size:15px;color:var(--p-ink);margin-bottom:6px;">Policies</div><div style="font-size:14px;color:var(--p-mut);line-height:1.5;white-space:pre-line;margin-bottom:8px;">${_fileEsc(c.policies||'Cancellation, late arrival, deposits. Optional.')}</div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="${c.policies?'btng':'btnp'}" style="padding:7px 12px;font-size:14px;border-radius:8px;" onclick="_siteEditPolicyBuilder()"><i class="ti ti-list-check"></i> ${c.policies?'Choose again':'Choose my policies'}</button>${c.policies?'<button class="btng" style="padding:7px 12px;font-size:14px;" onclick="_siteEditPolicies()">Edit text</button>':''}</div></div>`)}
   </div>`;
 }
 function _siteDefaultHeadline(){const bi=bizInfo||{},tr=_siteTrade(),pl=[bi.city,bi.state].map(x=>String(x||'').trim()).filter(Boolean).join(', ');return tr&&pl?tr+' in '+pl:(tr||pl||'');}
@@ -20610,6 +20607,23 @@ async function _siteToggle(){
   if(!_site)return;
   const turnOn=!_site.cfg.on;
   if(turnOn&&!_site.slug){_setConsultSlug();return;}
+  // Before it goes live: name the 1-3 things that would most help, with a way past (board: never
+  // publish a weak page with one tap, never block her either).
+  if(turnOn&&!_site._goAnyway){
+    const miss=_siteSteps().filter(x=>!x.ok).sort((a,b)=>b.w-a.w).slice(0,3);
+    if(miss.length&&_siteScore()<70){
+      const fresh=!_siteNoBr(_site.cfg.about)&&!(_site.cfg.portfolio||[]).length;
+      const ov=_siteOv('site-golive',miss.length===1?'1 thing before you go live':miss.length+' things before you go live',`<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-bottom:8px;">Your page works now, but these make the biggest difference to bookings and Google.</div>
+        ${fresh?`<button class="btnp" data-setup style="width:100%;border-radius:8px;justify-content:center;margin:6px 0 10px;"><i class="ti ti-wand"></i> Set it up for me</button>`:''}
+        ${miss.map((x,i)=>`<div style="display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--p-line2);"><div style="flex:1;"><div style="font-size:15px;font-weight:600;color:var(--p-ink);">${_fileEsc(x.t)}</div><div style="font-size:14px;color:var(--p-mut);line-height:1.4;">${_fileEsc(x.why)}</div></div><button class="btng" data-fix="${i}" style="flex:0 0 auto;">${_fileEsc(x.btn)}</button></div>`).join('')}
+        <button class="btng" data-any style="width:100%;margin-top:16px;">Go live anyway</button>`);
+      const setup=ov.querySelector('[data-setup]');if(setup)setup.onclick=()=>{ov.remove();_siteSetup();};
+      ov.querySelectorAll('[data-fix]').forEach(b=>b.onclick=()=>{ov.remove();try{(new Function(miss[+b.dataset.fix].fix))();}catch(e){}});
+      ov.querySelector('[data-any]').onclick=()=>{ov.remove();_site._goAnyway=true;_siteToggle();};
+      return;
+    }
+  }
+  _site._goAnyway=false;
   _site.cfg.on=turnOn;renderSitePage();
   await _siteSave(true);
   proToast(turnOn?'Your page is live at your link ✓':'Page turned off. Your link shows only the booking form.');
@@ -20621,9 +20635,6 @@ function _sitePreview(){
     try{window.open(u,'_blank','noopener');}catch(e){proToast('Open '+u);}
   });
 }
-function _siteEditHeadline(){
-  _inputSheet({title:'Headline',body:'One short line under your name, like "Results-driven facials in Austin". Leave it empty to use: '+(_siteDefaultHeadline()||'your trade and city')+'.',value:_site.cfg.headline||'',placeholder:_siteDefaultHeadline(),action:'Save',maxlength:140},v=>_siteSet('headline',v));
-}
 function _siteEditAbout(){
   _inputSheet({title:'About me',body:'Who you are, what you love doing, what clients can expect. Leave a blank line between paragraphs.',value:_site.cfg.about||'',multiline:true,maxlength:2500,placeholder:'Hi, I’m…',action:'Save'},v=>_siteSet('about',v));
 }
@@ -20631,17 +20642,6 @@ function _siteEditPolicies(){
   _inputSheet({title:'Policies',body:'For example: 24 hours notice to cancel, what happens if you are late, deposits.',value:_site.cfg.policies||'',multiline:true,maxlength:2500,action:'Save'},v=>_siteSet('policies',v));
 }
 // A first draft from what she already told the app, so she edits instead of starting from nothing.
-function _siteStarterAbout(){
-  const bi=bizInfo||{},tr=(_siteTrade()||'beauty professional').toLowerCase(),first=String(bi.ownerName||'').trim().split(/\s+/)[0];
-  const pl=String(bi.city||'').trim();
-  const svc=(_svcMenu||[]).filter(s=>s&&s.name).slice(0,3).map(s=>String(s.name).trim().toLowerCase());
-  const list=svc.length>1?svc.slice(0,-1).join(', ')+' and '+svc[svc.length-1]:(svc[0]||'');
-  const draft=(first?'Hi, I’m '+first+'! ':'Hi! ')+'I’m a licensed '+tr+(pl?' in '+pl:'')+(bi.name?' and the owner of '+bi.name:'')+'.'
-    +(list?'\n\nI offer '+list+', and every visit is planned around your goals.':'')
-    +'\n\n[Add a line about how you got started, or what you love about your work.]'
-    +'\n\nI can’t wait to meet you. Book your visit below.';
-  _inputSheet({title:'About me',body:'Here is a start, written from your business info. Change anything you like, and replace the part in [brackets].',value:draft,multiline:true,maxlength:2500,action:'Save'},v=>{_siteSet('about',v);if(/\[[^\]]*\]/.test(v))proToast('Tip: replace the part in [brackets] with your own words.',5000);});
-}
 // Phone photos: shrunk on the phone to 1600px JPEGs so they upload fast and load fast for visitors.
 function _siteShrink(file){
   return new Promise((ok,bad)=>{
@@ -20672,10 +20672,11 @@ function _sitePickPhotos(kind){
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';if(kind!=='cover')inp.multiple=true;
   inp.onchange=async()=>{
     const files=[...(inp.files||[])].slice(0,20);if(!files.length)return;
+    const svc=kind==='cover'?'':await new Promise(r=>_siteAskService(files.length,r));
     if(_siteBusy)return;_siteBusy=true;
     proToast(files.length>1?'Adding '+files.length+' photos…':'Adding your photo…',3000);
     let added=0,fail='';
-    for(const f of files){try{const img=await _siteShrink(f);const id=await _siteUpload(img);added++;
+    for(const f of files){try{const img=await _siteShrink(f);const id=await _siteUpload(img,svc);added++;
       if(kind==='cover')_site.cfg.coverId=id;else _site.cfg.portfolio=(_site.cfg.portfolio||[]).concat([id]);}catch(e){fail=e.message||'A photo could not be added.';}}
     _siteBusy=false;
     await _siteSave(true);renderSitePage();
@@ -20702,8 +20703,10 @@ function _siteFromClients(){
       :'<div style="padding:30px 16px;text-align:center;color:var(--p-mut);font-size:15px;line-height:1.6;">No client photos can be used yet. Photos show here once a client signs a photo release that says yes to social media or portfolio use.</div>'}`;
     ov.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(sel.has(i))sel.delete(i);else sel.add(i);draw();});
     const go=ov.querySelector('#site-cp-ok');if(go)go.onclick=async()=>{
-      const pick=[...sel].map(i=>ok[i]);ov.remove();proToast('Adding '+pick.length+' photo'+(pick.length===1?'':'s')+'…',3000);
-      let n=0;for(const x of pick){try{const img=await _siteShrinkUrl(x.p.url);const id=await _siteUpload(img);_site.cfg.portfolio=(_site.cfg.portfolio||[]).concat([id]);n++;}catch(e){}}
+      const pick=[...sel].map(i=>ok[i]);ov.remove();
+      const svc=await new Promise(r=>_siteAskService(pick.length,r));
+      proToast('Adding '+pick.length+' photo'+(pick.length===1?'':'s')+'…',3000);
+      let n=0;for(const x of pick){try{const img=await _siteShrinkUrl(x.p.url);const id=await _siteUpload(img,svc);_site.cfg.portfolio=(_site.cfg.portfolio||[]).concat([id]);n++;}catch(e){}}
       await _siteSave(true);renderSitePage();proToast(n+' photo'+(n===1?'':'s')+' added ✓');};
   };
   draw();(document.querySelector('.shell')||document.body).appendChild(ov);
@@ -20727,15 +20730,234 @@ function _siteAddReview(){
       ov.innerHTML=`<div role="dialog" aria-modal="true" style="background:var(--surf2);border-radius:16px;padding:20px;width:320px;max-width:92%;text-align:center;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:12px;">Stars</div>
         <div style="display:flex;justify-content:center;gap:4px;margin-bottom:14px;">${[1,2,3,4,5].map(n=>`<button data-n="${n}" aria-label="${n} stars" style="background:none;border:0;font-size:34px;cursor:pointer;color:var(--accent-strong);">★</button>`).join('')}</div>
         <button data-n="0" class="btng" style="width:100%;">No stars</button></div>`;
-      ov.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{ov.remove();
-        _site.cfg.reviews=(_site.cfg.reviews||[]).concat([{id:'r'+Date.now().toString(36),name:name||'',text,stars:+b.dataset.n}]);
-        _siteSave(true);renderSitePage();proToast('Review added ✓');});
+      ov.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{ov.remove();_siteAddReviewSvc(text,name,+b.dataset.n);});
       (document.querySelector('.shell')||document.body).appendChild(ov);
     });
   });
 }
 function _siteDelReview(i){const a=_site.cfg.reviews||[];const gone=a[i];if(!gone)return;a.splice(i,1);_siteSet('reviews',a);
   try{_undoBar('Review removed',()=>{_site.cfg.reviews.splice(Math.min(i,_site.cfg.reviews.length),0,gone);_siteSet('reviews',_site.cfg.reviews);});}catch(e){}}
+// ── 2026-12-17 board review (Ashley: "as easy as possible for them to have great landing pages right
+// away and just be able to enter in their info ... the suggested info is guiding them to have the best
+// possible pages with as little work from them as possible"). Everything below fills her page in from
+// what the app already knows, or from a few taps. Nothing is invented: a question she skips is left
+// out of the words, never guessed, and every number (notice hours, late minutes) is hers to change.
+function _siteOv(id,title,inner,okLabel,onOk){
+  const old=document.getElementById(id);if(old)old.remove();
+  const ov=document.createElement('div');ov.id=id;
+  ov.style.cssText='position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;width:var(--ov-w,390px);max-width:100%;z-index:99999;background:var(--p-bg);overflow:auto;';
+  ov.innerHTML=`<div style="position:sticky;top:0;background:var(--p-bg);padding:calc(14px + env(safe-area-inset-top, 0px)) 16px 14px;border-bottom:1px solid var(--p-line);display:flex;align-items:center;gap:10px;z-index:2;">
+    <button class="btng" data-x>Cancel</button><div style="flex:1;text-align:center;font-weight:600;color:var(--p-ink);">${_fileEsc(title)}</div>${okLabel?`<button class="btnp" style="border-radius:8px;" data-ok>${_fileEsc(okLabel)}</button>`:'<span style="width:64px;"></span>'}</div>
+    <div style="padding:14px 16px calc(40px + env(safe-area-inset-bottom, 0px));">${inner}</div>`;
+  ov.querySelector('[data-x]').onclick=()=>ov.remove();
+  const ok=ov.querySelector('[data-ok]');if(ok)ok.onclick=()=>{if(onOk&&onOk(ov)===false)return;ov.remove();};
+  (document.querySelector('.shell')||document.body).appendChild(ov);return ov;
+}
+const _SITE_INP='width:100%;box-sizing:border-box;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:10px;padding:11px 12px;font-size:16px;color:var(--p-ink);font-family:inherit;';
+function _siteChip(label,on,attrs){return `<button type="button" ${attrs||''} aria-pressed="${!!on}" style="border:1.5px solid ${on?'var(--accent)':'var(--p-line)'};background:${on?'var(--accent)':'var(--surf2)'};color:${on?'var(--accent-ink)':'var(--p-ink)'};border-radius:999px;padding:9px 14px;font-size:15px;font-family:inherit;cursor:pointer;margin:0 6px 8px 0;">${_fileEsc(label)}</button>`;}
+function _siteQ(t,s){return `<div style="font-size:16px;font-weight:600;color:var(--p-ink);margin:18px 0 4px;">${t}</div>${s?`<div style="font-size:14px;color:var(--p-mut);line-height:1.45;margin-bottom:8px;">${s}</div>`:''}`;}
+function _siteMenuNames(){try{return (_bookServices()||[]).filter(s=>s&&s.name).map(s=>String(s.name).trim()).filter((v,i,a)=>v&&a.indexOf(v)===i);}catch(e){return (_svcMenu||[]).filter(s=>s&&s.name).map(s=>String(s.name).trim());}}
+function _siteMinsOf(name){try{const s=(bookCfg.services||[]).find(x=>x&&String(x.name).trim().toLowerCase()===String(name).trim().toLowerCase());return s&&s.mins?+s.mins:0;}catch(e){return 0;}}
+function _siteCity(){return String((bizInfo&&bizInfo.city)||'').trim();}
+function _siteAn(w){return /^[aeiou]/i.test(String(w||''))?'an':'a';}
+function _siteNoBr(t){return String(t||'').replace(/\[[^\]\n]{2,}\]/g,'').trim();}
+// Headline ideas from HER top services and HER town (board: no outcome promises she did not make).
+function _siteHeadlineIdeas(){
+  const c=_siteCity(),tr=_siteTrade(),names=((_site&&_site.cfg.popular)||[]).concat(_siteMenuNames()).filter((v,i,a)=>a.indexOf(v)===i).filter(n=>n.length<=30);
+  const out=[];
+  if(names[0]&&names[1])out.push(names[0]+' & '+names[1]+(c?' in '+c:''));
+  if(names[0]&&names[1]&&names[2])out.push(names[0]+', '+names[1]+' & '+names[2]);
+  if(tr&&c)out.push('Your '+tr.toLowerCase()+' in '+c);
+  if(names[0]&&c)out.push(names[0]+' in '+c);
+  return out.filter((v,i,a)=>v.length<=70&&a.indexOf(v)===i).slice(0,4);
+}
+function _siteEditHeadline(){
+  if(!_site)return;
+  const ideas=_siteHeadlineIdeas();
+  const ov=_siteOv('site-hl','Headline',`<div style="font-size:15px;color:var(--p-mut);line-height:1.5;">One short line under your name. Tap an idea, or write your own.</div>
+    ${ideas.length?_siteQ('Ideas from your services','')+ideas.map((x,i)=>`<button type="button" data-i="${i}" style="display:block;width:100%;text-align:left;background:var(--surf2);border:1px solid var(--p-line);border-radius:10px;padding:12px;margin-bottom:8px;font-size:16px;color:var(--p-ink);font-family:inherit;cursor:pointer;">${_fileEsc(x)}</button>`).join(''):''}
+    ${_siteQ('Or write your own','')}<input id="site-hl-in" maxlength="140" style="${_SITE_INP}" value="${_fileEsc(_site.cfg.headline||'')}" placeholder="${_fileEsc(ideas[0]||'Soft, natural lashes in your town')}">
+    <div style="font-size:13px;color:var(--p-mut);margin-top:6px;">Leave empty to show none.</div>`,'Save',ov=>{_siteSet('headline',ov.querySelector('#site-hl-in').value.trim());});
+  ov.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{_siteSet('headline',ideas[+b.dataset.i]);ov.remove();proToast('Headline saved ✓');});
+}
+// The few questions that turn into her About text (and, in "Set it up for me", the rest of the page).
+function _siteAboutQs(full,done){
+  const menu=_siteMenuNames().slice(0,12),st={specs:((_site&&_site.cfg.popular)||[]).filter(n=>menu.includes(n)).slice(0,3),lic:null,studio:null,phone:null};
+  const bi=bizInfo||{};
+  const draw=ov=>{
+    const box=ov.querySelector('#site-qs');
+    box.innerHTML=`${_siteQ('How many years have you been doing this?','Optional.')}<input id="site-q-yrs" inputmode="numeric" maxlength="2" style="${_SITE_INP}max-width:120px;" value="${_fileEsc(st.yrs||'')}" placeholder="e.g. 6">
+      ${menu.length?_siteQ('What are you best known for?','Pick up to 3. They lead your menu with a "Popular" tag.')+menu.map((n,i)=>_siteChip(n,st.specs.includes(n),`data-sp="${i}"`)).join(''):''}
+      ${_siteQ('Are you licensed?','Only if you say yes does your page say "licensed".')}${_siteChip('Yes',st.lic===true,'data-lic="1"')}${_siteChip('No / skip',st.lic===false,'data-lic="0"')}
+      ${_siteQ('What do clients say they love?','Optional. Finish the sentence "Clients tell me they love…"')}<input id="site-q-love" maxlength="120" style="${_SITE_INP}" value="${_fileEsc(st.love||'')}" placeholder="how relaxing every visit is">
+      ${full?`${_siteQ('Where do clients come to you?','If you work from home, your street address stays off your page.')}${_siteChip('A studio, suite or salon',st.studio===true,'data-st="1"')}${_siteChip('My home, or I travel',st.studio===false,'data-st="0"')}
+      ${bi.phone?_siteQ('Show a Call button?','Your number '+_fileEsc(bi.phone)+' goes on your page.')+_siteChip('Yes',st.phone===true,'data-ph="1"')+_siteChip('No',st.phone===false,'data-ph="0"'):''}`:''}`;
+    const keep=()=>{st.yrs=box.querySelector('#site-q-yrs').value;st.love=box.querySelector('#site-q-love').value;};
+    box.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{keep();const n=menu[+b.dataset.sp];if(st.specs.includes(n))st.specs=st.specs.filter(x=>x!==n);else if(st.specs.length<3)st.specs.push(n);else proToast('Up to 3');draw(ov);});
+    box.querySelectorAll('[data-lic]').forEach(b=>b.onclick=()=>{keep();st.lic=b.dataset.lic==='1';draw(ov);});
+    box.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{keep();st.studio=b.dataset.st==='1';draw(ov);});
+    box.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{keep();st.phone=b.dataset.ph==='1';draw(ov);});
+  };
+  const ov=_siteOv('site-qs-ov',full?'Set up my page':'About me',`<div style="font-size:15px;color:var(--p-mut);line-height:1.5;">${full?'A few quick taps and your page is filled in from your app: your services, prices, hours and photos. You can change anything after.':'Answer what you like. We write a short, friendly About from it. Nothing you skip is made up.'}</div><div id="site-qs"></div>`,full?'Build my page':'Write it',ov=>{
+    st.yrs=ov.querySelector('#site-q-yrs').value;st.love=ov.querySelector('#site-q-love').value;done(st);});
+  draw(ov);
+}
+function _siteComposeAbout(st){
+  const bi=bizInfo||{},first=String(bi.ownerName||'').trim().split(/\s+/)[0],biz=String(bi.name||'').trim(),c=_siteCity();
+  const tr=(_siteTrade()||'beauty professional').toLowerCase(),yrs=parseInt(st.yrs,10);
+  const role=(st.lic?'licensed ':'')+tr;
+  let p1=(first?'Hi, I’m '+first+(biz?', the owner of '+biz:'')+'. ':(biz?'Welcome to '+biz+'. ':''))+'I’m '+_siteAn(role)+' '+role+(c?' in '+c:'')+(yrs>0&&yrs<70?' with '+yrs+' year'+(yrs===1?'':'s')+' of experience':'')+'.';
+  const sp=(st.specs||[]).map(s=>s.toLowerCase());
+  const list=sp.length>1?sp.slice(0,-1).join(', ')+' and '+sp[sp.length-1]:(sp[0]||'');
+  let p2=(list?'I specialize in '+list+'. ':'')+(String(st.love||'').trim()?'Clients tell me they love '+String(st.love).trim().replace(/^(that |how )?/i,m=>m.toLowerCase()).replace(/[.!\s]+$/,'')+'.':'');
+  return [p1,p2.trim(),'I can’t wait to meet you. Book your visit below.'].filter(Boolean).join('\n\n');
+}
+function _siteStarterAbout(){_siteAboutQs(false,st=>{const t=_siteComposeAbout(st);if((st.specs||[]).length)_site.cfg.popular=st.specs.slice(0,3);_siteSet('about',t);proToast('About written ✓ Tap Edit to change any words.',4000);});}
+// Questions her own data already answers. Anything else she adds herself (suggested questions only).
+function _siteAutoFaq(){
+  const out=[],names=_siteMenuNames(),c=_site.cfg,bi=bizInfo||{};
+  const timed=names.map(n=>[n,_siteMinsOf(n)]).filter(x=>x[1]>0).slice(0,6);
+  const dur=m=>m<60?m+' minutes':(Math.floor(m/60)+(m%60?' hr '+(m%60)+' min':(m>=120?' hours':' hour')));
+  if(timed.length>=2)out.push({q:'How long does each service take?',a:timed.map(x=>x[0]+': about '+dur(x[1])).join('\n')});
+  if(typeof bookCfg!=='undefined'&&bookCfg&&bookCfg.on)out.push({q:'How do I book?',a:'Tap any Book button on this page to pick your service and a time that suits you.'});
+  if(c.pol&&c.pol.notice)out.push({q:'What if I need to cancel?',a:'Please give at least '+c.pol.notice+' hours notice to cancel or move your appointment.'+(c.pol.fee?' Late cancellations and no-shows may be charged '+c.pol.fee+'.':'')});
+  if(c.showAddress!==false&&String(bi.address||'').trim())out.push({q:'Where are you located?',a:[bi.address,bi.city,bi.state].map(x=>String(x||'').trim()).filter(Boolean).join(', ')+'. Tap Get directions on this page for a map.'});
+  return out;
+}
+const _SITE_FAQ_IDEAS=['How should I prepare for my first visit?','Is there parking?','How long do results last?','What forms of payment do you take?','Do you take walk-ins?','Can I bring a friend or my child?'];
+function _siteEditFaq(){
+  if(!_site)return;
+  let rows=(_site.cfg.faq||[]).map(f=>({q:f.q,a:f.a}));
+  const auto=_siteAutoFaq().filter(f=>!rows.some(r=>r.q===f.q));
+  const ov=_siteOv('site-faq','Questions',`<div style="font-size:15px;color:var(--p-mut);line-height:1.5;">Answers to what clients ask before booking. Keep it to about 5. Only questions with an answer show.</div><div id="site-faq-box"></div>`,'Save',ov=>{
+    collect(ov);const keep=rows.filter(r=>r.q.trim()&&r.a.trim()).slice(0,8);_siteSet('faq',keep);
+    if(keep.length&&!(_site.cfg.sections||[]).some(s=>s.id==='faq'&&s.on)){const s=(_site.cfg.sections||[]).find(x=>x.id==='faq');if(s){s.on=true;_siteSave();}}
+    proToast(keep.length?keep.length+' question'+(keep.length===1?'':'s')+' saved ✓':'Saved');});
+  function collect(o){o.querySelectorAll('[data-r]').forEach(el=>{const i=+el.dataset.r;if(rows[i]){rows[i].q=el.querySelector('.fq').value;rows[i].a=el.querySelector('.fa').value;}});}
+  function draw(){
+    const box=ov.querySelector('#site-faq-box');
+    box.innerHTML=rows.map((r,i)=>`<div data-r="${i}" style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;padding:12px;margin-top:12px;">
+      <input class="fq" maxlength="160" style="${_SITE_INP}font-weight:600;margin-bottom:8px;" value="${_fileEsc(r.q)}" placeholder="Question">
+      <textarea class="fa" maxlength="900" rows="3" style="${_SITE_INP}resize:vertical;" placeholder="Your answer">${_fileEsc(r.a)}</textarea>
+      <button type="button" data-del="${i}" class="btng" style="margin-top:8px;padding:6px 12px;font-size:14px;"><i class="ti ti-trash"></i> Remove</button></div>`).join('')
+      +(auto.length?_siteQ('Filled in from your info','Tap to add. The answer comes from your services, policies and address.')+auto.map((f,i)=>_siteChip('+ '+f.q,false,`data-auto="${i}"`)).join(''):'')
+      +_siteQ('Common questions','Tap one, then type your answer.')+_SITE_FAQ_IDEAS.filter(q=>!rows.some(r=>r.q===q)).map((q,i)=>_siteChip('+ '+q,false,`data-idea="${_fileEsc(q)}"`)).join('')
+      +`<div><button type="button" class="btng" data-new style="margin-top:6px;"><i class="ti ti-plus"></i> My own question</button></div>`;
+    box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{collect(ov);rows.splice(+b.dataset.del,1);draw();});
+    box.querySelectorAll('[data-auto]').forEach(b=>b.onclick=()=>{collect(ov);const f=auto.splice(+b.dataset.auto,1)[0];rows.push({q:f.q,a:f.a});draw();});
+    box.querySelectorAll('[data-idea]').forEach(b=>b.onclick=()=>{collect(ov);rows.push({q:b.dataset.idea,a:''});draw();const t=box.querySelectorAll('.fa');if(t.length)t[t.length-1].focus();});
+    const nw=box.querySelector('[data-new]');if(nw)nw.onclick=()=>{collect(ov);rows.push({q:'',a:''});draw();const t=box.querySelectorAll('.fq');if(t.length)t[t.length-1].focus();};
+  }
+  draw();
+}
+// Policies from a few choices. Defaults are starting values she can change (CLAUDE.md §1f).
+function _siteNeedsPatch(){return (selectedProfessions||[]).some(p=>['lash','brow','pmu','hair','tattoo'].includes(p));}
+function _sitePolicyText(p){
+  const out=[];
+  if(p.notice)out.push('Please give at least '+p.notice+' hours notice to cancel or move your appointment.'+(p.fee?' Late cancellations and no-shows may be charged '+p.fee+'.':''));
+  if(p.deposit)out.push('A deposit of '+p.deposit+' holds your appointment.');
+  if(p.late)out.push('If you are more than '+p.late+' minutes late, your service may need to be shortened or moved to a new time.');
+  if(p.patch)out.push('A patch test may be needed before your first appointment. Ask when you book.');
+  if(p.sick)out.push('Feeling unwell? Let me know and we will find a new time.');
+  if(p.minors)out.push('Clients under 18 need a parent or guardian with them.');
+  return out.join('\n\n');
+}
+function _siteEditPolicyBuilder(){
+  if(!_site)return;
+  const p=Object.assign({notice:24,fee:'',deposit:'',late:15,patch:_siteNeedsPatch(),sick:true,minors:false},_site.cfg.pol||{});
+  const ov=_siteOv('site-pol','Policies',`<div style="font-size:15px;color:var(--p-mut);line-height:1.5;">Pick what fits. We write the words; you can change them after with Edit text.${_site.cfg.policies&&!_site.cfg.pol?' This replaces your current policy text.':''}</div>
+    ${_siteQ('Cancel notice (hours)','Clients cancel at least this long before.')}<input id="pp-notice" inputmode="numeric" maxlength="3" style="${_SITE_INP}max-width:120px;" value="${_fileEsc(p.notice||'')}">
+    ${_siteQ('Late cancel or no-show fee','Optional, like $25 or 50% of the service. Empty means none.')}<input id="pp-fee" maxlength="30" style="${_SITE_INP}" value="${_fileEsc(p.fee)}" placeholder="$25">
+    ${_siteQ('Deposit','Optional. Empty means none.')}<input id="pp-dep" maxlength="30" style="${_SITE_INP}" value="${_fileEsc(p.deposit)}" placeholder="$20">
+    ${_siteQ('Running late (minutes)','After this many minutes the visit may be shortened or moved. Empty means leave it out.')}<input id="pp-late" inputmode="numeric" maxlength="2" style="${_SITE_INP}max-width:120px;" value="${_fileEsc(p.late||'')}">
+    ${[['patch','A patch test may be needed first'],['sick','Feeling unwell? Reschedule'],['minors','Under 18 need a parent or guardian']].map(r=>`<div style="display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid var(--p-line2);"><div style="flex:1;font-size:15px;color:var(--p-ink);">${r[1]}</div><input type="checkbox" id="pp-${r[0]}" ${p[r[0]]?'checked':''} style="width:24px;height:24px;accent-color:var(--accent);"></div>`).join('')}`,'Save',ov=>{
+    const g=id=>ov.querySelector(id);
+    const np={notice:parseInt(g('#pp-notice').value,10)||0,fee:g('#pp-fee').value.trim(),deposit:g('#pp-dep').value.trim(),late:parseInt(g('#pp-late').value,10)||0,patch:g('#pp-patch').checked,sick:g('#pp-sick').checked,minors:g('#pp-minors').checked};
+    _site.cfg.pol=np;_siteSet('policies',_sitePolicyText(np));proToast('Policies saved ✓');});
+}
+function _siteEditOffer(){
+  _inputSheet({title:'New client offer',body:'Optional. One short line shown near the top of your page, like "$10 off your first facial". Leave empty for none.',value:_site.cfg.offer||'',maxlength:160,placeholder:'$10 off your first visit',action:'Save'},v=>_siteSet('offer',v));
+}
+function _siteTogglePopular(name){
+  const a=(_site.cfg.popular||[]).slice(),i=a.indexOf(name);
+  if(i>=0)a.splice(i,1);else{if(a.length>=3){proToast('Pick up to 3. Tap one to take it off first.');return;}a.push(name);}
+  _siteSet('popular',a);
+}
+// Which service a photo shows: one question for the whole batch, skippable. It becomes the photo's
+// description for Google and the "Book <service>" button when a visitor opens the photo.
+function _siteAskService(n,cb){
+  const names=_siteMenuNames().slice(0,20);
+  if(!names.length){cb('');return;}
+  const ov=_siteOv('site-svcq',n>1?n+' photos':'Your photo',`<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">Which service ${n>1?'are these':'is this'}? It helps Google, and visitors can book it straight from the photo.</div>
+    ${names.map((x,i)=>_siteChip(x,false,`data-i="${i}"`)).join('')}<div><button type="button" class="btng" data-skip style="margin-top:8px;">Skip</button></div>`);
+  ov.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ov.remove();cb(names[+b.dataset.i]);});
+  ov.querySelector('[data-skip]').onclick=()=>{ov.remove();cb('');};
+  ov.querySelector('[data-x]').onclick=()=>{ov.remove();};
+}
+function _siteAddReviewSvc(text,name,stars){
+  const names=_siteMenuNames().slice(0,20);
+  const add=svc=>{_site.cfg.reviews=(_site.cfg.reviews||[]).concat([{id:'r'+Date.now().toString(36),name:name||'',svc:svc||'',text,stars}]);_siteSave(true);renderSitePage();proToast('Review added ✓');};
+  if(!names.length){add('');return;}
+  const ov=_siteOv('site-rsvc','Which service?',`<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">Optional. "Lash lift client" reads better than a name alone.</div>${names.map((x,i)=>_siteChip(x,false,`data-i="${i}"`)).join('')}<div><button type="button" class="btng" data-skip style="margin-top:8px;">Skip</button></div>`);
+  ov.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ov.remove();add(names[+b.dataset.i]);});
+  ov.querySelector('[data-skip]').onclick=()=>{ov.remove();add('');};
+}
+// "Set it up for me": one screen of taps, then her page is filled in from the app and she reviews it.
+async function _siteSetup(){
+  if(!_site)return;
+  if(!_site.slug){_setConsultSlug();return;}
+  _siteAboutQs(true,async st=>{
+    const c=_site.cfg;
+    if(!_siteNoBr(c.about))c.about=_siteComposeAbout(st);
+    if((st.specs||[]).length)c.popular=st.specs.slice(0,3);
+    if(!c.headline){const h=_siteHeadlineIdeas()[0];if(h)c.headline=h;}
+    if(brandColors&&brandColors.primary&&c.template===(_site.templates&&_site.templates[0]&&_site.templates[0].id||'linen')){c.useBrand=true;}
+    if(st.studio!==null)c.showAddress=!!st.studio;
+    if(st.phone!==null)c.showPhone=!!st.phone;
+    if(!(c.faq||[]).length)c.faq=_siteAutoFaq().slice(0,5);
+    renderSitePage();await _siteSave(true);
+    // Up to 6 client photos she is allowed to use (photo release says yes to social/portfolio).
+    let added=0;
+    if(!(c.portfolio||[]).length){
+      const ok=[];
+      try{Object.keys(capturedPhotos||{}).forEach(cid=>{const cl=CL&&CL[cid];if(!cl||cl.deleted||!(cl.photoConsent&&cl.photoConsent.socialMedia))return;
+        (capturedPhotos[cid]||[]).forEach(p=>{if(p&&p.url&&/^data:image\//.test(p.url))ok.push(p);});});}catch(e){}
+      ok.sort((a,b)=>(b.ts||0)-(a.ts||0));
+      if(ok.length)proToast('Adding '+Math.min(6,ok.length)+' client photos…',3000);
+      for(const p of ok.slice(0,6)){try{const img=await _siteShrinkUrl(p.url);const id=await _siteUpload(img);c.portfolio=(c.portfolio||[]).concat([id]);if(!c.coverId)c.coverId=id;added++;}catch(e){}}
+      if(added)await _siteSave(true);
+    }
+    renderSitePage();
+    proToast('Your page is filled in ✓ Tap Preview to look it over.'+(added?'':' Add a few photos of your work next.'),6000);
+  });
+}
+// Her single most valuable next step, weighted for bookings AND Google (board: one card, not a wall).
+function _siteSteps(){
+  const c=_site.cfg,bi=bizInfo||{},menu=_siteMenuNames(),pf=(c.portfolio||[]).length,about=_siteNoBr(c.about);
+  return [
+    {w:15,ok:menu.length>=3,t:'Add at least 3 services with prices',why:'Price is the top reason a new client picks you, and each service name is something people search.',fix:"nav('service-menu')",btn:'Add services'},
+    {w:15,ok:pf>=5,t:'Add 5 or more photos of your work',why:'Real photos of your work are what make people book.',fix:'_sitePickPhotos()',btn:'Add photos'},
+    {w:15,ok:about.length>=250,t:'Write your About',why:'A few friendly sentences. It is the text Google reads most.',fix:about?'_siteEditAbout()':'_siteStarterAbout()',btn:about?'Edit':'Write it for me'},
+    {w:10,ok:!!String(bi.city||'').trim()&&!!String(bi.state||'').trim(),t:'Add your city and state',why:'It is how Google matches you to "near me" searches.',fix:"nav('biz-info')",btn:'Add'},
+    {w:10,ok:c.showPrices!==false,t:'Show your prices',why:'Hidden prices turn new clients away.',fix:"_siteSet('showPrices',true)",btn:'Show prices'},
+    {w:10,ok:!!c.coverId,t:'Pick a cover photo',why:'It is the first thing people see, and the picture shown when your link is shared.',fix:"_sitePickPhotos('cover')",btn:'Add cover'},
+    {w:10,ok:_bookHasOpenHours(),t:'Add your hours',why:'Google shows open hours to people nearby.',fix:"nav('booking-link')",btn:'Add hours'},
+    {w:10,ok:(c.reviews||[]).length>=3,t:'Add 3 or more client reviews',why:'Visitors trust what other clients say.',fix:'_siteAddReview()',btn:'Add a review'},
+    {w:5,ok:!!String(bi.name||'').trim(),t:'Add your business name',why:'It is the title Google shows.',fix:"nav('biz-info')",btn:'Add'}
+  ];
+}
+function _siteScore(){const s=_siteSteps(),tot=s.reduce((a,x)=>a+x.w,0);return Math.round(s.filter(x=>x.ok).reduce((a,x)=>a+x.w,0)/tot*100);}
+let _siteAllSteps=false;
+function _siteGoogleGuide(){
+  if(!_site||!_site.slug){_setConsultSlug();return;}
+  const site=_siteUrl()+'?utm_source=gbp',bk=_siteUrl()+'?book=1';
+  _siteOv('site-gbp','Add your page to Google',`<div style="font-size:15px;color:var(--p-mut);line-height:1.55;">Your free Google Business Profile is what shows on Google Maps. Linking your page there is the biggest boost you can give it.</div>
+    ${_siteQ('1. Open your Google profile','Search your business name on Google while signed in, then tap Edit profile. Or open business.google.com.')}
+    <button class="btng" onclick="window.open('https://business.google.com/','_blank','noopener')"><i class="ti ti-external-link"></i> Open Google Business</button>
+    ${_siteQ('2. Website','Paste this in the Website box.')}<div style="font-size:14px;color:var(--accent-strong);word-break:break-all;margin-bottom:6px;">${_fileEsc(site.replace(/^https:\/\//,''))}</div><button class="btng" onclick="_copyToClipboard('${_jsAttr(site)}','Website link copied')"><i class="ti ti-copy"></i> Copy website link</button>
+    ${_siteQ('3. Booking link','Under Bookings or Appointment links, paste this.')}<div style="font-size:14px;color:var(--accent-strong);word-break:break-all;margin-bottom:6px;">${_fileEsc(bk.replace(/^https:\/\//,''))}</div><button class="btng" onclick="_copyToClipboard('${_jsAttr(bk)}','Booking link copied')"><i class="ti ti-copy"></i> Copy booking link</button>
+    ${_siteQ('Tips','')}<div style="font-size:14px;color:var(--p-mut);line-height:1.55;">Keep your business name, address and phone exactly the same on Google and in SlickChart. Don’t add extra words to your business name on Google; it can get your profile suspended. If you work from home, hide your address on Google too. Ask every client for a Google review after their visit.</div>`);
+}
 async function _siteIgConnect(){
   const tok=_siteTokNow();if(!tok){proToast('Please log in first');return;}
   try{const B=_nativeBrowser();

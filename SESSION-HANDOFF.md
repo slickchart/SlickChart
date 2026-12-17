@@ -12026,3 +12026,29 @@ App id and config id default in code (not secrets). Only `META_APP_SECRET` must 
 (Ashley pastes it; never typed by Claude). A dead token (code 190) marks the row expired so the app
 asks her to reconnect. Test: scratchpad/site/test-instagram-unified.mjs. Other providers need
 Advanced Access (App Review) + Live mode.
+
+### 2026-12-17f — Provider page: research + 4-seat board review, then built
+Ashley asked for expert research and a "board of directors" to challenge every recommendation. Seats:
+local SEO/Google, conversion, provider ease-of-use, design/accessibility. What shipped:
+- Page (lib/site-page.js): new pages start services -> portfolio -> reviews -> about -> policies ->
+  hours -> FAQ -> contact -> Instagram (saved pages keep her order). H1 carries "Trade in City, ST".
+  Cover hero is a real <img fetchpriority=high> with alt. Review COUNT chip at 5+ (never an average,
+  never in JSON-LD). "New clients" offer strip. Popular services first with a tag. Services H2 +
+  "top 2 services in City" line. priceRange. FAQ as <details> (no FAQPage schema: Google dropped FAQ
+  rich results May 2026). Call beside Book on phones; one Book on a phone's first screen; bottom bar
+  appears once the hero buttons scroll away. Lightbox: focus in/out, Escape, "Book <service>" for a
+  tagged photo. Alt text: city once per page. [bracket] text never published. Thin pages (About <120
+  chars and <3 photos) are noindex and left out of sites-sitemap.xml (provider_sites.indexable).
+- Contrast: every text colour is computed against bg AND surface to 4.5:1 (readableOn/buttonColors),
+  so a pale brand colour cannot fail. Template accents deepened; Sand Dune -> Champagne, Modern Mono ->
+  Modern Minimal (Inter), My Brand default accent neutral. Ids unchanged.
+- Editor: "Set it up for me" (one screen: years, best-known services, licensed?, what clients love,
+  studio vs home, Call button) fills About, headline, popular, FAQ from her data, up to 6 consented
+  client photos. "Your page is N% ready" + one Next best step. Headline ideas from her services+town.
+  Policy builder (her numbers, editable defaults). FAQ builder (auto answers only from her data).
+  Photo service tag on upload. Review service. Google Business Profile guide with copy buttons.
+  Go-live check lists the top missing items with "Go live anyway".
+- Later (not built): per-service pages, Google review requests after visits, funnel counts
+  (views -> Book taps), Instagram image caching, in-app preview.
+Tests: scratchpad/site/test-site-board.mjs, test-site-contrast.mjs, test-site-public-ui.mjs,
+test-site-page-app.mjs (Chromium 390/1280 + WebKit), test-site-book-page.mjs.

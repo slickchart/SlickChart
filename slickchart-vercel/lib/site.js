@@ -11,8 +11,12 @@ import crypto from 'crypto';
 import { sql } from './db.js';
 import { TEMPLATES, DEFAULT_TEMPLATE } from './site-templates.js';
 
-export const SECTION_IDS = ['about', 'menu', 'portfolio', 'instagram', 'reviews', 'hours', 'policies', 'contact'];
-export const SECTION_LABELS = { about: 'About me', menu: 'Service menu', portfolio: 'Portfolio', instagram: 'Instagram feed', reviews: 'Reviews', hours: 'Hours & location', policies: 'Policies', contact: 'Contact' };
+export const SECTION_IDS = ['about', 'menu', 'portfolio', 'instagram', 'reviews', 'hours', 'policies', 'contact', 'faq'];
+// The order a NEW page starts in (2026-12-17 board review): prices first (the #1 reason a client picks a
+// new provider), then her work, then proof, then the rest. Instagram last: it sends the visitor away.
+export const DEFAULT_ORDER = ['menu', 'portfolio', 'reviews', 'about', 'policies', 'hours', 'faq', 'contact', 'instagram'];
+export const SECTION_LABELS = { about: 'About me', menu: 'Service menu', portfolio: 'Portfolio', instagram: 'Instagram feed', reviews: 'Reviews', hours: 'Hours & location', policies: 'Policies', contact: 'Contact', faq: 'Questions (FAQ)' };
+export const MAX_FAQ = 8;
 export const MAX_PHOTOS = 40;
 export const MAX_PHOTO_CHARS = 1600000;   // a data URL; the app sends ~1600px JPEGs well under this
 export const MAX_REVIEWS = 30;
@@ -28,6 +32,8 @@ export async function ensureSiteSchema() {
   )`;
   // Its own column so the public sitemap lists published pages without reading anyone's settings.
   await q`ALTER TABLE provider_sites ADD COLUMN IF NOT EXISTS published boolean DEFAULT false`;
+  // False while her page is still nearly empty: the page says noindex and the sitemap leaves it out.
+  await q`ALTER TABLE provider_sites ADD COLUMN IF NOT EXISTS indexable boolean DEFAULT true`;
   await q`CREATE TABLE IF NOT EXISTS site_photos (
     provider_id text NOT NULL,
     id text NOT NULL,
@@ -54,14 +60,19 @@ export async function ensureSiteSchema() {
 }
 
 const str = (v, n) => String(v == null ? '' : v).replace(/\u0000/g, '').slice(0, n).trim();
+// The same rule the page uses for its robots tag (lib/site-page.js): almost no words and few photos.
+export function isThin(cfg) {
+  const about = String((cfg && cfg.about) || '').replace(/\[[^\]\n]{2,}\]/g, '').trim();
+  return about.length < 120 && ((cfg && cfg.portfolio) || []).length < 3;
+}
 const photoId = v => (/^[a-z0-9]{6,32}$/i.test(String(v || '')) ? String(v) : '');
 
 export function defaultConfig() {
   return {
     on: false, template: DEFAULT_TEMPLATE, useBrand: false,
-    headline: '', about: '', policies: '',
-    sections: SECTION_IDS.map(id => ({ id, on: id !== 'policies' })),
-    coverId: '', aboutPhotoId: '', portfolio: [], reviews: [],
+    headline: '', about: '', policies: '', offer: '',
+    sections: DEFAULT_ORDER.map(id => ({ id, on: true })),   // an empty section never shows
+    coverId: '', aboutPhotoId: '', portfolio: [], reviews: [], faq: [], popular: [], pol: null,
     showPrices: true, showPhone: false, showEmail: false, showAddress: true
   };
 }
@@ -77,6 +88,7 @@ export function cleanConfig(c) {
     headline: str(c.headline, 140),
     about: str(c.about, 2500),
     policies: str(c.policies, 2500),
+    offer: str(c.offer, 160),
     coverId: photoId(c.coverId),
     aboutPhotoId: photoId(c.aboutPhotoId),
     showPrices: c.showPrices !== false,
@@ -92,7 +104,7 @@ export function cleanConfig(c) {
     if (SECTION_IDS.includes(id) && !seen.has(id)) { seen.add(id); secs.push({ id, on: !!s.on }); }
   });
   const fresh = !secs.length;
-  SECTION_IDS.forEach(id => { if (!seen.has(id)) secs.push({ id, on: fresh ? d.sections.find(x => x.id === id).on : false }); });
+  DEFAULT_ORDER.forEach(id => { if (!seen.has(id)) secs.push({ id, on: fresh ? d.sections.find(x => x.id === id).on : false }); });
   out.sections = secs;
   const pf = [];
   (Array.isArray(c.portfolio) ? c.portfolio : []).forEach(id => { id = photoId(id); if (id && !pf.includes(id)) pf.push(id); });
@@ -101,8 +113,24 @@ export function cleanConfig(c) {
     if (!r || typeof r !== 'object') return null;
     const text = str(r.text, 700); if (!text) return null;
     const stars = Math.max(0, Math.min(5, parseInt(r.stars, 10) || 0));
-    return { id: /^[a-z0-9_-]{4,40}$/i.test(String(r.id || '')) ? String(r.id) : ('r' + crypto.randomBytes(5).toString('hex')), name: str(r.name, 60), text, stars };
+    return { id: /^[a-z0-9_-]{4,40}$/i.test(String(r.id || '')) ? String(r.id) : ('r' + crypto.randomBytes(5).toString('hex')), name: str(r.name, 60), svc: str(r.svc, 60), text, stars };
   }).filter(Boolean).slice(0, MAX_REVIEWS);
+  out.faq = (Array.isArray(c.faq) ? c.faq : []).map(f => {
+    if (!f || typeof f !== 'object') return null;
+    const q = str(f.q, 160), a = str(f.a, 900);
+    return q && a ? { q, a } : null;
+  }).filter(Boolean).slice(0, MAX_FAQ);
+  const pop = [];
+  (Array.isArray(c.popular) ? c.popular : []).forEach(n => { n = str(n, 120); if (n && !pop.includes(n)) pop.push(n); });
+  out.popular = pop.slice(0, 3);
+  // Her policy choices (the builder's numbers), kept so the builder reopens with what she picked.
+  const pol = c.pol && typeof c.pol === 'object' ? c.pol : null;
+  out.pol = pol ? {
+    notice: Math.max(0, Math.min(168, parseInt(pol.notice, 10) || 0)),
+    fee: str(pol.fee, 30), deposit: str(pol.deposit, 30),
+    late: Math.max(0, Math.min(60, parseInt(pol.late, 10) || 0)),
+    patch: !!pol.patch, minors: !!pol.minors, sick: !!pol.sick
+  } : null;
   return out;
 }
 
@@ -127,8 +155,9 @@ export async function saveSiteConfig(providerId, cfg) {
   if (clean.aboutPhotoId && !own.has(clean.aboutPhotoId)) clean.aboutPhotoId = '';
   const q = sql();
   const v = JSON.stringify(clean);
-  await q`INSERT INTO provider_sites (provider_id, config, published, updated_at) VALUES (${providerId}, ${v}, ${clean.on}, now())
-    ON CONFLICT (provider_id) DO UPDATE SET config = ${v}, published = ${clean.on}, updated_at = now()`;
+  const idx = !isThin(clean);
+  await q`INSERT INTO provider_sites (provider_id, config, published, indexable, updated_at) VALUES (${providerId}, ${v}, ${clean.on}, ${idx}, now())
+    ON CONFLICT (provider_id) DO UPDATE SET config = ${v}, published = ${clean.on}, indexable = ${idx}, updated_at = now()`;
   return clean;
 }
 
@@ -191,6 +220,6 @@ export async function publishedSlugs() {
   await ensureSiteSchema();
   const q = sql();
   const rows = await q`SELECT p.consult_slug AS slug, s.updated_at FROM provider_sites s JOIN providers p ON p.id = s.provider_id
-    WHERE s.published = true AND p.consult_slug IS NOT NULL ORDER BY s.updated_at DESC LIMIT 5000`;
+    WHERE s.published = true AND COALESCE(s.indexable, true) AND p.consult_slug IS NOT NULL ORDER BY s.updated_at DESC LIMIT 5000`;
   return rows.map(r => ({ slug: r.slug, at: r.updated_at }));
 }

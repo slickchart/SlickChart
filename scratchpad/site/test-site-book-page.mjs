@@ -46,7 +46,7 @@ const res = []; const ok = (n, v, dd) => res.push([n, !!v, dd]);
 
 let r = await get({ slug: 'rose-glow' });
 ok('page off: the booking form as before', /Book with Rose/.test(r.out) && !/application\/ld\+json/.test(r.out));
-state.site = Object.assign(site.defaultConfig(), { on: false, template: 'botanical', about: 'Hi! ' + XSS + '\n\nWelcome.', coverId: 'aaaaaa111111', portfolio: ['aaaaaa111111', 'bbbbbb222222', 'zzzzzz999999'], reviews: [{ id: 'r1xx', name: 'Jen', text: 'Lovely ' + XSS, stars: 5 }], showPhone: true });
+state.site = Object.assign(site.defaultConfig(), { on: false, template: 'botanical', about: 'Hi! ' + XSS + '\n\nWelcome. I have been doing facials for nine years and I love helping every client get calm, clear, healthy skin that lasts.', coverId: 'aaaaaa111111', portfolio: ['aaaaaa111111', 'bbbbbb222222', 'zzzzzz999999'], reviews: [{ id: 'r1xx', name: 'Jen', text: 'Lovely ' + XSS, stars: 5 }], showPhone: true });
 state.site.sections.forEach(s => s.on = true);
 r = await get({ slug: 'rose-glow', preview: '9999999999.' + 'A'.repeat(32) });
 ok('page off + a made-up preview key: booking form', /Book with Rose/.test(r.out));
@@ -69,7 +69,7 @@ ok('no review stars marked up (self-serving reviews)', ld && !ld.aggregateRating
 ok('a typed </script> cannot break out anywhere', (html.match(/<\/script>/g) || []).length === 2 && !/<img src=x/.test(html));
 ok('book buttons go to the booking form', /href="\/book\/rose-glow\?book=1"/.test(html) && /href="\/book\/rose-glow\?book=1&amp;svc=Glow%20Facial"/.test(html));
 ok('a photo she does not have is not drawn', !/zzzzzz999999/.test(html));
-ok('photo alt text names the work and town, or her caption', /alt="Esthetician work by Rose &quot;Glow&quot; Skin in Austin, TX \(1\)"/.test(html) && /alt="Glass skin facial"/.test(html));
+ok('photo alt text: town once, then the work, or her caption', (html.match(/alt="[^"]*in Austin, TX"/g) || []).length === 1 && /alt="Esthetician work by Rose &quot;Glow&quot; Skin, photo 1"/.test(html) && /alt="Glass skin facial by Rose &quot;Glow&quot; Skin"/.test(html));
 ok('phone shown because she chose to, email not', /tel:5551112222/.test(html) && !/rosa@ex\.com/.test(html));
 ok('instagram button from her business info', /instagram\.com\/roseglow\//.test(html));
 r = await get({ slug: 'rose-glow', book: '1' });
