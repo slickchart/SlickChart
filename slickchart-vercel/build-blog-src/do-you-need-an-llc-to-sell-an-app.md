@@ -4,7 +4,6 @@ h1: Do you need an LLC to sell an app? An honest answer for beauty pros
 description: When an LLC matters for selling an app, what Apple and Google actually ask for, and what shows on the store page. Not legal advice, just what to check.
 date: 2026-12-16
 keywords: do i need an llc to sell an app, llc for app developer, sole proprietor app store, apple developer individual or organization, google play organization account, d-u-n-s number
-draft: true
 ---
 
 Short answer: no, you don't need an LLC to put an app in the App Store or on Google Play. Both let you sign up as a person. But the choice you make there decides whose name sits on your store page, what personal details the public can see, and how long one step takes. So it's worth deciding on purpose, before you're ready to submit. This isn't legal or tax advice. It's what to check, and who to ask.
@@ -32,6 +31,8 @@ Apple's developer account help pages say you can enroll as an individual or as a
 - **A DBA isn't enough.** Apple says DBAs, fictitious businesses, trade names and branches are not accepted for enrolling as an organization. If your studio name is a DBA on top of your own name, Apple treats you as an individual.
 
 A D-U-N-S number comes from Dun & Bradstreet, not Apple. Apple's page says you can look yours up and request one for free if your business doesn't have one.
+
+This is where an LLC earns its keep. From my own build: you do not need an LLC, but having one makes getting a D-U-N-S number faster and easier. A D-U-N-S number is tied to a registered business, so if you already have one, half the work is done.
 
 ## What Google Play asks for
 
