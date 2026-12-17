@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-17l';
+const APP_BUILD='2026-12-17m';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -1391,8 +1391,10 @@ function _sortStep(){
   // The OTHER rows move, never the dragged one: moving the row that holds the grip would drop the
   // pointer capture (and, on a phone, the finger's events) in the middle of the drag.
   if(s.grid){
-    const el=document.elementFromPoint(s.x,s.y);let t=el;while(t&&t.parentElement!==box)t=t.parentElement;
-    if(t&&t!==it&&t.hasAttribute('data-sort-item')){
+    // By position, not elementFromPoint: a sticky bar over the bottom of the screen (Your page has one)
+    // would otherwise hide the photo under the finger.
+    const t=_sortItems(box).find(function(x){if(x===it)return false;const r=x.getBoundingClientRect();return s.x>=r.left&&s.x<=r.right&&s.y>=r.top&&s.y<=r.bottom;});
+    if(t){
       // A grid of photos: as soon as the finger is over another photo, take its place.
       for(let k=0;k<200;k++){const sibs=_sortItems(box),ii=sibs.indexOf(it),ti=sibs.indexOf(t);if(ii===ti||ii<0||ti<0)break;if(ii<ti)box.insertBefore(sibs[ii+1],it);else box.insertBefore(sibs[ii-1],it.nextSibling);}
     }
@@ -1435,7 +1437,7 @@ function _sortEnd(cancel){
 }
 document.addEventListener('pointerdown',function(e){
   const g=e.target&&e.target.closest&&e.target.closest('[data-sort-grip]');if(!g||_sortSt)return;
-  if(e.pointerType==='mouse'&&e.button!==0)return;
+  if(e.button>0)return;   // a right or middle click is not a drag
   const item=g.closest('[data-sort-item]'),box=item&&item.parentElement;
   if(!box||!box.hasAttribute('data-sort')||_sortItems(box).length<2)return;
   e.preventDefault();

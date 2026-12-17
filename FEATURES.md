@@ -559,6 +559,7 @@ saved anywhere", not "does this always call that".
 | `_ncNextContinue` | `/api/provider-push` | via `_doLogout` |
 | `_noteEditCancel` | `/api/ai` | via `_aiComplete` |
 | `_noteEditCancel` | `/api/provider-message` | via `_sendProviderMessageToClient` |
+| `_noteEditCancel` | `/api/site` | via `draw` |
 | `_noteEditCancel` | `/api/square/catalog` | via `_autoSyncCatalog` |
 | `_notifyBookingClient` | `/api/provider-message` | via `_sendProviderMessageToClient` |
 | `_obSqSignup` | `/api/square/connect` | via `_sqConnect` |
@@ -1140,14 +1141,19 @@ saved anywhere", not "does this always call that".
 | `addClientProd` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `addSummaryGuide` | `/api/ai` | via `_aiComplete` |
 | `addSummaryGuide` | `/api/provider-message` | via `_sendProviderMessageToClient` |
+| `addSummaryGuide` | `/api/site` | via `draw` |
 | `addSummaryGuide` | `/api/square/catalog` | via `_autoSyncCatalog` |
 | `aiDraftTips` | `/api/ai` | via `_aiComplete` |
 | `aiSuggestForm` | `/api/ai` | via `_aiComplete` |
 | `analyzeVirtualConsult` | `/api/ai` | via `_aiComplete` |
 | `attachProviderLink` | `/api/provider-message` | via `_sendProviderMessageToClient` |
 | `attachProviderPhoto` | `/api/provider-message` | via `_sendProviderMessageToClient` |
+| `booksvc` | `/api/consult-slug` | via `_setConsultSlug` |
+| `booksvc` | `/api/site` | via `draw` |
+| `booksvc` | `/api/square/connection` | via `_bookCheckSquare` |
 | `buildSummaryCustomPanel` | `/api/ai` | via `_aiComplete` |
 | `buildSummaryCustomPanel` | `/api/provider-message` | via `_sendProviderMessageToClient` |
+| `buildSummaryCustomPanel` | `/api/site` | via `draw` |
 | `buildSummaryCustomPanel` | `/api/square/catalog` | via `_autoSyncCatalog` |
 | `clearNotif` | `/api/clients` | via `_wholeSlimEvents` |
 | `clearNotif` | `/api/provider-form` | via `_flushInPersonForms` |
@@ -1199,10 +1205,14 @@ saved anywhere", not "does this always call that".
 | `draw` | `/api/consult-slug` | via `_setConsultSlug` |
 | `draw` | `/api/instagram` | via `_siteIgDisconnect` |
 | `draw` | `/api/site` | direct |
+| `editHomecareItem` | `/api/consult-slug` | via `_setConsultSlug` |
+| `editHomecareItem` | `/api/instagram` | via `_siteIgDisconnect` |
+| `editHomecareItem` | `/api/site` | via `draw` |
 | `editSavedSummary` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `editSentRoutine` | `/api/square/catalog` | via `_autoSyncCatalog` |
 | `editSummaryNote` | `/api/ai` | via `_aiComplete` |
 | `editSummaryNote` | `/api/provider-message` | via `_sendProviderMessageToClient` |
+| `editSummaryNote` | `/api/site` | via `draw` |
 | `editSummaryNote` | `/api/square/catalog` | via `_autoSyncCatalog` |
 | `editVitals` | `/api/square/charge-card` | via `_loadClientCards` |
 | `editVitals` | `/api/square/loyalty` | via `_loadClientLoyalty` |
@@ -1277,15 +1287,12 @@ saved anywhere", not "does this always call that".
 | `openSquareBook` | `/api/square/booking-options` | direct |
 | `openStoragePanel` | `/api/course-versions` | via `_cvFetchList` |
 | `openStoragePanel` | `/api/guide-file` | via `_evictableFileCache` |
-| `rebook` | `/api/ai` | via `_aiComplete` |
-| `rebook` | `/api/clients` | via `_syncSpecificClientsToServer` |
-| `rebook` | `/api/provider-message` | via `_sendProviderMessageToClient` |
-| `rebook` | `/api/square/catalog` | via `_autoSyncCatalog` |
-| `rebook` | `/api/transcribe` | via `_probeWhisper` |
+| `prodrecs` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `recoverLostCourses` | `/api/course-versions` | via `_cvSnapshot` |
 | `removeClientProd` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `removeSummaryGuide` | `/api/ai` | via `_aiComplete` |
 | `removeSummaryGuide` | `/api/provider-message` | via `_sendProviderMessageToClient` |
+| `removeSummaryGuide` | `/api/site` | via `draw` |
 | `removeSummaryGuide` | `/api/square/catalog` | via `_autoSyncCatalog` |
 | `renderAISettings` | `/api/transcribe` | via `_probeWhisper` |
 | `renderAddResource` | `/api/ai` | via `_aiComplete` |
@@ -1470,6 +1477,12 @@ saved anywhere", not "does this always call that".
 | `showDemoInfo` | `/api/square/save-card` | via `_addCardOnFile` |
 | `showOnboarding` | `/api/square/connect` | via `_sqConnect` |
 | `showOnboarding` | `/api/square/connection` | via `_sqConnState` |
+| `sitepf` | `/api/consult-slug` | via `_setConsultSlug` |
+| `sitepf` | `/api/instagram` | via `_siteIgDisconnect` |
+| `sitepf` | `/api/site` | via `_siteSave` |
+| `sitesec` | `/api/consult-slug` | via `_setConsultSlug` |
+| `sitesec` | `/api/instagram` | via `_siteIgDisconnect` |
+| `sitesec` | `/api/site` | via `_siteSave` |
 | `startGuide` | `/api/site` | via `draw` |
 | `startProductDictate` | `/api/transcribe` | via `_probeWhisper` |
 | `startVoiceNote` | `/api/transcribe` | via `_probeWhisper` |

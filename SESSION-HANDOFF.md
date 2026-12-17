@@ -12143,3 +12143,31 @@ Ashley: "build in those 2 saved for later items. also we should add in a shop th
   only start after promotion.
 
 - 2026-12-17l: Ashley asked for an easy "preview my page" button. Your page now has a sticky "Preview my page" (or "View my page" + Share when live) bar at the bottom of the screen at every scroll position, and the service-page editor has "Preview this page" (saves first, uses her preview key when the page is off).
+
+## 2026-12-17m — Drag to reorder everywhere (no more up/down arrows)
+
+Ashley: "for all areas that have things in an order (website, homecare, etc.) I would like to make those
+'drag to order' style instead of the up/down arrows. i think that will be easier."
+
+- One control for every ordered list: a six-dot grip (`_sortGrip`, CSS `.sc-grip`, drawn with CSS so
+  the icon subset did not change). Handlers live in `_SORT` next to `moveHomecareItem`. Lists: homecare
+  (profile + session summary), product plan (profile, summary, notes `#prod-recs`), booking services,
+  Your page sections + portfolio (a grid, `data-sort-axis="xy"`), consult questions, form folders
+  (headings, folders in a heading, forms in a folder), form builder questions (`data-sort="dom"`: the
+  saved order is the page order), course lessons + lesson files.
+- Pointer events, not HTML5 drag (HTML5 drag never starts from a finger in iPhone Safari; the old plan
+  and course-builder drag only worked on a computer, so those HTML5 handlers are gone). The OTHER rows
+  move during a drag, never the dragged row, because moving the row holding the grip drops the pointer
+  capture. The row goes back to its place before the handler runs, so handlers that read typed text
+  from rows by position (`_cbSyncFromDOM`) still read the right lesson. Auto-scrolls near the edge;
+  Escape cancels; a tap on the grip does nothing.
+- Keyboard: arrow keys on a focused grip move one place, and focus follows the row.
+- `data-sort-i` is the index in the SAVED list (plans skip switched-off products, folders skip deleted
+  forms), so a drag never moves the wrong item.
+- The old one-step functions (`moveHomecareItem`, `recMove`, `moveClientProd`, `_bookSvcMove`,
+  `_siteSecMove`, `_sitePfMove`, `_vcTypeMoveAsk`, `_ffMove`, `_ffFormMove`, `_moveFormQ`,
+  `_cbMoveLesson`, `_cbMoveLessonFile`) stay: tests call them and nothing breaks for an old build.
+- Test: `scratchpad/test-drag-reorder.mjs` (mouse, finger via CDP in Chromium, keyboard, Escape, tap,
+  ghost rows, typed text kept): Chromium 33/33 and WebKit 32/32 (WebKit has no touch driver), 390 and
+  1280 wide. Updated for the grip: `test-book-svc-order`, `sweep3-recs-ghost-plan`,
+  `sweep3-recs-provider-catalog` (its P2/P3 fail the same way on the build before this; not CI).
