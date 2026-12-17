@@ -3,6 +3,12 @@
 Posts are markdown files in this folder. `node scripts/build-blog.cjs` (or `npm run build:blog`,
 run from `slickchart-vercel/`) turns them into pages under `blog/` and regenerates `sitemap.xml`.
 
+## The Content Team & Board: every piece passes its gate (Ashley's rule, 2026-12-16)
+
+Every post, page edit, Google Business post, listing, pin and caption passes the gate in
+`content-board/charter.md` before it ships, and the daily runs work the Now items in
+`content-board/plan.md`. Read both first. Write the result in the commit message ("Board: pass", or what changed).
+
 ## Frontmatter
 
 ```
