@@ -12,11 +12,18 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const at = html.indexOf('var STRIPE_LINK = ');
-if (at < 0) { console.error('stripe-link-params: STRIPE_LINK not found in index.html'); process.exit(1); }
-const s0 = html.lastIndexOf('<script>', at) + '<script>'.length, s1 = html.indexOf('</script>', at);
-const SCRIPT = html.slice(s0, s1);
+// try.html is the trial route every other page links to (blog, switch, forms, pricing,
+// esthetician-app, 2026-12-17). It carries a copy of the homepage's button script, so it is run
+// through every case too and must build EXACTLY the homepage's links.
+function buttonScript(file) {
+  const html = fs.readFileSync(path.join(ROOT, file), 'utf8');
+  const at = html.indexOf('var STRIPE_LINK = ');
+  if (at < 0) { console.error('stripe-link-params: STRIPE_LINK not found in ' + file); process.exit(1); }
+  const s0 = html.lastIndexOf('<script>', at) + '<script>'.length, s1 = html.indexOf('</script>', at);
+  return html.slice(s0, s1);
+}
+const SCRIPT = buttonScript('index.html');
+const TRY_SCRIPT = buttonScript('try.html');
 
 const ref = fs.readFileSync(path.join(ROOT, 'lib/referral.js'), 'utf8');
 const p0 = ref.indexOf('function _landingOf'), p1 = ref.indexOf('export async function recordSignupSource');
@@ -24,7 +31,7 @@ if (p0 < 0 || p1 < 0) { console.error('stripe-link-params: parseClientRef not fo
 const parseClientRef = new Function(ref.slice(p0, p1).replace(/export function/g, 'function') + '\nreturn parseClientRef;')();
 
 const STRIPE_OK = /^[A-Za-z0-9_-]{1,200}$/;
-function run(c) {
+function run(c, script) {
   const store = Object.assign({}, c.storage || {});
   const links = [{ attr: 'data-cta', href: '' }, { attr: 'data-cta-year', href: '' }];
   const el = () => ({ style: {}, setAttribute() {}, querySelector: () => ({}), set innerHTML(v) {} });
@@ -40,7 +47,7 @@ function run(c) {
       createElement: el, getElementById: () => null, querySelector: () => null, body: { insertBefore() {}, firstChild: null, appendChild() {} }
     }
   };
-  vm.runInNewContext(SCRIPT, ctx, { timeout: 2000 });
+  vm.runInNewContext(script || SCRIPT, ctx, { timeout: 2000 });
   return links.map(l => l.href);
 }
 
@@ -56,6 +63,8 @@ const CASES = [
 let bad = 0;
 for (const c of CASES) {
   const hrefs = run(c);
+  const tryHrefs = run(c, TRY_SCRIPT);
+  if (JSON.stringify(tryHrefs) !== JSON.stringify(hrefs)) { bad++; console.error(`stripe-link-params: FAIL ${c.name}: /try builds ${tryHrefs.join(' , ')} but the homepage builds ${hrefs.join(' , ')}`); }
   for (const h of hrefs) {
     let id = null, promo = null, fail = '';
     try { const q = new URL(h).searchParams; id = q.get('client_reference_id'); promo = q.get('prefilled_promo_code'); } catch (e) { fail = 'not a URL: ' + h; }
@@ -72,4 +81,4 @@ for (const c of CASES) {
   }
 }
 if (bad) process.exit(1);
-console.log(`stripe-link-params: clean (${CASES.length} ways in, every Stripe link value is one Stripe keeps and the server reads back)`);
+console.log(`stripe-link-params: clean (${CASES.length} ways in, every Stripe link value is one Stripe keeps and the server reads back; /try builds the same links as the homepage)`);

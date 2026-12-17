@@ -108,7 +108,7 @@ ${markdown(body)}
 </article>
 <div class="endcta">
   <p>SlickChart is the charting and client app built for solo beauty and wellness pros &mdash; notes, photos, forms and payments in one place.</p>
-  <a class="cta" href="/slickchart">Try SlickChart free</a>
+  <a class="cta" href="/try">Try SlickChart free</a>
   <p style="margin:14px 0 0;font-size:14px;">New to Square? <a href="${SQ_REFERRAL}" rel="nofollow sponsored noopener" target="_blank">Open an account through our link</a> for $1,000 in free processing.</p>
 </div>
 ${others.length ? '<h2>Coming from a specific app</h2>\n' + others.map(o =>

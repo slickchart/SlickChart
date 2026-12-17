@@ -35,7 +35,7 @@ const BLOGS = [{
   blogName: 'The SlickChart Blog',
   blogDesc: 'Practical guides for solo estheticians on charting, client care, and running the business side.',
   ctaText: 'SlickChart is the charting and client app built for solo estheticians &mdash; notes, photos, forms and payments in one place.',
-  ctaHref: '/slickchart', ctaLabel: 'Try SlickChart free',
+  ctaHref: '/try', ctaLabel: 'Try SlickChart free',
   headerCta: { href: '/slickchart', label: 'Open the app' },
   banner: true,
   // Form guides link to the profession's forms page (and the index groups by it). See HUBS below.
