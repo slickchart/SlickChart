@@ -30,7 +30,7 @@ the app stores, launch.
       business". The pillar post: interview, demo, build, brand, stores, launch, in that order.
 - [x] **Does your small business need its own app?** (2026-12-13, `does-your-small-business-need-an-app.md`, published 2026-12-13 with her answer) Keyword: "app for small business". Honest:
       when a website or an existing tool is enough, and when owning the app is worth it.
-- [x] **Before you build: the interview that decides your app's features.** (2026-12-17, `app-features-for-your-business.md`, draft) Keyword: "app features
+- [x] **Before you build: the interview that decides your app's features.** (2026-12-17, `app-features-for-your-business.md`, published 2026-12-17 with her answer) Keyword: "app features
       for my business". Why answering questions about how you work beats a feature wishlist.
 - [ ] **Why a prompt library beats a blank chat box.** Keyword: "AI prompts to build an app". The
       order and wording are the product; no prompt-pack framing (Etsy rule does not apply here, but
