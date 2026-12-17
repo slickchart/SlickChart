@@ -25,7 +25,9 @@ for (const [size, vp] of [['phone', { width: 390, height: 844 }], ['mac', { widt
   let v = await vit({});
   ok(v && v.nr === 3 && v.badges.length === 0, `A ${size}: nothing recorded says so, no empty pill ` + JSON.stringify(v));
   v = await vit({ allergies: 'Fragrance, retinol' });
-  ok(v && v.badges.length === 1 && v.badges[0] === 'Fragrance, retinol' && v.nr === 2, `B ${size}: real allergy is a red badge ` + JSON.stringify(v));
+  // 2026-12-17 repeat sweep: a real allergy is shown once, in the Alerts box below, not again in the vitals.
+  const al = await p.evaluate(() => (S.innerText.match(/Fragrance, retinol/g) || []).length);
+  ok(v && v.badges.length === 0 && !/Fragrance/.test(v.txt) && v.nr === 2 && al === 1, `B ${size}: real allergy shows once (in Alerts) ` + JSON.stringify(v) + ' alerts:' + al);
   v = await vit({ allergies: 'None known' });
   ok(v && v.badges.length === 0 && /None known/.test(v.txt), `C ${size}: "None known" is plain text ` + JSON.stringify(v));
   v = await vit({ skin: 'Combination', fitz: 'III', allergies: 'Latex' });

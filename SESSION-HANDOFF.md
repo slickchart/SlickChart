@@ -8,7 +8,15 @@ break quietly if nobody touches it.
 
 
 
-### 2026-12-17: whole-app repeat sweep (build 2026-12-17j)
+### 2026-12-17: repeat sweep, round 2 (build 2026-12-17m)
+
+Ashley: "keep going". Scanned every screen for the same fact twice and for extra bright buttons:
+- Session room: a real allergy shows once (Alerts box); the vitals row only shows "None" / not recorded.
+- Clients: the sample-clients "Remove" is an outlined button, not a second bright one next to New client.
+- Homecare "+ Add" (client file and session summary) is outlined, so Send stays the one bright button.
+Tests: scratchpad/test-repeat-sweep-2.mjs; test-room-vitals-empty.mjs updated for the new rule.
+
+## 2026-12-17: whole-app repeat sweep (build 2026-12-17j)
 
 Ashley, after the client file cleanup: *"great much better. do a sweep on the whole app for things like this"*.
 Scanned all 126 provider screens and 22 client screens at 390 and 1280 for buttons that run the same
