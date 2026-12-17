@@ -43,9 +43,10 @@ await A.evaluate(() => { nav('client', 'c1'); });
 await sleep(600);
 const p3 = await A.evaluate(() => {
   const el = document.getElementById('prod-recs'); const cnt = document.getElementById('prod-count');
-  const rows = el ? [...el.children].filter(x => x.querySelector && x.querySelector('[aria-label="Move up"]')) : [];
-  const first = rows[0]; const up = first && first.querySelector('[aria-label="Move up"]');
-  return { plan: clientRecs.c1.slice(), count: cnt && cnt.textContent, rowsShown: rows.length, firstUpEnabled: up ? !up.disabled : null };
+  const rows = el ? [...el.children].filter(x => x.hasAttribute && x.hasAttribute('data-sort-item')) : [];
+  const before = clientRecs.c1.slice(); const g = rows[0] && rows[0].querySelector('[data-sort-grip]');
+  if (g) { g.focus(); g.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })); }
+  return { plan: clientRecs.c1.slice(), count: cnt && cnt.textContent, rowsShown: rows.length, firstUpEnabled: JSON.stringify(before) !== JSON.stringify(clientRecs.c1) };
 });
 check('P3: a product deleted from the library is also taken off client plans', !p3.plan.includes('p3'), p3);
 check('P3: plan count matches the rows shown and the top row cannot "move up" into a ghost', p3.count === '· ' + p3.rowsShown && p3.firstUpEnabled === false, p3);

@@ -367,6 +367,14 @@ html.kb-open .shell{--nav-h:0px!important;}
 .sk-num{display:inline-block;width:34px;height:24px;vertical-align:middle;border-radius:6px;}
 .sk-sub{display:inline-block;width:70px;height:14px;vertical-align:middle;border-radius:5px;}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+/* Drag to reorder (2026-12-17): the six-dot grip every ordered list uses. See _sortGrip. */
+.sc-grip{flex-shrink:0;width:30px;height:36px;margin:0;padding:0;border:0;border-radius:8px;background:none;color:var(--p-mut);cursor:grab;display:inline-flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
+.sc-grip span{display:block;width:10px;height:16px;background-image:radial-gradient(circle,currentColor 1.6px,transparent 1.9px);background-size:5px 5.333px;}
+.sc-grip:hover{background:var(--accent-tint);color:var(--accent-strong);}
+.sc-grip:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+.sc-grip.sc-grip-dark{color:#fff;background:rgba(0,0,0,.6);width:30px;height:30px;border-radius:50%;}
+.sc-sort-lift{position:relative;z-index:60;box-shadow:0 12px 30px rgba(0,0,0,.25);border-radius:12px;opacity:.97;transition:none!important;}
+html.sc-sorting,html.sc-sorting *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important;}
 @media (prefers-reduced-motion: reduce){.sk::after{animation:none;display:none;}}
 </style>
 </head>
@@ -1331,6 +1339,138 @@ function editHomecareItem(id,idx,value){
   tags[idx]=value;
   try{persistWorkspace();}catch(e){}
 }
+// ── Drag to reorder, everywhere (Ashley, 2026-12-17) ─────────────────────────────────────────────
+// Her words: "for all areas that have things in an order (website, homecare, etc.) I would like to
+// make those 'drag to order' style instead of the up/down arrows." One control for every ordered list:
+// a six-dot grip at the row's left edge. Press it and drag (finger or mouse); the row lifts, follows,
+// and the others make room; let go and it is saved. Built on pointer events, not HTML5 drag, because
+// HTML5 drag never starts from a finger in iPhone Safari (the course builder's old drag only ever
+// worked on a computer). The grip is a real button: focus it and the arrow keys move the row one place,
+// so keyboard and switch-control users keep what the arrows gave them.
+//   list:  data-sort="<handler in _SORT>" (+ data-sort-a / data-sort-b, passed to the handler)
+//   row:   data-sort-item data-sort-i="<its index in the SAVED list>", a direct child of the list
+//   grip:  _sortGrip('Reorder <name>') anywhere inside the row
+// A handler gets (from, to, dataset), indexes into the saved list, and saves and redraws. data-sort-i
+// is the saved index, not the position on screen, because some lists skip rows they do not draw (a
+// product that was switched off) and a position would then move the wrong one.
+// data-sort="dom" is the form builder, whose saved order IS the order of the rows on the page.
+function _sortMoveTo(a,from,to){if(!Array.isArray(a)||from===to||from<0||to<0||from>=a.length||to>=a.length)return false;a.splice(to,0,a.splice(from,1)[0]);return true;}
+const _SORT={
+  homecare:function(f,t,ds){const tags=getClientHomecare(ds.sortA);if(!_sortMoveTo(tags,f,t))return;try{persistWorkspace();}catch(e){}try{if(typeof persistClientHomecare==='function')persistClientHomecare();}catch(e){}_pushRoutine(ds.sortA);_rerenderHomecare(ds.sortA,ds.sortB||undefined);},
+  recs:function(f,t,ds){if(!_sortMoveTo(clientRecs[ds.sortA],f,t))return;try{if(typeof persistClientRecs==='function')persistClientRecs();}catch(e){}_rerenderRecs(ds.sortA);},
+  prodrecs:function(f,t,ds){const id=ds.sortA;if(!_sortMoveTo(clientRecs[id],f,t))return;try{if(typeof persistClientRecs==='function')persistClientRecs();}catch(e){}try{if(typeof persistWorkspace==='function')persistWorkspace();}catch(e){}try{if(id!=='maya'&&typeof _scheduleSpecificClientSync==='function')_scheduleSpecificClientSync(id);}catch(e){}renderProductRecs(id);},
+  booksvc:function(f,t){const list=(bookCfg.services||[]).slice();if(!_sortMoveTo(list,f,t))return;bookCfg.services=list;saveBookCfg();renderBookingLink();},
+  sitesec:function(f,t){const a=(_site.cfg.sections||[]).slice();if(!_sortMoveTo(a,f,t))return;_siteSet('sections',a);},
+  sitepf:function(f,t){const a=(_site.cfg.portfolio||[]).slice();if(!_sortMoveTo(a,f,t))return;_siteSet('portfolio',a);},
+  vcask:function(f,t,ds){const d=_vcTypeDraft;if(!d||!Array.isArray(d.askQuestions))return;_vcAskTypeFix();if(!_sortMoveTo(d.askQuestions,f,t))return;_sortMoveTo(d.askTypes,f,t);_vcTypeEditorSheet(ds.sortA||'');},
+  ffkids:function(f,t,ds){const sib=_ffKids(ds.sortA||'');if(!_sortMoveTo(sib,f,t))return;sib.forEach(function(x,i){x.pos=i+1;});saveFormFolders();renderFormFolders();},
+  ffforms:function(f,t,ds){const fo=formFolders.find(function(x){return x.id===ds.sortA;});if(!fo||!Array.isArray(fo.formIds))return;const a=fo.formIds.slice();if(!_sortMoveTo(a,f,t))return;fo.formIds=a;saveFormFolders();renderFormFolders();},
+  cblessons:function(f,t){_cbSyncFromDOM();const a=window._cbDraft&&window._cbDraft.lessons;if(!_cbMoveWithin(a||[],f,t))return;_cbRenderLessons();_cbTouch();},
+  cbfiles:function(f,t,ds){_cbSyncFromDOM();const l=window._cbDraft&&window._cbDraft.lessons[+ds.sortA];if(!l||!Array.isArray(l.files)||!_cbMoveWithin(l.files,f,t))return;_cbRenderLessons();_cbTouch();}
+};
+function _sortGrip(label,cls,style){return '<button type="button" class="sc-grip'+(cls?' '+cls:'')+'"'+(style?' style="'+style+'"':'')+' data-sort-grip aria-label="'+_fileEsc((label||'Reorder')+'. Drag, or use the arrow keys')+'" title="Drag to reorder" onclick="event.stopPropagation()"><span aria-hidden="true"></span></button>';}
+function _sortItems(box){return [].filter.call(box.children,function(c){return c.hasAttribute('data-sort-item');});}
+function _sortScroller(el){
+  for(let n=el&&el.parentElement;n&&n!==document.body&&n!==document.documentElement;n=n.parentElement){
+    const oy=getComputedStyle(n).overflowY;if((oy==='auto'||oy==='scroll')&&n.scrollHeight>n.clientHeight+1)return n;
+  }
+  return document.scrollingElement||document.documentElement;
+}
+// Runs the list's handler, then puts focus back on the moved row's grip (the list was redrawn).
+function _sortRun(box,from,to,refocus){
+  const key=box.getAttribute('data-sort'),ds=Object.assign({},box.dataset),fn=_SORT[key];
+  if(!fn||from===to||isNaN(from)||isNaN(to))return;
+  const sel='[data-sort="'+key+'"]'+(ds.sortA!=null?'[data-sort-a="'+String(ds.sortA).replace(/["\\]/g,'\\$&')+'"]':'');
+  try{fn(from,to,ds);}catch(e){try{console.warn('[sort]',key,e);}catch(_){}}
+  if(refocus){try{const nb=document.querySelector(sel);const it=nb&&_sortItems(nb).find(function(x){return +x.getAttribute('data-sort-i')===to;});const g=it&&it.querySelector('[data-sort-grip]');if(g)g.focus();}catch(e){}}
+}
+let _sortSt=null;
+function _sortStep(){
+  const s=_sortSt;if(!s||!s.started)return;
+  const it=s.item,box=s.box;it.style.transform='';
+  // The OTHER rows move, never the dragged one: moving the row that holds the grip would drop the
+  // pointer capture (and, on a phone, the finger's events) in the middle of the drag.
+  if(s.grid){
+    const el=document.elementFromPoint(s.x,s.y);let t=el;while(t&&t.parentElement!==box)t=t.parentElement;
+    if(t&&t!==it&&t.hasAttribute('data-sort-item')){
+      // A grid of photos: as soon as the finger is over another photo, take its place.
+      for(let k=0;k<200;k++){const sibs=_sortItems(box),ii=sibs.indexOf(it),ti=sibs.indexOf(t);if(ii===ti||ii<0||ti<0)break;if(ii<ti)box.insertBefore(sibs[ii+1],it);else box.insertBefore(sibs[ii-1],it.nextSibling);}
+    }
+  }else{
+    // A list: swap with the next row once the finger passes its middle (no flicker on tall rows).
+    for(let k=0;k<200;k++){
+      const sibs=_sortItems(box),ii=sibs.indexOf(it),nx=sibs[ii+1],pv=sibs[ii-1];
+      if(nx){const r=nx.getBoundingClientRect();if(s.y>r.top+r.height/2){box.insertBefore(nx,it);continue;}}
+      if(pv){const r=pv.getBoundingClientRect();if(s.y<r.top+r.height/2){box.insertBefore(pv,it.nextSibling);continue;}}
+      break;
+    }
+  }
+  const r=it.getBoundingClientRect();
+  it.style.transform='translate('+(s.grid?(s.x-s.offX-r.left):0)+'px,'+(s.y-s.offY-r.top)+'px)';
+}
+function _sortAuto(){
+  const s=_sortSt;if(!s||!s.started)return;
+  const sc=s.scroller,root=sc===document.scrollingElement||sc===document.documentElement;
+  const top=root?0:sc.getBoundingClientRect().top,bot=root?window.innerHeight:sc.getBoundingClientRect().bottom;
+  const edge=56;let dy=0;
+  if(s.y<top+edge)dy=-Math.ceil((top+edge-s.y)/4);else if(s.y>bot-edge)dy=Math.ceil((s.y-(bot-edge))/4);
+  if(dy){const b=sc.scrollTop;sc.scrollTop=b+dy;if(sc.scrollTop!==b)_sortStep();}
+  s.raf=requestAnimationFrame(_sortAuto);
+}
+function _sortEnd(cancel){
+  const s=_sortSt;_sortSt=null;if(!s)return;
+  try{cancelAnimationFrame(s.raf);}catch(e){}
+  try{s.g.releasePointerCapture(s.pid);}catch(e){}
+  if(!s.started)return;
+  const it=s.item;it.classList.remove('sc-sort-lift');it.style.transform='';it.style.pointerEvents='';if(s.bg!=null)it.style.backgroundColor=s.bg;
+  document.documentElement.classList.remove('sc-sorting');
+  const q=_sortItems(s.box).indexOf(it),p=s.order.indexOf(it);
+  if(s.box.getAttribute('data-sort')==='dom'){if(cancel)s.box.insertBefore(it,s.next);return;}
+  const to=(q>=0&&s.order[q])?+s.order[q].getAttribute('data-sort-i'):NaN,from=+it.getAttribute('data-sort-i');
+  // The row goes back where it was first: the handler redraws from the SAVED list, and some (the
+  // course builder) read typed text back from the rows by position before they move anything.
+  s.box.insertBefore(it,s.next);
+  if(cancel||q===p||q<0)return;
+  _sortRun(s.box,from,to,false);
+}
+document.addEventListener('pointerdown',function(e){
+  const g=e.target&&e.target.closest&&e.target.closest('[data-sort-grip]');if(!g||_sortSt)return;
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  const item=g.closest('[data-sort-item]'),box=item&&item.parentElement;
+  if(!box||!box.hasAttribute('data-sort')||_sortItems(box).length<2)return;
+  e.preventDefault();
+  const r=item.getBoundingClientRect();
+  _sortSt={g:g,item:item,box:box,pid:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,offX:e.clientX-r.left,offY:e.clientY-r.top,started:false,order:_sortItems(box),next:item.nextSibling,grid:box.getAttribute('data-sort-axis')==='xy',scroller:_sortScroller(box),bg:null,raf:0};
+  try{g.setPointerCapture(e.pointerId);}catch(x){}
+},{passive:false});
+document.addEventListener('pointermove',function(e){
+  const s=_sortSt;if(!s||e.pointerId!==s.pid)return;
+  s.x=e.clientX;s.y=e.clientY;
+  if(!s.started){
+    if(Math.abs(s.x-s.x0)+Math.abs(s.y-s.y0)<4)return;
+    s.started=true;
+    const it=s.item;
+    if(/rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(it).backgroundColor)){s.bg=it.style.backgroundColor;it.style.backgroundColor='var(--surf2)';}
+    it.classList.add('sc-sort-lift');it.style.pointerEvents='none';
+    document.documentElement.classList.add('sc-sorting');
+    try{if(navigator.vibrate)navigator.vibrate(8);}catch(x){}
+    s.raf=requestAnimationFrame(_sortAuto);
+  }
+  e.preventDefault();
+  _sortStep();
+},{passive:false});
+document.addEventListener('pointerup',function(e){if(_sortSt&&e.pointerId===_sortSt.pid)_sortEnd(false);});
+document.addEventListener('pointercancel',function(e){if(_sortSt&&e.pointerId===_sortSt.pid)_sortEnd(true);});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&_sortSt){_sortEnd(true);return;}
+  const g=e.target&&e.target.closest&&e.target.closest('[data-sort-grip]');if(!g)return;
+  const back=e.key==='ArrowUp'||e.key==='ArrowLeft',fwd=e.key==='ArrowDown'||e.key==='ArrowRight';if(!back&&!fwd)return;
+  const item=g.closest('[data-sort-item]'),box=item&&item.parentElement;if(!box||!box.hasAttribute('data-sort'))return;
+  e.preventDefault();
+  const sibs=_sortItems(box),i=sibs.indexOf(item),n=sibs[i+(back?-1:1)];if(!n)return;
+  if(box.getAttribute('data-sort')==='dom'){box.insertBefore(item,back?n:n.nextSibling);g.focus();return;}
+  _sortRun(box,+item.getAttribute('data-sort-i'),+n.getAttribute('data-sort-i'),true);
+});
 // Reorder a routine line up (-1) or down (+1), then persist, push to the client, and re-render.
 function moveHomecareItem(id,idx,dir,ctx){
   const tags=getClientHomecare(id);const j=idx+dir;
@@ -12580,15 +12720,12 @@ function renderClient(id){
   <div class="sh"><h2>Recommended routine</h2></div>
   <div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 10px;padding:14px;">
     <div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">Homecare ${_fileEsc(c.name.split(' ')[0])} follows between visits. Shared with their session summary, so it reaches their app when you send one.</div>
-    <div style="margin-bottom:12px;">
-      ${getClientHomecare(id).map((t,i,arr)=>`<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
-        <div style="display:flex;flex-direction:column;line-height:.7;flex-shrink:0;">
-          <button onclick="moveHomecareItem('${id}',${i},-1,'profile')" aria-label="Move up" ${i===0?'disabled':''} style="border:none;background:none;color:${i===0?'var(--p-chip2)':'var(--p-mut)'};cursor:${i===0?'default':'pointer'};padding:1px 3px;font-size:16px;"><i class="ti ti-chevron-up"></i></button>
-          <button onclick="moveHomecareItem('${id}',${i},1,'profile')" aria-label="Move down" ${i===arr.length-1?'disabled':''} style="border:none;background:none;color:${i===arr.length-1?'var(--p-chip2)':'var(--p-mut)'};cursor:${i===arr.length-1?'default':'pointer'};padding:1px 3px;font-size:16px;"><i class="ti ti-chevron-down"></i></button>
-        </div>
+    <div style="margin-bottom:12px;" data-sort="homecare" data-sort-a="${_fileEsc(id)}" data-sort-b="profile">
+      ${getClientHomecare(id).map((t,i,arr)=>`<div data-sort-item data-sort-i="${i}"><div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+        ${arr.length>1?_sortGrip('Reorder step '+(i+1)):''}
         <input value="${_jsAttr(t)}" aria-label="Routine step ${i+1}" oninput="editHomecareItem('${id}',${i},this.value)" onblur="_pushRoutine('${id}')" style="flex:1;min-width:0;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:8px;padding:8px 10px;font-size:16px;color:var(--p-ink);font-family:inherit;outline:none;">
         <button onclick="removeHomecareTag('${id}',${i},'profile')" aria-label="Remove routine step" style="border:none;background:none;color:var(--p-mut);cursor:pointer;font-size:18px;line-height:1;padding:2px 6px;flex-shrink:0;">×</button>
-      </div>${(typeof _hcNeedsHowHTML==='function')?_hcNeedsHowHTML(id,i,t,'profile'):''}`).join('')||'<div style="font-size:16px;color:var(--p-mut);">No routine steps yet, add one below.</div>'}
+      </div>${(typeof _hcNeedsHowHTML==='function')?_hcNeedsHowHTML(id,i,t,'profile'):''}</div>`).join('')||'<div style="font-size:16px;color:var(--p-mut);">No routine steps yet, add one below.</div>'}
     </div>
     ${(typeof _hcSuggestHTML==='function')?_hcSuggestHTML(id,'profile'):''}
     ${(typeof _hcPickerButtonHTML==='function')?_hcPickerButtonHTML(id,'profile'):''}
@@ -12608,15 +12745,12 @@ function renderClient(id){
   </div>
   <div style="padding:0 16px;">${_recPickerHTML(id)}</div>
   ${(clientRecs[id]||[]).length===0?`<div style="background:var(--surf2);border:1px dashed var(--p-line);border-radius:12px;margin:0 16px 10px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:6px;"><i class="ti ti-shopping-bag" aria-hidden="true" style="font-size:22px;color:var(--p-mut);"></i><span style="font-size:16px;color:var(--p-mut);">No products recommended yet, tap Add.</span></div>`:''}
-  ${(clientRecs[id]||[]).map((aid,i)=>{const a=affiliateLinks.find(x=>x.id===aid);if(!a)return'';const n=(clientRecs[id]||[]).length;
+  <div data-sort="recs" data-sort-a="${_fileEsc(id)}">${(clientRecs[id]||[]).map((aid,i)=>{const a=affiliateLinks.find(x=>x.id===aid);if(!a)return'';const n=(clientRecs[id]||[]).length;
     const chans=[];if(a.inOffice)chans.push(['ti-building-store','In office']);if(a.site)chans.push(['ti-shopping-bag','Your store']);if(a.url)chans.push(['ti-external-link',a.brand||'Brand']);if(amazonBuyUrl(a))chans.push([_amazonIsStore(amazonBuyUrl(a))?'ti-brand-amazon':'ti-brand-amazon','Amazon']);
-    return`<div draggable="true" ondragstart="recDragStart('${id}',${i},event)" ondragover="recDragOver(event)" ondrop="recDrop('${id}',${i},event)" style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 10px;overflow:hidden;cursor:grab;">
+    return`<div data-sort-item data-sort-i="${i}" style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 10px;overflow:hidden;">
     <div style="padding:12px 14px;">
       <div style="display:flex;align-items:flex-start;gap:10px;">
-        ${n>1?`<div style="display:flex;flex-direction:column;flex-shrink:0;margin-top:2px;">
-          <button onclick="event.stopPropagation();recMove('${id}',${i},-1)" draggable="false" aria-label="Move up" ${i===0?'disabled':''} style="width:20px;height:15px;line-height:1;border:none;background:none;color:${i===0?'#315249':'#999'};font-size:14px;cursor:${i===0?'default':'pointer'};padding:0;">▲</button>
-          <button onclick="event.stopPropagation();recMove('${id}',${i},1)" draggable="false" aria-label="Move down" ${i===n-1?'disabled':''} style="width:20px;height:15px;line-height:1;border:none;background:none;color:${i===n-1?'#315249':'#999'};font-size:14px;cursor:${i===n-1?'default':'pointer'};padding:0;">▼</button>
-        </div>`:''}
+        ${n>1?_sortGrip('Reorder '+(a.name||'product')):''}
         <span aria-hidden="true" style="font-size:26px;line-height:1;flex-shrink:0;">${_fileEsc(a.icon)}</span>
         <div style="flex:1;min-width:0;">
           <div style="font-size:16px;font-weight:600;color:var(--p-ink);">${_fileEsc(a.name)}</div>
@@ -12634,8 +12768,8 @@ function renderClient(id){
         ${(a.url||a.site||a.inOffice||amazonBuyUrl(a))?`<button onclick="event.stopPropagation();openBuyOptionsP('${a.id}')" draggable="false" style="flex:1;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:6px 12px;font-size:16px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;"><i class="ti ti-shopping-bag" aria-hidden="true" style="font-size:16px;"></i> Buy · ${chans.length} way${chans.length===1?'':'s'}</button>`:''}
       </div>
     </div>
-  </div>`;}).join('')}
-  ${(clientRecs[id]||[]).length>1?`<div style="padding:0 16px 6px;font-size:14px;color:var(--p-mut);">Drag, or use ▲ ▼, to set the order ${_fileEsc(c.name.split(' ')[0])} sees.</div>`:''}
+  </div>`;}).join('')}</div>
+  ${(clientRecs[id]||[]).length>1?`<div style="padding:0 16px 6px;font-size:14px;color:var(--p-mut);">Drag the dots to set the order ${_fileEsc(c.name.split(' ')[0])} sees.</div>`:''}
   </div>
   <div class="ctab" data-tab="file"${_clientTab==='file'?'':' hidden'}>
   <div class="sh" style="display:flex;align-items:center;justify-content:space-between;"><h2>Client details</h2><button onclick="editVitals('${id}')" style="border:1px solid var(--accent-a30,var(--p-line-ctl));background:var(--accent-tint);color:var(--accent-strong);cursor:pointer;padding:4px 11px;border-radius:24px;font-size:14px;font-weight:600;font-family:inherit;display:inline-flex;align-items:center;gap:4px;margin-right:16px;"><i class="ti ti-pencil" style="font-size:14px;"></i> Edit</button></div>
@@ -14021,22 +14155,19 @@ function renderProductRecs(clientId){
   // Only products that still exist and are active: a deleted or switched-off product stayed counted
   // ("· 2" with one listed) while the client's copy already left it out.
   const recs=clientRecs[clientId]||[];
-  const _live=recs.filter(function(aid){const a=affiliateLinks.find(x=>x&&x.id===aid);return a&&a.active!==false;}).length;   // the list keeps its indexes (move up/down use them)
+  const _live=recs.filter(function(aid){const a=affiliateLinks.find(x=>x&&x.id===aid);return a&&a.active!==false;}).length;   // the list keeps its indexes (data-sort-i, so a drag moves the right one)
   const extra=(_esOrigRecs!==null)?(_esUnmatchedProducts||[]):[];
   const cnt=document.getElementById('prod-count');if(cnt)cnt.textContent=(_live+extra.length)?('· '+(_live+extra.length)):'';
   const extraHtml=extra.map((nm,k)=>`<div class="custom-prod" style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;padding:8px 10px 8px 12px;margin-bottom:6px;display:flex;align-items:center;gap:9px;"><i class="ti ti-shopping-bag" style="font-size:18px;color:var(--p-mut);flex-shrink:0;"></i><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">${_fileEsc(nm)}</div><div style="font-size:14px;color:var(--p-mut);">Not in your catalog</div></div><button onclick="_removeCustomProd('${clientId}',${k})" class="icon-btn" aria-label="Remove product" style="flex-shrink:0;"><i class="ti ti-x" aria-hidden="true" style="font-size:16px;"></i></button></div>`).join('');
   if(recs.length===0&&extra.length){el.innerHTML=extraHtml;return;}
   if(recs.length===0){el.innerHTML=`<div style="background:var(--surf1);border:1px dashed var(--p-line);border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:5px;"><i class="ti ti-shopping-bag" style="font-size:22px;color:var(--p-mut);"></i><span style="font-size:16px;color:var(--p-mut);">No products recommended yet</span></div>`;return;}
+  el.setAttribute('data-sort','prodrecs');el.setAttribute('data-sort-a',clientId);
   el.innerHTML=recs.map((aid,i)=>{const a=affiliateLinks.find(x=>x.id===aid);if(!a||a.active===false)return'';   // switched-off products: not shown (the client never sees them)
-    const up=i>0,down=i<recs.length-1;
-    return `<div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;padding:8px 10px 10px 12px;margin-bottom:6px;">
-      <div style="display:flex;align-items:center;gap:9px;">
+    return `<div data-sort-item data-sort-i="${i}" style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;padding:8px 10px 10px ${_live>1?6:12}px;margin-bottom:6px;">
+      <div style="display:flex;align-items:center;gap:${_live>1?6:9}px;">
+        ${_live>1?_sortGrip('Reorder '+(a.name||'product')):''}
         <span style="font-size:18px;flex-shrink:0;">${_fileEsc(a.icon)}</span>
         <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_fileEsc(a.name)}</div><div style="font-size:14px;color:var(--p-mut);">${_fileEsc(a.brand)}</div></div>
-        <div style="display:flex;flex-direction:column;flex-shrink:0;">
-          <button onclick="moveClientProd('${clientId}',${i},-1)" aria-label="Move up" ${up?'':'disabled'} style="border:none;background:none;cursor:${up?'pointer':'default'};padding:1px 4px;line-height:1;color:${up?'#aaa':'#3a3a3a'};"><i class="ti ti-chevron-up" style="font-size:16px;"></i></button>
-          <button onclick="moveClientProd('${clientId}',${i},1)" aria-label="Move down" ${down?'':'disabled'} style="border:none;background:none;cursor:${down?'pointer':'default'};padding:1px 4px;line-height:1;color:${down?'#aaa':'#3a3a3a'};"><i class="ti ti-chevron-down" style="font-size:16px;"></i></button>
-        </div>
         <button onclick="removeClientProd('${clientId}','${a.id}')" class="icon-btn" aria-label="Remove product" style="flex-shrink:0;"><i class="ti ti-x" aria-hidden="true" style="font-size:16px;"></i></button>
       </div>
       <div style="background:var(--surf1);border-radius:8px;padding:7px 9px;margin-top:8px;">
@@ -16364,17 +16495,14 @@ function renderSessionSummary(id){
 
     ${summaryToggles.homecare?`<div style="padding:14px 16px;border-bottom:1px solid var(--p-line);">
       <div style="font-size:16px;color:var(--p-mut);text-transform:uppercase;letter-spacing:.07em;font-weight:500;margin-bottom:10px;">${isHairBarberSummary?"Your aftercare instructions":"Your homecare routine"}</div>
-      ${homecare.map((step,i,arr)=>`<div style="display:flex;align-items:center;gap:7px;padding:6px 0;border-bottom:1px solid var(--p-line2);">
+      <div data-sort="homecare" data-sort-a="${_fileEsc(id)}" data-sort-b="">${homecare.map((step,i,arr)=>`<div data-sort-item data-sort-i="${i}"><div style="display:flex;align-items:center;gap:7px;padding:6px 0;border-bottom:1px solid var(--p-line2);">
+        ${arr.length>1?_sortGrip('Reorder step '+(i+1)):''}
         <div style="width:22px;height:22px;border-radius:50%;background:var(--accent-tint);border:1px solid var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
           <span style="font-size:14px;font-weight:500;color:var(--accent-strong);">${i+1}</span>
         </div>
-        <div style="display:flex;flex-direction:column;line-height:.7;flex-shrink:0;">
-          <button onclick="moveHomecareItem('${id}',${i},-1)" aria-label="Move up" ${i===0?'disabled':''} style="border:none;background:none;color:${i===0?'var(--p-chip2)':'var(--p-mut)'};cursor:${i===0?'default':'pointer'};padding:1px 2px;font-size:16px;"><i class="ti ti-chevron-up"></i></button>
-          <button onclick="moveHomecareItem('${id}',${i},1)" aria-label="Move down" ${i===arr.length-1?'disabled':''} style="border:none;background:none;color:${i===arr.length-1?'var(--p-chip2)':'var(--p-mut)'};cursor:${i===arr.length-1?'default':'pointer'};padding:1px 2px;font-size:16px;"><i class="ti ti-chevron-down"></i></button>
-        </div>
         <input value="${_jsAttr(step)}" aria-label="Homecare step ${i+1}" oninput="editHomecareItem('${id}',${i},this.value)" onblur="_pushRoutine('${id}')" style="flex:1;min-width:0;background:var(--p-surf);border:1px solid var(--p-line-ctl);border-radius:8px;padding:7px 10px;font-size:16px;color:var(--p-mut);font-family:inherit;outline:none;">
         <button onclick="removeHomecareTag('${id}',${i})" aria-label="Remove" style="border:none;background:none;color:var(--p-mut2);cursor:pointer;font-size:16px;padding:2px 4px;flex-shrink:0;">×</button>
-      </div>${(typeof _hcNeedsHowHTML==='function')?_hcNeedsHowHTML(id,i,step,'summary'):''}`).join('')}
+      </div>${(typeof _hcNeedsHowHTML==='function')?_hcNeedsHowHTML(id,i,step,'summary'):''}</div>`).join('')}</div>
       <div style="margin-top:10px;">
         ${(typeof _hcSuggestHTML==='function')?_hcSuggestHTML(id,'summary'):''}
         ${(typeof _hcPickerButtonHTML==='function')?_hcPickerButtonHTML(id,'summary'):''}
@@ -16392,13 +16520,10 @@ function renderSessionSummary(id){
       </div>
       ${_recPickerHTML(id)}
       ${(clientRecs[id]||[]).length===0?`<div style="background:var(--surf1);border:1px dashed var(--p-line);border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:5px;"><i class="ti ti-shopping-bag" aria-hidden="true" style="font-size:22px;color:var(--p-mut);"></i><span style="font-size:16px;color:var(--p-mut);">No products yet, tap Add to recommend one</span></div>`:''}
-      ${(clientRecs[id]||[]).map((aid,i)=>{const a=affiliateLinks.find(x=>x.id===aid);if(!a)return'';const n=(clientRecs[id]||[]).length;return`<div style="border-bottom:1px solid var(--p-line2);padding:8px 0;"><div draggable="true" ondragstart="recDragStart('${id}',${i},event)" ondragover="recDragOver(event)" ondrop="recDrop('${id}',${i},event)" style="display:flex;align-items:center;gap:8px;cursor:grab;">
-        ${n>1?`<div style="display:flex;flex-direction:column;gap:0;flex-shrink:0;">
-          <button onclick="recMove('${id}',${i},-1)" aria-label="Move up" ${i===0?'disabled':''} style="width:20px;height:15px;line-height:1;border:none;background:none;color:${i===0?'#315249':'#999'};font-size:14px;cursor:${i===0?'default':'pointer'};padding:0;">▲</button>
-          <button onclick="recMove('${id}',${i},1)" aria-label="Move down" ${i===n-1?'disabled':''} style="width:20px;height:15px;line-height:1;border:none;background:none;color:${i===n-1?'#315249':'#999'};font-size:14px;cursor:${i===n-1?'default':'pointer'};padding:0;">▼</button>
-        </div>`:''}
+      <div data-sort="recs" data-sort-a="${_fileEsc(id)}">${(clientRecs[id]||[]).map((aid,i)=>{const a=affiliateLinks.find(x=>x.id===aid);if(!a)return'';const n=(clientRecs[id]||[]).length;return`<div data-sort-item data-sort-i="${i}" style="border-bottom:1px solid var(--p-line2);padding:8px 0;"><div style="display:flex;align-items:center;gap:8px;">
+        ${n>1?_sortGrip('Reorder '+(a.name||'product')):''}
         <span aria-hidden="true" style="font-size:22px;flex-shrink:0;">${_fileEsc(a.icon)}</span>
-        <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">${_fileEsc(a.name)}</div><div style="font-size:14px;color:var(--p-mut);">${a.brand||(a.custom?'Custom recommendation':'')}</div>
+        <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">${_fileEsc(a.name)}</div><div style="font-size:14px;color:var(--p-mut);">${_fileEsc(a.brand||(a.custom?'Custom recommendation':''))}</div>
           <button onclick="event.stopPropagation();toggleProdInOffice('${id}','${a.id}')" draggable="false" aria-label="Toggle available in office" style="margin-top:4px;font-size:12px;padding:2px 8px;border-radius:24px;cursor:pointer;display:inline-flex;align-items:center;gap:3px;${a.inOffice?'background:var(--accent-tint);border:1px solid var(--accent);color:var(--accent-strong);':'background:none;border:1px solid var(--p-line-ctl);color:var(--p-mut);'}"><i class="ti ti-building-store" aria-hidden="true" style="font-size:14px;"></i> ${a.inOffice?'Available in office':'Sell in office'}</button>
         </div>
         ${(a.url||a.site||a.inOffice||amazonBuyUrl(a))?`<button onclick="event.stopPropagation();openBuyOptionsP('${a.id}')" draggable="false" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:5px 12px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;flex-shrink:0;">Buy</button>`:''}
@@ -16408,8 +16533,8 @@ function renderSessionSummary(id){
         <div style="font-size:12px;font-weight:600;color:var(--p-mut);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;">Why you recommend this</div>
         <textarea onmousedown="event.stopPropagation()" oninput="_setRecReason('${id}','${a.id}',this.value)" placeholder="Add a note ${CL[id]?CL[id].name.split(' ')[0]:'they'} will see…" rows="2" style="width:100%;background:transparent;border:none;resize:none;color:var(--p-mut);font-size:16px;line-height:1.5;font-family:inherit;outline:none;box-sizing:border-box;padding:0;">${_recReason(id,a.id).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea>
       </div>
-      </div>`;}).join('')}
-      ${(clientRecs[id]||[]).length>1?`<div style="font-size:14px;color:var(--p-mut);margin-top:8px;">Drag, or use ▲ ▼, to set the order ${CL[id]?CL[id].name.split(' ')[0]:'they'} sees.</div>`:''}
+      </div>`;}).join('')}</div>
+      ${(clientRecs[id]||[]).length>1?`<div style="font-size:14px;color:var(--p-mut);margin-top:8px;">Drag the dots to set the order ${_fileEsc(CL[id]?CL[id].name.split(' ')[0]:'they')} sees.</div>`:''}
     </div>`:''}
 
     ${summaryToggles.guides?`<div style="padding:14px 16px;border-bottom:1px solid var(--p-line);">
@@ -20499,7 +20624,7 @@ function renderSitePage(){
       <div style="flex:1;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);margin-bottom:6px;">Cover photo</div>
       <button class="btng" style="padding:7px 12px;font-size:14px;" onclick="_sitePickPhotos('cover')">${c.coverId?'Change':'Add cover photo'}</button></div></div>`)}
     ${card(`<div style="font-size:16px;font-weight:500;color:var(--p-ink);margin-bottom:10px;">Portfolio <span style="color:var(--p-mut);font-weight:400;font-size:14px;">${pf.length} photo${pf.length===1?'':'s'}</span></div>
-      ${pf.length?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">${pf.map((p,i)=>thumb(p,`<button onclick="_sitePfRemove('${p.id}')" aria-label="Remove photo ${i+1}" style="position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;"><i class="ti ti-x"></i></button>${i>0?`<button onclick="_sitePfMove('${p.id}',-1)" aria-label="Move photo ${i+1} earlier" style="position:absolute;bottom:4px;left:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;"><i class="ti ti-arrow-left"></i></button>`:''}`)).join('')}</div>`:''}
+      ${pf.length?`<div data-sort="sitepf" data-sort-axis="xy" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">${pf.map((p,i)=>`<div data-sort-item data-sort-i="${(c.portfolio||[]).indexOf(p.id)}" style="border-radius:10px;">${thumb(p,`<button onclick="_sitePfRemove('${p.id}')" aria-label="Remove photo ${i+1}" style="position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;"><i class="ti ti-x"></i></button>${pf.length>1?_sortGrip('Reorder photo '+(i+1),'sc-grip-dark','position:absolute;bottom:4px;left:4px;'):''}`)}</div>`).join('')}</div>${pf.length>1?'<div style="font-size:13px;color:var(--p-mut);margin:-4px 0 10px;">Drag the dots to set the order.</div>':''}`:''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btnp" style="flex:1;border-radius:8px;justify-content:center;" onclick="_sitePickPhotos()"><i class="ti ti-photo-plus"></i> From my phone</button>
         <button class="btng" style="flex:1;" onclick="_siteFromClients()"><i class="ti ti-users"></i> From client photos</button>
@@ -20541,12 +20666,11 @@ function renderSitePage(){
       :ig.available?`<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-bottom:10px;">Works with an Instagram <b>Business</b> or <b>Creator</b> account. To switch (free, about a minute): in Instagram, go to Settings, then Account type and tools. You can sign in with Instagram or Facebook.</div><button class="btnp" style="width:100%;border-radius:8px;justify-content:center;" onclick="_siteIgConnect()"><i class="ti ti-link"></i> Connect Instagram</button>`
       :`<div style="font-size:15px;color:var(--p-mut);line-height:1.5;">Showing your posts is coming soon. ${handle?'Until then your page has a button to your Instagram, @'+_fileEsc(handle)+'.':'Until then, add your Instagram name in Business info and your page links to it.'}</div>${handle?'':`<button class="btng" style="padding:7px 12px;font-size:14px;margin-top:10px;" onclick="nav('biz-info')">Add my Instagram</button>`}`)}
 
-    ${h('9. What shows, and in what order','Turn parts on or off. Anything empty is hidden on its own.')}
-    ${card(secs.map((s,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:${i<secs.length-1?'1px solid var(--p-line2)':'0'};">
+    ${h('9. What shows, and in what order','Drag the dots to change the order. Turn parts on or off. Anything empty is hidden on its own.')}
+    ${card('<div data-sort="sitesec">'+secs.map((s,i)=>`<div data-sort-item data-sort-i="${i}" style="display:flex;align-items:center;gap:8px;padding:8px 14px 8px 6px;border-bottom:${i<secs.length-1?'1px solid var(--p-line2)':'0'};">
+      ${secs.length>1?_sortGrip('Reorder '+(secLbl[s.id]||s.id)):''}
       <div style="flex:1;font-size:15px;color:var(--p-ink);">${_fileEsc(secLbl[s.id]||s.id)}</div>
-      <button onclick="_siteSecMove(${i},-1)" ${i===0?'disabled':''} aria-label="Move ${_fileEsc(secLbl[s.id]||s.id)} up" style="background:none;border:0;cursor:pointer;color:var(--p-mut);font-size:20px;padding:6px;opacity:${i===0?.3:1};"><i class="ti ti-arrow-up"></i></button>
-      <button onclick="_siteSecMove(${i},1)" ${i===secs.length-1?'disabled':''} aria-label="Move ${_fileEsc(secLbl[s.id]||s.id)} down" style="background:none;border:0;cursor:pointer;color:var(--p-mut);font-size:20px;padding:6px;opacity:${i===secs.length-1?.3:1};"><i class="ti ti-arrow-down"></i></button>
-      ${togBtn(!!s.on,`_siteSecToggle(${i})`,'Show '+(secLbl[s.id]||s.id))}</div>`).join(''),0)}
+      ${togBtn(!!s.on,`_siteSecToggle(${i})`,'Show '+(secLbl[s.id]||s.id))}</div>`).join('')+'</div>',0)}
 
     ${h('10. Contact & policies','')}
     ${card([['showAddress','Show my address and a directions button',(bizInfo&&bizInfo.address)?'':'Add your address in Business info first.'],['showPhone','Show my phone number',(bizInfo&&bizInfo.phone)?'':'Add your phone in Business info first.'],['showEmail','Show my email',(bizInfo&&bizInfo.email)?'':'']].map(r=>`<div style="display:flex;align-items:center;gap:11px;padding:8px 0;"><div style="flex:1;"><div style="font-size:15px;color:var(--p-ink);">${r[1]}</div>${r[2]?`<div style="font-size:13px;color:var(--p-mut);">${r[2]}</div>`:''}</div>${togBtn(r[0]==='showAddress'?c.showAddress!==false:!!c[r[0]],`_siteSet('${r[0]}',!(${r[0]==='showAddress'?"_site.cfg.showAddress!==false":"_site.cfg."+r[0]}))`,r[1])}</div>`).join('')
@@ -21374,15 +21498,15 @@ function renderBookingLink(){
       const _mLbl=function(m){const h=Math.floor(m/60),r=m%60;return h?(h+(h===1?' hr':' hrs')+(r?' '+r+' min':'')):(m+' min');};
       const _mBase=[0,10,15,20,30,45,60,75,90,105,120,135,150,165,180,210,240];
       const _mList=function(cur){const a=_mBase.slice();if(cur>0&&a.indexOf(cur)<0){a.push(cur);a.sort(function(x,y){return x-y;});}return a.map(function(m){return [m,m?_mLbl(m):'Default'];}).concat([[-1,'Other length\u2026']]);};
-      return `<div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;overflow:hidden;margin-bottom:10px;">
-      ${list.map(function(sv,i){return `<div style="padding:11px 12px;${i<list.length-1?'border-bottom:1px solid var(--p-line2);':''}">
-        <div style="display:flex;align-items:center;gap:10px;">
+      return `<div ${own?'data-sort="booksvc" ':''}style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;overflow:hidden;margin-bottom:10px;">
+      ${list.map(function(sv,i){return `<div data-sort-item data-sort-i="${i}" style="padding:11px 12px 11px ${own&&list.length>1?4:12}px;${i<list.length-1?'border-bottom:1px solid var(--p-line2);':''}">
+        <div style="display:flex;align-items:center;gap:${own&&list.length>1?6:10}px;">
+          ${own&&list.length>1?_sortGrip('Reorder '+sv.name):''}
           <div style="flex:1;min-width:0;font-size:16px;color:var(--p-ink);">${_fileEsc(sv.name)}</div>
           ${_consultSlug?`<button onclick="_bookSvcLink(${i})" aria-label="Copy the booking link for ${_jsAttr(sv.name)}" title="Copy this service's link" style="border:none;background:none;color:var(--accent-strong);cursor:pointer;font-size:18px;flex-shrink:0;padding:2px 4px;"><i class="ti ti-link"></i></button>`:''}
           ${own?`<select onchange="_bookSvcMins(${i},this.value)" aria-label="How long ${_jsAttr(sv.name)} takes" style="background:var(--p-bg);border:1px solid var(--p-line-ctl);border-radius:8px;padding:7px 5px;font-size:16px;color:var(--p-ink);font-family:inherit;flex-shrink:0;">
             ${_mList(sv.mins||0).map(function(m){return '<option value="'+m[0]+'"'+(((sv.mins||0)===m[0])?' selected':'')+'>'+m[1]+'</option>';}).join('')}
           </select>
-          ${list.length>1?`<span style="display:flex;flex-direction:column;flex-shrink:0;"><button onclick="_bookSvcMove(${i},-1)" ${i===0?'disabled':''} aria-label="Move ${_jsAttr(sv.name)} up" style="border:none;background:none;color:var(--p-mut);cursor:pointer;font-size:15px;padding:0 4px;line-height:1;${i===0?'opacity:.3;':''}"><i class="ti ti-chevron-up"></i></button><button onclick="_bookSvcMove(${i},1)" ${i===list.length-1?'disabled':''} aria-label="Move ${_jsAttr(sv.name)} down" style="border:none;background:none;color:var(--p-mut);cursor:pointer;font-size:15px;padding:0 4px;line-height:1;${i===list.length-1?'opacity:.3;':''}"><i class="ti ti-chevron-down"></i></button></span>`:''}
           <button onclick="_bookSvcRemove(${i})" aria-label="Remove ${_jsAttr(sv.name)}" style="border:none;background:none;color:var(--p-mut);cursor:pointer;font-size:18px;flex-shrink:0;padding:2px 4px;"><i class="ti ti-x"></i></button>`
           :`<span style="font-size:14px;color:var(--p-mut);flex-shrink:0;">${bookCfg.slotMins} min</span>`}
         </div>
@@ -22358,22 +22482,19 @@ function _vcTypeEditorSheet(cid){
   const askFmt=function(i){
     const t=_vcAskTypeOf(i),ty=d.askTypes[i]||{};
     const list=function(key,hint){return '<textarea data-vc-list="'+key+'" aria-label="'+esc(hint)+'" oninput="_vcTypeSetAskList('+i+',\''+key+'\',this.value)" rows="3" placeholder="One per line…" class="fi" style="margin:6px 0 0;resize:vertical;line-height:1.5;">'+esc((ty[key]||[]).join('\n'))+'</textarea><div style="font-size:13px;color:var(--p-mut);margin-top:3px;">'+esc(hint)+'</div>';};
-    return '<div style="margin:0 0 10px 26px;">'
+    return '<div style="margin:0 0 10px '+(asks.length>1?56:26)+'px;">'
       +'<select aria-label="Question type" data-vc-type="'+i+'" onchange="_vcTypeSetAskType(\''+esc(cid)+'\','+i+',this.value)" style="background:var(--p-surf);border:1px solid var(--p-line-ctl);border-radius:8px;padding:5px 8px;font-size:16px;color:var(--p-mut);font-family:inherit;">'+_formTypeOptions(t)+'</select>'
       +((t==='Single select'||t==='Multiple choice')?list('options','Answer choices, one per line · '+(t==='Single select'?'they pick one':'they can pick several')):'')
       +(t==='Contraindications'?list('items','One per line · anything they check is flagged for you'):'')
       +'</div>';
   };
   const askRows=asks.map(function(q,i){
-    return '<div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:6px;">'
+    return '<div data-sort-item data-sort-i="'+i+'"><div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:6px;">'
+      +(asks.length>1?_sortGrip('Reorder question '+(i+1),'','margin-top:1px;'):'')
       +'<span style="flex-shrink:0;width:20px;height:20px;border-radius:50%;background:var(--accent-tint);color:var(--accent-strong);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:9px;">'+(i+1)+'</span>'
       +'<textarea oninput="_vcTypeSetAsk('+i+',this.value)" rows="2" placeholder="e.g. What are you using now, morning and night?" class="fi" style="flex:1;margin:0;resize:none;line-height:1.45;">'+esc(q)+'</textarea>'
-      +'<span style="display:flex;flex-direction:column;gap:1px;flex-shrink:0;">'
-      +'<button onclick="_vcTypeMoveAsk(\''+esc(cid)+'\','+i+',-1)" aria-label="Move up" '+(i===0?'disabled':'')+' style="background:none;border:none;color:var(--p-mut);cursor:pointer;padding:2px 4px;opacity:'+(i===0?'.3':'1')+';"><i class="ti ti-chevron-up" style="font-size:14px;"></i></button>'
-      +'<button onclick="_vcTypeMoveAsk(\''+esc(cid)+'\','+i+',1)" aria-label="Move down" '+(i===asks.length-1?'disabled':'')+' style="background:none;border:none;color:var(--p-mut);cursor:pointer;padding:2px 4px;opacity:'+(i===asks.length-1?'.3':'1')+';"><i class="ti ti-chevron-down" style="font-size:14px;"></i></button>'
-      +'</span>'
       +'<button onclick="_vcTypeRemoveAsk(\''+esc(cid)+'\','+i+')" aria-label="Remove this question" style="background:none;border:none;color:var(--p-mut);cursor:pointer;padding:4px;margin-top:7px;flex-shrink:0;"><i class="ti ti-x" style="font-size:15px;"></i></button>'
-      +'</div>'+askFmt(i);
+      +'</div>'+askFmt(i)+'</div>';
   }).join('');
   const photoRows=d.photoLabels.map(function(l,i){
     return '<div style="display:flex;gap:7px;align-items:center;margin-bottom:6px;">'
@@ -22398,7 +22519,7 @@ function _vcTypeEditorSheet(cid){
     +'<span style="font-size:14px;color:var(--p-mut);display:block;margin-top:2px;line-height:1.5;">They choose face, body or both, then tick the areas (hands, back, legs and more). Each area gets a whole-area photo and a close-up, with tips for that spot. The face photos above stay as they are.</span></span></label>'
     +'<div style="font-size:14px;font-weight:600;color:var(--p-mut);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Questions to ask</div>'
     +'<div style="font-size:14px;color:var(--p-mut);line-height:1.5;margin-bottom:8px;">They answer these in their app before it reaches you. Reword any of them, change the order, or take one out \u2014 it is saved for every client you send this to.</div>'
-    +askRows
+    +'<div data-sort="vcask" data-sort-a="'+esc(cid)+'">'+askRows+'</div>'
     +'<button onclick="_vcTypeAddAsk(\''+esc(cid)+'\')" style="width:100%;background:none;border:1px dashed var(--p-line-ctl);border-radius:10px;padding:9px;font-size:16px;color:var(--accent-strong);cursor:pointer;font-family:inherit;margin-bottom:6px;"><i class="ti ti-plus"></i> Add a question</button>'
     +((typeof _vcProductQuestions==='function'&&d.kind==='product')?'<button onclick="_vcTypeResetAsk(\''+esc(cid)+'\')" style="width:100%;background:none;border:none;color:var(--p-mut);font-size:14px;cursor:pointer;font-family:inherit;padding:4px;margin-bottom:12px;">Put the suggested questions back</button>':'<div style="height:8px;"></div>')
     +'<button onclick="_vcTypeSave(\''+esc(cid)+'\')" class="btnp" style="border-radius:12px;padding:12px;margin-bottom:8px;"><i class="ti ti-check"></i> Save</button>'
@@ -25359,12 +25480,12 @@ function renderFormFolders(){
   const btn=(icon,label,on,extra)=>`<button onclick="${on}" aria-label="${label}" title="${label}" style="border:1px solid var(--p-line-ctl);background:var(--surf1);border-radius:8px;width:34px;height:32px;cursor:pointer;color:var(--p-mut2);flex-shrink:0;${extra||''}"><i class="ti ${icon}" aria-hidden="true" style="font-size:16px;"></i></button>`;
   const folderBlock=(f,sub,i,n)=>`<div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;padding:11px 12px;margin:0 0 9px ${sub?'22px':'0'};">
     <div style="display:flex;align-items:center;gap:6px;">
+      ${n>1?_sortGrip('Reorder '+f.name,'','margin-left:-6px;'):''}
       <i class="ti ${sub?'ti-folder':'ti-folders'}" aria-hidden="true" style="font-size:18px;color:var(--accent-strong);flex-shrink:0;"></i>
       <div style="flex:1;min-width:0;font-size:16px;font-weight:${sub?600:700};color:var(--p-ink);overflow-wrap:anywhere;">${_fileEsc(f.name)}</div>
-      ${i>0?btn('ti-arrow-up','Move up',`_ffMove('${f.id}',-1)`):''}${i<n-1?btn('ti-arrow-down','Move down',`_ffMove('${f.id}',1)`):''}
       ${btn('ti-pencil','Rename',`_ffRename('${f.id}')`)}${btn('ti-trash','Delete',`_ffDelete('${f.id}')`,'color:var(--p-red);')}
     </div>
-    <div style="margin-top:6px;">${_ffForms(f,known).map((fid,k,arr)=>`<div style="display:flex;align-items:center;gap:6px;padding:5px 0 5px 26px;"><span style="flex:1;min-width:0;font-size:16px;color:var(--p-mut2);">${_fileEsc(known[fid])}</span>${k>0?btn('ti-chevron-up','Move form up',`_ffFormMove('${f.id}','${fid}',-1)`):''}${k<arr.length-1?btn('ti-chevron-down','Move form down',`_ffFormMove('${f.id}','${fid}',1)`):''}</div>`).join('')}</div>
+    <div style="margin-top:6px;" data-sort="ffforms" data-sort-a="${_fileEsc(f.id)}">${_ffForms(f,known).map((fid,k,arr)=>`<div data-sort-item data-sort-i="${(f.formIds||[]).indexOf(fid)}" style="display:flex;align-items:center;gap:6px;padding:2px 0 2px ${arr.length>1?2:26}px;min-height:36px;">${arr.length>1?_sortGrip('Reorder '+known[fid]):''}<span style="flex:1;min-width:0;font-size:16px;color:var(--p-mut2);">${_fileEsc(known[fid])}</span></div>`).join('')}</div>
     <div style="display:flex;gap:8px;margin-top:6px;padding-left:26px;flex-wrap:wrap;">
       <button onclick="_ffAddForms('${f.id}')" style="border:none;background:none;color:var(--accent-strong);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;padding:4px 0;"><i class="ti ti-plus" aria-hidden="true"></i> Add forms</button>
       ${sub?'':`<button onclick="_ffAdd('${f.id}')" style="border:none;background:none;color:var(--accent-strong);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;padding:4px 0;margin-left:10px;"><i class="ti ti-folder-plus" aria-hidden="true"></i> Add a folder inside</button>`}
@@ -25372,8 +25493,8 @@ function renderFormFolders(){
   </div>`;
   const tops=_ffKids('');
   S.innerHTML=`<div style="padding:14px 16px 20px;">
-    <div style="font-size:16px;color:var(--p-mut);line-height:1.55;margin-bottom:14px;">Group your forms under your own headings, with folders inside them. They show this way in your Forms list and when you send forms to a client.</div>
-    ${tops.length?tops.map((t,i)=>folderBlock(t,false,i,tops.length)+_ffKids(t.id).map((k,j,a)=>folderBlock(k,true,j,a.length)).join('')).join(''):`<div style="background:var(--surf2);border:1px dashed var(--p-line);border-radius:12px;padding:20px 16px;text-align:center;color:var(--p-mut);font-size:16px;line-height:1.5;margin-bottom:12px;">No headings yet. Start with one for each kind of service you offer.</div>`}
+    <div style="font-size:16px;color:var(--p-mut);line-height:1.55;margin-bottom:14px;">Group your forms under your own headings, with folders inside them. They show this way in your Forms list and when you send forms to a client. Drag the dots to change the order.</div>
+    ${tops.length?'<div data-sort="ffkids" data-sort-a="">'+tops.map((t,i)=>{const kids=_ffKids(t.id);return `<div data-sort-item data-sort-i="${i}">`+folderBlock(t,false,i,tops.length)+(kids.length?`<div data-sort="ffkids" data-sort-a="${_fileEsc(t.id)}">`+kids.map((k,j,a)=>`<div data-sort-item data-sort-i="${j}">`+folderBlock(k,true,j,a.length)+'</div>').join('')+'</div>':'')+'</div>';}).join('')+'</div>':`<div style="background:var(--surf2);border:1px dashed var(--p-line);border-radius:12px;padding:20px 16px;text-align:center;color:var(--p-mut);font-size:16px;line-height:1.5;margin-bottom:12px;">No headings yet. Start with one for each kind of service you offer.</div>`}
     <button class="btnp" style="border-radius:12px;margin-top:6px;" onclick="_ffAdd('')"><i class="ti ti-plus"></i> New heading</button>
   </div>`;
 }
@@ -25613,12 +25734,9 @@ function _qRowHTML(q){
   const items=q.items&&q.items.length?JSON.stringify(q.items).replace(/'/g,'&#39;'):'[]';
   const label=(q.label||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
   const isContra=q.type==='Contraindications';
-  return `<div class="qrow" data-qid="${q.id}" data-options='${opts}' data-items='${items}' style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin-bottom:8px;">
+  return `<div class="qrow" data-sort-item data-qid="${q.id}" data-options='${opts}' data-items='${items}' style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin-bottom:8px;">
     <div style="padding:10px 12px;display:flex;align-items:flex-start;gap:8px;">
-      ${q.type==='Signature'?`<i class="ti ti-writing" aria-hidden="true" title="Signature is always last" style="font-size:16px;color:var(--p-mut);flex-shrink:0;margin-top:2px;"></i>`:`<div style="display:flex;flex-direction:column;flex-shrink:0;margin-top:1px;">
-        <button type="button" onclick="_moveFormQ(this,-1)" aria-label="Move question up" style="border:none;background:none;cursor:pointer;padding:0 2px;line-height:1;color:var(--p-mut);"><i class="ti ti-chevron-up" style="font-size:16px;"></i></button>
-        <button type="button" onclick="_moveFormQ(this,1)" aria-label="Move question down" style="border:none;background:none;cursor:pointer;padding:0 2px;line-height:1;color:var(--p-mut);"><i class="ti ti-chevron-down" style="font-size:16px;"></i></button>
-      </div>`}
+      ${q.type==='Signature'?`<i class="ti ti-writing" aria-hidden="true" title="Signature is always last" style="font-size:16px;color:var(--p-mut);flex-shrink:0;margin-top:2px;"></i>`:_sortGrip('Reorder question','','margin:-8px -4px -8px -6px;')}
       <textarea class="q-label" rows="1" oninput="this.style.borderBottom='';this.style.height='auto';this.style.height=this.scrollHeight+'px';" placeholder="Question label (required)" style="flex:1;min-width:0;border:none;border-bottom:1px solid transparent;background:none;font-size:16px;font-weight:500;color:var(--p-ink);outline:none;font-family:inherit;padding:0 0 2px;resize:none;overflow:hidden;line-height:1.45;">${label}</textarea>
       <button onclick="this.closest('.qrow').remove()" class="icon-btn" aria-label="Delete question" style="margin-top:1px;"><i class="ti ti-trash" aria-hidden="true" style="color:var(--p-red);font-size:16px;"></i></button>
     </div>
@@ -25691,7 +25809,7 @@ function renderFormBuilder(tid){
     <button id="ai-form-btn" onclick="aiSuggestForm('${tid}',this)" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:7px 12px;font-size:16px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;">Suggest</button>
   </div>`:''}
   <div style="margin:0 16px 10px;font-size:14px;color:var(--p-mut);line-height:1.45;">Tip: type <b style="color:var(--p-ink);">{business}</b>, <b style="color:var(--p-ink);">{phone}</b> or <b style="color:var(--p-ink);">{email}</b> in any question and it fills in from Settings &gt; Business info.</div>
-  <div id="qlist" style="padding:0 16px;">
+  <div id="qlist" data-sort="dom" style="padding:0 16px;">
     ${_orderedFormQs(tmpl.qs).map(q=>_qRowHTML(q)).join('')}
   </div>
   <button onclick="addFormQ()" style="width:calc(100% - 32px);margin:0 16px 12px;border:1.5px dashed var(--p-line-ctl);border-radius:12px;padding:12px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;color:var(--p-mut);background:none;cursor:pointer;"><i class="ti ti-plus"></i> Add a question</button>
@@ -29800,21 +29918,21 @@ function _cbRefreshLessonSummaries(){
 function _cbRenderLessons(){
   const wrap=document.getElementById('cb-lessons');if(!wrap)return;
   const d=window._cbDraft||{lessons:[]};
+  wrap.setAttribute('data-sort','cblessons');
   wrap.innerHTML=d.lessons.map((l,i)=>{
     const files=Array.isArray(l.files)?l.files:[];
     const open=_cbIsOpen(l,i);
     const stop='event.stopPropagation();';
-    return `<div class="cb-lesson" ondragover="_cbLessonDragOver(event,${i})" ondragleave="_cbFileDragLeave(event)" ondrop="_cbLessonDrop(event,${i})" style="background:var(--surf1);border:1px solid var(--p-line);border-radius:12px;padding:${open?'12px':'9px 12px'};margin-bottom:${open?'10px':'7px'};">
+    return `<div class="cb-lesson" data-sort-item data-sort-i="${i}" data-sort="cbfiles" data-sort-a="${i}" style="background:var(--surf1);border:1px solid var(--p-line);border-radius:12px;padding:${open?'12px':'9px 12px'};margin-bottom:${open?'10px':'7px'};">
       <div class="cbl-head" onclick="_cbToggleLesson(${i})" style="display:flex;align-items:center;gap:9px;cursor:pointer;${open?'margin-bottom:10px;':''}">
-        <div class="snum" draggable="true" title="Drag to reorder this lesson" style="cursor:grab;" ondragstart="${stop}_cbLessonDragStart(event,${i})" ondragend="_cbFileDragEnd(event)" onclick="${stop}">${i+1}</div>
+        ${d.lessons.length>1?_sortGrip('Reorder lesson '+(i+1),'','margin:-6px -4px -6px -6px;'):''}
+        <div class="snum">${i+1}</div>
         <div style="flex:1;min-width:0;">
           ${open
             ? `<div style="font-size:14px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--p-mut);">Lesson ${i+1}</div>`
             : `<div class="cbl-name" style="font-size:16px;color:${(l.title||'').trim()?'var(--p-ink)':'var(--p-mut)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${_fileEsc((l.title||'').trim()||'Untitled lesson')}</div>
                <div class="cbl-sum" style="font-size:14px;color:var(--p-mut);margin-top:1px;">${_fileEsc(_cbLessonSummary(l))}</div>`}
         </div>
-        <button onclick="${stop}_cbMoveLesson(${i},-1)" aria-label="Move lesson up" ${i===0?'disabled':''} style="border:none;background:none;color:${i===0?'var(--p-line3)':'var(--p-mut)'};cursor:${i===0?'default':'pointer'};padding:3px;flex-shrink:0;"><i class="ti ti-chevron-up" style="font-size:16px;"></i></button>
-        <button onclick="${stop}_cbMoveLesson(${i},1)" aria-label="Move lesson down" ${i===d.lessons.length-1?'disabled':''} style="border:none;background:none;color:${i===d.lessons.length-1?'var(--p-line3)':'var(--p-mut)'};cursor:${i===d.lessons.length-1?'default':'pointer'};padding:3px;flex-shrink:0;"><i class="ti ti-chevron-down" style="font-size:16px;"></i></button>
         <button onclick="${stop}_cbRemoveLesson(${i})" aria-label="Delete lesson" style="border:none;background:none;color:var(--p-red);cursor:pointer;padding:3px;flex-shrink:0;"><i class="ti ti-trash" style="font-size:16px;"></i></button>
         <i class="ti ti-chevron-${open?'up':'down'}" aria-hidden="true" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i>
       </div>
@@ -29825,7 +29943,7 @@ function _cbRenderLessons(){
       <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;"><i class="ti ti-link" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i><input class="cbl-doc" aria-label="Worksheet or document link" value="${_jsAttr(l.docUrl||'')}" placeholder="Worksheet / document link (Drive, Dropbox…)" style="flex:1;min-width:0;background:var(--p-surf);border:1px solid var(--p-line-ctl);border-radius:8px;padding:7px 10px;font-size:16px;color:var(--p-ink);font-family:inherit;outline:none;"></div>
       <div style="font-size:14px;color:var(--p-mut);margin-bottom:8px;line-height:1.5;">Tip: for worksheets over 3MB, upload to Google Drive / Dropbox and paste the share link here — any size, no limit.</div>
       ${files.length>1?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;"><span style="font-size:14px;color:var(--p-mut);">${files.length} files · clients see them in this order</span><button type="button" onclick="_cbSortLessonFiles(${i})" style="border:none;background:var(--accent-tint);color:var(--accent-strong);border-radius:8px;padding:5px 9px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:4px;"><i class="ti ti-sort-ascending-letters" style="font-size:16px;"></i> Sort by name</button></div>`:''}
-      ${files.map((f,fi)=>`<div class="cbf-row" draggable="true" ondragstart="_cbFileDragStart(event,${i},${fi})" ondragover="_cbFileDragOver(event,${i},${fi})" ondragleave="_cbFileDragLeave(event)" ondrop="_cbFileDrop(event,${i},${fi})" ondragend="_cbFileDragEnd(event)" style="display:flex;align-items:center;gap:6px;background:var(--p-surf);border:1px solid var(--p-line);border-radius:8px;padding:7px 8px;margin-bottom:6px;cursor:grab;"><span title="Drag to reorder" style="width:20px;height:20px;border-radius:50%;background:var(--p-surf2);color:var(--p-mut);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0;">${fi+1}</span><span style="flex:1;min-width:0;font-size:16px;color:var(--p-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_fileEsc(f.fileName||'Attached file')}</span>${_cbFileStateHTML(_cbFileKey(f))}<button type="button" onclick="_cbMoveLessonFile(${i},${fi},-1)" aria-label="Move file up" ${fi===0?'disabled':''} style="border:none;background:none;color:${fi===0?'var(--p-line3)':'var(--p-mut)'};cursor:${fi===0?'default':'pointer'};padding:2px 3px;flex-shrink:0;"><i class="ti ti-chevron-up" style="font-size:16px;"></i></button><button type="button" onclick="_cbMoveLessonFile(${i},${fi},1)" aria-label="Move file down" ${fi===files.length-1?'disabled':''} style="border:none;background:none;color:${fi===files.length-1?'var(--p-line3)':'var(--p-mut)'};cursor:${fi===files.length-1?'default':'pointer'};padding:2px 3px;flex-shrink:0;"><i class="ti ti-chevron-down" style="font-size:16px;"></i></button><button type="button" onclick="_cbRemoveLessonFile(${i},${fi})" style="border:none;background:none;color:var(--p-red);font-size:16px;cursor:pointer;font-family:inherit;flex-shrink:0;padding-left:2px;">Remove</button></div>`).join('')}
+      ${files.map((f,fi)=>`<div class="cbf-row" data-sort-item data-sort-i="${fi}" style="display:flex;align-items:center;gap:6px;background:var(--p-surf);border:1px solid var(--p-line);border-radius:8px;padding:${files.length>1?'1px 8px 1px 2px':'7px 8px'};margin-bottom:6px;">${files.length>1?_sortGrip('Reorder '+(f.fileName||'file')):''}<span style="width:20px;height:20px;border-radius:50%;background:var(--p-surf2);color:var(--p-mut);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0;">${fi+1}</span><span style="flex:1;min-width:0;font-size:16px;color:var(--p-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_fileEsc(f.fileName||'Attached file')}</span>${_cbFileStateHTML(_cbFileKey(f))}<button type="button" onclick="_cbRemoveLessonFile(${i},${fi})" style="border:none;background:none;color:var(--p-red);font-size:16px;cursor:pointer;font-family:inherit;flex-shrink:0;padding-left:2px;">Remove</button></div>`).join('')}
       <label for="cbl-file-${i}" style="display:inline-flex;align-items:center;gap:6px;font-size:16px;color:var(--accent-strong);cursor:pointer;"><i class="ti ti-file-upload" style="font-size:16px;"></i> ${files.length?'Add another file':'Attach files (PDF, image, doc)'}<input type="file" id="cbl-file-${i}" accept="application/pdf,image/*,.pdf,.doc,.docx,.txt,.csv" multiple style="display:none;" onchange="_cbPickLessonFile(${i},this)"></label>`}
     </div>`;
   }).join('');
@@ -29851,68 +29969,15 @@ function _cbPickLessonFile(i,input){
     r.readAsDataURL(f);
   });
 }
-// ── Drag to reorder ───────────────────────────────────────────────────────────────────────────
-// Dragging is how anyone expects to reorder a list, and on a seven-worksheet lesson it beats tapping
-// an arrow six times. The up/down buttons stay: HTML5 drag doesn't work in iOS Safari, so on a phone
-// the arrows are the only thing that does.
-//
-// A drop only ever moves a file WITHIN its own lesson (and a lesson within the course). Dragging an
-// attachment onto a different lesson would mean re-keying its stored bytes to that lesson's id, so
-// it is refused rather than half-done.
-let _cbDrag=null;
-function _cbDragClear(){
-  try{[].slice.call(document.querySelectorAll('#cb-lessons .cbf-row, #cb-lessons .cb-lesson')).forEach(function(el){
-    el.style.outline='';el.style.outlineOffset='';el.style.opacity='';
-  });}catch(e){}
-}
-function _cbFileDragStart(e,li,fi){
-  // Don't start a drag from Remove or the arrows — those are taps, not handles.
-  try{if(e.target&&e.target.closest&&e.target.closest('button')){e.preventDefault();return;}}catch(x){}
-  _cbDrag={kind:'file',li:li,fi:fi};
-  try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','f'+li+':'+fi);}catch(x){}
-  try{e.currentTarget.style.opacity='.4';}catch(x){}
-}
-function _cbLessonDragStart(e,li){
-  _cbDrag={kind:'lesson',li:li};
-  try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','l'+li);}catch(x){}
-  try{const row=e.currentTarget.closest('.cb-lesson');if(row)row.style.opacity='.4';}catch(x){}
-}
-function _cbFileDragOver(e,li,fi){
-  if(!_cbDrag||_cbDrag.kind!=='file'||_cbDrag.li!==li)return;   // same lesson only
-  e.preventDefault();e.stopPropagation();
-  try{e.dataTransfer.dropEffect='move';}catch(x){}
-  try{e.currentTarget.style.outline='2px solid var(--accent)';e.currentTarget.style.outlineOffset='1px';}catch(x){}
-}
-function _cbLessonDragOver(e,li){
-  if(!_cbDrag||_cbDrag.kind!=='lesson')return;
-  e.preventDefault();
-  try{e.dataTransfer.dropEffect='move';}catch(x){}
-  try{e.currentTarget.style.outline='2px solid var(--accent)';e.currentTarget.style.outlineOffset='1px';}catch(x){}
-}
-function _cbFileDragLeave(e){try{e.currentTarget.style.outline='';e.currentTarget.style.outlineOffset='';}catch(x){}}
-function _cbFileDragEnd(){_cbDrag=null;_cbDragClear();}
+// ── Reorder lessons and files ─────────────────────────────────────────────────────────────────
+// Both use the shared drag grip (_sortGrip / _SORT.cblessons and _SORT.cbfiles, 2026-12-17), which
+// works with a finger on iPhone; the HTML5 drag that used to be here never did. A drop only ever moves a
+// file WITHIN its own lesson: dragging an attachment onto a different lesson would mean re-keying its
+// stored bytes to that lesson's id, so the grip only reorders inside the lesson it is in.
 function _cbMoveWithin(arr,from,to){
   if(from===to||from<0||from>=arr.length||to<0||to>=arr.length)return false;
   arr.splice(to,0,arr.splice(from,1)[0]);
   return true;
-}
-function _cbFileDrop(e,li,fi){
-  e.preventDefault();e.stopPropagation();
-  const d=_cbDrag;_cbDrag=null;_cbDragClear();
-  if(!d||d.kind!=='file'||d.li!==li)return;
-  _cbSyncFromDOM();
-  const l=window._cbDraft&&window._cbDraft.lessons[li];
-  if(l&&Array.isArray(l.files))_cbMoveWithin(l.files,d.fi,fi);
-  _cbRenderLessons();_cbTouch();
-}
-function _cbLessonDrop(e,li){
-  e.preventDefault();
-  const d=_cbDrag;_cbDrag=null;_cbDragClear();
-  if(!d||d.kind!=='lesson')return;
-  _cbSyncFromDOM();
-  const a=window._cbDraft&&window._cbDraft.lessons;
-  if(Array.isArray(a))_cbMoveWithin(a,d.li,li);
-  _cbRenderLessons();_cbTouch();
 }
 // Attachment order IS the order a client reads them in, so it has to be editable. Recovering a
 // course put every file back on the right lesson but in whatever order the device happened to hold
