@@ -31,7 +31,7 @@ T.check('typed review notes survive tapping Keep/Change/Stop', a.afterVerdict ==
 const bb = await P.p.evaluate(async () => {
   nav('virtual-client', 'c1'); await new Promise(r => setTimeout(r, 200));
   document.getElementById('vc-review-notes').value = '';
-  const top = Array.from(document.querySelectorAll('#S button')).find(x => x.textContent.trim() === 'Send review');
+  const top = Array.from(document.querySelectorAll('#S button')).find(x => /^Send review/.test(x.textContent.trim()))   // one Send review since 2026-12-17 (the top copy was removed);
   top.click(); await new Promise(r => setTimeout(r, 200));
   return { stillOnReview: !!document.getElementById('virtual-client-screen'), status: _vcStatus('c1') };
 });

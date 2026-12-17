@@ -30,7 +30,8 @@ for (const [size, vp] of [['phone', { width: 390, height: 844 }], ['mac', { widt
   t = await txt(() => { selectedProfessions.length = 0; selectedProfessions.push(allProfessions[0].id); nav('profession-settings'); });
   const nm = await p.evaluate(() => allProfessions[0].name);
   ok(/set up for these kinds of work/.test(t) && t.includes(nm) && !/haven.t picked/.test(t), `D ${size}: a picked profession is listed (${nm})`);
-  ok(/merged workspace/i.test(t) && /Add another profession/.test(t) && !/Pick my kind of work/.test(t), `F ${size}: with one picked, the merged workspace and Add another are there`);
+  // 2026-12-17 repeat sweep: "Add another profession" ran the same picker as the top button, now "Change or add".
+  ok(/merged workspace/i.test(t) && /Change or add/.test(t) && !/Add another profession/.test(t) && !/Pick my kind of work/.test(t), `F ${size}: with one picked, the merged workspace and one Change or add are there`);
   ok(!errs.length, `E ${size}: no page errors ` + errs.join(' | '));
   await ctx.close();
 }

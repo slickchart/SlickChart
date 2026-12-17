@@ -677,7 +677,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-17h';
+const APP_BUILD='2026-12-17i';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -15433,7 +15433,7 @@ function renderWriteNote(id){
   document.getElementById('tt').textContent='Write Note';
   S.innerHTML=`
   <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:flex-end;">
-    <div style="display:flex;gap:8px;"><span class="bdg ${t.bdg}" style="font-size:16px;">${t.name}</span><button style="border:1px solid var(--btn-edge);background:var(--accent);border-radius:8px;padding:6px 14px;font-size:16px;color:var(--accent-ink);cursor:pointer;font-weight:500;" onclick="_saveWriteNote('${id}')">Save</button></div>
+    <div style="display:flex;gap:8px;"><span class="bdg ${t.bdg}" style="font-size:16px;">${t.name}</span></div>
   </div>
   <div style="padding:6px 16px 4px;font-size:16px;color:var(--p-mut);display:flex;align-items:center;flex-wrap:wrap;gap:4px;">${_fileEsc(c.name)} · <span style="color:var(--p-mut);">${_fileEsc(_todayServiceFor(id)||'Session')}</span><button onclick="changeTreatment('${id}','write-note')" aria-label="Edit treatment" style="border:none;background:none;color:var(--accent-strong);font-size:16px;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:3px;padding:2px 4px;"><i class="ti ti-pencil" aria-hidden="true" style="font-size:14px;"></i> Edit</button></div>
   <div style="padding:0 16px 10px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -16567,7 +16567,7 @@ function renderSessionSummary(id){
   <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:flex-end;">
     <div style="display:flex;gap:8px;">
       <button onclick="changeTreatment('${id}','session-summary')" style="border:1px solid var(--p-line-ctl);background:none;border-radius:8px;padding:6px 12px;font-size:16px;color:var(--p-mut);cursor:pointer;"><i class="ti ti-pencil" aria-hidden="true" style="font-size:16px;"></i> Edit treatment</button>
-      <button onclick="nav('rebook','${id}')" style="border:1px solid var(--p-line-ctl);background:none;border-radius:8px;padding:6px 12px;font-size:16px;color:var(--p-mut);cursor:pointer;"><i class="ti ti-calendar-plus" aria-hidden="true" style="font-size:16px;"></i> Rebook</button>
+      ${summaryToggles.appointment?'':`<button onclick="nav('rebook','${id}')" style="border:1px solid var(--p-line-ctl);background:none;border-radius:8px;padding:6px 12px;font-size:16px;color:var(--p-mut);cursor:pointer;"><i class="ti ti-calendar-plus" aria-hidden="true" style="font-size:16px;"></i> Rebook</button>`}
     </div>
   </div>
 
@@ -16732,7 +16732,6 @@ function renderSessionSummary(id){
     <button onclick="_summaryGuard('${id}')&&shareSummaryLink('${id}')" style="border-radius:12px;padding:11px;border:1px solid var(--p-green-line);background:var(--p-surf2);color:var(--p-green);font-size:16px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;${summarySendOn[id]?'':'opacity:.55;'}"><i class="ti ti-link" aria-hidden="true"></i> Send &amp; save as link, no app needed</button>
     <div style="display:flex;gap:8px;">
       <button class="btng" style="flex:1;" onclick="_printSummary('${id}')"><i class="ti ti-download" aria-hidden="true"></i> Save as PDF</button>
-      <button class="btng" style="flex:1;" onclick="_notesFrom='${_summaryFrom==='notes'?'profile':'room'}';nav('notes','${id}')"><i class="ti ti-notes" aria-hidden="true"></i> View notes</button>
     </div>
   </div>`;
 }
@@ -17936,9 +17935,6 @@ function renderOnboarding(){
     <div style="font-size:16px;color:var(--p-mut);line-height:1.6;">Select all that apply, SlickChart will configure your note formats, forms, check-in questions, and terminology automatically.</div>
   </div>
 
-  <div style="padding:0 16px 14px;">
-    <button onclick="applyProfessions()" class="btnp" style="border-radius:12px;"><i class="ti ti-check" aria-hidden="true"></i> Set up my workspace (${selectedProfessions.length} selected)</button>
-  </div>
 
   <div style="padding:0 16px 4px;">
     <div style="position:relative;">
@@ -17968,7 +17964,8 @@ function renderOnboarding(){
 
   <div style="padding:8px 16px 6px;font-size:16px;color:var(--p-mut);text-align:center;line-height:1.6;">Multiple selections merge templates from each profession automatically.</div>
 
-  <div style="padding:0 16px 20px;">
+  <!-- One Set up button, pinned to the bottom so it is in reach at any point in the list (there were two, 2026-12-17). -->
+  <div data-prof-apply="1" style="position:sticky;bottom:0;z-index:3;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--p-surf);border-top:1px solid var(--p-line2);">
     <button onclick="applyProfessions()" class="btnp" style="border-radius:12px;"><i class="ti ti-check" aria-hidden="true"></i> Set up my workspace (${selectedProfessions.length} selected)</button>
   </div>`;
   // Re-apply an active search after a re-render (e.g. toggling a profession) so the filter sticks.
@@ -18007,7 +18004,7 @@ function renderProfessionSettings(){
   const active=getActiveProfessions();
   S.innerHTML=`
   <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:flex-end;">
-    <button onclick="nav('onboarding')" style="border:1px solid var(--p-line-ctl);background:none;border-radius:8px;padding:6px 12px;font-size:16px;color:var(--p-mut);cursor:pointer;"><i class="ti ti-pencil" aria-hidden="true" style="font-size:16px;"></i> Change</button>
+    <button onclick="nav('onboarding')" style="border:1px solid var(--p-line-ctl);background:none;border-radius:8px;padding:6px 12px;font-size:16px;color:var(--p-mut);cursor:pointer;"><i class="ti ti-pencil" aria-hidden="true" style="font-size:16px;"></i> Change or add</button>
   </div>
 
   <!-- Active professions -->
@@ -18047,7 +18044,7 @@ function renderProfessionSettings(){
         <div style="display:flex;flex-wrap:wrap;gap:5px;">${getMergedTerms().map(t=>`<span style="font-size:16px;background:var(--p-purple-bg);color:var(--p-purple);padding:3px 9px;border-radius:8px;">${t}</span>`).join('')}</div>
       </div>
     </div>
-    <button onclick="nav('onboarding')" class="btng" style="width:100%;border-radius:12px;margin-bottom:20px;"><i class="ti ti-plus" aria-hidden="true"></i> Add another profession</button>
+    <div style="height:20px;"></div>
   </div>`:`
   <div style="padding:8px 16px 20px;"><button onclick="nav('onboarding')" class="btng" style="width:100%;border-radius:12px;"><i class="ti ti-briefcase" aria-hidden="true"></i> Pick my kind of work</button></div>`}`;
 }
@@ -22602,7 +22599,6 @@ function renderVirtualClient(id){
   ${(vcInvites[id]&&vcInvites[id].referredAt)?`<div style="margin:0 16px 12px;background:var(--p-surf2);border:1px solid var(--p-line3);border-radius:12px;padding:10px 13px;font-size:16px;color:var(--p-mut);line-height:1.5;"><i class="ti ti-stethoscope" style="font-size:16px;color:var(--p-green);"></i> You referred them to a doctor on ${_fileEsc(new Date(vcInvites[id].referredAt).toLocaleDateString('en-US',{month:'short',day:'numeric'}))}.</div>`:''}
   <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:flex-end;gap:8px;">
     ${_pf?'':`<button style="border:1px solid var(--p-line-ctl);background:var(--surf1);border-radius:8px;padding:6px 12px;font-size:16px;color:var(--p-mut2);cursor:pointer;font-weight:500;" onclick="confirmModal({title:'Ask for new photos?',body:'This sends ${_jsAttr(String((CL[id]&&CL[id].name)||'your client').split(' ')[0])} a message and reopens the photo screen on their phone, with the tips at the top. Everything they already sent is kept.',action:'Ask for new photos'},()=>vcAskForRetake('${_jsAttr(id)}'))"><i class="ti ti-camera-off" style="font-size:16px;"></i> Can't read these</button>`}
-    <button style="border:1px solid var(--btn-edge);background:var(--accent);border-radius:8px;padding:6px 14px;font-size:16px;color:var(--accent-ink);cursor:pointer;font-weight:500;" onclick="if(sendVcReview('${id}')){${back}}">Send review</button>
   </div>
   <div style="padding:10px 16px 0;display:flex;align-items:center;gap:10px;">${av(c,40)}<div style="min-width:0;flex:1;overflow-wrap:anywhere;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">${_clientNameLink(id,c.name,{color:'var(--p-ink)'})}</div><div style="font-size:16px;color:var(--p-mut);">Submitted ${vcStamp} · ${_fileEsc(c.concerns)}</div></div></div>
   <div style="padding:10px 16px 0;">
@@ -23204,7 +23200,7 @@ function _formCard(f){
     <div style="border-top:1px solid var(--p-line2);padding:9px 14px;background:var(--surf1);">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
         <div style="font-size:12px;font-weight:600;color:var(--p-mut);text-transform:uppercase;letter-spacing:.06em;">Guides sent with this form</div>
-        <button onclick="nav('form-docs','${f.id}')" style="border:none;background:none;color:var(--accent-strong);font-size:14px;cursor:pointer;display:flex;align-items:center;gap:3px;"><i class="ti ti-link" aria-hidden="true" style="font-size:14px;"></i> Connect guides</button>
+        ${guides.length?`<button onclick="nav('form-docs','${f.id}')" style="border:none;background:none;color:var(--accent-strong);font-size:14px;cursor:pointer;display:flex;align-items:center;gap:3px;"><i class="ti ti-pencil" aria-hidden="true" style="font-size:14px;"></i> Change</button>`:''}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;">
         ${guides.length?guides.map(chip).join(''):addc}
@@ -25796,7 +25792,7 @@ function renderFormBuilder(tid){
   _fbSvcSkip=(tid!=='new'&&formTmpls[tid])?_formSkipDays(tid):0;
   S.innerHTML=`
   <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:flex-end;">
-    <div style="display:flex;gap:8px;"><button onclick="saveFormBuilder('${tid}',true)" style="border:1px solid var(--p-line-ctl);background:none;border-radius:8px;padding:6px 12px;font-size:16px;color:var(--p-mut);cursor:pointer;"><i class="ti ti-eye" style="font-size:16px;"></i> Preview</button><button onclick="saveFormBuilder('${tid}')" style="border:1px solid var(--btn-edge);background:var(--accent);border-radius:8px;padding:6px 14px;font-size:16px;color:var(--accent-ink);cursor:pointer;font-weight:600;">Save</button></div>
+    <div style="display:flex;gap:8px;"><button onclick="saveFormBuilder('${tid}',true)" style="border:1px solid var(--p-line-ctl);background:none;border-radius:8px;padding:6px 12px;font-size:16px;color:var(--p-mut);cursor:pointer;"><i class="ti ti-eye" style="font-size:16px;"></i> Preview</button></div>
   </div>
   <div style="padding:12px 16px 0;"><input id="form-name-input" class="fi" value="${(tmpl.name||'').replace(/"/g,'&quot;')}" placeholder="Form name..." style="font-size:16px;font-weight:500;margin-bottom:8px;"></div>
   ${(function(){const em=_formEmoji(tid);const isImg=_iconIsImage(em);const cur=(em&&em!==''&&!isImg)?em:'';const hidden=(em==='');_formIconImgDraft=isImg?em:null;return `<div style="padding:0 16px 4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -29705,9 +29701,6 @@ function renderCourseDetail(id){
   document.getElementById('tt').textContent=c.title;
   const lessons=_courseLessons(c);
   S.innerHTML=`
-  <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:flex-end;">
-    <button onclick="nav('course-builder','${c.id}')" style="border:none;background:none;font-size:16px;color:var(--accent-strong);cursor:pointer;"><i class="ti ti-pencil" style="font-size:16px;"></i> Edit</button>
-  </div>
   ${c.cover?`<div style="margin:10px 16px;border-radius:12px;overflow:hidden;height:150px;"><img src="${_imgSrc(c.cover)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"></div>`
     :`<div style="height:100px;background:${c.bg||'var(--p-purple-bg)'};display:flex;align-items:center;justify-content:center;margin:10px 16px;border-radius:12px;"><i class="ti ${c.icon||'ti-book'}" style="font-size:44px;color:${c.ic||'var(--p-purple)'};"></i></div>`}
   <div style="padding:0 16px;">
@@ -29716,7 +29709,7 @@ function renderCourseDetail(id){
     ${c.desc?`<div style="font-size:16px;color:var(--p-mut);line-height:1.7;margin-bottom:14px;">${_fileEsc(c.desc)}</div>`:''}
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><div style="font-size:14px;font-weight:500;color:var(--p-mut);text-transform:uppercase;letter-spacing:.07em;">Lessons</div><button onclick="nav('course-builder','${c.id}')" style="border:none;background:none;color:var(--accent-strong);font-size:14px;cursor:pointer;"><i class="ti ti-plus" style="font-size:14px;"></i> Add / edit</button></div>
     <div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;overflow:hidden;margin-bottom:14px;">
-      ${lessons.length?lessons.map((l,idx)=>{const bits=[];if(l.body)bits.push('Reading');if(l.videoUrl)bits.push('Video');if(l.docUrl)bits.push('Worksheet');const _nf=_lessonFileList(l).length;if(_nf)bits.push(_nf>1?_nf+' files':'Download');return `<div onclick="_openLessonView('${c.id}',${idx})" role="button" tabindex="0" style="display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer;${idx<lessons.length-1?'border-bottom:1px solid var(--p-line-ctl);':''}"><div class="snum">${idx+1}</div><div style="flex:1;min-width:0;"><div style="font-size:16px;color:var(--p-ink);">${_fileEsc(l.title||'Untitled lesson')}</div>${bits.length?`<div style="font-size:14px;color:var(--p-mut);margin-top:2px;">${bits.join(' · ')}</div>`:'<div style="font-size:14px;color:var(--p-mut);margin-top:2px;">Tap to open</div>'}</div><i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut2);flex-shrink:0;"></i></div>`;}).join(''):'<div style="padding:14px 12px;font-size:16px;color:var(--p-mut);">No lessons yet, tap Edit to build your course.</div>'}
+      ${lessons.length?lessons.map((l,idx)=>{const bits=[];if(l.body)bits.push('Reading');if(l.videoUrl)bits.push('Video');if(l.docUrl)bits.push('Worksheet');const _nf=_lessonFileList(l).length;if(_nf)bits.push(_nf>1?_nf+' files':'Download');return `<div onclick="_openLessonView('${c.id}',${idx})" role="button" tabindex="0" style="display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer;${idx<lessons.length-1?'border-bottom:1px solid var(--p-line-ctl);':''}"><div class="snum">${idx+1}</div><div style="flex:1;min-width:0;"><div style="font-size:16px;color:var(--p-ink);">${_fileEsc(l.title||'Untitled lesson')}</div>${bits.length?`<div style="font-size:14px;color:var(--p-mut);margin-top:2px;">${bits.join(' · ')}</div>`:'<div style="font-size:14px;color:var(--p-mut);margin-top:2px;">Tap to open</div>'}</div><i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut2);flex-shrink:0;"></i></div>`;}).join(''):'<div style="padding:14px 12px;font-size:16px;color:var(--p-mut);">No lessons yet. Tap Add / edit to build your course.</div>'}
     </div>
     ${(function(){
       // Who has it, and can they actually open it. Without this there was nowhere in the app to see
@@ -33008,6 +33001,9 @@ function renderBusinessBranding(){
   const _both=function(h){return String(h).split('onclick="saveBizInfo()"').join('onclick="saveBusinessBranding()"').split('onclick="saveBranding()"').join('onclick="saveBusinessBranding()"');};
   S.innerHTML=_both(_biz)+'<div class="sh" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--p-line);"><h2>Branding & logo</h2></div>'+_both(_brand)
     +'<div style="padding:0 16px 24px;"><button onclick="saveBusinessBranding()" style="width:100%;border:1px solid var(--btn-edge);background:var(--accent);border-radius:12px;padding:13px;font-size:16px;font-weight:600;color:var(--accent-ink);cursor:pointer;">Save business info &amp; branding</button></div>';
+  // Two screens glued together brought three Save buttons that all ran the same save. Keep only the
+  // last one, the full-width button at the bottom (2026-12-17 repeat sweep).
+  try{const sv=[...S.querySelectorAll('button[onclick="saveBusinessBranding()"]')];sv.slice(0,-1).forEach(function(b){const w=b.parentElement;if(w&&w!==S&&w.children.length===1)w.remove();else b.remove();});}catch(e){}
 }
 function renderAccountBilling(){
   renderPasswordSecurity();const _sec=S.innerHTML;
@@ -33063,7 +33059,6 @@ function renderBizInfo(){
   document.getElementById('tt').textContent='Business Info';
   bizHours=normalizeAvail(SlickBridge.getAvailability());
   S.innerHTML=`
-  <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:flex-end;"><button onclick="saveBizInfo()" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:6px 14px;font-size:16px;font-weight:600;cursor:pointer;">Save</button></div>
   <div style="padding:14px 16px 0;">
     <span class="fl-lbl">Business name</span><input id="bi-name" class="fi" value="${_jsAttr(bizInfo.name)}" aria-label="Business name" style="margin-bottom:12px;">
     <span class="fl-lbl">Owner name & title</span><input id="bi-owner" class="fi" value="${_jsAttr(bizInfo.ownerName)}" aria-label="Owner name and title" style="margin-bottom:12px;">
@@ -38232,14 +38227,14 @@ function renderMore(){
   S.innerHTML=`
   <div style="padding-top:14px;"></div>${(function(){try{return _setupResumeHTML('more');}catch(e){return '';}})()}${_findBoxHTML()}
   <div class="sh" style="padding-top:6px;"><h2 id="page-heading" tabindex="-1">Your business</h2></div>
-  ${urgentDocs.length?`<div style="background:var(--p-red-bg);border:1px solid var(--p-red-line);border-radius:12px;margin:0 16px 10px;padding:10px 12px;display:flex;gap:8px;align-items:flex-start;"><i class="ti ti-alert-circle" style="font-size:16px;color:var(--p-red);flex-shrink:0;margin-top:1px;"></i><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-red);">${urgentDocs.length} document${urgentDocs.length>1?'s':''} need attention</div><div style="font-size:14px;color:#aa5555;">${urgentDocs.map(d=>_fileEsc(d.name)).join(' · ')}</div><button onclick="nav('vault')" style="border:none;background:none;color:var(--accent-strong);font-size:16px;cursor:pointer;margin-top:6px;padding:2px 0;font-weight:500;display:block;">View My Docs →</button></div></div>`:''}
+  ${urgentDocs.length?`<div role="button" tabindex="0" data-more-docs-alert="1" onclick="nav('vault')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();nav('vault');}" style="cursor:pointer;background:var(--p-red-bg);border:1px solid var(--p-red-line);border-radius:12px;margin:0 16px 10px;padding:10px 12px;display:flex;gap:8px;align-items:center;"><i class="ti ti-alert-circle" style="font-size:16px;color:var(--p-red);flex-shrink:0;margin-top:1px;"></i><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-red);">${urgentDocs.length} document${urgentDocs.length>1?'s':''} need attention</div><div style="font-size:14px;color:var(--p-red);">${urgentDocs.map(d=>_fileEsc(d.name)).join(' · ')}</div></div><i class="ti ti-chevron-right" aria-hidden="true" style="font-size:16px;color:var(--p-red);flex-shrink:0;"></i></div>`:''}
   ${_moreRow('ti-list-details','var(--p-purple-bg)','var(--p-purple)','Services &amp; products','Your menu, prices, protocols &amp; the products you sell','service-menu')}
   ${_simpleHides('loyalty',(function(){try{return _pkDueList().length>0;}catch(e){return false;}})())?'':_moreRow('ti-gift','var(--accent-tint)','var(--accent-strong)','Loyalty, memberships &amp; packages',(function(){try{const n=_pkDueList().length;return n?(n+' membership payment'+(n===1?'':'s')+' due'):'Punch cards, monthly plans &amp; prepaid sessions';}catch(e){return 'Punch cards, monthly plans &amp; prepaid sessions';}})(),'perks',(function(){try{return _pkDueList().length>0;}catch(e){return false;}})())}
   ${_moreRow('ti-calendar-check','var(--p-blue-bg)','var(--p-blue)','Appointment reminders','When clients get a reminder by email and in the app','appt-reminders')}
   ${_simpleHides('inventory',false)?'':_moreRow('ti-package','var(--accent-tint)','var(--accent)','Inventory &amp; suppliers','Track stock, reorder alerts &amp; vendor contacts','inventory')}
   ${_moreRow('ti-folders','var(--p-blue-bg)','var(--p-blue)','Resources','Forms, guides &amp; courses','forms')}
   ${_ttpPlugin()?_moreRow('ti-credit-card','var(--p-surf2)','var(--p-green)',_ttpLabel(),'Take contactless cards and Apple Pay on this phone','tap-to-pay'):''}
-  ${_simpleHides('docs',urgentDocs.length>0)?'':_moreRow('ti-file-certificate','var(--p-surf2)','var(--p-green)','My docs','Licence, insurance &amp; certificates, with renewal reminders','vault')}
+  ${(urgentDocs.length||_simpleHides('docs',false))?'':_moreRow('ti-file-certificate','var(--p-surf2)','var(--p-green)','My docs','Licence, insurance &amp; certificates, with renewal reminders','vault')}
   ${_simpleHides('reminders',(function(){try{return typeof _remDue==='function'&&_remDue().length>0;}catch(e){return false;}})())?'':_moreRow('ti-bell','var(--accent-tint)','var(--accent)','Reminders',(function(){try{const n=(typeof _remDue==='function')?_remDue().length:0;return n?(n+' due now'):'Set a nudge for anything you need to remember';}catch(e){return 'Set a nudge for anything you need to remember';}})(),'reminders',(function(){try{return (typeof _remDue==='function')&&_remDue().length>0;}catch(e){return false;}})())}
   <div class="sh"><h2>Help &amp; more</h2></div>
   ${_moreRow('ti-settings','var(--p-surf)','#bbb','Settings','Profile, branding, apps, AI &amp; billing','account')}
@@ -38247,7 +38242,7 @@ function renderMore(){
   ${_simpleHides('storage',false)?'':`<div class="card" onclick="openStoragePanel()"><div class="row"><div style="width:44px;height:44px;border-radius:12px;background:var(--p-surf2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-database" style="font-size:22px;color:var(--p-blue);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Storage &amp; backups</div><div style="font-size:16px;color:var(--p-mut);">Free up space, or put back a lost course</div></div><i aria-hidden="true" class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div></div>`}
   <div class="card" onclick="_previewClientApp()"><div class="row"><div style="width:44px;height:44px;border-radius:12px;background:var(--accent-tint);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-device-mobile-check" style="font-size:22px;color:var(--accent-strong);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Preview what your client sees</div><div style="font-size:16px;color:var(--p-mut);">Opens a sample of the client app</div></div><i aria-hidden="true" class="ti ti-external-link" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div></div>
   ${_simpleHides('export',false)?'':_moreRow('ti-download','var(--p-surf2)','var(--p-green)','Download your data','Spreadsheets, a full backup &amp; all your photos','export-data')}
-  ${(function(){try{const l=_setupLeft();const d=_setupDone();return `<div data-more-setup="1">`+_moreRow('ti-checklist','var(--accent-tint)','var(--accent-strong)','Setup checklist',l?(l.n+' of '+l.of+' done · pick up where you left off'):(d.n>=d.of?'All done. Look back over your setup any time':'Payments, clients, services, hours and your booking link'),'data-setup')+`</div>`;}catch(e){return '';}})()}
+  ${(function(){try{const l=_setupLeft();const d=_setupDone();/* stays even beside Finish setting up: Ashley 2026-12-13 wants a permanent way back (test-setup-come-back) */return `<div data-more-setup="1">`+_moreRow('ti-checklist','var(--accent-tint)','var(--accent-strong)','Setup checklist',l?(l.n+' of '+l.of+' done · pick up where you left off'):(d.n>=d.of?'All done. Look back over your setup any time':'Payments, clients, services, hours and your booking link'),'data-setup')+`</div>`;}catch(e){return '';}})()}
   ${_simpleHides('replay',false)?'':`<div class="card" onclick="replayOnboarding()"><div class="row"><div style="width:44px;height:44px;border-radius:12px;background:var(--p-surf2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-refresh" style="font-size:22px;color:var(--p-green);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Setup walkthrough</div><div style="font-size:16px;color:var(--p-mut);">Replay the quick first-run setup</div></div><i aria-hidden="true" class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></div></div>`}
   ${_simpleHides('walkthrough',false)?'':_moreRow('ti-compass','var(--accent-tint)','var(--accent-strong)','Full walkthrough','A guided tour of everything the app can do','walkthrough')}
   ${_simpleViewRowHTML()}
@@ -44847,9 +44842,6 @@ function renderAddPartner(){
   const icons=[['ti-salad','var(--p-surf2)','var(--p-green)'],['ti-run','var(--p-amber-bg)','var(--accent)'],['ti-needle','var(--p-purple-bg)','var(--p-purple)'],['ti-heart','var(--p-red-bg)','var(--p-red)'],['ti-leaf','var(--p-green-bg)','var(--p-green)'],['ti-stethoscope','var(--p-blue-bg)','var(--p-blue)'],['ti-yoga','var(--accent-tint)','var(--accent)'],['ti-flask','var(--p-purple-bg)','var(--p-purple)']];
   let selIcon=0;
   S.innerHTML=`
-  <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:flex-end;">
-    <button onclick="savePartner()" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:6px 14px;font-size:16px;font-weight:500;cursor:pointer;">Save</button>
-  </div>
   <div style="padding:14px 16px 0;">
     <span class="fl-lbl">Partner name</span><input class="fi" id="ap-name" aria-label="Partner name" placeholder="e.g. Dr. Lisa Chen, MD" style="margin-bottom:12px;">
     <span class="fl-lbl">Type / specialty</span><input class="fi" id="ap-type" aria-label="Partner type or specialty" placeholder="e.g. Dermatologist" style="margin-bottom:12px;">
@@ -45281,9 +45273,6 @@ function renderAddAffiliate(ei){
   document.getElementById('tt').textContent=editing?'Edit product':'Add product';
   const commissions=['—','5%','8%','10%','12%','15%','20%'];
   S.innerHTML=`
-  <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:flex-end;">
-    <button onclick="saveAffiliate(${editing?ei:'undefined'})" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:6px 14px;font-size:16px;font-weight:500;cursor:pointer;">Save</button>
-  </div>
   <div style="padding:14px 16px 0;">
     <div style="margin-bottom:16px;background:var(--p-blue-bg);border:1px solid var(--p-blue-line);border-radius:12px;padding:10px 12px;font-size:16px;color:var(--p-blue);line-height:1.5;">Add a product once, then add every way a client can buy it. They'll see all available options when they tap <b>Buy</b>.</div>
     <span class="fl-lbl">Product name</span><input class="fi" id="af-name" aria-label="Product name" placeholder="e.g. Hyaluronic Acid Serum" value="${(p.name||'').replace(/"/g,'&quot;')}" style="margin-bottom:12px;">
@@ -45426,9 +45415,6 @@ function renderAmazonStore(){
   const ext=(href,label)=>`<a href="${href}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:8px 14px;font-size:15px;font-weight:600;text-decoration:none;"><i class="ti ti-external-link" aria-hidden="true" style="font-size:16px;"></i> ${label}</a>`;
   const rule=t=>`<li style="margin:0 0 6px;">${t}</li>`;
   S.innerHTML=`
-  <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:flex-end;">
-    <button onclick="saveAmazonStore()" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:6px 14px;font-size:16px;font-weight:500;cursor:pointer;">Save</button>
-  </div>
   <div style="padding:14px 16px 0;">
     <div id="az-status" style="margin-bottom:14px;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:flex-start;font-size:16px;line-height:1.5;${on?'background:var(--p-green-bg);border:1px solid var(--p-green-line);color:var(--p-green);':'background:var(--p-blue-bg);border:1px solid var(--p-blue-line);color:var(--p-blue);'}">
       <i class="ti ${on?'ti-circle-check':'ti-brand-amazon'}" aria-hidden="true" style="font-size:20px;margin-top:1px;"></i>
@@ -45485,9 +45471,6 @@ function renderAddBundle(){
   setNav('more');
   document.getElementById('tt').textContent='New Bundle';
   S.innerHTML=`
-  <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:flex-end;">
-    <button onclick="saveBundle()" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:6px 14px;font-size:16px;font-weight:500;cursor:pointer;">Save</button>
-  </div>
   <div style="padding:14px 16px 0;">
     <span class="fl-lbl">Bundle name</span><input class="fi" id="bn-name" aria-label="Bundle name" placeholder="e.g. Anti-aging Starter Kit" style="margin-bottom:12px;">
     <span class="fl-lbl">Total price shown</span><input class="fi" id="bn-price" aria-label="Bundle price" placeholder="$149" style="margin-bottom:12px;">
@@ -45891,9 +45874,6 @@ function renderAddResource(){
   _editingGuideId='__new__';_guideProdDraft=[];_guideFileDrafts=[];_guideRemovedFileIds=[];_guideIconDraft='📄';   // fresh product + file + icon draft
   const types=[['📄','Aftercare','var(--p-blue-bg)','var(--p-blue)','Aftercare'],['🎥','Video','var(--p-surf2)','var(--p-green)','Video'],['📋','Prep','var(--accent-tint)','var(--accent)','Prep'],['🌿','Education','var(--p-purple-bg)','var(--p-purple)','Education']];
   S.innerHTML=`
-  <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:flex-end;">
-    <button onclick="saveResource()" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:6px 14px;font-size:16px;font-weight:600;cursor:pointer;">Save</button>
-  </div>
   <div style="padding:14px 16px 0;">
     <span class="fl-lbl">Guide type</span>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px;">
@@ -46084,9 +46064,6 @@ function renderEditResource(id){
   _guideIconDraft=(g.icon!=null?String(g.icon):'📄');   // keep whatever the guide already has (emoji, image, or none)
   const types=[['📄','Aftercare','var(--p-blue-bg)','var(--p-blue)','Aftercare'],['🎥','Video','var(--p-surf2)','var(--p-green)','Video'],['📋','Prep','var(--accent-tint)','var(--accent)','Prep'],['🌿','Education','var(--p-purple-bg)','var(--p-purple)','Education']];
   S.innerHTML=`
-  <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:flex-end;">
-    <button onclick="saveEditResource('${id}')" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:6px 14px;font-size:16px;font-weight:600;cursor:pointer;">Save</button>
-  </div>
   <div style="padding:14px 16px 0;">
     <span class="fl-lbl">Guide type</span>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px;">
@@ -46357,9 +46334,6 @@ function renderAddVendor(editIdx){
   const clean=x=>(x&&x!=='\u2014')?x:'';
   const arg=editing?editIdx:'null';
   S.innerHTML=`
-  <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:flex-end;">
-    <button onclick="saveVendor(${arg})" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:6px 14px;font-size:16px;font-weight:500;cursor:pointer;">Save</button>
-  </div>
   <div style="padding:14px 16px 0;">
     <span class="fl-lbl">Brand name</span><input class="fi" id="vn-name" aria-label="Brand name" placeholder="e.g. iS Clinical" value="${val(v.name)}" style="margin-bottom:12px;">
     <span class="fl-lbl">Category</span>

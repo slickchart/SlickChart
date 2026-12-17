@@ -31,7 +31,7 @@ check('"Your product picks · N" counts a product she deleted (count > picks sho
 // top Send review with nothing to send: does it still leave the screen?
 const top = await prov.evaluate(() => {
   clientRecs.aw = []; delete _vcNotesDraft.aw; { const t0 = document.getElementById('vc-review-notes'); if (t0) t0.value = ''; } nav('virtual-client', 'aw');
-  const b = Array.from(document.querySelectorAll('#S button')).find(x => x.textContent.trim() === 'Send review');
+  const b = Array.from(document.querySelectorAll('#S button')).find(x => /^Send review/.test(x.textContent.trim()));
   b.click();
   return { still: !!document.getElementById('virtual-client-screen'), title: document.getElementById('tt').textContent };
 });
