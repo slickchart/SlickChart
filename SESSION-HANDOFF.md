@@ -8,6 +8,27 @@ break quietly if nobody touches it.
 
 
 
+### 2026-12-17: appointment reminders on each provider's own schedule, email + client app (thread "Build continuous app improvement board"), build `2026-12-17f`
+Ashley chose email reminders on a card, then: "start with a reminder 72 hours before and 24 hours before.
+make all sorts of custom options ... also have in app reminders be auto and customizable."
+- **Schedule** `sc_appt_reminders` (plain-overwrite settings object, in check-merge-coverage KNOWN):
+  `{on, list:[{id, kind:'before', n, unit} | {id, kind:'dayAt', days, at:'HH:MM'}, email, app], skipLate,
+  square, note}`. Missing = the starting 72 h + 24 h; a saved empty list stays empty. Rules live twice
+  and must match: `lib/appt-reminders.js` (server) and `_ar*` in slickchart.html (app).
+- **Sender** `api/cron-appt-reminders.js`, every 15 min (vercel.json, health-sweep CRONS 45). Sources: her
+  `sc_manual_appts` minus `sc_deleted_appts`, confirmed `booking` events as they stand now
+  (`booking-manage.currentState`), her own Square bookings (`square` on). One per person + start minute;
+  claim `prov:<id>` / `apptrem:<reminder>:<hash>:<minute>` in reminder_log; a send that reached nobody
+  because of an error is released and retried (2 h grace). Paused/ended accounts send nothing.
+- **Retired:** the fixed morning-before / morning-of pushes in `api/cron-reminders.js` (`APPT_LEGACY=false`).
+- **App:** More -> Appointment reminders (screen `appt-reminders`), Find, help `cal-remind`, the
+  "Before appointment (24h reminder)" automation now points there.
+- **Not proven yet (CLAUDE.md §1g):** that the emails ARRIVE. First live run is after tonight's update;
+  the Improvement Board's Thursday meeting checks the cron's `emails` count and Resend.
+- Tests: `test-appt-reminders-cron.mjs` (32), `test-appt-reminders-ui.mjs`, `test-help-reminders.mjs`,
+  Chromium + WebKit.
+- Left over: branch `claude/release-candidate-appt-rem` (= release 42b638cd); deleting it was refused here.
+
 ### 2026-12-17: booking link takes the deposit and saves the card BEFORE it books (thread "SlickChart Daily Ops"), build `2026-12-17a`
 
 Ashley, 2026-12-16: *"also can you build in being able to take booking deposits?"* then *"we should make it
