@@ -8,7 +8,21 @@ break quietly if nobody touches it.
 
 
 
-### 2026-12-17: repeat sweep, round 2 (build 2026-12-17m)
+### 2026-12-17: all-day sweeps, morning (build 2026-12-17p)
+
+Ashley: "keep doing different sweeps all day today to do a thorough check of all the app".
+Clean: every button on 150 provider screens (1,226 taps) and 22 client screens (173), 320-wide phone in
+Chromium and WebKit, a brand-new account on every screen, all 178 forms, speed (800 clients on a 4x
+slowed CPU: Clients list 0.3 s). Fixed:
+- Below 4.5:1: Payments "Collected this month", the Unpaid tag, the intake flag "Tap to open the form",
+  the Clients "Needs attention" count badge. Client file tile labels 10px -> 12px, tab labels 11.5 -> 13px.
+- AI settings showed every provider a developer "vision endpoint" box that would send client photos to
+  any address typed in. Now shown only to an account that already set one.
+Test: scratchpad/test-sweep-1217-readability.mjs (light + dark, both engines).
+Note for test runs here: with PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-webkit, symlink chromium-1243 and
+chromium_headless_shell-1243 into it so tests with no executablePath still launch.
+
+## 2026-12-17: repeat sweep, round 2 (build 2026-12-17m)
 
 Ashley: "keep going". Scanned every screen for the same fact twice and for extra bright buttons:
 - Session room: a real allergy shows once (Alerts box); the vitals row only shows "None" / not recorded.
