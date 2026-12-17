@@ -8,7 +8,26 @@ break quietly if nobody touches it.
 
 
 
-### 2026-12-17: client file cleanup (build 2026-12-17h)
+### 2026-12-17: whole-app repeat sweep (build 2026-12-17j)
+
+Ashley, after the client file cleanup: *"great much better. do a sweep on the whole app for things like this"*.
+Scanned all 126 provider screens and 22 client screens at 390 and 1280 for buttons that run the same
+action. Client app: clean. Provider app fixes:
+- More: the "N documents need attention" alert IS the way into My docs (no "View My Docs" link, no
+  second My docs row while it shows). The permanent "Setup checklist" row STAYS beside "Finish setting
+  up" (Ashley 2026-12-13 asked for a permanent way back; test-setup-come-back).
+- Forms: one "Connect a guide" per form (the header link now reads Change, only once guides exist).
+- Top-bar "Save" removed where a named Save already sits at the bottom: Business Info, form builder,
+  Write Note, Add/Edit partner, Add product, Amazon, Bundle, Add/Edit guide, Vendor. Business &
+  Branding keeps only its final Save. Photo consult review: one Send review (bottom).
+- Course detail: the top-right Edit is gone (Add / edit + Edit course remain).
+- Session summary: top Rebook only shows when the Next appointment block is off (it has Change date);
+  "View notes" gone (Provider notes tab). My Profession: one "Change or add".
+- Profession picker: one Set up button, pinned to the bottom (there was one above the list too).
+Guard: `scratchpad/test-no-repeat-actions.mjs` (both engines, both widths) fails on any new screen with
+two buttons running the same action; ALLOWED lists the deliberate pairs with reasons.
+
+## 2026-12-17: client file cleanup (build 2026-12-17h)
 
 Ashley: *"overview the client file page - there seems to be redundancy between the buttons, tabs, etc.
 make sure this section is as simple and easy to use as possible"*. Each action now has ONE home:
