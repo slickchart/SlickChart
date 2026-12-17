@@ -2102,7 +2102,7 @@ const _LS_LABELS={sc_captured_photos:'before/after photos',sc_pro_vc_subs:'consu
   sc_course_purchases:'course purchases',sc_hidden_square:'Square products you removed',sc_deleted_sq:'Square products you removed',
   sc_home_dismissed:'cards you\u2019ve cleared',sc_attn_seen:'cards you\u2019ve cleared',sc_seen_events:'forms already filed',
   sc_pro_vc_invites:'consult invites',sc_provider_note_drafts:'unfinished notes',sc_session_summaries:'session summaries',
-  sc_checkin_cfg:'check-in settings',sc_notif_settings:'notification settings',sc_client_recs:'client recommendations',
+  sc_checkin_cfg:'check-in settings',sc_appt_reminders:'appointment reminder settings',sc_notif_settings:'notification settings',sc_client_recs:'client recommendations',
   sc_autos:'automations',sc_bus:'your business details',sc_workspace:'workspace settings',sc_partners:'partners',
   sc_ai:'assistant settings',sc_bundles:'form & guide bundles',sc_form_folders:'form folders',sc_tax_rate:'tax rate'};
 // A key like sc_room_draft_sq_08t3yxqvac means nothing to anyone. Name it for what it is.
@@ -5927,6 +5927,7 @@ function _reloadAll(){
   // other save on the device is failing too.
   S('room drafts',function(){if(typeof _pruneRoomDrafts==='function')_pruneRoomDrafts();});
   S('hidden courses',function(){if(typeof _loadHiddenCourses==='function')_loadHiddenCourses();});
+  S('appointment reminders',function(){if(typeof loadApptRem==='function')loadApptRem();});
   S('courses',function(){if(typeof loadCourses==='function')loadCourses();});
   S('professions',function(){loadProfessions();applyProfessionConfig();});
   S('custom guides',function(){if(typeof loadCustomResources==='function')loadCustomResources();});
@@ -10161,6 +10162,7 @@ function nav(screen,data){
     vault:renderVault,inventory:renderInventory,vendors:renderVendors,
     'add-inventory-item':()=>renderAddInventoryItem(data),
     'upload-doc':renderUploadDoc,
+    'appt-reminders':renderApptReminders,
     'checkin-settings':renderCheckinSettings,'checkin-preview':renderCheckinPreview,
     'form-builder':()=>renderFormBuilder(data),'form-preview':()=>renderFormPreview(data),'form-docs':()=>renderFormDocs(data),'sign-form':()=>renderSignOnDevice(data&&data.fid,data&&data.cid),
     bundles:renderBundles,'edit-bundle':()=>renderEditBundle(data),'form-folders':renderFormFolders,
@@ -10296,6 +10298,7 @@ const _SCREEN_HELP={
   room:{a:['ses-start','ses-photos','ses-notes','ses-summary'],g:['practice-visit']},
   notes:{a:['ses-notes','ses-voice','ses-summary']},'write-note':{a:['ses-notes','ses-voice']},
   photos:{a:['ses-photos']},'session-summary':{a:['ses-summary']},rebook:{a:['cl-rebook','cal-link']},
+  'appt-reminders':{a:['cal-remind']},
   calendar:{a:['cal-add','cal-remind','cal-requests','cal-link','cal-sync','cal-hours'],g:['booking-link']},
   requests:{a:['cal-requests','cal-hours']},'booking-link':{a:['cal-link','cal-card','cal-hours'],g:['booking-link']},
   'connect-calendar':{a:['cal-sync']},'biz-info':{a:['cal-hours','br-logo']},'business-branding':{a:['cal-hours','br-logo','br-sync']},
@@ -23729,6 +23732,153 @@ function _ciQTypeEditor(q,i){
   return `<div style="padding:2px 12px 10px;display:flex;align-items:center;gap:8px;"><i class="ti ${typeIcons[t]||'ti-toggle-left'}" aria-hidden="true" style="font-size:16px;color:var(--p-mut);"></i><select aria-label="Question type" data-ci-type="${i}" onchange="_ciSetQType(${i},this.value)" style="background:var(--p-surf);border:1px solid var(--p-line-ctl);border-radius:8px;padding:5px 8px;font-size:16px;color:var(--p-mut);font-family:inherit;">${_formTypeOptions(t)}</select>${t==='Yes / No'?'<span style="font-size:14px;color:var(--p-mut);">"Yes" opens a details box</span>':''}</div>`
     +((t==='Single select'||t==='Multiple choice')?box('q-options','options','One choice per line…','Answer choices, one per line · '+(t==='Single select'?'client picks one':'client can pick several')):'')
     +(t==='Contraindications'?box('q-items','items','One per line…','Contraindications, one per line · anything ticked is flagged for you'):'');
+}
+// ── Appointment reminders (Ashley, 2026-12-17: "make the settings for that custom. start with a reminder
+// 72 hours before and 24 hours before. make all sorts of custom options for when they want those to go
+// out. also have in app reminders be auto and customizable") ──
+// Her schedule lives in sc_appt_reminders (one settings object, plain overwrite like sc_checkin_cfg);
+// api/cron-appt-reminders.js sends it by email and to the client app. The rules here MUST match
+// lib/appt-reminders.js (normConfig / describe): same starting values, same limits.
+const _AR_UNIT={minutes:1,hours:60,days:1440,weeks:10080};
+const _AR_MAX_LEAD=4*10080,_AR_MIN_LEAD=15,_AR_MAX=8;
+function _arDefault(){return {on:true,list:[{id:'r72h',kind:'before',n:72,unit:'hours',email:true,app:true},{id:'r24h',kind:'before',n:24,unit:'hours',email:true,app:true}],skipLate:true,square:true,note:''};}
+function _arNormOne(r,i){
+  if(!r||typeof r!=='object')return null;
+  const id=/^[A-Za-z0-9_-]{1,40}$/.test(String(r.id||''))?String(r.id):('r'+i);
+  const email=r.email!==false,app=r.app!==false;
+  const ci=function(v,lo,hi,d){const n=parseInt(v,10);return isNaN(n)?d:Math.max(lo,Math.min(hi,n));};
+  if(r.kind==='dayAt'){const m=/^(\d{1,2}):(\d{2})$/.exec(String(r.at||''));if(!m||+m[1]>23||+m[2]>59)return null;return {id,kind:'dayAt',days:ci(r.days,0,28,1),at:String(+m[1]).padStart(2,'0')+':'+m[2],email,app};}
+  const unit=_AR_UNIT[r.unit]?r.unit:'hours';let n=ci(r.n,1,9999,24);
+  if(n*_AR_UNIT[unit]>_AR_MAX_LEAD)n=Math.floor(_AR_MAX_LEAD/_AR_UNIT[unit]);
+  if(n*_AR_UNIT[unit]<_AR_MIN_LEAD)n=Math.ceil(_AR_MIN_LEAD/_AR_UNIT[unit]);
+  return {id,kind:'before',n,unit,email,app};
+}
+function _arNorm(v){
+  if(typeof v==='string'){try{v=JSON.parse(v);}catch(e){v=null;}}
+  const d=_arDefault();if(!v||typeof v!=='object')return d;
+  const seen={};
+  const list=Array.isArray(v.list)?v.list.map(_arNormOne).filter(function(r){if(!r||seen[r.id])return false;seen[r.id]=1;return true;}).slice(0,_AR_MAX):d.list;
+  return {on:v.on!==false,list,skipLate:v.skipLate!==false,square:v.square!==false,note:String(v.note||'').slice(0,500),_ts:+v._ts||0};
+}
+function _arDescribe(r){
+  if(!r)return '';
+  if(r.kind==='dayAt'){const p=r.at.split(':').map(Number);const t=((p[0]%12)||12)+':'+String(p[1]).padStart(2,'0')+(p[0]<12?' AM':' PM');
+    return r.days===0?'The day of the visit at '+t:r.days===1?'The day before at '+t:r.days+' days before at '+t;}
+  return r.n+' '+(r.n===1?r.unit.replace(/s$/,''):r.unit)+' before';
+}
+function _arLeadMin(r){return r.kind==='dayAt'?(r.days*1440+720):r.n*_AR_UNIT[r.unit];}
+let apptRem=_arDefault();
+let _arEdit=null;   // {i: index or -1 for new, d: the draft}
+function loadApptRem(){try{apptRem=_arNorm(localStorage.getItem('sc_appt_reminders'));}catch(e){apptRem=_arDefault();}}
+function saveApptRem(){
+  apptRem._ts=Date.now();
+  try{const v=JSON.stringify(apptRem);localStorage.setItem('sc_appt_reminders',v);if(typeof _pushKeyNow==='function')_pushKeyNow('sc_appt_reminders',v);}catch(e){}
+}
+function _arSort(){apptRem.list.sort(function(a,b){return _arLeadMin(b)-_arLeadMin(a);});}
+function _arSet(k,v){apptRem[k]=v;saveApptRem();renderApptReminders();if(typeof proToast==='function')proToast('Saved');}
+function _arChan(r){return r.email&&r.app?'Email and client app':r.email?'Email':r.app?'Client app':'Not sent (no way picked)';}
+function _arNewId(){return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
+function _arQuick(spec){
+  if(apptRem.list.length>=_AR_MAX){proToast('You can have up to '+_AR_MAX+' reminders');return;}
+  const r=_arNormOne(Object.assign({id:_arNewId(),email:true,app:true},spec),apptRem.list.length);if(!r)return;
+  if(apptRem.list.some(function(x){return _arDescribe(x)===_arDescribe(r);})){proToast('You already have that one');return;}
+  apptRem.list.push(r);_arSort();saveApptRem();renderApptReminders();proToast('Added: '+_arDescribe(r));
+}
+function _arStartEdit(i){
+  const src=i>=0?apptRem.list[i]:{id:_arNewId(),kind:'before',n:2,unit:'hours',email:true,app:true};
+  _arEdit={i,d:Object.assign({days:1,at:'18:00'},JSON.parse(JSON.stringify(src)))};renderApptReminders();
+  setTimeout(function(){const e=document.getElementById('ar-editor');if(e)e.scrollIntoView({block:'nearest'});},0);
+}
+function _arEditField(k,v){if(!_arEdit)return;_arEdit.d[k]=v;renderApptReminders();}
+function _arSaveEdit(){
+  if(!_arEdit)return;const d=_arEdit.d;
+  if(d.kind!=='dayAt'){const n=parseInt(document.getElementById('ar-n')?.value,10);if(!(n>0)){proToast('Type how many '+d.unit+' before');try{document.getElementById('ar-n').focus();}catch(e){}return;}d.n=n;}
+  else{const at=document.getElementById('ar-at')?.value||'';if(!/^\d{1,2}:\d{2}$/.test(at)){proToast('Pick the time');try{document.getElementById('ar-at').focus();}catch(e){}return;}d.at=at;}
+  if(!d.email&&!d.app){proToast('Pick email, the client app, or both');return;}
+  const r=_arNormOne(d,0);if(!r)return;
+  if(d.kind!=='dayAt'&&r.n!==d.n)proToast(r.n*_AR_UNIT[r.unit]>=_AR_MAX_LEAD?'Reminders can go up to 4 weeks before':'Reminders need to be at least 15 minutes before');
+  if(_arEdit.i>=0)apptRem.list[_arEdit.i]=r;else{if(apptRem.list.length>=_AR_MAX){proToast('You can have up to '+_AR_MAX+' reminders');return;}apptRem.list.push(r);}
+  _arEdit=null;_arSort();saveApptRem();renderApptReminders();proToast('Saved: '+_arDescribe(r));
+}
+function _arRemove(i){
+  const gone=apptRem.list[i];if(!gone)return;
+  apptRem.list.splice(i,1);_arEdit=null;saveApptRem();renderApptReminders();
+  _undoBar('Removed: '+_arDescribe(gone),function(){apptRem.list.splice(Math.min(i,apptRem.list.length),0,gone);_arSort();saveApptRem();if(_navCur&&_navCur.screen==='appt-reminders')renderApptReminders();});
+}
+try{loadApptRem();}catch(e){}
+function renderApptReminders(){
+  setNav('pro');document.getElementById('tt').textContent='Appointment reminders';
+  const a=apptRem,ed=_arEdit;
+  const chip=function(label,spec){return `<button type="button" class="btng" data-ar-quick="${_fileEsc(label)}" onclick='_arQuick(${JSON.stringify(spec)})' style="padding:8px 12px;font-size:16px;min-height:44px;">${_fileEsc(label)}</button>`;};
+  const sel=function(id,opts,cur,on){return `<select class="fi" id="${id}" onchange="${on}" style="margin:0;">${opts.map(function(o){return `<option value="${o[0]}" ${String(o[0])===String(cur)?'selected':''}>${o[1]}</option>`;}).join('')}</select>`;};
+  const box=function(on,label,fn,attr){return `<label style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;color:var(--p-ink);cursor:pointer;"><input type="checkbox" ${attr||''} ${on?'checked':''} onchange="${fn}" style="width:22px;height:22px;"> ${label}</label>`;};
+  const editor=ed?`<div id="ar-editor" data-ar-editor="1" style="margin:0 16px 12px;background:var(--surf2);border:1.5px solid var(--accent);border-radius:12px;padding:14px;">
+      <div style="font-size:17px;font-weight:700;color:var(--p-ink);margin-bottom:10px;">${ed.i>=0?'Change this reminder':'New reminder'}</div>
+      <div style="font-size:16px;color:var(--p-mut);margin-bottom:6px;">When it goes out</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <button type="button" class="btng" data-ar-kind="before" aria-pressed="${ed.d.kind!=='dayAt'}" onclick="_arEditField('kind','before')" style="min-height:44px;font-size:16px;${ed.d.kind!=='dayAt'?'border-color:var(--accent-strong);color:var(--accent-strong);background:var(--accent-a08);':''}">A set time before</button>
+        <button type="button" class="btng" data-ar-kind="dayAt" aria-pressed="${ed.d.kind==='dayAt'}" onclick="_arEditField('kind','dayAt')" style="min-height:44px;font-size:16px;${ed.d.kind==='dayAt'?'border-color:var(--accent-strong);color:var(--accent-strong);background:var(--accent-a08);':''}">On a day, at a time</button>
+      </div>
+      ${ed.d.kind!=='dayAt'?`<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
+          <input class="fi" id="ar-n" type="number" inputmode="numeric" min="1" max="9999" value="${_fileEsc(ed.d.n||'')}" aria-label="How many" style="width:96px;margin:0;">
+          ${sel('ar-unit',[['minutes','minutes'],['hours','hours'],['days','days'],['weeks','weeks']],ed.d.unit,"_arEdit.d.n=document.getElementById('ar-n').value;_arEditField('unit',this.value)")}
+          <span style="font-size:16px;color:var(--p-ink);">before</span></div>`
+        :`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+          ${sel('ar-days',[[0,'The day of the visit'],[1,'The day before'],[2,'2 days before'],[3,'3 days before'],[4,'4 days before'],[5,'5 days before'],[6,'6 days before'],[7,'1 week before'],[14,'2 weeks before']],ed.d.days,"_arEdit.d.at=document.getElementById('ar-at').value||_arEdit.d.at;_arEditField('days',parseInt(this.value,10))")}
+          <span style="font-size:16px;color:var(--p-ink);">at</span>
+          <input class="fi" id="ar-at" type="time" value="${_fileEsc(ed.d.at||'18:00')}" aria-label="Time it goes out" style="width:140px;margin:0;"></div>`}
+      <div style="font-size:16px;color:var(--p-mut);margin-bottom:2px;">How it goes out</div>
+      ${box(ed.d.email,'Email','_arEdit.d.email=this.checked','data-ar-email="1"')}
+      ${box(ed.d.app,'Client app (a notification on their phone)','_arEdit.d.app=this.checked','data-ar-app="1"')}
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button type="button" data-ar-save="1" onclick="_arSaveEdit()" style="flex:1;min-height:44px;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">Save</button>
+        <button type="button" onclick="_arEdit=null;renderApptReminders()" style="min-height:44px;padding:0 16px;background:var(--surf1);color:var(--p-ink);border:1px solid var(--p-line-ctl);border-radius:10px;font-size:16px;cursor:pointer;font-family:inherit;">Cancel</button>
+      </div></div>`:'';
+  S.innerHTML=`
+  <div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:14px 16px 8px;">
+    <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;">
+      <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Send appointment reminders</div><div style="font-size:14px;color:var(--p-mut);margin-top:2px;">Automatic, before every visit</div></div>
+      ${togBtn(a.on,"_arSet('on',!apptRem.on)",'Send appointment reminders')}
+    </div>
+  </div>
+  <div style="margin:0 16px 12px;font-size:16px;color:var(--p-mut);line-height:1.5;">Email goes to clients with an email on file. The client app reminder goes to clients who have your client app with notifications on. Replies to a reminder email come to you.</div>
+  ${a.on?`
+  <div class="sh"><h2>Your reminders</h2></div>
+  ${a.list.length?a.list.map(function(r,i){return `<div data-ar-row="${_fileEsc(r.id)}" style="margin:0 16px 8px;background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;">
+      <i class="ti ti-bell" aria-hidden="true" style="font-size:20px;color:var(--accent-strong);"></i>
+      <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">${_fileEsc(_arDescribe(r))}</div><div style="font-size:14px;color:var(--p-mut);">${_fileEsc(_arChan(r))}</div></div>
+      <button type="button" onclick="_arStartEdit(${i})" aria-label="Change ${_fileEsc(_arDescribe(r))}" style="min-height:44px;padding:0 12px;background:none;border:1px solid var(--p-line-ctl);border-radius:10px;color:var(--accent-strong);font-size:16px;cursor:pointer;font-family:inherit;">Change</button>
+      <button type="button" onclick="_arRemove(${i})" aria-label="Remove ${_fileEsc(_arDescribe(r))}" style="min-height:44px;min-width:44px;background:none;border:1px solid var(--p-line-ctl);border-radius:10px;color:var(--p-red);font-size:16px;cursor:pointer;font-family:inherit;"><i class="ti ti-trash" aria-hidden="true"></i></button>
+    </div>`;}).join(''):`<div style="margin:0 16px 10px;font-size:16px;color:var(--p-mut);">No reminders yet. Add one below.</div>`}
+  ${editor}
+  ${(!ed&&a.list.length<_AR_MAX)?`<div style="margin:4px 16px 8px;"><button type="button" data-ar-add="1" onclick="_arStartEdit(-1)" style="width:100%;min-height:48px;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;"><i class="ti ti-plus" aria-hidden="true"></i> Add a reminder</button></div>
+  <div style="margin:6px 16px 4px;font-size:16px;color:var(--p-mut);">Or add one of these in one tap</div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin:0 16px 12px;">
+    ${chip('1 week before',{kind:'before',n:1,unit:'weeks'})}${chip('48 hours before',{kind:'before',n:48,unit:'hours'})}${chip('2 hours before',{kind:'before',n:2,unit:'hours'})}${chip('The day before at 6 PM',{kind:'dayAt',days:1,at:'18:00'})}${chip('Morning of at 8 AM',{kind:'dayAt',days:0,at:'08:00'})}
+  </div>`:''}
+  <div class="sh"><h2>Options</h2></div>
+  <div style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 10px;overflow:hidden;">
+    <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--p-line2);">
+      <div style="flex:1;min-width:0;"><div style="font-size:16px;color:var(--p-ink);">Skip a reminder that would arrive after they booked</div><div style="font-size:14px;color:var(--p-mut);margin-top:2px;">Someone booking for tomorrow does not need a "3 days before" reminder</div></div>
+      ${togBtn(a.skipLate,"_arSet('skipLate',!apptRem.skipLate)",'Skip reminders that would arrive after booking')}
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;">
+      <div style="flex:1;min-width:0;"><div style="font-size:16px;color:var(--p-ink);">Remind for bookings in Square too</div><div style="font-size:14px;color:var(--p-mut);margin-top:2px;">Turn this off if Square already sends your reminders, so clients don't get two</div></div>
+      ${togBtn(a.square,"_arSet('square',!apptRem.square)",'Remind for bookings in Square too')}
+    </div>
+  </div>
+  <div class="sh"><h2>Your own note</h2></div>
+  <div style="margin:0 16px 6px;font-size:16px;color:var(--p-mut);">Added to every reminder email, for example where to park or how to prepare.</div>
+  <div style="margin:0 16px 8px;"><textarea class="fi" id="ar-note" maxlength="500" rows="3" placeholder="Please arrive 10 minutes early and come with a clean face." style="margin:0;">${_fileEsc(a.note||'')}</textarea></div>
+  <div style="margin:0 16px 16px;"><button type="button" data-ar-note-save="1" onclick="_arSet('note',String(document.getElementById('ar-note').value||'').trim().slice(0,500))" class="btng" style="min-height:44px;font-size:16px;">Save note</button></div>
+  <div class="sh"><h2>What they get</h2></div>
+  <div data-ar-preview="1" style="margin:0 16px 20px;background:var(--surf1);border:1px solid var(--p-line);border-radius:12px;padding:14px;">
+    <div style="font-size:14px;color:var(--p-mut);text-transform:uppercase;letter-spacing:.06em;">${_fileEsc((typeof bizInfo!=='undefined'&&bizInfo&&bizInfo.name)||'Your business')}</div>
+    <div style="font-size:18px;font-weight:700;color:var(--p-ink);margin:2px 0 8px;">Appointment reminder</div>
+    <div style="font-size:16px;color:var(--p-ink);line-height:1.5;">Hi Jamie, this is a reminder of your appointment with ${_fileEsc((typeof bizInfo!=='undefined'&&bizInfo&&bizInfo.name)||'your business')}.<br><b>When:</b> Thursday at 2:30 PM<br><b>What:</b> Facial</div>
+    ${a.note?`<div style="margin-top:8px;font-size:16px;color:var(--p-ink);background:var(--accent-tint);border-radius:8px;padding:8px 10px;white-space:pre-wrap;">${_fileEsc(a.note)}</div>`:''}
+    <div style="margin-top:8px;font-size:14px;color:var(--p-mut);">Need to change or cancel? Just reply to this email.</div>
+  </div>`:''}`;
 }
 function renderCheckinSettings(){
   setNav('pro');
@@ -37559,7 +37709,7 @@ Thank you so much for your time and support. SlickChart is a brand new app, and 
   // no article at all, so "Help" on those screens had nothing to show. Every step below was read off the screen.
   {id:'gs-practice',cat:'Getting started',title:'Practice on yourself',kw:'practice practise myself me test try see what clients see client view',body:`Open <b>Get Set Up</b> (on Home, or the <b>Setup checklist</b> in More) and tap <b>Practice on yourself</b>. You are added as a client, marked "(you)".<br><br>Send yourself the app invite, a form, or a visit summary. They go to your own email, so you see exactly what a client sees. No real client is involved, and nothing goes to Square.<br><br>When you are done, open your file and tap <b>Done practicing? Remove me</b>.`},
   {id:'cal-add',cat:'Calendar & booking',title:'Adding an appointment',kw:'appointment book add new schedule calendar move reschedule cancel no show',body:`On the <b>Calendar</b> tab, tap <b>New appointment</b>. Pick a client (or type a new name), choose the treatment, the date and the time, then tap <b>Add appointment</b>.<br><br>You can also tap a day on the calendar, then the <b>Add appointment</b> button under it.<br><br>To change one later, tap the appointment. From there you can pick a new time, open the client, mark a no-show, or cancel it.`},
-  {id:'cal-remind',cat:'Calendar & booking',title:'Appointment reminders',kw:'booking reminders appointment reminders reminder remind my clients no show no-show notify notification before visit text email',body:`Clients who have their own app, and turned on notifications in it, get a reminder from SlickChart automatically: one the morning before the visit and one the morning of it. They can switch these off in their app.<br><br>Clients who book through your booking link also get an email with the details of their booking.<br><br>A client who has not opened their app does not get a reminder from SlickChart yet. To make sure they do, invite them: open their profile and tap <b>Invite to the app</b>.<br><br>In <b>Messages → Automations</b>, the <b>Before appointment (24h reminder)</b> choice does not send on its own yet, so use the client app reminders above.`},
+  {id:'cal-remind',cat:'Calendar & booking',title:'Appointment reminders',kw:'booking reminders appointment reminders reminder remind my clients no show no-show notify notification before visit text email 72 24 hours',body:`SlickChart sends your clients appointment reminders for you. You start with two: <b>72 hours before</b> and <b>24 hours before</b>, by email and in the client app.<br><br>To change them, go to <b>More → Appointment reminders</b>. You can have up to 8, any time from 15 minutes to 4 weeks before the visit, or on a set day at a set time (like the day before at 6 PM). Each one can go by email, the client app, or both. You can add your own note to every reminder, or turn them all off.<br><br>Email goes to clients with an email on file. The client app reminder goes to clients who have your client app with notifications on. Replies to a reminder email come to you.<br><br>Reminders go out for appointments you add in SlickChart, bookings from your booking link, and bookings in your Square. If Square already sends your reminders, turn off <b>Remind for bookings in Square too</b> so clients don't get two.`},
   {id:'cal-requests',cat:'Calendar & booking',title:'Booking requests from clients',kw:'booking request requests confirm approve pending client asked time',body:`When a client asks for a time from their app or your booking link, it waits on the <b>Calendar</b> tab under <b>Booking requests</b>. Tap it to see who asked, for what, and any note they left, then tap <b>Confirm</b>.`},
   {id:'site-page',cat:'Calendar & booking',title:'Your own website page',kw:'website landing page portfolio template design seo google instagram reviews about',body:`On <b>Settings</b>, tap <b>Your page</b>. Pick a look, add your cover photo and your best work, write a few lines about you, and turn on <b>Show my full page</b>. It uses the same link as your booking link. The <b>Get found on Google</b> list shows what to add next.`},
   {id:'cal-link',cat:'Calendar & booking',title:'Your booking link',kw:'booking link instagram bio website online booking book me handle',body:`On the <b>Calendar</b> tab, tap <b>Your booking link</b>. Choose your link name, then turn on <b>Take bookings from this link</b>. Put the link in your Instagram bio, on your website, or in a text. Tap the <b>link</b> button next to a service to copy a link that opens straight to that service, for a post about it.<br><br>Anyone can use it. They do not need the app, and whoever books lands on your client list. You can turn it off any time. Nothing is deleted.<br><br>Prefer your Square booking page? Tap <b>Add my Square link</b> on the same screen.`},
@@ -37773,6 +37923,7 @@ const _FIND_INDEX=[
   ['Note formats','notes templates soap chart charting note format','note-formats'],
   ['Forms','forms intake consent waiver questionnaire contraindications','forms'],
   ['Pre-visit check-in','check in checkin before visit pre-visit','checkin-settings'],
+  ['Appointment reminders','appointment reminders reminder remind booking reminders no show no-show email text before visit 72 24 hours','appt-reminders'],
   ['Client reminders and follow-ups','automations reminders appointment reminder follow up aftercare birthday rebook texts messages automatic','automations'],
   ['My reminders','my reminders nudge to do remember','reminders'],
   ['Notifications','notifications alerts push sounds badge','notifications'],
@@ -37873,6 +38024,7 @@ function renderMore(){
   ${urgentDocs.length?`<div style="background:var(--p-red-bg);border:1px solid var(--p-red-line);border-radius:12px;margin:0 16px 10px;padding:10px 12px;display:flex;gap:8px;align-items:flex-start;"><i class="ti ti-alert-circle" style="font-size:16px;color:var(--p-red);flex-shrink:0;margin-top:1px;"></i><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-red);">${urgentDocs.length} document${urgentDocs.length>1?'s':''} need attention</div><div style="font-size:14px;color:#aa5555;">${urgentDocs.map(d=>_fileEsc(d.name)).join(' · ')}</div><button onclick="nav('vault')" style="border:none;background:none;color:var(--accent-strong);font-size:16px;cursor:pointer;margin-top:6px;padding:2px 0;font-weight:500;display:block;">View My Docs →</button></div></div>`:''}
   ${_moreRow('ti-list-details','var(--p-purple-bg)','var(--p-purple)','Services &amp; products','Your menu, prices, protocols &amp; the products you sell','service-menu')}
   ${_simpleHides('loyalty',(function(){try{return _pkDueList().length>0;}catch(e){return false;}})())?'':_moreRow('ti-gift','var(--accent-tint)','var(--accent-strong)','Loyalty, memberships &amp; packages',(function(){try{const n=_pkDueList().length;return n?(n+' membership payment'+(n===1?'':'s')+' due'):'Punch cards, monthly plans &amp; prepaid sessions';}catch(e){return 'Punch cards, monthly plans &amp; prepaid sessions';}})(),'perks',(function(){try{return _pkDueList().length>0;}catch(e){return false;}})())}
+  ${_moreRow('ti-calendar-check','var(--p-blue-bg)','var(--p-blue)','Appointment reminders','When clients get a reminder by email and in the app','appt-reminders')}
   ${_simpleHides('inventory',false)?'':_moreRow('ti-package','var(--accent-tint)','var(--accent)','Inventory &amp; suppliers','Track stock, reorder alerts &amp; vendor contacts','inventory')}
   ${_moreRow('ti-folders','var(--p-blue-bg)','var(--p-blue)','Resources','Forms, guides &amp; courses','forms')}
   ${_ttpPlugin()?_moreRow('ti-credit-card','var(--p-surf2)','var(--p-green)',_ttpLabel(),'Take contactless cards and Apple Pay on this phone','tap-to-pay'):''}
@@ -44761,6 +44913,10 @@ function _autoTriggerNote(){
   if(!sel||!box)return;
   const t=String(sel.value||'').toLowerCase();
   const isAfter=/\d+\s*(hour|day|week)s?\s*after/.test(t)&&!/before/.test(t);
+  if(/before appointment/.test(t)){
+    box.innerHTML='<div data-auto-appt-rem="1" style="background:var(--accent-tint);border:1px solid var(--p-line3);border-radius:8px;padding:9px 12px;margin-top:10px;display:flex;gap:7px;align-items:flex-start;"><i class="ti ti-bell" aria-hidden="true" style="font-size:16px;color:var(--accent-strong);flex-shrink:0;margin-top:1px;"></i><span style="font-size:16px;color:var(--p-ink);line-height:1.5;">Appointment reminders already go out on their own, on the schedule you pick. <button type="button" onclick="nav(\'appt-reminders\')" style="background:none;border:none;padding:0;color:var(--accent-strong);font-size:16px;font-weight:600;text-decoration:underline;cursor:pointer;font-family:inherit;">Change when they go out</button></span></div>';
+    return;
+  }
   if(_autoTriggerLive(sel.value)){
     const extra=isAfter?' It starts from when you mark a visit complete — sending a summary or taking payment does that for you.':' They go out automatically in each client’s morning.';
     box.innerHTML='<div style="background:var(--accent-tint);border:1px solid var(--p-line3);border-radius:8px;padding:9px 12px;margin-top:10px;display:flex;gap:7px;align-items:flex-start;"><i class="ti ti-circle-check" aria-hidden="true" style="font-size:16px;color:var(--p-green);flex-shrink:0;margin-top:1px;"></i><span style="font-size:16px;color:var(--p-ink);line-height:1.5;">This one sends on its own.'+extra+' Just choose who gets it below.</span></div>';

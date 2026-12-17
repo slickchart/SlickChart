@@ -1508,6 +1508,7 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 | `/api/consult-slug` | GET, PUT | provider session | Provider-authed: GET returns the provider's current consult slug (plus a suggested slug |
 | `/api/course-versions` | GET, POST, PUT | provider session | the safety net under the course builder. |
 | `/api/create-portal-session` | POST | provider session | POST /api/create-portal-session — provider-authed: opens Stripe's own hosted |
+| `/api/cron-appt-reminders` | — | cron | Appointment reminders, sent on each PROVIDER's own schedule (Ashley, 2026-12-17) — invoked by |
 | `/api/cron-automations` | — | cron | Scheduled automation sender — invoked by Vercel Cron (see vercel.json). Delivers each provider's |
 | `/api/cron-checkins` | — | cron | Scheduled PRE-VISIT CHECK-IN auto-sender — invoked by Vercel Cron (see vercel.json). |
 | `/api/cron-events` | — | cron | Event-based automation sender — invoked by Vercel Cron (see vercel.json). Handles the two |

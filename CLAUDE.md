@@ -764,6 +764,26 @@ listing anything for Etsy:
 6. Working files (generators, schedule, 47 Build pin images, plan) are in the Pinterest session's
    scratchpad and on her Desktop under `Etsy Guides/Pinterest Pins/`.
 
+## 4h. The marketing council oversees ALL marketing, every week (her rule, 2026-12-16)
+
+Her words: *"we are going to build a team ... I want a board of directors to oversee all of those,
+challenge their recommendations, and come up with the best possible plan. make sure this is recurring
+as a rule and always overseeing this project."*
+
+- **The team:** nine expert roles (strategist, Pinterest, Etsy, copy, SEO, web dev/conversion,
+  analytics, email/retention, brand/creative) and a five-seat board (chair, finance, customer,
+  compliance with a veto, evidence). The charter is the project doc `claude/marketing-council.md`.
+- **Weekly session, Mondays after the Etsy check** (scheduled task "Weekly marketing council",
+  bound to the Pinterest/Etsy chat). Fresh numbers in, each expert researches from official sources,
+  the board challenges every recommendation, and ONE ranked plan goes to the project doc
+  `claude/marketing-council-plan.md` (newest on top). Ashley gets a short summary.
+- **Every marketing routine reads the latest plan before it runs** and follows its standing
+  decisions: the daily SEO content + Google Business posts, the weekly SEO sweep, the Pinterest
+  top-up and the Etsy weekly check. A new marketing routine must do the same.
+- The plan never overrides the rules in this file (Etsy policy §4f, no income claims, the release
+  train §1a, never deciding a number for her). Anything that spends money, changes a price,
+  contacts customers or providers, or is irreversible goes to her as one short question.
+
 ## 5. Tone with the owner
 
 The owner (Ashley, a solo esthetician) runs her real business on this and has been through a stressful data
