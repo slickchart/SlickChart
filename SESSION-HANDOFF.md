@@ -12193,3 +12193,5 @@ Ashley: "for all areas that have things in an order (website, homecare, etc.) I 
   ghost rows, typed text kept): Chromium 33/33 and WebKit 32/32 (WebKit has no touch driver), 390 and
   1280 wide. Updated for the grip: `test-book-svc-order`, `sweep3-recs-ghost-plan`,
   `sweep3-recs-provider-catalog` (its P2/P3 fail the same way on the build before this; not CI).
+
+- 2026-12-17q: Ashley: "add making the website/your page into the setup flow". Get Set Up has a "Make your website page" step (first in Make it yours, id site). Done when the page is switched on (from _site.cfg.on, mirrored to device mark scsetup_site_on; the setup screen loads /api/site once to know). Tapping it opens Your page with "Set it up for me" already open when the page is still empty. Skippable like every step. Tests: scratchpad/site/test-site-setup-step.mjs; test-setup-checklist updated for the 11th step.

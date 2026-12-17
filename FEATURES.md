@@ -399,6 +399,7 @@ saved anywhere", not "does this always call that".
 | `_gcalStatus` | `/api/google-cal` | direct |
 | `_gcalStatusCached` | `/api/google-cal` | via `_gcalStatus` |
 | `_getGuideFile` | `/api/guide-file` | direct |
+| `_gettingStartedHTML` | `/api/site` | via `_siteLoad` |
 | `_gettingStartedHTML` | `/api/square/connection` | via `_sqConnState` |
 | `_growCancel` | `/api/billing-status` | via `_loadBillingStatus` |
 | `_growCancel` | `/api/create-portal-session` | via `_openBillingPortal` |
@@ -829,6 +830,7 @@ saved anywhere", not "does this always call that".
 | `_setProviderMsgStatus` | `/api/provider-message` | via `_sendProviderMessageToClient` |
 | `_setRecReason` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_setupGetApp` | `/api/consult-slug` | via `_loadConsultLink` |
+| `_setupGetApp` | `/api/site` | via `_siteLoad` |
 | `_setupGetApp` | `/api/square/connect` | via `_sqConnect` |
 | `_setupGetApp` | `/api/square/connection` | via `_sqConnState` |
 | `_setupLoad` | `/api/account-setup` | direct |
@@ -836,17 +838,22 @@ saved anywhere", not "does this always call that".
 | `_setupLoad` | `/api/billing-status` | via `_checkBillingBanner` |
 | `_setupLoad` | `/api/client-code` | via `_clientSendCode` |
 | `_setupPayCard` | `/api/consult-slug` | via `_loadConsultLink` |
+| `_setupPayCard` | `/api/site` | via `_siteLoad` |
 | `_setupPayCard` | `/api/square/connect` | via `_sqConnect` |
 | `_setupPayCard` | `/api/square/connection` | via `_sqConnState` |
 | `_setupSkip` | `/api/consult-slug` | via `_loadConsultLink` |
+| `_setupSkip` | `/api/site` | via `_siteLoad` |
 | `_setupSkip` | `/api/square/connect` | via `_sqConnect` |
 | `_setupSkip` | `/api/square/connection` | via `_sqConnState` |
 | `_setupSqRefresh` | `/api/consult-slug` | via `_loadConsultLink` |
+| `_setupSqRefresh` | `/api/site` | via `_siteLoad` |
 | `_setupSqRefresh` | `/api/square/connect` | via `_sqConnect` |
 | `_setupSqRefresh` | `/api/square/connection` | via `_sqConnState` |
 | `_setupSqSignup` | `/api/consult-slug` | via `_loadConsultLink` |
+| `_setupSqSignup` | `/api/site` | via `_siteLoad` |
 | `_setupSqSignup` | `/api/square/connect` | via `_sqConnect` |
 | `_setupSqSignup` | `/api/square/connection` | via `_sqConnState` |
+| `_setupSteps` | `/api/site` | via `_siteLoad` |
 | `_shareClientLinkSheet` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_shareClientLinkSheet` | `/api/logout` | via `_doLogout` |
 | `_shareClientLinkSheet` | `/api/native-push` | via `_doLogout` |
@@ -1318,11 +1325,6 @@ saved anywhere", not "does this always call that".
 | `renderConnectCalendar` | `/api/calendar-url` | via `_loadCalFeedUrl` |
 | `renderConnectCalendar` | `/api/google-cal` | via `_gcalStatus` |
 | `renderCourseBuilder` | `/api/course-versions` | via `_cvMarkDeleted` |
-| `renderDataSetup` | `/api/consult-slug` | via `_loadConsultLink` |
-| `renderDataSetup` | `/api/site` | via `draw` |
-| `renderDataSetup` | `/api/square/appointments` | via `_loadSquareAppts` |
-| `renderDataSetup` | `/api/square/connect` | via `_sqConnect` |
-| `renderDataSetup` | `/api/square/connection` | via `_sqConnState` |
 | `renderDeleteAccount` | `/api/delete-account` | via `_confirmDeleteAccount` |
 | `renderDeleteAccount` | `/api/guide-file` | via `_getGuideFile` |
 | `renderDeleteAccount` | `/api/store` | via `_confirmDeleteAccount` |
@@ -1387,6 +1389,7 @@ saved anywhere", not "does this always call that".
 | `renderRoutineBuilder` | `/api/square/catalog` | via `_autoSyncCatalog` |
 | `renderServiceMenu` | `/api/ai` | via `_aiComplete` |
 | `renderSessionDetail` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `renderSetupClients` | `/api/site` | via `_siteLoad` |
 | `renderSetupClients` | `/api/square/connect` | via `_sqConnect` |
 | `renderSetupClients` | `/api/square/connection` | via `_sqConnState` |
 | `renderShop` | `/api/square/catalog` | via `_autoSyncCatalog` |
