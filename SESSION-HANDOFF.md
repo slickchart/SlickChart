@@ -12152,7 +12152,7 @@ Ashley: "build in those 2 saved for later items. also we should add in a shop th
 
 - 2026-12-17l: Ashley asked for an easy "preview my page" button. Your page now has a sticky "Preview my page" (or "View my page" + Share when live) bar at the bottom of the screen at every scroll position, and the service-page editor has "Preview this page" (saves first, uses her preview key when the page is off).
 
-## 2026-12-17m — Drag to reorder everywhere (no more up/down arrows)
+## 2026-12-17n — Drag to reorder everywhere (no more up/down arrows)
 
 Ashley: "for all areas that have things in an order (website, homecare, etc.) I would like to make those
 'drag to order' style instead of the up/down arrows. i think that will be easier."
