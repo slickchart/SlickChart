@@ -12013,3 +12013,16 @@ apply to Meta now".
 - Tests: `scratchpad/site/test-site-page-app.mjs` (editor, 24 checks), `scratchpad/site/
   test-site-book-page.mjs` (real book-page + page code, SEO, XSS, isolation, both widths, 32 checks),
   `scratchpad/site/render-sample.mjs` + `shots.mjs` (all 15 looks to PNG).
+
+### 2026-12-17d — Instagram feed moved to Meta's Unified Login
+Meta no longer gives NEW apps "API setup with Instagram login"; the SlickChart Meta app
+(2273160046945436, owned by the verified "slickchart" business portfolio, created 2026-12-16 in her
+built-in browser) only offers "API setup with Unified login" (Facebook Login for Business).
+`lib/instagram.js` now uses it: facebook.com/dialog/oauth with config 2451934228948281 (instagram_basic
++ instagram_manage_messages, which Meta marks required; ads/comments/publish removed; SUAT token that
+never expires), code exchange on graph.facebook.com/v27.0, account from /me/assigned_instagram_accounts,
+posts from /<ig id>/media. Redirect https://slickchart.app/api/instagram-callback is registered.
+App id and config id default in code (not secrets). Only `META_APP_SECRET` must be set in Vercel
+(Ashley pastes it; never typed by Claude). A dead token (code 190) marks the row expired so the app
+asks her to reconnect. Test: scratchpad/site/test-instagram-unified.mjs. Other providers need
+Advanced Access (App Review) + Live mode.
