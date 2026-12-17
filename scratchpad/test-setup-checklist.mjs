@@ -42,10 +42,10 @@ for (const width of [390,1280]) {
   const {ctx,page} = await open(NOSQ,width);
   const r = await readSetup(page);
   const ids=r.steps.map(s=>s.id).join(',');
-  ok(ids==='account,pay,clients,services,hours,booking,forms,logo,invite,app', `${width}: checklist in order (${ids})`);
+  ok(ids==='account,pay,clients,services,hours,booking,site,forms,logo,invite,app', `${width}: checklist in order (${ids})`);
   ok(r.next==='pay' && /first \$1,000 in card sales, processed free/.test(r.nextText) && /run through your own Square account/.test(r.nextText) && /first \$1,000/.test(r.nextText), `${width}: next step is payments, says Square is needed, names $1,000`);
   ok(r.signup===REF, `${width}: payments button is the referral link`);
-  ok(/1 of 10 done/.test(r.count||''), `${width}: progress count shown (${r.count})`);
+  ok(/1 of 11 done/.test(r.count||''), `${width}: progress count shown (${r.count})`);
   ok(!r.overflow, `${width}: no overflow`);
   await ctx.close();
 }
@@ -154,11 +154,11 @@ for (const width of [390,1280]) {
     const ready2=!!document.querySelector('[data-setup-ready]');
     return {groups,acct,learn,ready0,ready1,ready2,heading:/You’re ready to see clients/.test(title),next1,ov:document.getElementById('S').scrollWidth>document.getElementById('S').clientWidth+1};
   });
-  ok(r.groups[0]==='core:account/pay/clients/services/hours/booking' && r.groups[1]==='extra:forms/logo/invite/app', 'two groups: Ready to see clients, Make it yours ('+r.groups.join(' | ')+')');
+  ok(r.groups[0]==='core:account/pay/clients/services/hours/booking' && r.groups[1]==='extra:site/forms/logo/invite/app', 'two groups: Ready to see clients, Make it yours ('+r.groups.join(' | ')+')');
   ok(r.acct==='1', '"Your account is ready" is already ticked');
   ok(r.learn, 'Learn the app section: walkthrough card');
   ok(!r.ready0 && r.ready1 && !r.ready2, 'ready moment shows once, when the first group is done, never again');
-  ok(r.heading && r.next1==='forms', 'after the first group: heading says ready, next step moves to Make it yours');
+  ok(r.heading && r.next1==='site', 'after the first group: heading says ready, next step moves to Make it yours');
   ok(!r.ov, 'groups: no overflow');
   await ctx.close(); }
 // first-time tips: only for providers who set up from this build, once per screen, Got it ends it

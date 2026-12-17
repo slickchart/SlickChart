@@ -20532,6 +20532,7 @@ function _siteLoad(force){
     _siteLoading=null;
     if(j&&j.ok&&tok===_siteTokNow()){_site=j;}
     try{if(_navCur&&_navCur.screen==='site-page')renderSitePage();}catch(e){}
+    try{if(typeof _setupSiteOn==='function')_setupSiteOn();}catch(e){}
     return _site;
   });
   return _siteLoading;
@@ -20576,6 +20577,7 @@ function renderSitePage(){
   const h=(t,s)=>`<div style="font-size:17px;font-weight:600;color:var(--p-ink);margin:22px 0 4px;">${t}</div>${s?`<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-bottom:10px;">${s}</div>`:''}`;
   const steps=_siteSteps(),score=_siteScore(),todo=steps.filter(x=>!x.ok).sort((a,b)=>b.w-a.w),next=todo[0];
   const fresh=!_siteNoBr(c.about)&&!(c.portfolio||[]).length;
+  if(_navCur&&_navCur.data==='setup'){_navCur.data='';if(fresh&&slug)setTimeout(()=>{if(_navCur&&_navCur.screen==='site-page'&&!document.getElementById('site-qs-ov'))_siteSetup();},50);}
   const menuNames=_siteMenuNames(),pop=c.popular||[];
   const tpls=_site.templates||[];
   const photos=_site.photos||[];
@@ -37005,11 +37007,18 @@ function _setupSteps(){
     {id:'services',grp:'core',icon:'ti-list-details',done:svc,t:'Add your services and prices',s:'What clients can book and what you charge. Or snap a photo of your price list',act:"nav('service-menu')"},
     {id:'hours',grp:'core',icon:'ti-clock',done:gs.hours,t:'Set your working hours',s:'Clients can only request times you are open',act:"nav('biz-info')"},
     {id:'booking',grp:'core',icon:'ti-calendar-share',done:book,t:'Turn on your booking link',s:'One link for Instagram and texts, clients book or request a time',act:"nav('booking-link')",guide:'booking-link'},
+    // Her website page (Ashley 2026-12-17: "add making the website/your page into the setup flow"). Done when
+    // the page is switched on. "Set it up for me" opens straight away on a page that is still empty.
+    {id:'site',grp:'extra',icon:'ti-world',done:_setupSiteOn(),t:'Make your website page',s:'Your services, prices, work and reviews on one page Google can find. A few taps and it fills in from your app',act:"nav('site-page','setup')"},
     {id:'forms',grp:'extra',icon:'ti-clipboard-check',done:gs.anyForms||_setupFlag('forms'),t:'Check your intake and consent forms',s:'Ready made for your profession, edit anything you like',act:"_setupMark('forms');nav('forms')"},
     {id:'logo',grp:'extra',icon:'ti-photo',done:logo,t:'Add your logo',s:'Goes on your forms and your clients’ app',act:"nav('business-branding')"},
     {id:'invite',grp:'extra',icon:'ti-send',done:gs.anyInvited,t:'Invite your clients to their app',s:'A private link to summaries, aftercare, forms and rebooking',act:"nav('invite-clients')"},
     {id:'app',grp:'extra',icon:'ti-device-mobile',done:app,t:'Get the SlickChart phone app',s:'Alerts for new bookings and messages',act:'_setupGetApp()'}
   ].filter(s=>!s.hidden);
+}
+function _setupSiteOn(){
+  try{if(_site&&_site.cfg){const on=!!_site.cfg.on;if(on)localStorage.setItem('scsetup_site_on','1');else localStorage.removeItem('scsetup_site_on');return on;}}catch(e){}
+  try{return localStorage.getItem('scsetup_site_on')==='1';}catch(e){return false;}
 }
 function _setupDone(){const st=_setupSteps(),core=st.filter(s=>s.grp==='core');return {n:st.filter(s=>s.done).length,of:st.length,steps:st,coreN:core.filter(s=>s.done).length,coreOf:core.length};}
 // The moment the "Ready to see clients" group is finished is worth marking once (per device, not synced).
@@ -37063,6 +37072,7 @@ function _setupSqSignup(ev){
 function renderDataSetup(){
   setNav('account');document.getElementById('tt').textContent='Get Set Up';
   _setupMark('started');
+  try{if(!_site&&typeof _siteLoad==='function'&&!renderDataSetup._siteAsked){renderDataSetup._siteAsked=1;_siteLoad().then(()=>{if(_site&&_navCur&&_navCur.screen==='data-setup')renderDataSetup();});}}catch(e){}
   _setupSqRefresh();
   if(typeof _consultSlug!=='undefined'&&_consultSlug===null&&!renderDataSetup._slugAsked){renderDataSetup._slugAsked=1;try{_loadBookingSlug().then(()=>{if(_navCur&&_navCur.screen==='data-setup')renderDataSetup();});}catch(e){}}
   const {n,of,steps,coreN,coreOf}=_setupDone();
