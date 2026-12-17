@@ -411,7 +411,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-17a';
+const APP_BUILD='2026-12-17b';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -20075,6 +20075,14 @@ function _bookQrSheet(){
 }
 function _bookFull(){return _consultSlug?('https://'+_consultHost()+'/book/'+_consultSlug):'';}
 function _bookSet(k,v){bookCfg[k]=v;saveBookCfg();renderBookingLink();}
+// A link straight to ONE service on her booking page, to post on social (Christa, 2026-12-16: "hyper
+// links to each service for posting on socials"). The page already opens on ?svc= (api/book-page).
+function _bookSvcUrl(name){const u=_bookFull();return u?(u+'?book=1&svc='+encodeURIComponent(String(name||''))):'';}
+function _bookSvcLink(i){
+  const sv=_bookServices()[i];if(!sv)return;const u=_bookSvcUrl(sv.name);if(!u){_setConsultSlug();return;}
+  const done=function(){if(typeof proToast==='function')proToast('Link to '+sv.name+' copied. Paste it in a post or your bio.');};
+  try{navigator.clipboard.writeText(u).then(done,function(){if(typeof proToast==='function')proToast(u,0);});}catch(e){if(typeof proToast==='function')proToast(u,0);}
+}
 // The Calendar is where a provider looks for anything to do with bookings, so her public link lives
 // there too \u2014 not only buried in Settings. Always present, so she knows the feature exists; honest
 // about whether it is actually live, so she never hands out a link that is switched off.
@@ -21056,6 +21064,7 @@ function renderBookingLink(){
       ${list.map(function(sv,i){return `<div style="padding:11px 12px;${i<list.length-1?'border-bottom:1px solid var(--p-line2);':''}">
         <div style="display:flex;align-items:center;gap:10px;">
           <div style="flex:1;min-width:0;font-size:16px;color:var(--p-ink);">${_fileEsc(sv.name)}</div>
+          ${_consultSlug?`<button onclick="_bookSvcLink(${i})" aria-label="Copy the booking link for ${_jsAttr(sv.name)}" title="Copy this service's link" style="border:none;background:none;color:var(--accent-strong);cursor:pointer;font-size:18px;flex-shrink:0;padding:2px 4px;"><i class="ti ti-link"></i></button>`:''}
           ${own?`<select onchange="_bookSvcMins(${i},this.value)" aria-label="How long ${_jsAttr(sv.name)} takes" style="background:var(--p-bg);border:1px solid var(--p-line-ctl);border-radius:8px;padding:7px 5px;font-size:16px;color:var(--p-ink);font-family:inherit;flex-shrink:0;">
             ${_mList(sv.mins||0).map(function(m){return '<option value="'+m[0]+'"'+(((sv.mins||0)===m[0])?' selected':'')+'>'+m[1]+'</option>';}).join('')}
           </select>
@@ -37323,7 +37332,7 @@ Thank you so much for your time and support. SlickChart is a brand new app, and 
   {id:'cal-add',cat:'Calendar & booking',title:'Adding an appointment',kw:'appointment book add new schedule calendar move reschedule cancel no show',body:`On the <b>Calendar</b> tab, tap <b>New appointment</b>. Pick a client (or type a new name), choose the treatment, the date and the time, then tap <b>Add appointment</b>.<br><br>You can also tap a day on the calendar, then the <b>Add appointment</b> button under it.<br><br>To change one later, tap the appointment. From there you can pick a new time, open the client, mark a no-show, or cancel it.`},
   {id:'cal-requests',cat:'Calendar & booking',title:'Booking requests from clients',kw:'booking request requests confirm approve pending client asked time',body:`When a client asks for a time from their app or your booking link, it waits on the <b>Calendar</b> tab under <b>Booking requests</b>. Tap it to see who asked, for what, and any note they left, then tap <b>Confirm</b>.`},
   {id:'site-page',cat:'Calendar & booking',title:'Your own website page',kw:'website landing page portfolio template design seo google instagram reviews about',body:`On <b>Settings</b>, tap <b>Your page</b>. Pick a look, add your cover photo and your best work, write a few lines about you, and turn on <b>Show my full page</b>. It uses the same link as your booking link. The <b>Get found on Google</b> list shows what to add next.`},
-  {id:'cal-link',cat:'Calendar & booking',title:'Your booking link',kw:'booking link instagram bio website online booking book me handle',body:`On the <b>Calendar</b> tab, tap <b>Your booking link</b>. Choose your link name, then turn on <b>Take bookings from this link</b>. Put the link in your Instagram bio, on your website, or in a text.<br><br>Anyone can use it. They do not need the app, and whoever books lands on your client list. You can turn it off any time. Nothing is deleted.<br><br>Prefer your Square booking page? Tap <b>Add my Square link</b> on the same screen.`},
+  {id:'cal-link',cat:'Calendar & booking',title:'Your booking link',kw:'booking link instagram bio website online booking book me handle',body:`On the <b>Calendar</b> tab, tap <b>Your booking link</b>. Choose your link name, then turn on <b>Take bookings from this link</b>. Put the link in your Instagram bio, on your website, or in a text. Tap the <b>link</b> button next to a service to copy a link that opens straight to that service, for a post about it.<br><br>Anyone can use it. They do not need the app, and whoever books lands on your client list. You can turn it off any time. Nothing is deleted.<br><br>Prefer your Square booking page? Tap <b>Add my Square link</b> on the same screen.`},
   {id:'cal-card',cat:'Calendar & booking',title:'Deposits and card on file when they book',kw:'deposit card on file no show noshow fee save card prepay booking link cancellation policy refund',body:`Your booking link can take a deposit and save their card, through your own Square. Square keeps the card. SlickChart never sees the number.<br><br><b>Deposit:</b> on the <b>Calendar</b> tab, tap <b>Your booking link</b> and turn on <b>Ask for a deposit</b>. They pay it with their card before the booking goes through. If the card is declined, nothing is booked. If you decline a request, the deposit is refunded for you.<br><br><b>Card on file:</b> on the same screen, turn on <b>Save their card when they book</b> and type your no-show policy. They tick a box to agree before they can book.<br><br><b>Charge a no-show fee:</b> open the client, tap <b>Take payment</b>, type the amount, then tap <b>Charge card on file</b>.`},
   {id:'cal-sync',cat:'Calendar & booking',title:'Seeing appointments in Google or Apple Calendar',kw:'google calendar apple calendar iphone calendar sync subscribe ical outlook',body:`On the <b>Calendar</b> tab, tap <b>Sync to Google/Apple</b>.<br><br><b>Google:</b> connect once and it works both ways. Your SlickChart appointments show in Google, and busy times in Google stop clients booking over them.<br><br><b>Apple:</b> copy your private calendar link and follow the steps on that screen. This one is one way, and Apple refreshes it on its own schedule, often every few hours.`},
   {id:'cal-hours',cat:'Calendar & booking',title:'Setting your working hours',kw:'hours open closed working days schedule availability time off',body:`Tap the <b>gear</b> at the top, then <b>Business & Branding</b>, and scroll to <b>Business hours</b>. Set each day, or set Monday and tap <b>Copy Mon to all</b>. Then tap <b>Save</b>.<br><br>Clients can only ask for times inside these hours.`},
