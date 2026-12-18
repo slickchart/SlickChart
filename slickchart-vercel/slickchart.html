@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-18b';
+const APP_BUILD='2026-12-18c';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -37991,7 +37991,7 @@ Thank you so much for your time and support. SlickChart is a brand new app, and 
   {id:'sec-2fa',cat:'Security',title:'Turning on two-factor authentication',kw:'2fa two factor authenticator security totp code',body:`Settings → Security & billing → Two-factor authentication. Scan the QR code with an authenticator app (Google Authenticator, Authy, 1Password, etc.) or enter the code manually, then confirm with the 6-digit code it shows you. Once on, you'll need a code from your app every time you log in.`},
 
   // Integrations
-  {id:'pay-take',cat:'Integrations',title:'Taking payments from clients',kw:'pay payment payments direct pay charge card credit debit deposit invoice checkout tap to pay qr link venmo zelle cash app money',body:`On the <b>Payments</b> tab, tap <b>Take a payment</b> and pick who is paying (or open a client and tap <b>Take payment</b>). Type the amount, then pick how they pay:<br>\u2022 <b>Show a QR to pay</b>: they scan it with their phone and pay.<br>\u2022 <b>Send payment link</b>: they get a link to pay by card.<br>\u2022 <b>Send invoice by email</b>.<br>\u2022 <b>Charge card on file</b>, if their card is saved in Square.<br>\u2022 <b>Mark paid \u2014 cash / other</b> for cash, Venmo, Zelle and the like.<br><br>Card payments go straight to your own Square account, so you need Square connected first (Settings \u2192 Integrations \u2192 Square). You can also ask for a deposit when clients book online.`},
+  {id:'pay-take',cat:'Integrations',title:'Taking payments from clients',kw:'pay payment payments check out checkout button square checkout add products direct pay charge card credit debit deposit invoice checkout tap to pay qr link venmo zelle cash app money',body:`On the <b>Payments</b> tab, tap <b>Take a payment</b> and pick who is paying (or open a client and tap <b>Take payment</b>, or tap an appointment and tap <b>Check out</b>). Today's service and products fill in from your Square menu, and you can add more with <b>Add from menu</b>. Type the amount, then pick how they pay:<br>\u2022 <b>Show a QR to pay</b>: they scan it with their phone and pay.<br>\u2022 <b>Send payment link</b>: they get a link to pay by card.<br>\u2022 <b>Send invoice by email</b>.<br>\u2022 <b>Charge card on file</b>, if their card is saved in Square.<br>\u2022 <b>Mark paid \u2014 cash / other</b> for cash, Venmo, Zelle and the like.<br><br>Card payments go straight to your own Square account, so you need Square connected first (Settings \u2192 Integrations \u2192 Square). You can also ask for a deposit when clients book online.`},
   {id:'int-square',cat:'Integrations',title:'Connecting Square',kw:'square connect integration sync pos calendar',body:`Settings → Integrations → Square → "Connect with Square". This links your own Square account for appointments and payments. If you hit a redirect error while connecting, it usually means the exact web address you're using isn't registered in Square's developer settings yet, that's a quick fix on Square's side.`},
 
   // Troubleshooting
@@ -42961,6 +42961,13 @@ function renderCalendar(){
 function _sqApptById(id){return (Array.isArray(squareAppts)?squareAppts:[]).find(function(a){return a.id===id;})||null;}
 function _manualApptById(id){return (manualAppts||[]).find(function(a){return a.id===id;})||null;}
 function _closeApptSheet(){var m=document.getElementById('appt-detail');if(m)m.remove();}
+// Check out straight from the appointment (2026-12-18, Jennifer: "Is there a check button that directly links to
+// square check out?"). Opens Take payment for this client: today's service and products fill in from Square's
+// menu, and the money goes to her own connected Square, same as Take payment on the client file.
+function _apptCheckoutBtn(cid){
+  if(!cid||!CL[cid])return '';
+  return '<button class="btng" data-appt-checkout="1" style="width:100%;border-radius:12px;margin-top:9px;" onclick="_closeApptSheet();nav(\'checkout\','+_jsStr2(cid)+')"><i class="ti ti-receipt"></i> Check out</button>';
+}
 function _apptSheetShell(inner){
   _closeApptSheet();
   var m=document.createElement('div');m.id='appt-detail';
@@ -42986,6 +42993,7 @@ function openApptDetail(source,id){
       +_attWhoHTML()
       +'<button class="btnp" style="border-radius:12px;" onclick="_apptRescheduleSquare('+_jsStr2(id)+')"><i class="ti ti-calendar-event"></i> Save new time</button>'
       +(a.at.getTime()<=Date.now()?'<button class="btng" style="width:100%;border-radius:12px;margin-top:9px;" onclick="_attMarkNoShow('+_jsStr2(cid||'')+','+_jsStr2(id)+','+a.at.getTime()+','+_jsStr2(a.tx||'')+',\'square\')"><i class="ti ti-user-x" style="color:var(--p-red);"></i> Mark as no-show</button>':'')
+      +_apptCheckoutBtn(cid)
       +(cid?'<button class="btng" style="width:100%;border-radius:12px;margin-top:9px;" onclick="_closeApptSheet();nav(\'client\',\''+cid+'\')"><i class="ti ti-user"></i> Open client</button>':'')
       +'<button onclick="_apptCancelSquare('+_jsStr2(id)+')" style="width:100%;margin-top:9px;background:var(--p-red-bg);border:1px solid var(--p-red-line);color:var(--p-red);border-radius:12px;padding:12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-x"></i> Cancel this appointment</button>'
       +'<button onclick="_closeApptSheet()" style="width:100%;margin-top:8px;background:none;border:none;color:var(--p-mut);font-size:16px;cursor:pointer;padding:6px;">Close</button>'
@@ -43002,6 +43010,7 @@ function openApptDetail(source,id){
       +_attApptNoteHTML(cid)
       +(nsDone?'<div style="font-size:16px;color:var(--p-red);margin-bottom:10px;"><i class="ti ti-user-x"></i> Marked as a no-show</div>'
         :'<button class="btng" style="width:100%;border-radius:12px;" onclick="_attMarkNoShow('+_jsStr2(cid||'')+','+_jsStr2(id)+','+a.at.getTime()+','+_jsStr2(a.tx||'')+',\'square\')"><i class="ti ti-user-x" style="color:var(--p-red);"></i> Mark as no-show</button>')
+      +_apptCheckoutBtn(cid)
       +(cid?'<button class="btng" style="width:100%;border-radius:12px;margin-top:9px;" onclick="_closeApptSheet();nav(\'client\',\''+cid+'\')"><i class="ti ti-user"></i> Open client</button>':'')
       +'<button onclick="_closeApptSheet()" style="width:100%;margin-top:8px;background:none;border:none;color:var(--p-mut);font-size:16px;cursor:pointer;padding:6px;">Close</button>'
     );
@@ -43018,6 +43027,7 @@ function openApptDetail(source,id){
       +_attWhoHTML().replace('Who asked to move it','If you change the day or time, who asked')
       +'<button class="btnp" style="border-radius:12px;" onclick="_manualApptSave('+_jsStr2(id)+')"><i class="ti ti-check"></i> Save changes</button>'
       +((function(){var w=_apptWhen(a.date,a.time);return w&&w.getTime()<=Date.now();})()?'<button class="btng" style="width:100%;border-radius:12px;margin-top:9px;" onclick="_attMarkNoShow('+_jsStr2((a.clientId&&CL[a.clientId])?a.clientId:(_matchClientByName(a.client)||''))+','+_jsStr2(id)+','+((_apptWhen(a.date,a.time)||{getTime:function(){return 0;}}).getTime())+','+_jsStr2(a.tx||'')+',\'manual\')"><i class="ti ti-user-x" style="color:var(--p-red);"></i> Mark as no-show</button>':'')
+      +_apptCheckoutBtn((a.clientId&&CL[a.clientId])?a.clientId:_matchClientByName(a.client))
       +'<button onclick="_manualApptDelete('+_jsStr2(id)+')" style="width:100%;margin-top:9px;background:var(--p-red-bg);border:1px solid var(--p-red-line);color:var(--p-red);border-radius:12px;padding:12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-calendar-x"></i> Cancel or delete</button>'
       +'<button onclick="_closeApptSheet()" style="width:100%;margin-top:8px;background:none;border:none;color:var(--p-mut);font-size:16px;cursor:pointer;padding:6px;">Close</button>'
     );

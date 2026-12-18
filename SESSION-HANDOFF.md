@@ -12249,3 +12249,13 @@ saying "I just want client notes". The welcome step of setup now asks "How do yo
 pick-one buttons: Show me everything (picked by default, same as before) and Keep it simple (turns on the same
 device setting `sc_simple_view` as the switch on More). `_obSimplePickHTML` / `_obPickSimple`, launch log
 `simple-view on (setup)`. Test: scratchpad/test-onboard-simple-pick.mjs (390 and 1280, Chromium and WebKit).
+
+## 2026-12-18c: Check out from an appointment
+Jennifer Mina (dri…, Feedback Inbox #37, 2026-12-18): "Is there a check button that directly links to square
+check out vice versa? Im doing test clients and the only way to check out is i have to log into square appt app
+and check out that way + add products". Observed: she was checking out test clients in the Square Appointments app
+and adding products there. Take payment (client file, Payments tab) already charges through her own Square and
+fills today's service and products from her Square menu, but the appointment sheet had no way into it. Added a
+**Check out** button to the appointment sheet (Square, past Square and hand-added appointments, only when the
+appointment matches a client) that opens Take payment for that client (`_apptCheckoutBtn`). Help article
+"Taking payments from clients" now says so. Test: scratchpad/test-appt-checkout.mjs (Chromium + WebKit, 390/1280).
