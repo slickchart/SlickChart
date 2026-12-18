@@ -107,3 +107,20 @@ Score = Impact (1-5) x Confidence (1-3) / Effort (S=1, M=2, L=4). Minutes and se
 - **Check for an Ashley decision first** (SESSION-HANDOFF, this plan). Three seats missed her
   "keep the Build banner".
 - **Step 8:** if the metric can't be read today, say so and name the proxy.
+
+## From the marketing council (2026-12-17, for this board to decide)
+
+The weekly marketing council (project doc `claude/marketing-council-plan.md`, CLAUDE.md §4h) reviewed all
+channels. Items that touch pages and posts are this board's to decide and build; listed here so nothing is lost.
+
+- **Safer-option wording on app pages** (Ashley's Dec 17 order "always go with the safer options"): remove
+  "income", "plan for retirement" and "pays for itself" from the homepage, /esthetician-app and /pricing; one
+  trial button label everywhere. Build banner placement stays as she approved on Dec 17.
+- **Finish Now 1:** the ~60 blog links still pointing at /slickchart, and the /esthetician-app trial button in
+  the first phone screen.
+- **Link tags:** `utm_source` gbp/blog/newsletter, `utm_campaign` app/build-beauty/build-any, lowercase and
+  hyphens (Pinterest switches from the next top-up). Prove one tagged click lands in a sign-up row (§1g).
+- **Blog:** no new single-treatment consent pages; each new post needs a search signal and a first-hand line;
+  62 posts share the Oct 19 date and 34 are "what to include" pages (scaled-content risk). Cadence question is
+  with Ashley (council recommends Mon-Thu). Merges wait for Search Console and her yes.
+- **SEO:** homepage owns "app for estheticians", /esthetician-app owns "esthetician software"; Ashley shown as author.
