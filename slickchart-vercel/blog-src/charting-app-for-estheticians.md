@@ -4,7 +4,6 @@ h1: Charting app for estheticians: what a good facial chart records, with a work
 description: What a charting app for estheticians should do beyond storing notes, shown with one facial chart filled in across two visits, start to finish.
 date: 2026-12-18
 keywords: charting app for estheticians, esthetician charting app, facial charting software, esthetician client chart, esthetician notes app, digital client chart esthetician
-draft: true
 ---
 
 **The short answer:** a good charting app for estheticians does more than hold your notes. It puts allergies and skin type at the top of every file, lets you write the visit in a set shape (service record, SOAP or free form) right in the treatment room, keeps every past visit searchable, lines up before and after photos by date, and sends the client their own summary while your private notes stay private. The real test is the next visit: can you open the file and know what to do in ten seconds? Below is one facial chart, filled in across two visits, to show what that looks like.
@@ -46,6 +45,12 @@ Her check-in this time says she started a new prescription. You see it before sh
 After the facial, you pull up her photos and set the first visit's photos beside today's. The jawline is visibly clearer. That goes in the chart as an observation, with the photos as proof, and in her summary as good news: "Hyperpigmentation responding beautifully to the Vitamin C series, jawline visibly clearer. Keep SPF daily."
 
 Two visits, and the file already tells a story you can show her.
+
+## What I look at first, and the line I never skip
+
+When I open a client's file before a visit, I look at her goals and her allergies first, then the rest. That's why those belong at the top of the file in any app you choose, not three taps in.
+
+And the one thing I chart every single time is what to remember for next time. It's the line most people skip, and it's the one that makes the next visit feel personal instead of starting over. A good charting app puts it right where you'll see it when she comes back.
 
 ## What to look for in a charting app
 
