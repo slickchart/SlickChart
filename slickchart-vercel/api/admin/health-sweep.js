@@ -67,6 +67,37 @@ function _weight(str) {
   for (const k of Object.keys(v)) { n++; const i = v[k]; if (Array.isArray(i)) n += i.length; else if (i && typeof i === 'object') n += Object.keys(i).length; }
   return n;
 }
+// The per-client maps whose value is a LIST that grows (slickchart.html _CLIENT_MAP_LIST), with the
+// same entry key the app merges by. "2 entries before, 2 now" said nothing when dri…'s
+// sc_session_summaries lost 678 bytes on 2026-12-18: the clients were all there, and the question was
+// whether a visit summary inside one went missing or one was edited shorter. Counts only.
+const LIST_ITEM_KEY = {
+  sc_session_summaries: x => x ? String(x._draftDate || x.ts || x.date || '') : '',
+  sc_photo_index: x => x ? String(x.pid || x.ts || '') : '',
+  sc_attendance: x => x ? String(x.id || '') : '',
+};
+export function explainListItems(k, a, b) {
+  const keyFn = LIST_ITEM_KEY[k];
+  if (!keyFn || !a || typeof a !== 'object' || Array.isArray(a)) return '';
+  const bb = (b && typeof b === 'object' && !Array.isArray(b)) ? b : {};
+  let before = 0, now = 0, gone = 0, shorter = 0, keyless = 0;
+  for (const cid of Object.keys(a)) {
+    const la = Array.isArray(a[cid]) ? a[cid] : [], lb = Array.isArray(bb[cid]) ? bb[cid] : [];
+    before += la.length;
+    const byKey = {};
+    lb.forEach(x => { const kk = keyFn(x); if (kk) byKey[kk] = x; });
+    for (const x of la) {
+      const kk = keyFn(x);
+      if (!kk) { keyless++; continue; }
+      if (!(kk in byKey)) { gone++; continue; }
+      if (JSON.stringify(byKey[kk]).length < JSON.stringify(x).length * 0.75) shorter++;
+    }
+  }
+  for (const cid of Object.keys(bb)) now += Array.isArray(bb[cid]) ? bb[cid].length : 0;
+  let out = '. Items inside: ' + before + ' before, ' + now + ' now; ' + gone + ' gone, ' + shorter + ' edited much shorter';
+  if (keyless) out += ', ' + keyless + ' with no key';
+  return out;
+}
 // Ids of a library: an object keyed by id, or a list of {id}. null when the shape is neither.
 function idsOf(x) {
   if (Array.isArray(x)) { const ids = x.map(e => e && typeof e === 'object' && e.id != null ? String(e.id) : null); return ids.every(Boolean) ? ids : null; }
@@ -171,6 +202,7 @@ export function explainShrink(k, oldV, nowV, hiddenV) {
       const isEmpty = v => v == null || v === '' || (Array.isArray(v) ? v.length === 0 : (typeof v === 'object' && Object.keys(v).length === 0));
       if (gone.length && !DELETE_KEYS[k]) out += ' (' + gone.filter(id => isEmpty(a[id])).length + ' of the ' + gone.length + ' gone held nothing)';
     }
+    out += explainListItems(k, a, b);
     return out;
   }
   const bb = (b && typeof b === 'object') ? b : {};
