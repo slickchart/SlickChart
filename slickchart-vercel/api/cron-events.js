@@ -183,7 +183,7 @@ async function handler(req, res) {
 
           if (!providerCounted) { summary.providers++; providerCounted = true; }
           const first = (String(c.name || '').trim().split(/\s+/)[0]) || 'there';
-          if (ownerBiz == null) { ownerBiz = ''; try { const b = await readBizInfo(owner); ownerBiz = String((b && (b.name || b.studio)) || '').trim(); } catch (e) { ownerBiz = ''; } }
+          if (ownerBiz == null) { ownerBiz = ''; try { const b = await readBizInfo(owner, getKVValue); ownerBiz = String((b && (b.name || b.studio)) || '').trim(); } catch (e) { ownerBiz = ''; } }
           // A client's chart has no studio field, so this was always 'us'. Her own business name, as the preview shows.
           const biz = String(c.studio || c.businessName || ownerBiz || '').trim();
           const txName = (ev.kind === 'after' && c.lastServiceTreatment) ? c.lastServiceTreatment : (c.treatment || 'your treatment');

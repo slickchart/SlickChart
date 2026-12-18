@@ -18,7 +18,7 @@ const SVCS = [
 let SENT = [];
 async function load(mode, extra = {}, appts = []) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'bkad-')); fs.mkdirSync(d + '/api'); fs.mkdirSync(d + '/lib');
-  for (const f of ['api/book-page.js', 'api/book-slots.js', 'api/book-request.js', 'lib/public-brand.js', 'lib/booking.js']) fs.copyFileSync(src + '/' + f, d + '/' + f);
+  for (const f of ['api/book-page.js', 'api/book-slots.js', 'api/book-request.js', 'lib/public-brand.js', 'lib/booking.js', 'lib/biz-info.js']) fs.copyFileSync(src + '/' + f, d + '/' + f);
   fs.writeFileSync(d + '/package.json', '{"type":"module"}');
   const day = { open: true, start: '09:00', end: '17:00' };
   const kv = {

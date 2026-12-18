@@ -41,7 +41,7 @@ export default async function handler(req, res) {
       const needName = !String(data.providerName || '').trim();
       const needStudio = !String(data.studio || '').trim();
       if (needName || needStudio) {
-        const biz = await readBizInfo(c.provider_id);
+        const biz = await readBizInfo(c.provider_id, getKVValue);
         if (biz && typeof biz === 'object') {
           if (needStudio && biz.name) data.studio = String(biz.name).trim();
           if (needName) {

@@ -12,6 +12,7 @@ async function render(mode, extra = {}) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'bkfu-')); fs.mkdirSync(d + '/api'); fs.mkdirSync(d + '/lib');
   fs.copyFileSync(src + '/api/book-page.js', d + '/api/book-page.js');
   fs.copyFileSync(src + '/lib/public-brand.js', d + '/lib/public-brand.js');
+  fs.copyFileSync(src + '/lib/biz-info.js', d + '/lib/biz-info.js');
   fs.copyFileSync(src + '/lib/booking.js', d + '/lib/booking.js');
   fs.writeFileSync(d + '/package.json', '{"type":"module"}');
   const day = { open: true, start: '09:00', end: '17:00' };

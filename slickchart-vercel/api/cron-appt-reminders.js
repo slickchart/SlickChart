@@ -164,7 +164,7 @@ export async function runProvider(provider, now, deps = {}) {
   }
 
   if (!appts.length) return out;
-  let biz = {}; try { biz = await readBizInfo(provider); } catch (e) {}
+  let biz = {}; try { biz = await readBizInfo(provider, getKVValue); } catch (e) {}
   const bizName = String(biz.name || prov.name || 'your provider').trim();
   const address = [biz.address, biz.city, biz.state].filter(Boolean).join(', ');
 

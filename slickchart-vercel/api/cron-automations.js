@@ -125,7 +125,7 @@ async function handler(req, res) {
           const first = (String(c.name || '').trim().split(/\s+/)[0]) || 'there';
           // Every token the editor offers, filled the same way as its preview (_fillAutoVars). Only
           // {client_name} was, so "{business_name}" reached clients word for word (2026-11-19).
-          if (biz == null) { biz = ''; try { const b = await readBizInfo(owner); biz = String((b && (b.name || b.studio)) || '').trim(); } catch (e) { biz = ''; } }
+          if (biz == null) { biz = ''; try { const b = await readBizInfo(owner, getKVValue); biz = String((b && (b.name || b.studio)) || '').trim(); } catch (e) { biz = ''; } }
           const text = d.msg.replace(/\{client_name\}/gi, first)
             .replace(/\{business_name\}/gi, biz || 'your studio')
             .replace(/\{treatment_name\}/gi, 'your treatment')

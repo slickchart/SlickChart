@@ -53,7 +53,7 @@ function notFound() {
 
 async function bizOf(providerId) {
   let biz = {};
-  try { biz = await readBizInfo(providerId); } catch (e) {}
+  try { biz = await readBizInfo(providerId, getKVValue); } catch (e) {}
   let prov = null;
   try { const q = sql(); const r = await q`SELECT id, name, email FROM providers WHERE id = ${providerId}`; prov = r[0] || null; } catch (e) {}
   return { biz, prov };

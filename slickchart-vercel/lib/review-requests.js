@@ -286,7 +286,7 @@ export async function sendTest(provider, q) {
   if (!rr || !isGoogleReviewLink(rr.link)) return { error: 'Add your Google review link first.' };
   const prov = (await q`SELECT id, name, email FROM providers WHERE id = ${provider} LIMIT 1`)[0];
   if (!prov || !EMAIL_RE.test(String(prov.email || ''))) return { error: 'Your account has no email address.' };
-  let biz = {}; try { biz = await readBizInfo(provider); } catch (e) {}
+  let biz = {}; try { biz = await readBizInfo(provider, getKVValue); } catch (e) {}
   const bizName = String(biz.name || prov.name || 'your provider').trim();
   const msg = messageText(rr);
   const name = String(biz.ownerName || '').trim() || 'there';

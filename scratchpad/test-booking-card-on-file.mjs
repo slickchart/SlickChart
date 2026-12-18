@@ -14,7 +14,7 @@ const R = []; const check = (n, pass, d) => R.push({ n, pass: !!pass, d: d || ''
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bkcard-'));
 for (const d of ['lib', 'api']) fs.mkdirSync(path.join(root, d), { recursive: true });
 fs.writeFileSync(path.join(root, 'package.json'), '{"type":"module"}');
-for (const f of ['square.js', 'google-cal.js', 'booking.js', 'booking-pay.js']) fs.copyFileSync(path.join(V, 'lib', f), path.join(root, 'lib', f));
+for (const f of ['square.js', 'google-cal.js', 'booking.js', 'booking-pay.js', 'biz-info.js']) fs.copyFileSync(path.join(V, 'lib', f), path.join(root, 'lib', f));
 let brSrc = fs.readFileSync(path.join(V, 'api', 'book-request.js'), 'utf8');
 if (process.env.CONTROL) brSrc = brSrc.replace('if (depositAmount > 0 || cfg.cardOnFile) {', 'if (false) {');
 fs.writeFileSync(path.join(root, 'api', 'book-request.js'), brSrc);
@@ -182,7 +182,7 @@ if (!process.env.SERVER_ONLY) {
 // ── Part 2: the page ───────────────────────────────────────────────────────────────────────────────
 async function render(cfgExtra, withPay = true) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'bkcardpg-')); fs.mkdirSync(d + '/api'); fs.mkdirSync(d + '/lib');
-  for (const f of ['api/book-page.js', 'lib/public-brand.js', 'lib/booking.js', 'lib/booking-pay.js']) fs.copyFileSync(V + '/' + f, d + '/' + f);
+  for (const f of ['api/book-page.js', 'lib/public-brand.js', 'lib/booking.js', 'lib/booking-pay.js', 'lib/biz-info.js']) fs.copyFileSync(V + '/' + f, d + '/' + f);
   fs.writeFileSync(d + '/package.json', '{"type":"module"}');
   const day = { open: true, start: '09:00', end: '17:00' };
   const kv = { sc_availability: JSON.stringify({ sun: day, mon: day, tue: day, wed: day, thu: day, fri: day, sat: day }),

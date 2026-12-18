@@ -4,7 +4,7 @@ import fs from 'fs'; import os from 'os'; import path from 'path';
 const V=new URL('../slickchart-vercel', import.meta.url).pathname+'';
 const t=fs.mkdtempSync(path.join(os.tmpdir(),'s2bp-')); fs.mkdirSync(t+'/api'); fs.mkdirSync(t+'/lib');
 fs.copyFileSync(V+'/api/book-page.js',t+'/api/book-page.js');
-for (const f of ['booking.js','public-brand.js']) fs.copyFileSync(V+'/lib/'+f,t+'/lib/'+f);
+for (const f of ['booking.js','public-brand.js','biz-info.js']) fs.copyFileSync(V+'/lib/'+f,t+'/lib/'+f);
 fs.writeFileSync(t+'/package.json','{"type":"module"}');
 const PAYLOAD='</script><script>window.__PWNED=localStorage.sc_token</script>';
 fs.writeFileSync(t+'/lib/db.js',`const KV={'sc_booking_page':JSON.stringify({on:true,mode:'request',services:[{name:${JSON.stringify(PAYLOAD)}}]}),'sc_availability':JSON.stringify({mon:{open:true,start:'09:00',end:'17:00'}})};

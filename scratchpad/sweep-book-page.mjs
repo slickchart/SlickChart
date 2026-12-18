@@ -9,6 +9,7 @@ const src = path.resolve(new URL('../slickchart-vercel/', import.meta.url).pathn
 const d = fs.mkdtempSync(path.join(os.tmpdir(), 'bookpg-')); fs.mkdirSync(d + '/api'); fs.mkdirSync(d + '/lib');
 fs.copyFileSync(src + '/api/book-page.js', d + '/api/book-page.js');
 fs.copyFileSync(src + '/lib/public-brand.js', d + '/lib/public-brand.js');
+fs.copyFileSync(src + '/lib/biz-info.js', d + '/lib/biz-info.js');
 fs.writeFileSync(d + '/package.json', '{"type":"module"}');
 fs.writeFileSync(d + '/lib/db.js', 'export const dbEnabled=()=>true; export async function getKVValue(){return null;}');
 fs.writeFileSync(d + '/lib/consult.js', 'export async function getProviderBySlug(s){return {id:"p1",name:"' + (process.env.LONG ? 'The Botanical Aesthetics Skin Wellness and Lash Studio of Southern California' : 'Rose Glow Skin') + '"};}');

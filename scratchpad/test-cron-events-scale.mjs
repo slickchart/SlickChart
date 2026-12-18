@@ -6,6 +6,7 @@ const V = new URL('../slickchart-vercel/', import.meta.url).pathname;
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cev-')); fs.mkdirSync(root + '/lib'); fs.mkdirSync(root + '/api');
 fs.writeFileSync(root + '/package.json', '{"type":"module"}');
 fs.copyFileSync(V + 'api/cron-events.js', root + '/api/cron-events.js');
+fs.copyFileSync(V + 'lib/biz-info.js', root + '/lib/biz-info.js');
 fs.writeFileSync(root + '/lib/db.js', `export const QUERIES=[]; export const KV={}; export const CLIENTS={};
 export const dbEnabled=()=>true; export const ensureTable=async()=>{}; export async function getKVValue(o,k){ const x=KV[o+'|'+k]; return x==null?null:x; }
 export async function readKeyAllOwners(q,key){ return REAL.readKeyAllOwners(q,key); } export const REAL={};

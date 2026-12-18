@@ -11,7 +11,7 @@
 // holds one of those demo values (the caller then falls back exactly as it does for an empty field:
 // her account name, or no address line). The provider app clears the same values on load
 // (slickchart.html _scrubDemoBizInfo) so the account copy heals too. DEMO_BIZ must match both.
-import { getKVValue } from './db.js';
+// No imports on purpose: pure, so every caller (and every test that copies a caller) needs only this file.
 
 export const DEMO_BIZ = {
   name: ['glowing skin studio'],
@@ -58,7 +58,7 @@ export function scrubDemoBiz(b) {
 function parse(raw) { if (raw == null) return null; if (typeof raw !== 'string') return raw; try { return JSON.parse(raw); } catch (e) { return null; } }
 
 // Her business settings, scrubbed. {} when she has none.
-export async function readBizInfo(owner, kv = getKVValue) {
+export async function readBizInfo(owner, kv) {
   let b = null;
   try { b = parse(await kv(owner, 'sc_bizinfo')); } catch (e) { b = null; }
   return scrubDemoBiz(b);

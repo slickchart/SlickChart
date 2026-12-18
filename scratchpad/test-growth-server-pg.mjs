@@ -50,7 +50,7 @@ fs.writeFileSync(path.join(lib, 'push.js'), 'export function pushConfigured(){re
 fs.writeFileSync(path.join(lib, 'fcm.js'), 'export function nativePushConfigured(){return false;} export async function sendNativeToClient(){return 0;}\n');
 fs.writeFileSync(path.join(lib, 'cron-runs.js'), 'export function withCronRun(n, h){ return h; }\n');
 const REAL = new URL('../slickchart-vercel/', import.meta.url).pathname;
-for (const f of ['provider-push.js', 'consult.js']) fs.copyFileSync(REAL + 'lib/' + f, path.join(lib, f));
+for (const f of ['provider-push.js', 'consult.js', 'biz-info.js']) fs.copyFileSync(REAL + 'lib/' + f, path.join(lib, f));
 for (const f of ['cron-automations.js', 'cron-events.js', 'guide-file.js']) fs.copyFileSync(REAL + 'api/' + f, path.join(api, f));
 
 const D = await import(path.join(lib, 'db.js'));

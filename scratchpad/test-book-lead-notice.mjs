@@ -8,6 +8,7 @@ const src = path.resolve('slickchart-vercel');
 const d = fs.mkdtempSync(path.join(os.tmpdir(), 'booklead-')); fs.mkdirSync(d + '/api'); fs.mkdirSync(d + '/lib');
 fs.copyFileSync(src + '/api/book-page.js', d + '/api/book-page.js');
 fs.copyFileSync(src + '/lib/public-brand.js', d + '/lib/public-brand.js');
+fs.copyFileSync(src + '/lib/biz-info.js', d + '/lib/biz-info.js');
 fs.writeFileSync(d + '/package.json', '{"type":"module"}');
 fs.writeFileSync(d + '/lib/db.js', 'export const dbEnabled=()=>true; export async function getKVValue(){return null;}');
 fs.writeFileSync(d + '/lib/consult.js', 'export async function getProviderBySlug(s){return {id:"p1",name:"Wellness"};}');

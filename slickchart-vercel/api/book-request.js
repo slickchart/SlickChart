@@ -256,7 +256,7 @@ export default async function handler(req, res) {
     // it is already recorded, and an email that did not send must not turn a successful booking into
     // an error on the person's screen.
     let biz = {};
-    try { biz = await readBizInfo(prov.id); } catch (e) {}
+    try { biz = await readBizInfo(prov.id, getKVValue); } catch (e) {}
     const bizName = String(biz.name || prov.name || 'Your appointment').trim();
     const addr = [biz.address, biz.city, biz.state].filter(Boolean).join(', ');
     // Their own "Change or cancel" link for this one booking (lib/booking-manage). Only when she lets

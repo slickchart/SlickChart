@@ -72,7 +72,7 @@ export function logoSrc(u) {
 // caller from the slug.
 export async function readBrand(providerId, fallbackName, defaultAccent) {
   let biz = {}, brand = {};
-  try { biz = await readBizInfo(providerId); } catch (e) { biz = {}; }
+  try { biz = await readBizInfo(providerId, getKVValue); } catch (e) { biz = {}; }
   try { const raw = await getKVValue(providerId, 'sc_brand_colors'); if (raw) brand = JSON.parse(raw) || {}; } catch (e) { brand = {}; }
   if (!biz || typeof biz !== 'object') biz = {};
   if (!brand || typeof brand !== 'object') brand = {};
