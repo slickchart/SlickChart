@@ -18,7 +18,7 @@ export async function sendEmail({ to, subject, html, text, replyTo: replyToOverr
   const replyTo = replyToOverride || process.env.EMAIL_REPLY_TO || 'support@slickchart.app';
   // Safety Board 2026-12-18: nothing carrying the sample data's details reaches a person
   // (the wrong-studio reminder). Checked before the key so tests without a key see it too.
-  const _blocked = blockedReason([subject, html, text, fromOverride, replyToOverride]);
+  const _blocked = blockedReason([to, subject, html, text, fromOverride, replyToOverride]);
   if (_blocked) { await noteBlocked('email', _blocked, Array.isArray(to) ? to[0] : to); return { skipped: true, blocked: _blocked }; }
   if (!key) { console.log('[email] RESEND_API_KEY not set — skipping email to', to); return { skipped: true }; }
   const r = await fetch('https://api.resend.com/emails', {

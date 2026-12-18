@@ -5,6 +5,7 @@
 // ISOLATION (CLAUDE.md §0): every read is for the ONE provider book-page resolved from the slug.
 import { getKVValue } from './db.js';
 import { readBizInfo } from './biz-info.js';
+import { scrubDemoCatalog } from './outbound-guard.js';
 import { getSiteConfig, listPhotos, previewOk, svcSlug } from './site.js';
 import { renderSite } from './site-page.js';
 import { recentPosts } from './instagram.js';
@@ -37,6 +38,7 @@ async function siteMenu(providerId, cfg) {
 export function shopItems(raw) {
   let a; try { a = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { a = null; }
   if (!Array.isArray(a)) return [];
+  a = scrubDemoCatalog(a);   // never the sample products' demo links (2026-12-18)
   const https = u => (/^https:\/\//i.test(String(u || '')) && String(u).length <= 2000) ? String(u) : '';
   const out = [], seen = new Set();
   for (const p of a) {

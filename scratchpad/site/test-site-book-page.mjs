@@ -7,7 +7,7 @@ import pw from '/opt/node22/lib/node_modules/playwright/index.js';
 process.env.SESSION_SECRET = 'test-secret-123';
 const src = path.resolve('slickchart-vercel');
 const d = fs.mkdtempSync(path.join(os.tmpdir(), 'sitepg-')); fs.mkdirSync(d + '/api'); fs.mkdirSync(d + '/lib');
-for (const f of ['api/book-page.js', 'lib/site-render.js', 'lib/site.js', 'lib/site-page.js', 'lib/site-svc.js', 'lib/site-templates.js', 'lib/public-brand.js']) fs.copyFileSync(src + '/' + f, d + '/' + f);
+for (const f of ['api/book-page.js', 'lib/site-render.js', 'lib/site.js', 'lib/site-page.js', 'lib/site-svc.js', 'lib/site-templates.js', 'lib/public-brand.js', 'lib/outbound-guard.js', 'lib/biz-info.js']) fs.copyFileSync(src + '/' + f, d + '/' + f);
 fs.writeFileSync(d + '/package.json', '{"type":"module"}');
 const XSS = '</script><img src=x onerror="window.__x=1">';
 const state = {

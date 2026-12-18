@@ -5,6 +5,7 @@
 // payloads once a provider had more than a few clients).
 import { dbEnabled, getKVValue } from '../lib/db.js';
 import { readBizInfo, scrubDemoBiz, isDemoBiz } from '../lib/biz-info.js';
+import { scrubDemoLinks, scrubDemoCatalog } from '../lib/outbound-guard.js';
 import { ensureClientTables, getClientByToken, markOpened, latestMyProducts } from '../lib/clients.js';
 import { getBookingConfig, listServices, serviceDeposit } from '../lib/booking.js';
 
@@ -56,7 +57,8 @@ export default async function handler(req, res) {
     } catch (e) { /* best-effort — the client app falls back to neutral wording, never the demo seed */ }
     try {
       const rawCat = await getKVValue(c.provider_id, 'sc_shop_catalog');
-      if (rawCat) data.catalog = JSON.parse(rawCat);
+      // Never the sample products' demo links (Safety Board 2026-12-18; lib/outbound-guard.js).
+      if (rawCat) data.catalog = scrubDemoCatalog(JSON.parse(rawCat));
     } catch (e) { /* no catalog published yet — client shows recommended only */ }
     try {
       const rawCfg = await getKVValue(c.provider_id, 'sc_checkin_cfg');
@@ -107,7 +109,8 @@ export default async function handler(req, res) {
     res.setHeader('Pragma', 'no-cache');
     res.status(200).json({
       ok: true,
-      client: { id: c.id, name: c.name || '', email: c.email || '', data }
+      // Last pass: no link to a demo place, no demo Amazon tag, anywhere a client reads (2026-12-18).
+      client: { id: c.id, name: c.name || '', email: c.email || '', data: scrubDemoLinks(data) }
     });
   } catch (e) { console.error('[client-data] failed:', e && e.stack || e); res.status(e.status || 500).json({ error: 'Something went wrong. Please try again.' }); }
 }

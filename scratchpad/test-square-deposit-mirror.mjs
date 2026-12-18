@@ -11,7 +11,7 @@ const V = new URL('../slickchart-vercel', import.meta.url).pathname + '';
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sqdep-'));
 for (const d of ['lib', 'api', 'api/square']) fs.mkdirSync(path.join(root, d), { recursive: true });
 fs.writeFileSync(path.join(root, 'package.json'), '{"type":"module"}');
-for (const f of ['square.js', 'google-cal.js', 'biz-info.js']) fs.copyFileSync(path.join(V, 'lib', f), path.join(root, 'lib', f));
+for (const f of ['square.js', 'google-cal.js', 'biz-info.js', 'outbound-guard.js']) fs.copyFileSync(path.join(V, 'lib', f), path.join(root, 'lib', f));
 let bl = fs.readFileSync(path.join(V, 'lib', 'booking.js'), 'utf8');
 if (process.env.CONTROL) bl = bl.replace('try { applySquareRules(cfg, await squareBookingRules(providerId)); } catch (e) {}', '');
 fs.writeFileSync(path.join(root, 'lib', 'booking.js'), bl);

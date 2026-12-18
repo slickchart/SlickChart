@@ -81,7 +81,7 @@ fs.writeFileSync(path.join(lib, 'auth.js'), AUTHSTUB);
 fs.writeFileSync(path.join(lib, 'consult.js'), CONSULTSTUB);
 fs.writeFileSync(path.join(lib, 'booking.js'), BOOKSTUB);
 fs.writeFileSync(path.join(lib, 'email.js'), EMAILSTUB);
-for (const f of ['clients.js']) fs.copyFileSync(path.join(VERCEL, 'lib', f), path.join(lib, f));
+for (const f of ['clients.js', 'biz-info.js', 'outbound-guard.js']) fs.copyFileSync(path.join(VERCEL, 'lib', f), path.join(lib, f));
 // real scrypt hashing for client-code
 fs.writeFileSync(path.join(lib, 'auth.js'), fs.readFileSync(path.join(VERCEL, 'lib', 'auth.js'), 'utf8'));
 fs.writeFileSync(path.join(lib, 'fcm.js'), 'export async function sendNativeToProvider(){ return 0; }\n');

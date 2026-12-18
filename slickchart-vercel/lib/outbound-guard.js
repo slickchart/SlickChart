@@ -78,3 +78,45 @@ export async function noteBlocked(channel, reason, to) {
     await q`INSERT INTO outbound_blocked (channel, reason, to_masked) VALUES (${String(channel).slice(0, 40)}, ${String(reason).slice(0, 300)}, ${masked.slice(0, 120)})`;
   } catch (e) {}
 }
+
+// ── Reads that a CLIENT (or the public) sees ──────────────────────────────────────────────────────
+// The first live residue check (2026-12-18) found the sample products, with the demo studio's shop
+// links and affiliate codes, still published in some providers' client shop (sc_shop_catalog), and the
+// demo Amazon Associates tag saved as some providers' own tag, so her REAL products' Amazon links
+// carried it. Until each account is healed (her yes), every server read a client sees goes through
+// scrubDemoLinks(): the demo Amazon tag is taken off a link, and a value that is only a link to a demo
+// place is emptied. Free text (notes, names, descriptions) is never touched here.
+const DEMO_AMAZON_TAGS = ['glowingskin-20'];
+const LINKY = /^\s*(https?:\/\/)?[\w.-]+\.[a-z]{2,}(\/\S*)?\s*$/i;
+function cleanLink(s) {
+  let v = s;
+  for (const t of DEMO_AMAZON_TAGS) {
+    if (!v.toLowerCase().includes(t)) continue;
+    v = v.replace(new RegExp('([?&])tag=' + t.replace(/[-]/g, '\\-') + '(&|$)', 'i'), (m, a, b) => (b ? a : '')).replace(/[?&]$/, '');
+  }
+  if (LINKY.test(v) && demoHits(v).length) return '';
+  return v;
+}
+export function scrubDemoLinks(x, depth = 0) {
+  if (depth > 8 || x == null) return x;
+  if (typeof x === 'string') return x.length <= 2000 ? cleanLink(x) : x;
+  if (Array.isArray(x)) return x.map(v => scrubDemoLinks(v, depth + 1));
+  if (typeof x === 'object') { const o = {}; for (const k of Object.keys(x)) o[k] = scrubDemoLinks(x[k], depth + 1); return o; }
+  return x;
+}
+// A shop list with the sample products' demo links removed; an item left with no way to buy and not
+// sold in office is dropped (it was a sample product).
+export function scrubDemoCatalog(arr) {
+  if (!Array.isArray(arr)) return arr;
+  const ways = p => ['site', 'url', 'amazon'].some(k => String(p[k] || '').trim()) || !!p.inOffice;
+  const out = [];
+  for (const p of arr) {
+    if (!p || typeof p !== 'object') continue;
+    const had = ways(p);
+    const c = scrubDemoLinks(p);
+    for (const k of ['siteCode', 'urlCode']) if (c[k] && demoHits([p.site, p.url]).length && !String(c.site || c.url || '').trim()) c[k] = '';
+    if (had && !ways(c)) continue;
+    out.push(c);
+  }
+  return out;
+}
