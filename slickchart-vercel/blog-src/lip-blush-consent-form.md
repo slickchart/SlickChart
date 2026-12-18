@@ -65,7 +65,7 @@ The call-me list starts with blisters, tingling or a cold sore starting, then fe
 
 ## Use this form with your clients
 
-SlickChart has this exact lip blush consent and aftercare built in for subscribers. The form goes to the client's phone to sign before the visit, or she signs on your device in the room, and any contraindication she checks is flagged for you. The aftercare lands in the client's own app, styled with your logo, and it has its own booking and payments, or works alongside Square if you already use it. If that would save you paperwork, [try SlickChart](/slickchart).
+SlickChart has this exact lip blush consent and aftercare built in for subscribers. The form goes to the client's phone to sign before the visit, or she signs on your device in the room, and any contraindication she checks is flagged for you. The aftercare lands in the client's own app, styled with your logo, and it has its own booking and payments, or works alongside Square if you already use it. If that would save you paperwork, [try SlickChart](/try).
 
 Adding other PMU services? See the [faux freckles consent form](/blog/faux-freckles-consent-form) and the [areola micropigmentation consent form](/blog/areola-micropigmentation-consent-form).
 

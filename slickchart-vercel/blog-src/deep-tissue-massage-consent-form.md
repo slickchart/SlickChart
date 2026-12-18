@@ -80,7 +80,7 @@ New clients should fill in an intake first; see my [massage intake form](/blog/m
 
 ## Use this form with your clients
 
-SlickChart has this exact deep tissue and sports massage consent and aftercare built in for subscribers. The form goes to the client's phone to sign before the visit, or they sign on your device at the table, and any contraindication they check is flagged for you. The aftercare lands in the client's own app, styled with your logo, and it has its own booking and payments, or works alongside Square if you already use it. If that would save you paperwork, [try SlickChart](/slickchart).
+SlickChart has this exact deep tissue and sports massage consent and aftercare built in for subscribers. The form goes to the client's phone to sign before the visit, or they sign on your device at the table, and any contraindication they check is flagged for you. The aftercare lands in the client's own app, styled with your logo, and it has its own booking and payments, or works alongside Square if you already use it. If that would save you paperwork, [try SlickChart](/try).
 
 Offering lighter work too? See the [lymphatic drainage consent form](/blog/lymphatic-drainage-consent-form).
 
