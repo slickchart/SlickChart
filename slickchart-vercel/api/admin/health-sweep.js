@@ -23,7 +23,7 @@ import { APP_BUILD } from '../../lib/app-build.js';
 import { ensureCronRunsTable } from '../../lib/cron-runs.js';
 import { syncTrialsFromStripe, trialReport } from '../../lib/trial-outcomes.js';
 import { cancellationReport } from '../../lib/cancellations.js';
-import { DEMO_FINGERPRINTS } from '../../lib/outbound-guard.js';
+import { residueLikePatterns, isResidueLogKey } from '../../lib/outbound-guard.js';
 
 async function founderSession(req, q) {
   const secret = process.env.SESSION_SECRET || '';
@@ -719,13 +719,13 @@ export async function runSweep(q) {
   // leftover is found before a feature shows it to a client. Only key names and which demo values come
   // back, never the data. Big values (photos) are skipped by size.
   await check('demo-residue', 'No real account still holds sample (demo) data', async () => {
-    const pats = [...DEMO_FINGERPRINTS, '882-4401', '442-8801', '552-7788', '444-2210']
-      .map(p => '%' + p.replace(/[\\%_]/g, c => '\\' + c) + '%');
+    const pats = residueLikePatterns();
     const rows = await q`SELECT owner, k, pg_column_size(v) AS bytes,
         array(SELECT p FROM unnest(${pats}::text[]) p WHERE kv.v ILIKE p) AS hits
       FROM kv WHERE pg_column_size(v) < 3000000 AND v ILIKE ANY(${pats}::text[]) ORDER BY owner, k LIMIT 400`;
     const by = new Map();
     for (const r of rows) {
+      if (isResidueLogKey(r.k)) continue;   // a read/delete log of ids, not sample data
       const l = by.get(r.owner) || []; by.set(r.owner, l);
       l.push(r.k + ' (' + [...new Set((r.hits || []).map(h => h.replace(/^%|%$/g, '').replace(/\\/g, '')))].slice(0, 4).join(', ') + ')');
     }

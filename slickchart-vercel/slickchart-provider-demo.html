@@ -2784,6 +2784,76 @@ function _purgeSample(){
   try{ if(typeof partners!=='undefined'){ partners.forEach(function(x){if(x&&x._sample)_libForget('sc_partners',x);}); const _n0=partners.length; partners=partners.filter(x=>!(x&&x._sample)); if(partners.length!==_n0&&typeof persistPartners==='function')persistPartners(); } }catch(e){}
   try{ if(typeof autos!=='undefined'){ autos.forEach(function(x){if(x&&x._sample)_libForget('sc_autos',x);}); const _n0=autos.length; autos=autos.filter(x=>!(x&&x._sample)); if(autos.length!==_n0&&typeof persistAutos==='function')persistAutos(); } }catch(e){}
 }
+// ══ Sample data left in a real account: cleared on its own (Ashley, 2026-12-18) ══════════════════
+// Accounts made before 2026-09-11 were given the sample clients, products (with the demo studio's shop
+// and affiliate links), licence documents, a check-in, the demo studio's business details and the
+// demo Amazon tag, and many kept them: the first live check found 26. Ashley chose "Clear it all,
+// backups kept" (the server copy of every library this touches was taken first, kv_history reason
+// 'before-sample-cleanup'). Runs on every device after boot, so a phone or laptop that still holds a
+// copy clears too; every removal records a delete (the same _libForget / _markClientDeleted a hand
+// removal uses) so no device can bring one back. Only values that exist ONLY in the sample data are
+// matched; anything of hers is never touched, and a product she gave her own link keeps it.
+const _SAMPLE_EMAILS=['maya.r@example.com','sophie.t@example.com','priya.p@example.com','maya@email.com'];
+const _SAMPLE_DOC_NUMBERS=['le123456','est-2019-04821','pol-88472-2025','hx-994821','sr-ge-2193847','sr-pm-0047821','47-2938471','arc-cpr-20231104'];
+const _SAMPLE_LINK_RE=/glowingskinstudio|ref\/jessica|ref\/marcus|ref\/sofia|lumierebrow\.com|glowingskin-20|amazon\.com\/dp\/(ceferulic|eltamd-uv|paulaschoice-bha|niacinamide)\b/i;
+function _healSampleLeftovers(){
+  const done={clients:0,products:0,links:0,docs:0,checkins:0,biz:0,amazon:0,wsname:0};
+  try{
+    if(typeof window!=='undefined'&&window.__SC_DEMO_SEED__)return done;   // the public demo keeps its showroom
+    // Sample clients: matched by their example addresses, which no real client has.
+    try{
+      const gone=Object.keys(CL||{}).filter(function(id){const c=CL[id];return c&&_SAMPLE_EMAILS.indexOf(String(c.email||'').trim().toLowerCase())>=0;});
+      if(gone.length){
+        gone.forEach(function(id){try{_cleanupClientData(id);}catch(e){}delete CL[id];try{_markClientDeleted(id);}catch(e){}});
+        saveClients();done.clients=gone.length;
+      }
+    }catch(e){}
+    // The sample check-in, recorded as cleared so no device shows it again. (Not _purgeSample: it would
+    // also drop products a1-a4 even where she put her own link on one, and those are hers now.)
+    try{
+      const ci=(checkins||[]).filter(function(c){return c&&_SAMPLE_CHECKIN_IDS.indexOf(c.id)>=0;});
+      if(ci.length){ci.forEach(function(c){try{_markCheckinClearedLog(c.id);}catch(e){}});checkins=checkins.filter(function(c){return ci.indexOf(c)<0;});persistCheckins();done.checkins=ci.length;}
+    }catch(e){}
+    // Products: a demo link comes off; a product left with no way to buy that was sample is removed.
+    try{
+      let changed=false;const keep=[];
+      (affiliateLinks||[]).forEach(function(a){
+        if(!a||typeof a!=='object'){keep.push(a);return;}
+        const hit=['url','site','amazon'].filter(function(k){return _SAMPLE_LINK_RE.test(String(a[k]||''));});
+        if(!hit.length){keep.push(a);return;}
+        changed=true;
+        hit.forEach(function(k){a[k]='';if(k==='site')a.siteCode='';if(k==='url')a.urlCode='';});done.links+=hit.length;
+        const stillHers=!!(String(a.url||'').trim()||String(a.site||'').trim()||String(a.amazon||'').trim()||a.inOffice||String(a.image||'').trim()||String(a.price||'').trim());
+        if(!stillHers){try{_libForget('sc_affiliate_links',a);}catch(e){}done.products++;return;}
+        keep.push(a);
+      });
+      if(changed){
+        const gone={};(affiliateLinks||[]).forEach(function(a){if(a&&keep.indexOf(a)<0&&a.id)gone[a.id]=1;});
+        affiliateLinks=keep;persistAffiliateLinks();
+        try{let recs=false;Object.keys(clientRecs||{}).forEach(function(cid){const l=clientRecs[cid];if(!Array.isArray(l))return;const n=l.filter(function(x){return !gone[x];});if(n.length!==l.length){clientRecs[cid]=n;recs=true;}});if(recs&&typeof persistClientRecs==='function')persistClientRecs();}catch(e){}
+      }
+    }catch(e){}
+    // Sample licence / insurance / permit documents, by their made-up numbers.
+    try{
+      const bad=(docs||[]).filter(function(d){return d&&_SAMPLE_DOC_NUMBERS.indexOf(String(d.number||'').trim().toLowerCase())>=0;});
+      if(bad.length){bad.forEach(function(d){try{_libForget('sc_docs',d);}catch(e){}});docs=docs.filter(function(d){return bad.indexOf(d)<0;});saveDocs();done.docs=bad.length;}
+    }catch(e){}
+    // The demo Amazon tag saved as her own: her real product links must not carry it.
+    try{
+      let ch=false;['tag','store'].forEach(function(k){if(_SAMPLE_LINK_RE.test(String(amazonAssociates[k]||''))){amazonAssociates[k]='';ch=true;}});
+      if(ch){persistAmazonAssociates();done.amazon=1;try{_syncShopCatalog();}catch(e){}}
+    }catch(e){}
+    // The demo studio's business details and workspace name (loadBizInfo already hides them on screen;
+    // this saves the cleared copy so the account itself heals).
+    try{
+      if(_scrubDemoBizInfo(bizInfo)>0){const v=JSON.stringify(_stampNow(bizInfo));localStorage.setItem('sc_bizinfo',v);if(typeof _pushKeyNow==='function')_pushKeyNow('sc_bizinfo',v);done.biz=1;}
+      const wn=localStorage.getItem('sc_wsname');
+      if(wn&&_DEMO_BIZ.name.includes(String(wn).trim().toLowerCase())){const nv=String(bizInfo.name||'').trim();localStorage.setItem('sc_wsname',nv);if(typeof _pushKeyNow==='function')_pushKeyNow('sc_wsname',nv);done.wsname=1;}
+    }catch(e){}
+  }catch(e){}
+  try{if(Object.keys(done).some(function(k){return done[k];}))localStorage.setItem('sc_sample_healed',JSON.stringify(Object.assign({at:Date.now()},done)));}catch(e){}
+  return done;
+}
 function _todayLabel(){try{return new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});}catch(e){return '';}}
 function _clearSampleData(){
   try{localStorage.setItem('sc_hide_sample','1');}catch(e){}
@@ -7134,6 +7204,7 @@ async function _cloudInit(){
   // account already holds; whatever genuinely differs goes up now, in one request instead of forty.
   try{Cloud.bootDone();}catch(e){}
   try{_purgeDemoProducts();}catch(e){}   // after the account's product list is read
+  try{_healSampleLeftovers();}catch(e){}   // sample data from before 2026-09-11 (Ashley: clear it all, 2026-12-18)
   try{_checkForNewBuild();}catch(e){}
   try{syncClientEvents();}catch(e){}
   try{setTimeout(_sendDeviceReport,8000);}catch(e){}

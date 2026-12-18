@@ -119,3 +119,19 @@ export function scrubDemoCatalog(arr) {
   }
   return out;
 }
+
+// ── Finding sample data saved in real accounts (health sweep + the cleanup backup) ───────────────
+// SQL ILIKE patterns for every sample-only value, and the keys that only hold record ids (a "read" or
+// "deleted" log naming the old sample check-in id is a delete record, not sample data: never flagged,
+// never cleaned, since removing an id from a delete log would bring the item back).
+export const RESIDUE_PHONE_TEXT = ['882-4401', '442-8801', '552-7788', '444-2210'];
+export function residueLikePatterns() {
+  return [...DEMO_FINGERPRINTS, ...RESIDUE_PHONE_TEXT].map(p => '%' + p.replace(/[\\%_]/g, c => '\\' + c) + '%');
+}
+export function isResidueLogKey(k) {
+  return /^sc_(ci_read|ci_cleared|ci_clear_at|ci_dismissed|notif_read|notif_cleared|deleted_|hidden_|merged_ids)/.test(String(k || ''));
+}
+// What the provider app's cleanup (_healSampleLeftovers) can change, so the backup copies all of it.
+export const SAMPLE_CLEANUP_KEYS = ['sc_clients', 'sc_affiliate_links', 'sc_shop_catalog', 'sc_docs', 'sc_checkins',
+  'sc_bizinfo', 'sc_wsname', 'sc_amazon_assoc', 'sc_client_recs', 'sc_bookings', 'sc_payments', 'sc_msgstore',
+  'sc_threads', 'sc_workspace', 'sc_inventory', 'sc_vendors', 'sc_partners', 'sc_autos', 'sc_note_drafts'];

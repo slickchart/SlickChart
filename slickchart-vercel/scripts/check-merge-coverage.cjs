@@ -55,6 +55,9 @@ lines.forEach(function(line,i){
 // client (_mergeClientMap / _mergeWorkspace, registered in _CLIENT_MAP_KEYS). A second provider lost
 // several clients' notes, summaries and product plans to exactly this gap.
 const KNOWN=new Set([
+  // One small record of what the 2026-12-18 sample-data cleanup did on the last device that ran it
+  // ({at, clients, products, ...} counts). Not a collection; last write wins is the right answer.
+  'sc_sample_healed',
   // ONE scalar for the account ('off' | 'notify' | 'auto'), not a collection — last-write-wins is
   // the right answer and there is nothing to union. Surfaced when this check's window widened.
   'sc_deposit_mode',

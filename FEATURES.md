@@ -430,6 +430,7 @@ saved anywhere", not "does this always call that".
 | `_hcPickerButtonHTML` | `/api/square/orders` | via `_hcFetchBought` |
 | `_hcPickerSheet` | `/api/square/orders` | via `_hcFetchBought` |
 | `_hcStepSheet` | `/api/square/orders` | via `_hcFetchBought` |
+| `_healSampleLeftovers` | `/api/clients` | via `_serverDeleteClients` |
 | `_helpArticleLink` | `/api/feedback` | via `_sendBetaFeedback` |
 | `_helpAsk` | `/api/ai` | via `_aiComplete` |
 | `_helpAsk` | `/api/feedback` | via `_sendBetaFeedback` |
@@ -1540,6 +1541,7 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 | `/api/admin/referrals` | GET, POST | founder, provider session | FOUNDER-ONLY. The referral program's numbers and settings. |
 | `/api/admin/reminder-audit` | POST | **public** | GET /api/admin/reminder-audit   Authorization: Monitor <key>   — FOUNDER-ONLY, READ-ONLY. |
 | `/api/admin/roadmap-sales` | GET | founder, provider session | GET /api/admin/roadmap-sales → FOUNDER-ONLY: every Build roadmap sale and where it came from. |
+| `/api/admin/sample-cleanup-backup` | GET, POST | **public** | POST /api/admin/sample-cleanup-backup   Authorization: Monitor <key>  — FOUNDER-ONLY. |
 | `/api/admin/signups` | GET | founder, provider session | GET /api/admin/signups?since=<ms>  — FOUNDER-ONLY. |
 | `/api/admin/square-create-log` | — | founder, provider session | GET /api/admin/square-create-log — FOUNDER-ONLY, READ-ONLY. |
 | `/api/admin/square-foreign` | — | founder, provider session | GET /api/admin/square-foreign — FOUNDER-ONLY, READ-ONLY. |
@@ -1719,6 +1721,7 @@ Check here before building a new one.
 | `_healCustProdIds` | yes |
 | `_healCustProdStr` | yes |
 | `_healGhostForms` | yes |
+| `_healSampleLeftovers` | yes |
 | `_navApplyRestore` | yes |
 | `_noteClientRepaired` | yes |
 | `_obRestore` | yes |
