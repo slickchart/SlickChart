@@ -55,6 +55,32 @@ export default async function handler(req, res) {
   const q = sql();
   let ok = false; try { ok = await monitorKeyOk(req, q, owner); } catch (e) { ok = false; }
   if (!ok) { res.status(403).json({ error: 'forbidden' }); return; }
+  // POST { action:'reminders-off', providerIds:[...] }: Ashley, 2026-12-17, "Crystal and Justine are my
+  // friends who are not actively using slickchart ... can you deactivate their reminders?" Turns OFF the
+  // appointment reminders of exactly the named accounts (their own sc_appt_reminders, on:false, the rest
+  // of their schedule kept). Founder Monitor key only; nothing else is written.
+  if (req.method === 'POST') {
+    try {
+      const body = typeof req.body === 'string' ? (parse(req.body) || {}) : (req.body || {});
+      if (body.action !== 'reminders-off' || !Array.isArray(body.providerIds) || !body.providerIds.length || body.providerIds.length > 10) { res.status(400).json({ error: 'bad request' }); return; }
+      const done = [];
+      for (const id of body.providerIds.map(String)) {
+        const pr = await q`SELECT id, name FROM providers WHERE id = ${id}`;
+        if (!pr.length) { done.push({ id, error: 'no such account' }); continue; }
+        const cur = await q`SELECT v FROM kv WHERE owner = ${id} AND k = 'sc_appt_reminders'`;
+        const cv = parse(cur[0] && cur[0].v);
+        const next = Object.assign({ list: [{ id: 'r72h', kind: 'before', n: 72, unit: 'hours', email: true, app: true }, { id: 'r24h', kind: 'before', n: 24, unit: 'hours', email: true, app: true }], skipLate: true, square: true, note: '' },
+          (cv && typeof cv === 'object') ? cv : {}, { on: false });
+        const v = JSON.stringify(next);
+        await q`INSERT INTO kv (owner, k, v, updated_at) VALUES (${id}, 'sc_appt_reminders', ${v}, now())
+          ON CONFLICT (owner, k) DO UPDATE SET v = ${v}, updated_at = now()`;
+        const back = parse((await q`SELECT v FROM kv WHERE owner = ${id} AND k = 'sc_appt_reminders'`)[0].v);
+        done.push({ ref: last4(id), name: pr[0].name || '', on: !!(back && back.on !== false) });
+      }
+      res.status(200).json({ ok: true, done });
+    } catch (e) { res.status(500).json({ error: 'failed', detail: String(e && e.message).slice(0, 200) }); }
+    return;
+  }
   try {
     const since = Date.parse(String((req.query && req.query.since) || '')) || Date.parse('2026-12-16T00:00:00Z');
     const out = { since: new Date(since).toISOString() };
@@ -82,7 +108,7 @@ export default async function handler(req, res) {
     for (const p of provRows) { provById.set(p.id, p); provByEmail.set(lc(p.email), p); }
     const provInfo = {};
     for (const p of provRows) {
-      const info = { ref: last4(p.id), id: p.id, accountName: p.name || '', email: maskEmail(p.email), created: p.created_at };
+      const info = { ref: last4(p.id), id: p.id, accountName: p.name || '', email: (String((req.query && req.query.full) || '') === '1') ? p.email : maskEmail(p.email), created: p.created_at };
       try {
         const b = await q`SELECT v, updated_at FROM kv WHERE owner = ${p.id} AND k = 'sc_bizinfo'`;
         const bv = parse(b[0] && b[0].v) || {};
