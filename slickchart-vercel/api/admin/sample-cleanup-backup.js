@@ -34,6 +34,28 @@ export default async function handler(req, res) {
         AND lower(email) IN ('maya.r@example.com','sophie.t@example.com','priya.p@example.com','maya@email.com')`).map(r => r.provider_id);
     } catch (e) {}
     sampleClientOwners.forEach(o => owners.add(o));
+    // ?detail=<last 4 of an account id>: why that account still holds sample data — which client-list
+    // entries carry a sample address and what shape they have (sample people are invented, so nothing
+    // real is shown), plus the flags the app's cleanup reads. Read-only.
+    const det = String((req.query && req.query.detail) || '');
+    if (det && req.method === 'GET') {
+      let o = [...owners].find(x => String(x).endsWith(det));
+      if (!o && /^[a-z0-9._-]{3}$/i.test(det)) {   // or the first 3 letters of her email, as the sweep shows it
+        const pr = await q`SELECT id FROM providers WHERE id = ANY(${[...owners]}) AND lower(email) LIKE ${det.toLowerCase() + '%'}`;
+        if (pr.length === 1) o = pr[0].id;
+      }
+      if (!o) { res.status(404).json({ error: 'no such account in the list' }); return; }
+      const ents = await q`SELECT e.key AS id, left(e.value::text, 300) AS v, jsonb_typeof(e.value) AS t
+        FROM kv, jsonb_each(CASE WHEN jsonb_typeof(kv.v::jsonb) = 'object' THEN kv.v::jsonb ELSE '{}'::jsonb END) e
+        WHERE kv.owner = ${o} AND kv.k = 'sc_clients' AND e.value::text ILIKE ANY(${pats}::text[])`;
+      const flags = await q`SELECT k, left(v, 200) AS v, updated_at FROM kv WHERE owner = ${o}
+        AND k IN ('sc_hide_sample','sc_sample_healed','sc_deleted_clients','sc_wsname')`;
+      const bz = await q`SELECT left(v, 400) AS v, updated_at FROM kv WHERE owner = ${o} AND k = 'sc_bizinfo'`;
+      const tbl = await q`SELECT id, left(email, 3) AS e3, deleted_at FROM clients WHERE provider_id = ${o}
+        AND lower(email) IN ('maya.r@example.com','sophie.t@example.com','priya.p@example.com','maya@email.com')`;
+      res.status(200).json({ account: tail(o), clientEntries: ents, flags: flags.map(f => ({ k: f.k, updated: f.updated_at, v: f.k === 'sc_deleted_clients' ? String(f.v).slice(0, 200) : f.v })), bizinfo: bz[0] || null, table: tbl });
+      return;
+    }
     const doWrite = req.method === 'POST';
     const out = { accounts: owners.size, wrote: doWrite, perAccount: [] };
     for (const o of owners) {

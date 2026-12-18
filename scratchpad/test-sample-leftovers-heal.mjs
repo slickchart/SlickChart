@@ -45,7 +45,7 @@ await page.waitForTimeout(6000);
 const r = await page.evaluate(() => {
   const J = k => { try { return JSON.parse((typeof _lsGet === 'function' ? _lsGet(k) : localStorage.getItem(k)) || 'null'); } catch (e) { return null; } };
   return { cl: Object.keys(CL).sort(), links: affiliateLinks.map(a => ({ id: a.id, url: a.url || '', site: a.site || '', amazon: a.amazon || '', siteCode: a.siteCode || '' })),
-    docs: docs.map(d => d.id), cis: checkins.map(c => c.id), amz: amazonAssociates, biz: bizInfo, ws: localStorage.getItem('sc_wsname'),
+    storedBiz: J('sc_bizinfo'), docs: docs.map(d => d.id), cis: checkins.map(c => c.id), amz: amazonAssociates, biz: bizInfo, ws: localStorage.getItem('sc_wsname'),
     delClients: Object.keys(J('sc_deleted_clients') || {}), delProducts: Object.keys(J('sc_deleted_products') || {}), delDocs: Object.keys(J('sc_deleted_docs') || {}),
     ciCleared: J('sc_ci_cleared') || [], healed: J('sc_sample_healed'), hide: localStorage.getItem('sc_hide_sample'),
     catalog: J('sc_shop_catalog') || [] };
@@ -66,6 +66,7 @@ check('sample check-in removed at boot and marked cleared', !r.cis.includes('ci_
 const ci2 = await page.evaluate(() => { checkins = [{ id: 'ci_demo1', clientId: 'priya', groups: [] }, { id: 'ci_mine', clientId: 'c_real', groups: [] }]; const d = _healSampleLeftovers(); return { ids: checkins.map(c => c.id), d: d.checkins }; });
 check('only the sample check-in goes; hers stays', JSON.stringify(ci2.ids) === '["ci_mine"]' && ci2.d === 1, JSON.stringify(ci2));
 check('demo studio name and address cleared, her real phone kept', !r.biz.name && !r.biz.address && r.biz.phone === '(415) 222-3333', JSON.stringify(r.biz));
+check('the SAVED business details are cleared too (not only the screen)', r.storedBiz && !r.storedBiz.name && !r.storedBiz.address && r.storedBiz.phone === '(415) 222-3333', JSON.stringify(r.storedBiz));
 check('workspace name no longer the demo studio', !/glowing/i.test(r.ws || ''), r.ws);
 check('the cleanup recorded what it did', r.healed && r.healed.clients === 2 && r.healed.docs === 1 && r.healed.checkins === 1, JSON.stringify(r.healed));
 check('the "remove sample data" switch was NOT flipped (it would drop products she adopted)', r.hide !== '1', r.hide);

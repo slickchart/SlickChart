@@ -2580,7 +2580,10 @@ function _healSampleLeftovers(){
     // The demo studio's business details and workspace name (loadBizInfo already hides them on screen;
     // this saves the cleared copy so the account itself heals).
     try{
-      if(_scrubDemoBizInfo(bizInfo)>0){const v=JSON.stringify(_stampNow(bizInfo));localStorage.setItem('sc_bizinfo',v);if(typeof _pushKeyNow==='function')_pushKeyNow('sc_bizinfo',v);done.biz=1;}
+      // loadBizInfo has already cleared these ON SCREEN, so the in-memory copy looks clean: the SAVED copy
+      // is what decides (first live day, 2026-12-18: accounts stayed demo because only memory was checked).
+      let _storedB=null;try{_storedB=JSON.parse(localStorage.getItem('sc_bizinfo')||'null');}catch(e){}
+      if((_storedB&&typeof _storedB==='object'&&_scrubDemoBizInfo(_storedB)>0)|_scrubDemoBizInfo(bizInfo)>0){const v=JSON.stringify(_stampNow(bizInfo));localStorage.setItem('sc_bizinfo',v);if(typeof _pushKeyNow==='function')_pushKeyNow('sc_bizinfo',v);done.biz=1;}
       const wn=localStorage.getItem('sc_wsname');
       if(wn&&_DEMO_BIZ.name.includes(String(wn).trim().toLowerCase())){const nv=String(bizInfo.name||'').trim();localStorage.setItem('sc_wsname',nv);if(typeof _pushKeyNow==='function')_pushKeyNow('sc_wsname',nv);done.wsname=1;}
     }catch(e){}
