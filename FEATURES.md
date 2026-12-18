@@ -430,7 +430,6 @@ saved anywhere", not "does this always call that".
 | `_hcPickerButtonHTML` | `/api/square/orders` | via `_hcFetchBought` |
 | `_hcPickerSheet` | `/api/square/orders` | via `_hcFetchBought` |
 | `_hcStepSheet` | `/api/square/orders` | via `_hcFetchBought` |
-| `_healSampleLeftovers` | `/api/clients` | via `_serverDeleteClients` |
 | `_helpArticleLink` | `/api/feedback` | via `_sendBetaFeedback` |
 | `_helpAsk` | `/api/ai` | via `_aiComplete` |
 | `_helpAsk` | `/api/feedback` | via `_sendBetaFeedback` |
