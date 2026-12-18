@@ -9,7 +9,7 @@ Re-set 2026-12-18 at the first Friday meeting (minutes `/mnt/project-files/seo/b
 Last week had 5 Now items; the cap is 3. Old Now 1 shipped, old Now 4 and 5 are merged into one
 template trip, and old Now 3 (internal links) moved to the top of Next.
 
-1. **Finish the trial path, and make its words true.** The /try page shipped (live from the
+1. **[2026-12-18: 61 inline links now go to /try (live); "no card" removed from choosing-an-esthetician-app. Left: /esthetician-app button waits on question 1.] Finish the trial path, and make its words true.** The /try page shipped (live from the
    2026-12-18 deploy). Left: (a) 61 inline "try SlickChart" links in 61 blog-src posts still go to
    `/slickchart` (the sign-in screen): change them to `/try`. The 77 "[SlickChart](/slickchart)"
    name links stay (they read as "the app", not "start a trial"). (b) Stripe shows checkout ALWAYS
@@ -22,7 +22,7 @@ template trip, and old Now 3 (internal links) moved to the top of Next.
    (content only: blog-src and the built blog pages). Metric: trial checkouts whose first page is a
    blog post or forms hub (Stripe `client_reference_id`). Today: 0 since 2026-11-22.
 
-2. **Fix live rule breaks.** Em dashes: `scripts/build-blog.cjs:34,:37` (the `&mdash;` in the index
+2. **[2026-12-18: em dashes fixed in the 7 posts and free.html, PMU line fixed (all live); template `&mdash;` fix on the preview, to release once CI is green. Left: end box wording and byline.] Fix live rule breaks.** Em dashes: `scripts/build-blog.cjs:34,:37` (the `&mdash;` in the index
    lede and end box, on all 89 /blog pages), 61 lines in 7 posts (six-figure-esthetician-math 14,
    esthetician-client-charting 13, solo-esthetician-rebooking 10, choosing-an-esthetician-app 9,
    square-appointments-client-charting 7, best-software-solo-esthetician 5,
