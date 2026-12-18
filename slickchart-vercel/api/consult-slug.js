@@ -2,6 +2,7 @@
 // derived from their business name if none is set yet); PUT { slug } claims/updates it.
 import { verifyToken, sessionOk } from '../lib/auth.js';
 import { dbEnabled, getKVValue } from '../lib/db.js';
+import { readBizInfo } from '../lib/biz-info.js';
 import { getSlugForProvider, claimSlug, slugify } from '../lib/consult.js';
 
 function providerId(req) {
@@ -22,7 +23,7 @@ export default async function handler(req, res) {
       const slug = await getSlugForProvider(provider);
       let suggestion = '';
       if (!slug) {
-        try { const raw = await getKVValue(provider, 'sc_bizinfo'); const biz = raw ? JSON.parse(raw) : {}; suggestion = slugify(biz && (biz.name || biz.ownerName) || ''); } catch (e) { suggestion = ''; }
+        try { const biz = await readBizInfo(provider); suggestion = slugify(biz && (biz.name || biz.ownerName) || ''); } catch (e) { suggestion = ''; }
       }
       res.status(200).json({ ok: true, slug, suggestion });
       return;

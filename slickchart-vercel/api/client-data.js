@@ -4,6 +4,7 @@
 // which doesn't scale as a client list grows (this used to cause outsized sync
 // payloads once a provider had more than a few clients).
 import { dbEnabled, getKVValue } from '../lib/db.js';
+import { readBizInfo, scrubDemoBiz, isDemoBiz } from '../lib/biz-info.js';
 import { ensureClientTables, getClientByToken, markOpened, latestMyProducts } from '../lib/clients.js';
 import { getBookingConfig, listServices, serviceDeposit } from '../lib/booking.js';
 
@@ -29,11 +30,18 @@ export default async function handler(req, res) {
     // client app then has no real name to show. Fill them from the provider's live business info here.
     // Scoped to c.provider_id, which comes from the token's own client row — never from the request.
     try {
+      // A blob published while her settings still held the old demo studio carries its name, site and
+      // address: drop those first so the live (scrubbed) details fill them instead (2026-12-17).
+      { const was = { name: data.studio, website: data.website, address: data.studioAddress, phone: data.studioPhone, ownerName: data.providerName };
+        const s = scrubDemoBiz(was);
+        if ('studio' in data) data.studio = s.name; if ('website' in data) data.website = s.website;
+        if ('studioAddress' in data) data.studioAddress = s.address; if ('studioPhone' in data) data.studioPhone = s.phone;
+        // "Jessica" is the demo owner's first name: only dropped when it came with the demo studio.
+        if (isDemoBiz(was) && /^jessica$/i.test(String(data.providerName || '').trim())) data.providerName = ''; }
       const needName = !String(data.providerName || '').trim();
       const needStudio = !String(data.studio || '').trim();
       if (needName || needStudio) {
-        const rawBiz = await getKVValue(c.provider_id, 'sc_bizinfo');
-        const biz = rawBiz ? JSON.parse(rawBiz) : null;
+        const biz = await readBizInfo(c.provider_id);
         if (biz && typeof biz === 'object') {
           if (needStudio && biz.name) data.studio = String(biz.name).trim();
           if (needName) {

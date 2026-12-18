@@ -17,6 +17,7 @@
 // push and (if she has it on) an email; the person gets an email.
 import crypto from 'crypto';
 import { dbEnabled, sql, getKVValue } from '../lib/db.js';
+import { readBizInfo } from '../lib/biz-info.js';
 import { readBrand, brandVars, brandRowHtml, esc, jsonForScript } from '../lib/public-brand.js';
 import { getBookingConfig, getHours, openSlots, openDayKeys, isoDay, toMins, horizonDaysFor } from '../lib/booking.js';
 import { bookingFromToken, currentState, checkNewTime, changeWindowOpen, squareApply, manageUrl } from '../lib/booking-manage.js';
@@ -52,7 +53,7 @@ function notFound() {
 
 async function bizOf(providerId) {
   let biz = {};
-  try { const raw = await getKVValue(providerId, 'sc_bizinfo'); if (raw) biz = JSON.parse(raw) || {}; } catch (e) {}
+  try { biz = await readBizInfo(providerId); } catch (e) {}
   let prov = null;
   try { const q = sql(); const r = await q`SELECT id, name, email FROM providers WHERE id = ${providerId}`; prov = r[0] || null; } catch (e) {}
   return { biz, prov };

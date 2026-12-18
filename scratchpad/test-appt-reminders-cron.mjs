@@ -39,6 +39,7 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'car-')); fs.mkdirSync(root +
 fs.writeFileSync(root + '/package.json', '{"type":"module"}');
 fs.copyFileSync(V + 'api/cron-appt-reminders.js', root + '/api/cron-appt-reminders.js');
 fs.copyFileSync(V + 'lib/appt-reminders.js', root + '/lib/appt-reminders.js');
+fs.copyFileSync(V + 'lib/biz-info.js', root + '/lib/biz-info.js');
 const now = Date.now();
 const iso = ms => new Date(ms).toISOString().slice(0, 10);
 const hm = ms => { const x = new Date(ms); const h = x.getUTCHours(), m = x.getUTCMinutes(); return ((h % 12) || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); };
@@ -64,7 +65,7 @@ globalThis.__T = { KV, CLIENTS, EVENTS, SENT: [], PUSH: [], CLAIMS: new Set(), S
 fs.writeFileSync(root + '/lib/db.js', `const T=globalThis.__T; export const dbEnabled=()=>true;
 export const getKVValue=async(o,k)=>(T.KV[o]||{})[k]||null;
 export function sql(){ return async (s,...v)=>{ const t=s.join('?');
-  if(/FROM kv WHERE k = 'sc_manual_appts'/.test(t)) return [{p:'p1'},{p:'p2'},{p:'p3'}];
+  if(/FROM kv WHERE k = 'sc_manual_appts'/.test(t)) return [{p:'p1'},{p:'p2'},{p:'p3'}].concat(T.EXTRA||[]);
   if(/FROM providers WHERE id/.test(t)) return [{id:v[0],name:'Prov '+v[0],email:v[0]+'@pro.test'}];
   if(/FROM subscriptions/.test(t)) return v[0]==='p3@pro.test'?[{status:'active',paused_until:new Date(Date.now()+864e5).toISOString()}]:[{status:'active'}];
   if(/FROM clients WHERE provider_id/.test(t)) return T.CLIENTS[v[0]]||[];
@@ -131,4 +132,25 @@ await run({ headers: { authorization: 'Bearer s' }, query: {} }, res);
 check('a failed email is not marked sent', !T.SENT.some(m => m.to === 'bea@x.test'));
 await run({ headers: { authorization: 'Bearer s' }, query: {} }, res);
 check('…and goes on the next run', T.SENT.filter(m => m.to === 'bea@x.test').length === 1, T.SENT.map(m => m.to));
+
+// ── 2026-12-17: an early account that still carries the old demo studio's details ──
+// (Crystal's reminder to Helen Mo said "Glowing Skin Studio" with a made-up Oakland address and phone.)
+const DEMO = { name: 'Glowing Skin Studio', ownerName: 'Crystal N', email: 'jessica@glowingskinstudio.com', phone: '(510) 882-4401', address: '2810 Telegraph Ave', city: 'Oakland', state: 'CA', zip: '94609', license: 'LE123456', website: 'glowingskinstudio.com', instagram: '@glowingskinstudio' };
+T.KV.p1.sc_appt_reminders = null; T.SENT.push = orig;
+T.EXTRA = [{ p: 'p4' }];
+T.KV.p4 = { sc_bizinfo: JSON.stringify(DEMO), sc_manual_appts: JSON.stringify([{ id: 'h1', clientId: 'f1', tx: 'Facial', date: iso(at24), time: hm(at24), _ts: now - 3 * D }]) };
+T.CLIENTS.p4 = [{ id: 'f1', token: 'w1', name: 'Helen M', email: 'helen@x.test' }];
+T.CLAIMS.clear(); T.SENT.length = 0; T.PUSH.length = 0;
+await run({ headers: { authorization: 'Bearer s' }, query: {} }, res);
+const hm4 = T.SENT.find(m => m.to === 'helen@x.test');
+const all4 = hm4 ? JSON.stringify(hm4) : '';
+check('demo-studio account: the reminder still goes to HER client, replies to HER', !!hm4 && hm4.replyTo === 'p4@pro.test', hm4);
+check('…named with her own account name, never the demo studio', !!hm4 && /with Prov p4$/.test(hm4.subject) && JSON.parse(hm4.html).bizName === 'Prov p4', hm4 && hm4.subject);
+check('…with no demo address, phone, email or site anywhere in it', !!hm4 && !/glowing|telegraph|882-4401|oakland|LE123456/i.test(all4), all4);
+check('…and p1 and p4 never see each other\'s clients', T.SENT.every(m => (m.to === 'helen@x.test') === (m.replyTo === 'p4@pro.test')), T.SENT.map(m => [m.to, m.replyTo]));
+const B = await import(root + '/lib/biz-info.js');
+const real = { name: 'Bay Skin Co', ownerName: 'Jess', phone: '(510) 555-0101', address: '5 Grand Ave', city: 'Oakland', state: 'CA', zip: '94610' };
+check('scrub keeps a real Oakland provider exactly as she is', JSON.stringify(B.scrubDemoBiz(real)) === JSON.stringify(real), B.scrubDemoBiz(real));
+check('scrub clears every demo field (city/state/zip only alongside the demo)', Object.entries(B.scrubDemoBiz(DEMO)).every(([k, v]) => k === 'ownerName' ? v === 'Crystal N' : v === ''), B.scrubDemoBiz(DEMO));
+check('scrub only clears the demo values a half-edited account still has', JSON.stringify(B.scrubDemoBiz({ ...DEMO, name: 'Crystal Skin', address: '9 Elm St' })) === JSON.stringify({ ...B.scrubDemoBiz(DEMO), name: 'Crystal Skin', address: '9 Elm St', city: '', state: '', zip: '' }), B.scrubDemoBiz({ ...DEMO, name: 'Crystal Skin', address: '9 Elm St' }));
 console.log('\n' + pass + '/' + (pass + fail) + ' passed'); process.exit(fail ? 1 : 0);

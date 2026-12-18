@@ -4,6 +4,7 @@
 //
 // ISOLATION (CLAUDE.md §0): every read is for the ONE provider book-page resolved from the slug.
 import { getKVValue } from './db.js';
+import { readBizInfo } from './biz-info.js';
 import { getSiteConfig, listPhotos, previewOk, svcSlug } from './site.js';
 import { renderSite } from './site-page.js';
 import { recentPosts } from './instagram.js';
@@ -65,7 +66,7 @@ export async function sitePageFor(req, prov, brand, bookCfg, slug, previewParam,
 async function sitePage(req, prov, brand, bookCfg, site, slug, preview, svc) {
   const origin = process.env.VERCEL_ENV === 'production' ? 'https://slickchart.app' : appOrigin(req);
   let biz = {}, profs = [];
-  try { const raw = await getKVValue(prov.id, 'sc_bizinfo'); biz = raw ? (JSON.parse(raw) || {}) : {}; } catch (e) { biz = {}; }
+  try { biz = await readBizInfo(prov.id); } catch (e) { biz = {}; }
   try { const raw = await getKVValue(prov.id, 'sc_professions'); profs = raw ? (JSON.parse(raw) || []) : []; } catch (e) { profs = []; }
   const wantShop = !svc && (site.sections || []).some(s => s.id === 'shop' && s.on);
   const [photos, menu, hours, tz, ig, shopRaw] = await Promise.all([

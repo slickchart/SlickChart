@@ -1,6 +1,6 @@
 // GET /api/admin/reminder-audit   Authorization: Monitor <key>   — FOUNDER-ONLY, READ-ONLY.
 //
-// Written 2026-12-17 for the wrong-studio reminder (a client replied to a "Glowing Skin Studio"
+// Written 2026-12-17 for the wrong-studio reminder (a client replied to a demo-studio
 // appointment reminder and the reply reached a different provider). It answers, from the records:
 //   • every appointment reminder email actually sent (Resend's own list, which is the ground truth for
 //     what left), with who it went to (masked), which provider's name was on it, and whose inbox the

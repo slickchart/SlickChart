@@ -8,6 +8,28 @@ break quietly if nobody touches it.
 
 
 
+### 2026-12-17: wrong-studio appointment reminder (build 2026-12-17s)
+OBSERVED (Ashley, 4:24pm PT, screenshot from Crystal Nguyen's phone): a client, Helen Mo, replied to a
+"GLOWING SKIN STUDIO - Appointment reminder" from hello@slickchart.app sent Dec 17 10:00am; the reply
+reached crystallinhnguyen@gmail.com. Helen wrote "we did not make this appointment, could you please
+cancel?". Ashley: "not her studio or client".
+READ (founder audit `api/admin/reminder-audit.js`, Monitor key, on a preview since it needs the deploy):
+- 54 reminder emails sent Dec 17 14:00Z-Dec 18 00:31Z, 14 providers. Every one went to a client or Square
+  booking of the SENDING provider's own account, reply-to that provider. No cross-account send.
+- Helen Mo IS on Crystal's own roster (894 clients) and was reminded from Crystal's own data.
+- Cause of the wrong name: 9 early accounts (Jul-Sep signups) still have the old provider-app DEMO
+  business info saved in sc_bizinfo (demo studio name, demo owner email, made-up Oakland address and
+  phone, sample license, site, instagram), written seconds after signup by the old default. The reminder
+  printed name, address and phone from it. Senders hit: Crystal Nguyen 99d5 (8), Justine Buccellato
+  15d2 (5), SKINESTHETICS 6b63 (11). Also carrying it: fa16 (ashley test), 7190 (Reviewer), 219a Miranda
+  Lancaster, 1985 Kiley Timm, c807 LeTishay Trotter, b7e5 Esmeralda Quijano Ruiz.
+FIX: `lib/biz-info.js` readBizInfo/scrubDemoBiz on EVERY server read of sc_bizinfo (reminders, review
+requests, automations, events, booking emails, booking manage, public brand, site, client-data incl. the
+studio/website/address/phone a client's blob carries); provider app `_scrubDemoBizInfo` clears the same
+values in memory on load (never writes on load). Tests: test-appt-reminders-cron (39, fails 2 on old
+code), test-demo-bizinfo-scrub (Chromium + WebKit).
+OPEN: whether Helen's appointment itself is real is Crystal's to check (her own Square/app booking).
+
 ### 2026-12-17: all-day sweeps, afternoon (build 2026-12-17r)
 - Booking page: 32 runs (Chromium+WebKit x instant/request x phone/computer x ok/500/taken/offline), clean.
 - Two devices: 11 xdevice sweeps both engines pass, except `sweep-dup-xdevice-stale` 11/12, which fails

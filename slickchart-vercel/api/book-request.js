@@ -20,6 +20,7 @@ import { getConnection } from '../lib/square.js';
 import { sendEmail, trustedOrigin, bookingGuestEmailHtml, bookingGuestEmailText,
          bookingProviderEmailHtml, bookingProviderEmailText } from '../lib/email.js';
 import { getKVValue } from '../lib/db.js';
+import { readBizInfo } from '../lib/biz-info.js';
 
 const _hits = new Map();
 function burstOk(key, limit, windowMs) {
@@ -255,7 +256,7 @@ export default async function handler(req, res) {
     // it is already recorded, and an email that did not send must not turn a successful booking into
     // an error on the person's screen.
     let biz = {};
-    try { const raw = await getKVValue(prov.id, 'sc_bizinfo'); if (raw) biz = JSON.parse(raw) || {}; } catch (e) {}
+    try { biz = await readBizInfo(prov.id); } catch (e) {}
     const bizName = String(biz.name || prov.name || 'Your appointment').trim();
     const addr = [biz.address, biz.city, biz.state].filter(Boolean).join(', ');
     // Their own "Change or cancel" link for this one booking (lib/booking-manage). Only when she lets

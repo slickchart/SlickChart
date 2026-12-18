@@ -685,7 +685,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-17r';
+const APP_BUILD='2026-12-17s';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -3435,7 +3435,15 @@ function _manualMergeNext(){
   _openMergeSheet(sel.join(','));
 }
 function _bizLoc(){return [bizInfo.city,bizInfo.state].filter(Boolean).join(', ')||'';}
-function loadBizInfo(){try{const raw=localStorage.getItem('sc_bizinfo');if(raw){const d=JSON.parse(raw)||{};Object.keys(d).forEach(k=>{bizInfo[k]=d[k];});}const wn=localStorage.getItem('sc_wsname');if(wn)workspace.name=wn;else if(bizInfo.name)workspace.name=bizInfo.name;if(_bizLoc())workspace.location=_bizLoc();}catch(e){}}
+// The old demo studio's details (2026-12-17). Accounts made before the provider app stopped defaulting
+// to them saved them as their own, and clients got reminders from the demo studio's name at a made-up
+// Oakland address. Cleared in memory on every load, so nothing she sends or publishes carries them; her
+// next save of Business info stores the clean copy (a load never writes, see "Boot's own write-backs").
+// Same values as lib/biz-info.js DEMO_BIZ, which scrubs every server read too.
+const _DEMO_BIZ={name:['glowing skin studio'],ownerName:['jessica lee','jessica lee, le'],email:['jessica@glowingskinstudio.com'],phone:['(510) 882-4401'],address:['2810 telegraph ave','2810 telegraph ave, oakland ca 94609'],license:['le123456'],website:['glowingskinstudio.com','www.glowingskinstudio.com','https://glowingskinstudio.com'],instagram:['@glowingskinstudio','glowingskinstudio'],city:['oakland'],state:['ca'],zip:['94609']};
+function _isDemoBizInfo(b){if(!b||typeof b!=='object')return false;const n=v=>String(v==null?'':v).trim().toLowerCase();return _DEMO_BIZ.name.includes(n(b.name))||_DEMO_BIZ.address.includes(n(b.address))||_DEMO_BIZ.email.includes(n(b.email))||String(b.phone||'').replace(/\D/g,'')==='5108824401';}
+function _scrubDemoBizInfo(b){if(!b||typeof b!=='object')return 0;const demo=_isDemoBizInfo(b);let n=0;Object.keys(_DEMO_BIZ).forEach(k=>{const v=String(b[k]==null?'':b[k]).trim().toLowerCase();if(!v)return;const hit=_DEMO_BIZ[k].includes(v)||(k==='phone'&&v.replace(/\D/g,'')==='5108824401');if(hit&&(/^(city|state|zip)$/.test(k)?demo:true)){b[k]='';n++;}});return n;}
+function loadBizInfo(){try{const raw=localStorage.getItem('sc_bizinfo');if(raw){const d=JSON.parse(raw)||{};Object.keys(d).forEach(k=>{bizInfo[k]=d[k];});}_scrubDemoBizInfo(bizInfo);let wn=localStorage.getItem('sc_wsname');if(wn&&_DEMO_BIZ.name.includes(String(wn).trim().toLowerCase()))wn='';if(wn)workspace.name=wn;else if(bizInfo.name)workspace.name=bizInfo.name;else if(workspace.name&&_DEMO_BIZ.name.includes(String(workspace.name).trim().toLowerCase()))workspace.name='';if(_bizLoc())workspace.location=_bizLoc();}catch(e){}}
 // Give ad-hoc bottom sheets / full-viewport overlays proper dialog semantics for screen readers:
 // mark the panel role="dialog" aria-modal, move focus into it on open (unless it already focused
 // something itself), and restore focus to the opener when it closes. Only full-viewport overlays

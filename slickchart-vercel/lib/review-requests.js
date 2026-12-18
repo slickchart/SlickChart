@@ -22,6 +22,7 @@
 // provider id and that one address (a hash of it, never the address itself, is in the link).
 import crypto from 'crypto';
 import { sql, getKVValue } from './db.js';
+import { readBizInfo } from './biz-info.js';
 import { getSiteConfig, isGoogleReviewLink, RR_BANNED } from './site.js';
 import { claimReminder, releaseReminder, logEvent, listPushSubs, deletePushSub, spaceUrl, wantsPush, getClientToken } from './clients.js';
 import { getConnection, squareFetch } from './square.js';
@@ -221,7 +222,7 @@ export async function runProvider(provider, now, deps = {}) {
   }
   if (!visits.length) return out;
 
-  let biz = {}; try { biz = parse(await kv(provider, 'sc_bizinfo')) || {}; } catch (e) {}
+  let biz = {}; try { biz = await readBizInfo(provider, kv); } catch (e) {}
   let brand = {}; try { brand = parse(await kv(provider, 'sc_brand_colors')) || {}; } catch (e) {}
   const bizName = String(biz.name || prov.name || 'your provider').trim();
   const logo = /^https:\/\//.test(String(brand.logoUrl || '')) ? brand.logoUrl : '';
@@ -285,7 +286,7 @@ export async function sendTest(provider, q) {
   if (!rr || !isGoogleReviewLink(rr.link)) return { error: 'Add your Google review link first.' };
   const prov = (await q`SELECT id, name, email FROM providers WHERE id = ${provider} LIMIT 1`)[0];
   if (!prov || !EMAIL_RE.test(String(prov.email || ''))) return { error: 'Your account has no email address.' };
-  let biz = {}; try { biz = parse(await getKVValue(provider, 'sc_bizinfo')) || {}; } catch (e) {}
+  let biz = {}; try { biz = await readBizInfo(provider); } catch (e) {}
   const bizName = String(biz.name || prov.name || 'your provider').trim();
   const msg = messageText(rr);
   const name = String(biz.ownerName || '').trim() || 'there';

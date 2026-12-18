@@ -9,6 +9,7 @@
 // the slug. Nothing here takes an id from a request, and nothing but her public-facing branding is
 // read or returned.
 import { getKVValue } from './db.js';
+import { readBizInfo } from './biz-info.js';
 
 // JSON for inside an inline <script>. JSON.stringify leaves `<` alone, so a provider-typed string like
 // a service name containing `</script>` closed the script and ran whatever followed on our origin.
@@ -71,7 +72,7 @@ export function logoSrc(u) {
 // caller from the slug.
 export async function readBrand(providerId, fallbackName, defaultAccent) {
   let biz = {}, brand = {};
-  try { const raw = await getKVValue(providerId, 'sc_bizinfo'); if (raw) biz = JSON.parse(raw) || {}; } catch (e) { biz = {}; }
+  try { biz = await readBizInfo(providerId); } catch (e) { biz = {}; }
   try { const raw = await getKVValue(providerId, 'sc_brand_colors'); if (raw) brand = JSON.parse(raw) || {}; } catch (e) { brand = {}; }
   if (!biz || typeof biz !== 'object') biz = {};
   if (!brand || typeof brand !== 'object') brand = {};

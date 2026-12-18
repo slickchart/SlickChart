@@ -20,6 +20,7 @@
 // however many runs see it; a move gives a new start time and so a fresh reminder.
 import crypto from 'crypto';
 import { dbEnabled, sql, getKVValue } from '../lib/db.js';
+import { readBizInfo } from '../lib/biz-info.js';
 import { ensureClientTables, listPushSubs, deletePushSub, claimReminder, releaseReminder, spaceUrl, wantsPush } from '../lib/clients.js';
 import { getConnection, squareFetch } from '../lib/square.js';
 import { pushConfigured, sendPushToAll } from '../lib/push.js';
@@ -163,7 +164,7 @@ export async function runProvider(provider, now, deps = {}) {
   }
 
   if (!appts.length) return out;
-  let biz = {}; try { biz = parse(await getKVValue(provider, 'sc_bizinfo')) || {}; } catch (e) {}
+  let biz = {}; try { biz = await readBizInfo(provider); } catch (e) {}
   const bizName = String(biz.name || prov.name || 'your provider').trim();
   const address = [biz.address, biz.city, biz.state].filter(Boolean).join(', ');
 
