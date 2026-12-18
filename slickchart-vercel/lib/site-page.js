@@ -198,7 +198,7 @@ export function renderSite(o) {
     secs.portfolio = `<section id="portfolio" class="sec"><h2>Portfolio</h2><div class="grid">${pf.map((p, i) => `<button type="button" class="ph" data-full="${esc(photoUrl(p.id))}"${book && p.caption && menuNames[String(p.caption).toLowerCase().trim()] ? ` data-book="${esc(book)}&amp;svc=${encodeURIComponent(menuNames[String(p.caption).toLowerCase().trim()])}" data-svc="${esc(menuNames[String(p.caption).toLowerCase().trim()])}"` : ''} aria-label="Open photo ${i + 1}${p.caption ? ': ' + esc(p.caption) : ''}"><img src="${esc(photoUrl(p.id))}" alt="${esc(altFor(p, i))}" loading="lazy"${p.w && p.h ? ` width="${p.w}" height="${p.h}"` : ''}></button>`).join('')}</div></section>`;
   }
   if (o.ig && o.ig.posts && o.ig.posts.length) {
-    secs.instagram = `<section id="instagram" class="sec"><h2>On Instagram</h2><div class="grid ig">${o.ig.posts.map((p, i) => `<a class="ph" href="${esc(p.link || ('https://www.instagram.com/' + ig + '/'))}" target="_blank" rel="noopener"><img src="${esc(p.img)}" alt="${esc(p.alt || ('Instagram post ' + (i + 1) + ' from ' + name))}" loading="lazy" referrerpolicy="no-referrer">${p.video ? '<span class="play">▶</span>' : ''}</a>`).join('')}</div>${ig ? `<p class="center"><a class="btn ghost" href="https://www.instagram.com/${esc(ig)}/" target="_blank" rel="noopener">Follow @${esc(ig)}</a></p>` : ''}</section>`;
+    secs.instagram = `<section id="instagram" class="sec"><h2>On Instagram</h2><div class="grid ig rail">${o.ig.posts.map((p, i) => `<a class="ph" href="${esc(p.link || ('https://www.instagram.com/' + ig + '/'))}" target="_blank" rel="noopener"><img src="${esc(p.img)}" alt="${esc(p.alt || ('Instagram post ' + (i + 1) + ' from ' + name))}" loading="lazy" referrerpolicy="no-referrer">${p.video ? '<span class="play">▶</span>' : ''}</a>`).join('')}</div>${ig ? `<p class="center"><a class="btn ghost" href="https://www.instagram.com/${esc(ig)}/" target="_blank" rel="noopener">Follow @${esc(ig)}</a></p>` : ''}</section>`;
   } else if (ig) {
     secs.instagram = `<section id="instagram" class="sec center"><h2>Follow along</h2><p>See my latest work on Instagram.</p><p><a class="btn ghost" href="https://www.instagram.com/${esc(ig)}/" target="_blank" rel="noopener">@${esc(ig)} on Instagram</a></p></section>`;
   }
@@ -228,7 +228,7 @@ export function renderSite(o) {
     // Disclosures sit next to the links (FTC endorsement guides; Amazon's Associates agreement asks
     // for this exact sentence wherever its links appear). Affiliate links are rel="sponsored" (Google).
     const disc = (ext ? 'Products I use and recommend. Some links may earn me a small commission, at no extra cost to you.' : 'Products I use and recommend. Ask about them at your visit.') + (amz ? ' As an Amazon Associate I earn from qualifying purchases.' : '');
-    secs.shop = `<section id="shop" class="sec"><h2>Shop</h2><p class="h2s">${esc(disc)}</p><div class="shop">${cards}</div></section>`;
+    secs.shop = `<section id="shop" class="sec"><h2>Shop</h2><p class="h2s">${esc(disc)}</p><div class="shop rail">${cards}</div></section>`;
   }
   const hours = o.hours || null;
   const openDays = hours ? DAY_ORDER.filter(d => hours[d] && hours[d].open) : [];
@@ -245,7 +245,7 @@ export function renderSite(o) {
   const email = cfg.showEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(biz.email || '').trim()) ? String(biz.email).trim() : '';
   const site = /^https?:\/\//.test(brand.site || '') ? brand.site : '';
   if (phone || email || ig || site) {
-    secs.contact = `<section id="contact" class="sec center"><h2>Get in touch</h2><div class="contact">${phone ? `<a class="btn ghost" href="tel:${esc(phone.replace(/[^\d+]/g, ''))}">Call ${esc(phone)}</a>` : ''}${email ? `<a class="btn ghost" href="mailto:${esc(email)}">Email me</a>` : ''}${ig ? `<a class="btn ghost" href="https://www.instagram.com/${esc(ig)}/" target="_blank" rel="noopener">Instagram</a>` : ''}${site ? `<a class="btn ghost" href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}</div>${bookBtn('Book your visit', 'big')}</section>`;
+    secs.contact = `<section id="contact" class="sec center"><h2>Get in touch</h2><div class="contact">${phone ? `<a class="btn ghost" href="tel:${esc(phone.replace(/[^\d+]/g, ''))}">Call ${esc(phone)}</a>` : ''}${email ? `<a class="btn ghost" href="mailto:${esc(email)}">Email me</a>` : ''}${ig ? `<a class="btn ghost" href="https://www.instagram.com/${esc(ig)}/" target="_blank" rel="noopener">Instagram</a>` : ''}</div>${bookBtn('Book your visit', 'big')}</section>`;   // no "Website" button: this page IS her website (Ashley 2026-12-18)
   }
   let body = (cfg.sections || []).filter(s => s.on && secs[s.id]).map(s => secs[s.id]).join('');
   const NAV = { about: 'About', menu: 'Services', portfolio: 'Work', reviews: 'Reviews', shop: 'Shop', faq: 'FAQ', contact: 'Contact' };
@@ -467,6 +467,11 @@ footer a{color:var(--mut)}
 .pin h3{font-size:16px;margin:2px 0 4px;text-transform:none;letter-spacing:0}
 .pin .price{font-size:15px}
 .pact{margin-top:auto;padding-top:10px}.pact .mini{width:100%;justify-content:center}
+.rail{position:relative;display:flex;grid-template-columns:none;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;gap:10px;padding:2px 2px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.rail>*{scroll-snap-align:start}
+.shop.rail>.prod{flex:0 0 42%;min-width:0}
+.ig.rail>.ph{flex:0 0 38%}
+@media(min-width:700px){.shop.rail>.prod{flex-basis:21%}.ig.rail>.ph{flex-basis:19%}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}`;
 
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">

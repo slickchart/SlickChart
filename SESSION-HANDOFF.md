@@ -6,7 +6,22 @@ break quietly if nobody touches it.
 
 ---
 
-
+### 2026-12-18: Your page fixes (build 2026-12-18e, thread "Build fuller provider landing pages")
+OBSERVED (Ashley, her Mac, Safari, slickchart.app): (1) "Add photos" on Your page did not upload and
+nothing showed on the preview; (2) "A page for each service" listed Signature Facial, Dermaplane, Chemical
+Peel... (the app's starter menu), not her services; (3) her page listed Square services she keeps only for
+invoicing ("Remaining balance ..."); (4) Get in touch had a "Website" button on what is her website;
+(5) Shop and Instagram took too much room.
+- (1) `_siteAskService`'s Cancel removed the sheet without calling back, so the photos she picked were
+  dropped with no message. Cancel now adds them untagged. The file input is also put in the page while
+  open (Safari). Server upload was verified working on her account (tiny test photo added and deleted).
+- (2) `/api/site` GET now returns `menu:{from:'square'|'app',items}` from `siteMenu()` (the same list her
+  page shows); `_siteMenuNames()` reads it. "Add a service": with Square it explains and opens Square's
+  item library (no catalog write scope); without, it adds to `sc_service_menu` (`_svcMenu`).
+- (3) `siteMenu()` shows only Square services with `available_for_booking` (all of them if none is).
+- (4) Removed. (5) `.rail`: one sideways-scrolling row (`position:relative` so `.sr` text can't widen the page).
+Tests: `scratchpad/site/test-site-menu-photos.mjs` (15, both engines, 390 + 1280), shop-ui updated,
+page-app updated for the drag grip.
 
 ### 2026-12-17: wrong-studio appointment reminder (build 2026-12-17s)
 OBSERVED (Ashley, 4:24pm PT, screenshot from Crystal Nguyen's phone): a client, Helen Mo, replied to a

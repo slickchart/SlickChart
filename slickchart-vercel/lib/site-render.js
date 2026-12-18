@@ -13,10 +13,15 @@ import { squareServices, getHours, providerTz, openDayKeys } from './booking.js'
 import { appOrigin } from './email.js';
 
 // Her own menu with prices, for her page: Square's catalog when connected, else the menu in her app.
-async function siteMenu(providerId, cfg) {
+export async function siteMenu(providerId, cfg, withSource) {
   try {
     const sq = await squareServices(providerId);
-    if (sq && sq.length) return sq.map(x => ({ name: x.name, price: x.variablePrice ? '' : x.price, mins: x.mins, desc: x.desc }));
+    // Only what clients can book online. Services she keeps in Square just for invoicing ("Remaining
+    // balance ...") are not bookable online and never go on her page (Ashley 2026-12-18). If Square
+    // marks none as bookable online, show them all rather than an empty menu.
+    const bk = (sq || []).filter(x => x && x.bookableOnline);
+    const use = bk.length ? bk : sq;
+    if (use && use.length) { const m = use.map(x => ({ name: x.name, price: x.variablePrice ? '' : x.price, mins: x.mins, desc: x.desc })); if (withSource) m.from = 'square'; return m; }
   } catch (e) {}
   try {
     const raw = await getKVValue(providerId, 'sc_service_menu');
@@ -24,9 +29,11 @@ async function siteMenu(providerId, cfg) {
     if (Array.isArray(a) && a.length) {
       const durs = {};
       (cfg && Array.isArray(cfg.services) ? cfg.services : []).forEach(s => { if (s && s.name && s.mins) durs[String(s.name).toLowerCase().trim()] = s.mins; });
-      return a.filter(s => s && String(s.name || '').trim() && !s.hidden && s.kind !== 'product').slice(0, 60).map(s => ({
+      const out = a.filter(s => s && String(s.name || '').trim() && !s.hidden && s.kind !== 'product').slice(0, 60).map(s => ({
         name: String(s.name).trim(), price: s.price, desc: String(s.desc || s.description || '').trim(),
         mins: parseInt(s.mins || s.duration, 10) || durs[String(s.name).toLowerCase().trim()] || 0 }));
+      if (withSource) { const m = out; m.from = 'app'; return m; }
+      return out;
     }
   } catch (e) {}
   return [];

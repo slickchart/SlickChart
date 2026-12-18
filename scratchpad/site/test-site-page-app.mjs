@@ -114,7 +114,8 @@ res.push(['removing a review saves', server.cfg.reviews.length === 0]);
 // sections
 const first = server.cfg.sections[0].id;
 res.push(['new pages start with services', first === 'menu']);
-await p.click('button[aria-label="Move Service menu down"]'); await p.waitForTimeout(1200);
+// 2026-12-18: the up/down buttons became a drag grip that also moves with the arrow keys.
+await p.focus('[data-sort="sitesec"] [data-sort-item]:first-child [data-sort-grip]'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(1500);
 res.push(['moving a section down saves the order', server.cfg.sections[1].id === first && server.cfg.sections[0].id === 'portfolio', server.cfg.sections.map(s => s.id).join(',')]);
 await p.click('button[aria-label="Show Reviews"]'); await p.waitForTimeout(1200);
 res.push(['switching a section off saves', server.cfg.sections.find(s => s.id === 'reviews').on === false]);

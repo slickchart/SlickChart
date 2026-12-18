@@ -1,5 +1,5 @@
 // /api/site — her public page settings (2026-12-15). Provider-authed.
-//   GET                      -> { cfg, photos:[{id,w,h,caption}], slug, previewKey, instagram:{connected,username,available} }
+//   GET                      -> { cfg, photos:[{id,w,h,caption}], slug, previewKey, instagram:{connected,username,available}, menu:{from,items:[{name,mins}]} }
 //   PUT    { cfg }           -> { cfg }               save settings (cleaned in lib/site.js)
 //   POST   { photo, w, h, caption } -> { id }        add one photo (a resized JPEG data URL)
 //   POST   { rrTest: true }  -> { ok }                send her a test Google review request (to her own email)
@@ -15,6 +15,7 @@ import { getSiteConfig, saveSiteConfig, listPhotos, addPhoto, deletePhoto, previ
 import { connectionStatus } from '../lib/instagram.js';
 import { TEMPLATES } from '../lib/site-templates.js';
 import { SECTION_LABELS } from '../lib/site.js';
+import { siteMenu } from '../lib/site-render.js';
 
 export const config = { api: { bodyParser: { sizeLimit: '3mb' } } };
 
@@ -25,8 +26,12 @@ export default async function handler(req, res) {
   if (!provider) { res.status(401).json({ error: 'Please sign in again.' }); return; }
   try {
     if (req.method === 'GET') {
-      const [cfg, photos, slug, ig] = await Promise.all([getSiteConfig(provider), listPhotos(provider), getSlugForProvider(provider), connectionStatus(provider).catch(() => ({ connected: false, available: false }))]);
-      res.status(200).json({ ok: true, cfg, photos, slug, previewKey: previewKey(provider, 6 * 3600), instagram: ig, templates: TEMPLATES, sectionLabels: SECTION_LABELS });
+      const [cfg, photos, slug, ig, menu] = await Promise.all([getSiteConfig(provider), listPhotos(provider), getSlugForProvider(provider), connectionStatus(provider).catch(() => ({ connected: false, available: false })),
+        siteMenu(provider, null, true).catch(() => null)]);
+      // The services her page actually shows (Square's catalog when connected, else her app's menu), so the
+      // editor lists the same ones and never the app's starter menu (Ashley 2026-12-18). null = could not read.
+      const svcMenu = Array.isArray(menu) ? { from: menu.from || '', items: menu.slice(0, 60).map(m => ({ name: m.name, mins: m.mins || 0 })) } : null;
+      res.status(200).json({ ok: true, cfg, photos, slug, previewKey: previewKey(provider, 6 * 3600), instagram: ig, templates: TEMPLATES, sectionLabels: SECTION_LABELS, menu: svcMenu });
       return;
     }
     if (req.method === 'PUT') {

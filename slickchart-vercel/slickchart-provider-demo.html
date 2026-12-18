@@ -685,7 +685,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-18d';
+const APP_BUILD='2026-12-18e';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -21084,12 +21084,13 @@ function renderSitePage(){
       <button class="btng" style="padding:7px 12px;font-size:14px;" onclick="_siteEditOffer()">${c.offer?'Change':'Add an offer'}</button></div>`)}
 
     ${h('4. Your services','Your page shows the services and prices on your menu, with a Book button on each.')}
-    ${card(`<div style="font-size:15px;color:var(--p-ink);margin-bottom:10px;">${(_svcMenu||[]).filter(s=>s&&s.name).length} services on your menu</div>
+    ${card(`<div style="font-size:15px;color:var(--p-ink);margin-bottom:10px;">${menuNames.length} service${menuNames.length===1?'':'s'} on your page${_siteMenuFrom()==='square'?' <span style="font-size:13px;color:var(--p-mut);">(from Square: the ones clients can book online)</span>':''}</div>
       <div style="display:flex;align-items:center;gap:11px;margin-bottom:10px;"><div style="flex:1;font-size:15px;color:var(--p-ink);">Show prices</div>${togBtn(c.showPrices!==false,"_siteSet('showPrices',!(_site.cfg.showPrices!==false))",'Show prices')}</div>
       ${menuNames.length?`<div style="font-size:14px;color:var(--p-mut);margin:4px 0 8px;">Most popular <span style="font-size:13px;">(up to 3, shown first)</span></div><div>${menuNames.slice(0,20).map(n=>_siteChip((pop.includes(n)?'★ ':'')+n,pop.includes(n),`onclick="_siteTogglePopular('${_jsAttr(n)}')"`)).join('')}</div>`:''}
-      <button class="btng" style="padding:7px 12px;font-size:14px;margin-top:4px;" onclick="nav('service-menu')">Edit my services</button>`)}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;"><button class="btng" style="padding:7px 12px;font-size:14px;" onclick="_siteAddService()"><i class="ti ti-plus"></i> Add a service</button>${_siteMenuFrom()==='square'?'':`<button class="btng" style="padding:7px 12px;font-size:14px;" onclick="nav('service-menu')">Edit my services</button>`}</div>`)}
     ${menuNames.length&&slug?card(`<div style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:2px;">A page for each service</div><div style="font-size:14px;color:var(--p-mut);line-height:1.5;margin-bottom:8px;">People search for one service, like "${_fileEsc((menuNames[0]||'brow lamination').toLowerCase())}${_siteCity()?' in '+_fileEsc(_siteCity()):''}". Each service can have its own page. A few sentences and 1 photo puts it on Google.</div>
-      ${_siteSvcRows(menuNames).map(r=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--p-line2);"><i class="ti ${r.st==='live'?'ti-circle-check-filled':'ti-file-text'}" style="font-size:20px;color:${r.st==='live'?'var(--p-green)':'var(--p-mut)'};"></i><div style="flex:1;min-width:0;"><div style="font-size:15px;color:var(--p-ink);">${_fileEsc(r.name)}</div><div style="font-size:13px;color:${r.st==='live'?'var(--p-green)':'var(--p-mut)'};">${_fileEsc(r.note)}</div></div><button class="${r.st==='none'?'btng':'btng'}" style="flex:0 0 auto;padding:6px 12px;font-size:14px;" onclick="_siteEditSvc('${_jsAttr(r.name)}')">${r.st==='none'?'Add':'Edit'}</button></div>`).join('')}`):''}
+      ${_siteSvcRows(menuNames).map(r=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--p-line2);"><i class="ti ${r.st==='live'?'ti-circle-check-filled':'ti-file-text'}" style="font-size:20px;color:${r.st==='live'?'var(--p-green)':'var(--p-mut)'};"></i><div style="flex:1;min-width:0;"><div style="font-size:15px;color:var(--p-ink);">${_fileEsc(r.name)}</div><div style="font-size:13px;color:${r.st==='live'?'var(--p-green)':'var(--p-mut)'};">${_fileEsc(r.note)}</div></div><button class="${r.st==='none'?'btng':'btng'}" style="flex:0 0 auto;padding:6px 12px;font-size:14px;" onclick="_siteEditSvc('${_jsAttr(r.name)}')">${r.st==='none'?'Add':'Edit'}</button></div>`).join('')}
+      <div style="border-top:1px solid var(--p-line2);padding-top:10px;"><button class="btng" style="padding:7px 12px;font-size:14px;" onclick="_siteAddService()"><i class="ti ti-plus"></i> Missing one? Add a service</button></div>`):''}
 
     ${h('5. Reviews','Kind words clients sent you, with their OK. First name or initials is best. Showing 5 or more adds a review count at the top.')}
     ${card(`${(c.reviews||[]).map((r,i)=>`<div style="padding:9px 0;border-bottom:1px solid var(--p-line2);display:flex;gap:10px;"><div style="flex:1;min-width:0;"><div style="color:var(--accent-strong);font-size:14px;">${'★'.repeat(r.stars||0)}</div><div style="font-size:15px;color:var(--p-ink);line-height:1.45;">“${_fileEsc(r.text.length>140?r.text.slice(0,140)+'…':r.text)}”</div><div style="font-size:14px;color:var(--p-mut);">${_fileEsc([r.name||'',r.svc?r.svc+' client':''].filter(Boolean).join(' · '))}</div></div><button onclick="_siteDelReview(${i})" aria-label="Remove review" style="background:none;border:0;color:var(--p-mut);cursor:pointer;font-size:20px;"><i class="ti ti-trash"></i></button></div>`).join('')}
@@ -21194,7 +21195,10 @@ function _sitePickPhotos(kind,after){
   if(!_site.slug){_setConsultSlug();return;}
   const forSvc=/^svc:/.test(kind||'')?String(kind).slice(4):'';
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';if(kind!=='cover')inp.multiple=true;
+  // In the page (hidden) so Safari keeps it and fires change; removed once it answers.
+  inp.style.cssText='position:fixed;left:-9999px;width:1px;height:1px;opacity:0;';document.body.appendChild(inp);
   inp.onchange=async()=>{
+    try{inp.remove();}catch(e){}
     const files=[...(inp.files||[])].slice(0,20);if(!files.length)return;
     const svc=kind==='cover'?'':(forSvc||await new Promise(r=>_siteAskService(files.length,r)));
     if(_siteBusy)return;_siteBusy=true;
@@ -21281,7 +21285,31 @@ function _siteOv(id,title,inner,okLabel,onOk){
 const _SITE_INP='width:100%;box-sizing:border-box;background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:10px;padding:11px 12px;font-size:16px;color:var(--p-ink);font-family:inherit;';
 function _siteChip(label,on,attrs){return `<button type="button" ${attrs||''} aria-pressed="${!!on}" style="border:1.5px solid ${on?'var(--accent)':'var(--p-line)'};background:${on?'var(--accent)':'var(--surf2)'};color:${on?'var(--accent-ink)':'var(--p-ink)'};border-radius:999px;padding:9px 14px;font-size:15px;font-family:inherit;cursor:pointer;margin:0 6px 8px 0;">${_fileEsc(label)}</button>`;}
 function _siteQ(t,s){return `<div style="font-size:16px;font-weight:600;color:var(--p-ink);margin:18px 0 4px;">${t}</div>${s?`<div style="font-size:14px;color:var(--p-mut);line-height:1.45;margin-bottom:8px;">${s}</div>`:''}`;}
-function _siteMenuNames(){try{return (_bookServices()||[]).filter(s=>s&&s.name).map(s=>String(s.name).trim()).filter((v,i,a)=>v&&a.indexOf(v)===i);}catch(e){return (_svcMenu||[]).filter(s=>s&&s.name).map(s=>String(s.name).trim());}}
+// The services her page really shows: the server's answer (Square's catalog when connected, else her app's
+// menu). Never the app's starter menu (Ashley 2026-12-18: "showing services that I do not perform").
+function _siteMenuFrom(){return (_site&&_site.menu&&_site.menu.from)||'';}
+function _siteMenuNames(){
+  if(_site&&_site.menu&&Array.isArray(_site.menu.items))return _site.menu.items.map(s=>String((s&&s.name)||'').trim()).filter((v,i,a)=>v&&a.indexOf(v)===i);
+  try{return (_svcMenu||[]).filter(s=>s&&s.name&&!s.hidden&&s.kind!=='product').map(s=>String(s.name).trim()).filter((v,i,a)=>v&&a.indexOf(v)===i);}catch(e){return [];}
+}
+// Quick add, one menu for everything: with Square, services live in Square (her booking and her page read
+// them from there); without it, it goes on her app's service menu, the same list Settings > Services edits.
+function _siteAddService(){
+  if(_siteMenuFrom()==='square'){
+    _siteOv('site-addsvc','Add a service',`<div style="font-size:15px;color:var(--p-mut);line-height:1.5;">Your services and prices come from Square, so your booking, your page and the app always match. Add the service in Square and it shows here on its own, usually within a few minutes.</div>`,'Open Square',()=>{try{window.open('https://app.squareup.com/dashboard/items/library','_blank','noopener');}catch(e){}});
+    return;
+  }
+  _inputSheet({title:'Add a service',body:'It goes on your service menu, so it shows in booking, on your page and everywhere in the app.',value:'',maxlength:80,placeholder:'For example: Brow lamination',action:'Next'},name=>{
+    name=String(name||'').trim();if(!name)return;
+    if(_siteMenuNames().some(n=>n.toLowerCase()===name.toLowerCase())){proToast(name+' is already on your menu');_siteEditSvc(_siteMenuNames().find(n=>n.toLowerCase()===name.toLowerCase()));return;}
+    _inputSheet({title:'Price for '+name,body:'Numbers only. Leave it empty if it varies.',value:'',maxlength:8,placeholder:'85',action:'Add service'},pr=>{
+      const price=parseFloat(String(pr||'').replace(/[^0-9.]/g,''))||0;
+      _svcMenu.push({id:'svc_'+Date.now().toString(36),name,price,_ts:Date.now()});_markSvcMenuCustom();_saveSvcMenu();
+      if(_site){_site.menu=_site.menu&&Array.isArray(_site.menu.items)?_site.menu:{from:'app',items:[]};_site.menu.items=_site.menu.items.concat([{name,mins:0}]);}
+      renderSitePage();proToast(name+' added to your menu ✓');
+    });
+  });
+}
 function _siteMinsOf(name){try{const s=(bookCfg.services||[]).find(x=>x&&String(x.name).trim().toLowerCase()===String(name).trim().toLowerCase());return s&&s.mins?+s.mins:0;}catch(e){return 0;}}
 function _siteCity(){return String((bizInfo&&bizInfo.city)||'').trim();}
 function _siteAn(w){return /^[aeiou]/i.test(String(w||''))?'an':'a';}
@@ -21417,7 +21445,9 @@ function _siteAskService(n,cb){
     ${names.map((x,i)=>_siteChip(x,false,`data-i="${i}"`)).join('')}<div><button type="button" class="btng" data-skip style="margin-top:8px;">Skip</button></div>`);
   ov.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ov.remove();cb(names[+b.dataset.i]);});
   ov.querySelector('[data-skip]').onclick=()=>{ov.remove();cb('');};
-  ov.querySelector('[data-x]').onclick=()=>{ov.remove();};
+  // Closing this question still adds the photos she picked, just without a service (2026-12-18: it used
+  // to drop them with no message, so "Add photos" looked broken).
+  ov.querySelector('[data-x]').onclick=()=>{ov.remove();cb('');};
 }
 function _siteAddReviewSvc(text,name,stars){
   const names=_siteMenuNames().slice(0,20);

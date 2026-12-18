@@ -885,6 +885,9 @@ saved anywhere", not "does this always call that".
 | `_siteAddReviewSvc` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteAddReviewSvc` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteAddReviewSvc` | `/api/site` | via `_siteSave` |
+| `_siteAddService` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteAddService` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_siteAddService` | `/api/site` | via `_siteSave` |
 | `_siteDelReview` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteDelReview` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteDelReview` | `/api/site` | via `_siteSave` |
