@@ -82,6 +82,32 @@ Hard rules — never violate:
 When you add or change any endpoint, ask: *Could a different account, or an unauthenticated caller, use
 this to read or write data that isn't theirs?* If yes, it's not done.
 
+## 0c. The Safety Board gates every change (her rule, 2026-12-18)
+
+Her words: *"we should have caught a mistake like that before it ever happened and certainly before it
+ever affected any provider's accounts. thats embarassing and unacceptable"*, after appointment reminders
+told real clients they were booked with the DEMO studio (2026-12-17). The code had been cleaned of
+sample data in September; the data already saved in nine early accounts never was, and no one read what
+the first real reminders would say. An expert team and a board of directors now gate everything:
+`slickchart-vercel/safety-board/charter.md`. Before any app change goes to `release`:
+
+1. **CI is green**, including `check-outbound-guard.mjs`. Never loosen a check to pass.
+2. **Answer the gate questions** in the charter (isolation, PII, old builds, rollback, the other
+   service's docs, red team). Two of them are new and not optional:
+   - **"Did the bug I am fixing already write bad data into real accounts?"** Then the same change finds
+     every account holding it (read-only, numbers) and heals it, or holds the heal for her yes. Fixing
+     the code is never the whole fix.
+   - **"Does this send or show something new to a CLIENT?"** Then before it is switched on, a read-only
+     dry run composes what it would say for every real account (masked), and it is read for wrong
+     names, the demo studio, sample values, empty fields and wrong recipients.
+3. **Every email and push goes through the guarded senders** (`lib/email.js` `sendEmail`,
+   `lib/announce-email.js`, `lib/push.js`, `lib/fcm.js`, `lib/apns.js`), which refuse anything carrying
+   sample data (`lib/outbound-guard.js`). Never call Resend, web push, FCM or APNs directly; CI fails it.
+   A new sample value in the demo seeds must be added to the guard (CI fails until it is).
+4. The board reviews everything waiting on `release` nightly at 10:30pm Pacific and may HOLD it by
+   moving `release` back to the last commit that passed (never forward). After any incident, the fix
+   includes the new mechanical check that would have caught it; "be more careful" is never the fix.
+
 ## 0b. Ashley's paid sign-up alerts must never silently stop (her rule, 2026-10-21)
 
 Her words: *"this has happened a few times over now where these notifications stop working and it is
