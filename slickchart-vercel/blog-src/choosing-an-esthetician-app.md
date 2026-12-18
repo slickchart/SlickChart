@@ -75,4 +75,4 @@ Moving systems takes a weekend you'd rather spend elsewhere. Do it once, properl
 
 Whether that's the right fit is genuinely up to you. But run the thirty-second test on whatever you're considering. It predicts what you'll still be using in six months better than any feature comparison.
 
-If you want to see what charting a visit looks like in practice, [try SlickChart free for 14 days](/slickchart). Your data comes back out whenever you want it.
+If you want to see what charting a visit looks like in practice, [try SlickChart free for 14 days](/try). Your data comes back out whenever you want it.
