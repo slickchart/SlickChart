@@ -23,7 +23,7 @@ const fail = (m) => { console.error('FAIL ' + m); bad++; };
 const seed = ['scripts/demo-seed.js', 'demo-seed-client.js'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
 const vals = new Set();
 for (const m of seed.matchAll(/[\w.+-]+@[\w-]+\.[\w.]+/g)) vals.add(m[0]);
-for (const m of seed.matchAll(/\(\d{3}\)\s?\d{3}-\d{4}/g)) vals.add(m[0]);
+for (const m of seed.matchAll(/\(\d{3}\)\s?\d{3}-\d{4}/g)) if (!/555-01/.test(m[0])) vals.add(m[0]);   // fiction numbers are allowed out on purpose
 for (const m of seed.matchAll(/(?:number|license|licence|studioAddress|address):\s*["']([^"']+)["']/g)) vals.add(m[1]);
 for (const m of seed.matchAll(/[\w-]+\.(?:com|net|co)\/[^'"\s]*/g)) vals.add(m[0]);
 for (const m of seed.matchAll(/\bstudio:\s*'([^']+)'/g)) if (/glowing/i.test(m[1])) vals.add(m[1]);
@@ -38,8 +38,7 @@ const must = [
   ['<p>Call us at (510) 882-4401</p>', 'demo phone formatted'],
   ['call 510.882.4401', 'demo phone dotted'],
   ['<a href="https://skinceuticals.com/ref/jessica">buy</a>', 'demo affiliate link'],
-  ['License LE123456', 'demo licence number'],
-  ['Questions? (415) 555-0193', 'fiction 555 number']
+  ['License LE123456', 'demo licence number']
 ];
 for (const [c, why] of must) if (!blockedReason(c)) fail('not blocked: ' + why);
 const mustNot = [
@@ -48,7 +47,8 @@ const mustNot = [
   ['Use code GLOW10 for 10% off', 'a real provider discount code'],
   ['Call (510) 555-1234 or 415-882-4402', 'ordinary numbers'],
   ['<div style="color:#26c1b0;padding:14px 28px">Open SlickChart</div>', 'email HTML'],
-  ['Oakland, CA 94609', 'a real provider in the demo city']
+  ['Oakland, CA 94609', 'a real provider in the demo city'],
+  ['Client phone: (415) 555-0100', 'a fiction number a real client typed']
 ];
 for (const [c, why] of mustNot) { const r = blockedReason(c); if (r) fail(`blocked a real message (${why}): ${r}`); }
 

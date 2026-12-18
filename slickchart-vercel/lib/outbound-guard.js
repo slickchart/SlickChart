@@ -33,8 +33,8 @@ export const DEMO_FINGERPRINTS = [
 ];
 // Phone numbers, compared by digits so any formatting matches.
 export const DEMO_PHONES = ['5108824401', '5104442210', '5104428801', '4155527788'];
-// US numbers reserved for fiction (555, then 01xx): never a real client or studio.
-const FICTION_PHONE = /\b555[-. ]?01\d\d\b/;
+// Fiction numbers (555, then 01xx) are NOT blocked here: a real client can type one into a form, and
+// that must not stop her provider's email. The daily residue check still counts them on client lists.
 
 const flat = (x, out, depth) => {
   if (x == null || depth > 6 || out.length > 200000) return;
@@ -54,7 +54,6 @@ export function demoHits(content) {
   const runs = text.match(/[\d()+\-. ]{10,}/g) || [];
   const dig = runs.map(r => r.replace(/\D/g, ''));
   for (const p of DEMO_PHONES) if (dig.some(d => d.includes(p))) hits.push('phone ' + p.slice(-4));
-  if (FICTION_PHONE.test(text)) hits.push('555-01xx phone');
   return hits;
 }
 
