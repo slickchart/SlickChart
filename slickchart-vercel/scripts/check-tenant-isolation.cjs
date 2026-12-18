@@ -33,6 +33,9 @@ const ALLOW={
   // up, never the authorizer — which is exactly what §0.5 requires. Re-read them if either changes.
   'admin/kv-health.js':'founder-gated via the verified token email; query email is the lookup subject',
   'admin/provider-lookup.js':'founder-gated via the verified token email; email is the lookup subject',
+  // Read-only incident audit (2026-12-17 wrong-studio reminder). Gated by the founder's Monitor key
+  // (monitorKeyOk), takes no identity from the request, returns names and masked addresses only.
+  'admin/reminder-audit.js':'founder Monitor-key gated, read-only cross-account audit of sent reminders',
   // Same gate again, and the only one of the three that WRITES. Every statement in it is scoped to
   // the owner resolved from that email (`provider_id=${owner}` / `owner=${owner}`), the restore only
   // clears deleted_at on a row that is already tombstoned AND still carries a name (so a client's

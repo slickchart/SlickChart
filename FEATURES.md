@@ -1538,6 +1538,7 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 | `/api/admin/push-state` | POST | founder | GET /api/admin/push-state  Authorization: Monitor <key>   — the founder's OWN notification setup. |
 | `/api/admin/recover-import` | GET, POST | founder, provider session | FOUNDER-ONLY. Pull a provider's work out of a Neon point-in-time |
 | `/api/admin/referrals` | GET, POST | founder, provider session | FOUNDER-ONLY. The referral program's numbers and settings. |
+| `/api/admin/reminder-audit` | — | **public** | GET /api/admin/reminder-audit   Authorization: Monitor <key>   — FOUNDER-ONLY, READ-ONLY. |
 | `/api/admin/roadmap-sales` | GET | founder, provider session | GET /api/admin/roadmap-sales → FOUNDER-ONLY: every Build roadmap sale and where it came from. |
 | `/api/admin/signups` | GET | founder, provider session | GET /api/admin/signups?since=<ms>  — FOUNDER-ONLY. |
 | `/api/admin/square-create-log` | — | founder, provider session | GET /api/admin/square-create-log — FOUNDER-ONLY, READ-ONLY. |
