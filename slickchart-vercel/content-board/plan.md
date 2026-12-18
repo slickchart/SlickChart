@@ -1,51 +1,66 @@
 # SlickChart Content Board: the plan
 
-Set 2026-12-17. One source of truth; the daily runs work the Now items.
-Score = Impact (1-5) x Confidence (1-3) / Effort (S=1, M=2, L=4). Minutes and seat reports: `/mnt/project-files/seo/board/minutes/2026-12-17*.md`.
+Set 2026-12-17, re-set at the first Friday meeting 2026-12-18. One source of truth; the daily runs work the Now items.
+Score = Impact (1-5) x Confidence (1-3) / Effort (S=1, M=2, L=4). Minutes: `/mnt/project-files/seo/board/minutes/` (2026-12-17 with seat reports, 2026-12-18).
 
 ## Now (ranked; the team does these without Ashley)
 
-1. **[On release 2026-12-17, live overnight] Every "Try SlickChart free" reaches checkout, credited to its page.** Done via the new /try page (same Stripe link and source tagging as the homepage, CI-checked identical). Left for a later run: about 60 inline "try SlickChart" links inside blog-src posts still go to /slickchart; on esthetician-app the new button sits below the first phone screen because the Build banner fills it (board to decide). 104 pages send new
-   visitors to the sign-in screen (`/slickchart`); only the homepage goes straight to the Stripe
-   trial with its source. (a) `pricing.html`, `esthetician-app.html`: a "Try it free for 14 days"
-   button under the H1 and at the end, with the homepage's trial link and source script.
-   (b) `ctaHref` in `scripts/build-blog.cjs`, `endcta` in `scripts/build-switch.cjs`: same route.
-   Header keeps "Open the app". Test as a new visitor at 390px.
-   **7.5** (5x3/2). Seat 5, seat 6 checks prices. Ships: (a) main same day, (b) release train.
-   Metric: trial checkouts from non-homepage sources (Stripe).
+Re-set 2026-12-18 at the first Friday meeting (minutes `/mnt/project-files/seo/board/minutes/2026-12-18.md`).
+Last week had 5 Now items; the cap is 3. Old Now 1 shipped, old Now 4 and 5 are merged into one
+template trip, and old Now 3 (internal links) moved to the top of Next.
 
-2. **Fix live rule breaks.** Em dashes: `scripts/build-blog.cjs:34,:37` (on all 89 /blog pages),
-   61 lines in 7 posts, `free.html:22`. In the same template, end box says what she gets ("Your
-   notes, photos and signed forms in one place. 14 days free.") and a visible byline links /about.
-   `pmu-intake-form.md`: "medications to pause" becomes "medications to ask about".
-   `choosing-an-esthetician-app` says "no card"; the homepage says "not charged until the trial
-   ends": read the Stripe link, then say what checkout really does.
-   **4.5** (3x3/2), ranked 2nd because these break rules already. Seat 4, seat 10 on the card line.
-   Ships: posts main same day, template release train. Metric: em dashes in built pages = 0.
+1. **[2026-12-18: 61 inline links now go to /try (live); "no card" removed from choosing-an-esthetician-app. Left: /esthetician-app button waits on question 1.] Finish the trial path, and make its words true.** The /try page shipped (live from the
+   2026-12-18 deploy). Left: (a) 61 inline "try SlickChart" links in 61 blog-src posts still go to
+   `/slickchart` (the sign-in screen): change them to `/try`. The 77 "[SlickChart](/slickchart)"
+   name links stay (they read as "the app", not "start a trial"). (b) Stripe shows checkout ALWAYS
+   asks for a card (`payment_method_collection: always` on all 76 trial checkouts read 2026-12-18),
+   so "no card" in `choosing-an-esthetician-app.md:78` is false: say "14 days free, you are not
+   charged until the trial ends". (c) On `esthetician-app.html` the first trial button sits below the
+   first phone screen because the $97 Build banner fills it; that page is outside her 2026-12-17 yes,
+   so it waits on Question 1 below, nothing else in this item does.
+   **12** (4x3/1). Seat 5; seat 6 checks the wording against checkout. Ships: posts to main same day
+   (content only: blog-src and the built blog pages). Metric: trial checkouts whose first page is a
+   blog post or forms hub (Stripe `client_reference_id`). Today: 0 since 2026-11-22.
 
-3. **Money pages link the posts that answer buying questions.** `index.html` links only `/blog`,
-   `free.html` no posts. A "Guides" row near the end of `index.html` (not the hero) to comparison
-   and best-software posts; `free.html`/`build.html` to Build blog posts. Weakest posts
-   (hydrodermabrasion, perm, waxing-software) to 5+ inbound links.
-   **6** (3x2/1). Seat 1. Main same day. Metric: inbound links per post now; Search Console later.
+2. **[2026-12-18: em dashes fixed in the 7 posts and free.html, PMU line fixed (all live); template `&mdash;` fix on the preview, to release once CI is green. Left: end box wording and byline.] Fix live rule breaks.** Em dashes: `scripts/build-blog.cjs:34,:37` (the `&mdash;` in the index
+   lede and end box, on all 89 /blog pages), 61 lines in 7 posts (six-figure-esthetician-math 14,
+   esthetician-client-charting 13, solo-esthetician-rebooking 10, choosing-an-esthetician-app 9,
+   square-appointments-client-charting 7, best-software-solo-esthetician 5,
+   leave-booking-system-for-charting 3), `free.html:22`. `pmu-intake-form.md:4`: "medications to
+   pause" becomes "medications to ask about". In the same template edit: the end box says what she
+   gets ("Your notes, photos and signed forms in one place. 14 days free.") and a visible byline
+   links /about. If Ashley says yes to Question 2, the two "Why it pays for itself" headings and the
+   "Income that can help you plan for retirement" lines on `index.html` go in this item too.
+   **4.5** (3x3/2), ranked up because these break written rules. Seat 4, seat 10. Ships: posts and
+   free.html main same day; the template through the release train. Metric: em dashes in built
+   pages = 0 (today: 89 of 89 /blog pages carry one, from the template).
 
-4. **Build banner below the article** on blog posts, forms guides, forms hubs and /free (her yes,
-   2026-12-17). Homepage, /build, /build-an-app and the Build blog unchanged. Seat 5. Ships: hubs and
-   free.html main same day; the blog template through the release train. Metric: Etsy and trial clicks
-   from /blog and the hubs; Build clicks from those pages, watched so the move doesn't kill them.
-
-5. **Visitor counting, website and blogs only** (her yes, 2026-12-17). First confirm on Vercel's own
-   pricing page that Web Analytics costs nothing on her plan; if it costs anything, stop and ask her.
-   Then enable it for the project and add the script to marketing pages and both blog templates only.
-   Never on slickchart.html, slickchart-client.html, the client page or any /api route (client PII, §0).
-   Ships: release train (scripts/ and the enable step). Metric: page views and referrers visible in the
-   Friday meeting.
+3. **One template trip for Ashley's two yeses: the Build banner below the article, and visitor
+   counting.** (a) Banner below the article on blog posts, forms guides, the 8 forms hubs and /free
+   (her yes, 2026-12-17). Homepage, /build, /build-an-app and the Build blog unchanged. Today it sits
+   above the H1 on all of them (hubs: banner line 97, H1 line 106; free.html 143 vs 155).
+   (b) Visitor counting on marketing pages and both blog templates only, never slickchart.html,
+   slickchart-client.html, the client page or /api (client PII, §0). Checked 2026-12-18: Web Analytics
+   is already switched on for the project (since 2026-12-06) but no page carries the script, so it
+   counts 0. It is NOT free on her plan: the team is on Vercel Pro, which charges $0.03 per 1,000 page
+   views (Vercel's pricing page, read 2026-12-18), and her usage is already past the Pro credit. Her
+   yes was "if it costs anything, stop and ask", so (b) waits on Question 3; (a) goes ahead.
+   **4.5** (3x3/2). Seat 5 (banner), seat 11 (counting). Ships: hubs and free.html main same day; the
+   blog template and the counting script through the release train. Metric: Etsy and trial clicks
+   from /blog and the hubs (Stripe first-page tag until counting is on); Build checkouts by page,
+   watched so the move does not kill them (today: 3 Build checkouts started this week, from /build
+   and the homepage, 0 from posts).
 
 ## Next
 
+- **Money pages link the posts that answer buying questions** (was Now 3, score 6). `index.html`
+  links /blog once and no post; `free.html` 0 posts. A "Guides" row near the end of `index.html` to
+  comparison and best-software posts; `free.html`/`build.html` to Build blog posts. Weakest posts to
+  5+ inbound links (hydrodermabrasion 3, perm 3 today). Moved down only for the 3-item cap: it can't
+  be measured until counting or Search Console is readable. Seat 1. Main.
 - Comparison posts link the competitor pricing page they cite; monthly re-fetch. 6. Seat 10, main.
-- `?utm_source=gbp` on Google Business buttons to our pages (never Etsy); after Now 1 it reaches
-  Stripe. 4. Seat 7, main.
+- Link tags (council): `?utm_source=gbp|blog|newsletter` on our own buttons (never Etsy), lowercase and hyphens; the /try page already carries them to
+  Stripe. Prove one tagged click lands in a sign-up row. 4. Seats 7, 11, main.
 - Forms hubs lead with the specialty listing that sold, bundle second. 3 (6 orders is direction,
   not proof). Seat 8, main.
 - Titles and descriptions to gate lengths; index vs esthetician-app titles each own one search;
@@ -75,25 +90,47 @@ Score = Impact (1-5) x Confidence (1-3) / Effort (S=1, M=2, L=4). Minutes and se
 
 ## Questions for Ashley
 
-1. **Turn on free page counting for marketing and blog pages only, never the apps?**
-   Recommend **Yes**: today "no traffic" and "not counted" look the same. We confirm it is free
-   first; it ships through the train.
-2. **The $97 Build banner sits above the headline on every blog post and forms page, and above the
-   email box on /free. Move it below the article there, homepage unchanged?** Recommend **Move**:
-   someone searching "consent form" sees a $97 course before her answer. You said keep the banner
-   (2026-11-16); this keeps it, lower down.
-3. **Add "Keep Square for payments. Add charting, forms and a client app for $17." under the
-   homepage headline?** Recommend **Yes**: on a phone Square first appears about 20 screens down,
-   and keeping Square is why people pick us. Your headline stays.
+The 2026-12-17 questions are answered (above). Open from 2026-12-18:
+
+1. **On /esthetician-app, move the $97 Build banner below the page too, like the blog posts?**
+   Recommend **Yes**: that page sells the $17 app, and on a phone the banner fills the whole first
+   screen, so the new "Try it free" button is out of sight. The banner stays, lower down.
+2. **Take "Why it pays for itself" and "Income that can help you plan for retirement" off the
+   homepage?** Recommend **Yes**: the marketing council reads your Dec 17 "always go with the safer
+   options" as covering these, but the retirement section was your own Nov 11 idea, so we won't
+   remove it without your word. "Income reports" (a feature name) stays.
+3. **Page counting costs a little on your Vercel plan. OK to turn it on?** It is $0.03 per 1,000
+   page views (about 30 cents at 10,000 views a month), on marketing and blog pages only, never the
+   apps. Recommend **Yes**: without it we cannot tell "nobody came" from "not counted".
 
 ## Weekly numbers
 
-1. **Trial checkouts by page source** (Stripe). Readable today for the homepage only; other pages
-   read 0 until Now 1 ships, meaning "not credited", not "none".
-2. **Etsy orders and visits by source** (Etsy stats). Readable; small numbers, so grade a 4-week
-   rolling count.
-3. **Search clicks to /blog, forms hubs, /pricing** (Search Console). NOT readable by the team today.
-   Proxy until then: of 5 fixed AI questions in `seo/chatgpt-checks.md`, how many name SlickChart.
+Read 2026-12-18 for 2026-12-11 to 2026-12-18 (minutes have the detail):
+
+1. **Trial checkouts by first page** (Stripe, read only). 31 app trial checkouts started, 4 finished
+   (all 4 first landed on the homepage: 2 typed in, 1 Google, 1 Yahoo). The week before: 5 finished.
+   Instagram test ad: 10 started, 0 finished. First page a blog post or forms hub: 0 (since 2026-11-22).
+   4 started from /try typed in directly on 2026-12-17/18, 0 finished; likely the team's own checks.
+2. **Etsy orders and visits by source.** Nothing new readable; the last numbers are Ashley's of
+   2026-12-11 (6 orders in 2 months). No Etsy tool here; grade on her next share.
+3. **Search clicks** (Search Console). Not readable. Stand-in: the AI checks. ChatGPT itself could not
+   be asked from here, and `seo/chatgpt-checks.md` holds 3 questions, not 5. A plain web search of the
+   same 3 named SlickChart in 0 of 3. ChatGPT-tagged checkouts: 0 this week (3 started, 1 finished,
+   2026-12-06 to 12-09).
+4. **Page views** (Vercel). 0, because no page carries the counting script (Now 3b).
+
+## Last week graded (2026-12-18)
+
+- **/try trial path:** shipped, live from the 2026-12-18 deploy. Metric (non-homepage trial
+  checkouts) not movable yet: one day live. Stand-in: Stripe tags work (4 "/try" checkouts arrived
+  tagged).
+- **"Keep Square for payments" line under the homepage headline:** shipped 12-17. No per-line
+  metric; stand-in: homepage trials finished (4, steady with last week's 5). Too early.
+- **Posts: Fresha alternatives (12-14), skin analysis form (12-15), 3 Build posts (12-13, 12-17 x2),
+  each with a Google Business post:** metric is search clicks and Etsy visits, neither readable.
+  Stand-in: inbound links (Fresha 7, skin analysis 17) and Stripe first-page tags (0 from any post).
+  Grade: incomplete, not failed.
+- **Old Now 2, 3, 4, 5:** not started this week (the week was 1 day long).
 
 ## Gate changes
 
@@ -108,7 +145,11 @@ Score = Impact (1-5) x Confidence (1-3) / Effort (S=1, M=2, L=4). Minutes and se
   "keep the Build banner".
 - **Step 8:** if the metric can't be read today, say so and name the proxy.
 
-## From the marketing council (2026-12-17, for this board to decide)
+## From the marketing council (2026-12-17, decided 2026-12-18)
+
+Decided: safer wording goes to Ashley as Question 2 (it reverses her own Nov 11 section); "Finish
+Now 1" is Now 1; link tags are Next (with the GBP item); blog rules feed the daily run's queue;
+the SEO ownership line is in the Next titles item.
 
 The weekly marketing council (project doc `claude/marketing-council-plan.md`, CLAUDE.md §4h) reviewed all
 channels. Items that touch pages and posts are this board's to decide and build; listed here so nothing is lost.
