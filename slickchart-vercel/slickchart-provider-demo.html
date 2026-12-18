@@ -685,7 +685,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-18a';
+const APP_BUILD='2026-12-18b';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -32576,6 +32576,29 @@ function openBetaFeedback(){
   document.querySelector('.shell').appendChild(m);
 }
 
+// Offer Simple view on the first setup screen (Ashley 2026-12-18: "offer the simple view at setup", after a new
+// provider cancelled the same morning saying "I just want client notes"). Two pick-one buttons; "Everything" is
+// what she gets if she picks nothing, as before. It is the same device setting as the switch on More, so she
+// can change it there any time, and nothing is hidden for good.
+function _obSimplePickHTML(){
+  const on=_simpleOn();
+  const btn=(val,icon,title,sub)=>{const sel=(val===on);return `<button type="button" data-ob-simple="${val?'simple':'all'}" aria-pressed="${sel}" onclick="_obPickSimple(${val})" style="width:100%;text-align:left;display:flex;gap:12px;align-items:center;border:1.5px solid ${sel?'var(--accent)':'var(--p-line-ctl)'};background:${sel?'var(--accent-tint)':'var(--p-surf3)'};border-radius:12px;padding:12px 14px;min-height:56px;cursor:pointer;font-family:inherit;margin-top:9px;">
+    <i class="ti ${icon}" aria-hidden="true" style="font-size:22px;color:var(--accent);flex-shrink:0;"></i>
+    <span style="flex:1;min-width:0;"><span style="display:block;font-size:16px;font-weight:600;color:var(--p-ink);">${title}</span><span style="display:block;font-size:14px;color:var(--p-mut);line-height:1.4;">${sub}</span></span>
+    ${sel?'<i class="ti ti-check" aria-hidden="true" style="font-size:18px;color:var(--accent);flex-shrink:0;"></i>':''}</button>`;};
+  return `<div data-ob-simple-pick="1" style="width:100%;max-width:330px;margin-top:22px;text-align:left;">
+    <div style="font-size:16px;font-weight:600;color:var(--p-ink);">How do you want to start?</div>
+    ${btn(false,'ti-stack-2','Show me everything','Booking, payments, forms, marketing and more')}
+    ${btn(true,'ti-notes','Keep it simple','Mainly client notes, with fewer tools to learn')}
+    <div style="font-size:14px;color:var(--p-mut);line-height:1.5;margin-top:8px;">You can change this any time on More, Simple view.</div>
+  </div>`;
+}
+function _obPickSimple(on){
+  try{localStorage.setItem('sc_simple_view',on?'1':'0');}catch(e){}
+  try{_alAdd('simple-view',(on?'on':'off')+' (setup)');}catch(e){}
+  const box=document.querySelector('[data-ob-simple-pick]');
+  if(box){const t=document.createElement('div');t.innerHTML=_obSimplePickHTML();box.replaceWith(t.firstElementChild);}
+}
 function renderOnboard(){
   const step=ONBOARD_STEPS[onboardStep];
   _obSave();
@@ -32599,6 +32622,7 @@ function renderOnboard(){
       <div style="font-size:74px;margin-bottom:22px;line-height:1;">✨</div>
       <div style="font-size:26px;font-weight:600;color:var(--p-ink);margin-bottom:12px;line-height:1.25;">Welcome to SlickChart</div>
       <div style="font-size:16px;color:var(--p-mut);line-height:1.7;max-width:290px;">A few quick questions and you are in. It takes about a minute.</div>
+      ${_obSimplePickHTML()}
       <div style="font-size:14px;color:var(--p-mut);line-height:1.6;max-width:300px;margin-top:18px;">Some features use AI to draft suggestions. You can turn AI off any time in Settings, AI features.</div>
     </div>`;
     primaryLabel='Get started';

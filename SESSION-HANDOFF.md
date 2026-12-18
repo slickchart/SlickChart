@@ -12242,3 +12242,10 @@ Ashley: "for all areas that have things in an order (website, homecare, etc.) I 
   `sweep3-recs-provider-catalog` (its P2/P3 fail the same way on the build before this; not CI).
 
 - 2026-12-17q: Ashley: "add making the website/your page into the setup flow". Get Set Up has a "Make your website page" step (first in Make it yours, id site). Done when the page is switched on (from _site.cfg.on, mirrored to device mark scsetup_site_on; the setup screen loads /api/site once to know). Tapping it opens Your page with "Set it up for me" already open when the page is still empty. Skippable like every step. Tests: scratchpad/site/test-site-setup-step.mjs; test-setup-checklist updated for the 11th step.
+
+## 2026-12-18b: Simple view offered on the first setup screen
+Ashley 2026-12-18: "Sure offer the simple view at setup", after a new trial provider cancelled the same morning
+saying "I just want client notes". The welcome step of setup now asks "How do you want to start?" with two
+pick-one buttons: Show me everything (picked by default, same as before) and Keep it simple (turns on the same
+device setting `sc_simple_view` as the switch on More). `_obSimplePickHTML` / `_obPickSimple`, launch log
+`simple-view on (setup)`. Test: scratchpad/test-onboard-simple-pick.mjs (390 and 1280, Chromium and WebKit).
