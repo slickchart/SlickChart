@@ -35,7 +35,7 @@ template trip, and old Now 3 (internal links) moved to the top of Next.
    free.html main same day; the template through the release train. Metric: em dashes in built
    pages = 0 (today: 89 of 89 /blog pages carry one, from the template).
 
-3. **One template trip for Ashley's two yeses: the Build banner below the article, and visitor
+3. **[2026-12-18: (b) visitor counting dropped, Ashley said no; do (a) only.] One template trip for Ashley's two yeses: the Build banner below the article, and visitor
    counting.** (a) Banner below the article on blog posts, forms guides, the 8 forms hubs and /free
    (her yes, 2026-12-17). Homepage, /build, /build-an-app and the Build blog unchanged. Today it sits
    above the H1 on all of them (hubs: banner line 97, H1 line 106; free.html 143 vs 155).
@@ -90,7 +90,7 @@ template trip, and old Now 3 (internal links) moved to the top of Next.
 
 ## Questions for Ashley
 
-The 2026-12-17 questions are answered (above). Open from 2026-12-18:
+The 2026-12-17 questions are answered (above). The 2026-12-18 questions, answered by Ashley the same day: (1) "keep it at the top but make it smaller": done on /esthetician-app 2026-12-18 (slim one-line banner, trial button now on the first 390px screen); (2) "keep": both homepage sections stay, do not raise again; (3) "no": no visitor counting, so Now 3(b) is dropped and page-level numbers stay unreadable (use Stripe first-page source as the stand-in). The questions as asked:
 
 1. **On /esthetician-app, move the $97 Build banner below the page too, like the blog posts?**
    Recommend **Yes**: that page sells the $17 app, and on a phone the banner fills the whole first
