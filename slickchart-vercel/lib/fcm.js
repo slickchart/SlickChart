@@ -8,6 +8,7 @@
 // If FIREBASE_SERVICE_ACCOUNT isn't set (or is malformed) every function here is a safe no-op,
 // so the rest of the app keeps working with native push simply disabled — exactly like lib/push.js
 // does for web push.
+import { blockedReason, noteBlocked } from './outbound-guard.js';
 import crypto from 'crypto';
 import { sql } from './db.js';
 import { sendApns, apnsConfigured } from './apns.js';
@@ -109,6 +110,7 @@ export function tokenShape(t) {
 // can act on. `gone:true` means the token is dead (app uninstalled / token rotated) and should be
 // deleted so we stop trying it.
 export async function sendFcm(token, payload, opts) {
+  { const _b = blockedReason(payload); if (_b) { await noteBlocked('fcm', _b, ''); return { ok: false, blocked: _b }; } }
   const sa = serviceAccount();
   if (!sa) return { ok: false, skipped: true };
   if (!token) return { ok: false, error: 'no token' };

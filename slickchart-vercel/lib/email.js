@@ -1,4 +1,5 @@
 import { signupPricing } from './pricing.js';
+import { blockedReason, noteBlocked } from './outbound-guard.js';
 // Minimal transactional email via Resend's HTTP API (no SDK/deps needed).
 // If RESEND_API_KEY isn't set, we no-op gracefully so the app still works in
 // development / before an email provider is connected.
@@ -15,6 +16,10 @@ export async function sendEmail({ to, subject, html, text, replyTo: replyToOverr
   // Replies to any SlickChart email go here (defaults to the support inbox). A caller can override
   // per-message (e.g. a lead-notification sets Reply-To to the prospect so a reply reaches them).
   const replyTo = replyToOverride || process.env.EMAIL_REPLY_TO || 'support@slickchart.app';
+  // Safety Board 2026-12-18: nothing carrying the sample data's details reaches a person
+  // (the wrong-studio reminder). Checked before the key so tests without a key see it too.
+  const _blocked = blockedReason([subject, html, text, fromOverride, replyToOverride]);
+  if (_blocked) { await noteBlocked('email', _blocked, Array.isArray(to) ? to[0] : to); return { skipped: true, blocked: _blocked }; }
   if (!key) { console.log('[email] RESEND_API_KEY not set — skipping email to', to); return { skipped: true }; }
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',

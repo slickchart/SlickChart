@@ -18,6 +18,7 @@
 // App Store or TestFlight is PRODUCTION, and a build run from Xcode onto your own phone is SANDBOX.
 // The same device token is not valid on both. A token registered by a debug build gets BadDeviceToken
 // from the production host, which reads exactly like a dead token.
+import { blockedReason, noteBlocked } from './outbound-guard.js';
 import crypto from 'crypto';
 import http2 from 'http2';
 
@@ -77,6 +78,7 @@ const TIMEOUT_MS = 8000;
  * Never throws.
  */
 export function sendApns(deviceToken, payload) {
+  { const _b = blockedReason(payload); if (_b) { noteBlocked('apns', _b, ''); return Promise.resolve({ ok: false, blocked: _b }); } }
   const k = apnsKey();
   if (!k) return Promise.resolve({ ok: false, skipped: true, error: 'apns-not-configured' });
   if (!deviceToken) return Promise.resolve({ ok: false, error: 'no token' });

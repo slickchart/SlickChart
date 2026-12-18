@@ -9,6 +9,7 @@
 //
 // Sent through Resend's batch endpoint, 100 per call, so a few hundred providers fit in one request.
 import { wrap, footerText, resendUnsubscribedSet, ensureNurtureTables } from './nurture.js';
+import { blockedReason, noteBlocked } from './outbound-guard.js';
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
@@ -35,6 +36,9 @@ export async function announcementRecipients(q) {
 }
 
 async function sendBatch(list) {
+  // Same outbound guard as lib/email.js sendEmail (Safety Board 2026-12-18).
+  const _b = blockedReason((list || []).map(m => [m.subject, m.html, m.text]));
+  if (_b) { await noteBlocked('email-batch', _b, (list[0] || {}).to); return { ok: false, error: 'blocked: ' + _b }; }
   const key = process.env.RESEND_API_KEY || '';
   if (!key) return { ok: false, error: 'email is not configured' };
   try {

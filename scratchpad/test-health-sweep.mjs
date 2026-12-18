@@ -12,7 +12,7 @@ const db = new PGlite();
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sweep-'));
 for (const d of ['api/admin', 'lib']) fs.mkdirSync(path.join(dir, d), { recursive: true });
 fs.copyFileSync(path.join(SRC, 'api/admin/health-sweep.js'), path.join(dir, 'api/admin/health-sweep.js'));
-for (const f of ['cron-runs.js', 'app-build.js', 'app-launch-log.js', 'auth.js', 'founder-settings.js', 'device-report.js', 'cancellations.js', 'email.js', 'pricing.js'].filter(f => fs.existsSync(path.join(SRC, 'lib', f)))) fs.copyFileSync(path.join(SRC, 'lib', f), path.join(dir, 'lib', f));
+for (const f of ['cron-runs.js', 'app-build.js', 'app-launch-log.js', 'auth.js', 'founder-settings.js', 'device-report.js', 'cancellations.js', 'email.js', 'pricing.js', 'outbound-guard.js'].filter(f => fs.existsSync(path.join(SRC, 'lib', f)))) fs.copyFileSync(path.join(SRC, 'lib', f), path.join(dir, 'lib', f));
 fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
 // Trial outcomes (2026-11-11): the real lib, with Stripe answered by globalThis.__stripe.
 fs.copyFileSync(path.join(SRC, 'lib/trial-outcomes.js'), path.join(dir, 'lib/trial-outcomes.js'));
@@ -141,6 +141,15 @@ let fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FAIL ') + m 
 // an exact repeat, a row whose only difference is its click count, and a bad value are not.
 { await db.query("INSERT INTO kv VALUES ('dupq','sc_affiliate_links',$1),('good','sc_affiliate_links',$2),('new1','sc_guides','[{not json')",
     [JSON.stringify([{ id: 'cust1', name: 'Serum' }, { id: 'cust1', name: 'Cream' }, { id: 'a1', name: 'X' }]), JSON.stringify([{ id: 'cust1', name: 'Serum', clicks: 1 }, { id: 'cust1', name: 'Serum', clicks: 4 }, { id: 'b', name: 'B' }, { id: 'b', name: 'B' }])]); }
+// Sample data left in a real account (Safety Board 2026-12-18): demo affiliate links in her products, the
+// demo studio in her settings, a sample client with a fiction number. A real "Oakland" provider and a real
+// client who shares a sample NAME must not be flagged.
+{ await db.query("INSERT INTO providers (id,email,created_at) VALUES ('demoleft','leftover@x.com', now()-interval '150 days'),('oak','oakland@x.com', now()-interval '90 days')");
+  await db.query("INSERT INTO kv VALUES ('demoleft','sc_affiliate_links',$1),('demoleft','sc_bizinfo',$2),('oak','sc_bizinfo',$3)",
+    [JSON.stringify([{ id: 'a1', name: 'C E Ferulic', url: 'skinceuticals.com/ref/jessica' }]), JSON.stringify({ name: 'Glowing Skin Studio', phone: '(510) 882-4401' }), JSON.stringify({ name: 'Oak Skin', city: 'Oakland', zip: '94609' })]);
+  await db.query("INSERT INTO clients (id,provider_id,token,name,email,phone,created_at) VALUES ('c_demo','demoleft','t9','Maya Rodriguez','maya.r@example.com','(510) 555-0142',1),('c_priya','oak','t10','Priya Patel','priya@realmail.com','(510) 555-1234',1)");
+  await db.query("CREATE TABLE outbound_blocked (id bigserial PRIMARY KEY, at timestamptz DEFAULT now(), channel text, reason text, to_masked text)");
+  await db.query("INSERT INTO outbound_blocked (channel, reason, to_masked) VALUES ('email','demo data: glowing skin studio','c***@client.com')"); }
 const { default: handler, runSweep } = await import(pathToFileURL(path.join(dir, 'api/admin/health-sweep.js')));
 // ── Trials: each way a free trial can end, fed through the same calls the Stripe webhook makes.
 const T = await import(pathToFileURL(path.join(dir, 'lib/trial-outcomes.js')));
@@ -211,6 +220,12 @@ ok(j.checks.every(c => !(c.items[0] || '').startsWith('could not run')), 'every 
 { const d = by['dup-row-ids'] || { items: [] }; const t = d.items.join(' | ');
   ok(d.level === 'warn' && d.items.length === 1 && /dup…@x.com: sc_affiliate_links 1 id\(s\) held by two different rows/.test(t) && !/Serum|Cream/.test(t),
     'two different rows on one id are named (ids and counts only); repeats and a bad value are not', t); }
+{ const dr = by['demo-residue'], t = JSON.stringify(dr);
+  ok(dr && dr.level === 'alert' && dr.items.length === 1 && /^lef…@x.com: /.test(dr.items[0]) && /sc_affiliate_links \(ref\/jessica\)/.test(dr.items[0]) && /sc_bizinfo \(glowing skin studio, 882-4401\)/.test(dr.items[0]) && /1 sample client/.test(dr.items[0]),
+    'sample data left in a real account is an ALERT naming the libraries and demo values', t);
+  ok(!/oak|Oak Skin|Priya|Maya|example\.com/.test(t), 'a real Oakland provider and a real client sharing a sample name are not flagged; no names or addresses leak', t);
+  const ob = by['outbound-blocked'];
+  ok(ob && ob.level === 'alert' && ob.items.length === 1 && /email to c\*\*\*@client.com: demo data: glowing skin studio/.test(ob.items[0]), 'a message the outbound guard stopped is an ALERT', JSON.stringify(ob)); }
 ok(by['isolation-square'].level === 'alert' && /2 accounts/.test(by['isolation-square'].items[0]), 'shared Square business is an ALERT');
 ok(by['data-shrink'].level === 'alert' && by['data-shrink'].items.filter(i => !/oth…|…only|mix…|hcr…|wsr…/.test(i)).length === 2 && /fre…@new.com: sc_courses/.test(by['data-shrink'].items.join()) && by['data-shrink'].items.some(i => /^tro…@x.com: sc_clients went from 40153 to 2/.test(i)), 'the big shrink is flagged (ALERT), a small one listed, the healthy one not', JSON.stringify(by['data-shrink'].items));
 ok(by['first-read'] && by['first-read'].level !== 'alert' && by['first-read'].items.some(i => /whole account is 5\.\d MB/.test(i) && /in pieces/.test(i) && !/cannot open/.test(i)), 'a 5 MB account is not an alert: its first read is streamed', JSON.stringify(by['first-read']));

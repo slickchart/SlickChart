@@ -23,6 +23,7 @@ import { APP_BUILD } from '../../lib/app-build.js';
 import { ensureCronRunsTable } from '../../lib/cron-runs.js';
 import { syncTrialsFromStripe, trialReport } from '../../lib/trial-outcomes.js';
 import { cancellationReport } from '../../lib/cancellations.js';
+import { DEMO_FINGERPRINTS } from '../../lib/outbound-guard.js';
 
 async function founderSession(req, q) {
   const secret = process.env.SESSION_SECRET || '';
@@ -709,6 +710,43 @@ export async function runSweep(q) {
     cancellations = { summary: c.summary, last24h: c.last24h, last30d: c.lines.slice(0, 40),
       stripe: c.error ? 'could not read Stripe: ' + c.error : 'read ' + c.read + ' subscriptions in Stripe' };
     return { level: 'ok', items: c.last24h, note: c.summary + (c.error ? ' (Stripe read failed: ' + c.error + ')' : '') };
+  });
+
+  // 18. Sample data still saved in a real account (Safety Board, 2026-12-18). The wrong-studio reminder
+  // happened because the CODE was cleaned of sample data in September and the DATA already saved in
+  // early accounts never was. This looks for any sample-only value (demo studio, its address, phones,
+  // affiliate links, licence numbers, sample clients' addresses) in any saved library, every day, so a
+  // leftover is found before a feature shows it to a client. Only key names and which demo values come
+  // back, never the data. Big values (photos) are skipped by size.
+  await check('demo-residue', 'No real account still holds sample (demo) data', async () => {
+    const pats = [...DEMO_FINGERPRINTS, '882-4401', '442-8801', '552-7788', '444-2210']
+      .map(p => '%' + p.replace(/[\\%_]/g, c => '\\' + c) + '%');
+    const rows = await q`SELECT owner, k, pg_column_size(v) AS bytes,
+        array(SELECT p FROM unnest(${pats}::text[]) p WHERE kv.v ILIKE p) AS hits
+      FROM kv WHERE pg_column_size(v) < 3000000 AND v ILIKE ANY(${pats}::text[]) ORDER BY owner, k LIMIT 400`;
+    const by = new Map();
+    for (const r of rows) {
+      const l = by.get(r.owner) || []; by.set(r.owner, l);
+      l.push(r.k + ' (' + [...new Set((r.hits || []).map(h => h.replace(/^%|%$/g, '').replace(/\\/g, '')))].slice(0, 4).join(', ') + ')');
+    }
+    let cl = [];
+    try {
+      cl = await q`SELECT provider_id, count(*)::int AS n FROM clients WHERE deleted_at IS NULL
+        AND (lower(email) IN ('maya.r@example.com','sophie.t@example.com','priya.p@example.com','maya@email.com') OR phone ~ '555[-. ]?01[0-9][0-9]')
+        GROUP BY provider_id`;
+    } catch (e) {}
+    for (const c of cl) { const l = by.get(c.provider_id) || []; by.set(c.provider_id, l); l.push(c.n + ' sample client(s) on the client list'); }
+    const items = [...by.entries()].map(([o, l]) => who(o) + ': ' + l.join('; '));
+    return { level: items.length ? 'alert' : 'ok', items, note: items.length ? 'Clearing these is a change to live data: ask Ashley first (CLAUDE.md §0c).' : '' };
+  });
+
+  // 19. Anything the outbound guard stopped (lib/outbound-guard.js). Each one is a message that would
+  // have shown a person the sample data's details. Masked address and the demo values only.
+  await check('outbound-blocked', 'No message was stopped for carrying sample data (last day)', async () => {
+    let rows = [];
+    try { rows = await q`SELECT at, channel, reason, to_masked FROM outbound_blocked WHERE at > now() - interval '26 hours' ORDER BY at DESC LIMIT 50`; }
+    catch (e) { if (/does not exist/i.test(String(e && e.message))) return { level: 'ok', items: [] }; throw e; }
+    return { level: rows.length ? 'alert' : 'ok', items: rows.map(r => new Date(r.at).toISOString().slice(0, 16) + ' ' + r.channel + ' to ' + (r.to_masked || '(device)') + ': ' + r.reason) };
   });
 
   const rank = { alert: 0, warn: 1, ok: 2 };

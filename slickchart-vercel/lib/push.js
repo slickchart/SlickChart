@@ -2,6 +2,7 @@
 // if they're not set this module is a safe no-op, so the rest of the app keeps working
 // with push simply disabled. The public key is also embedded in the client app — the two
 // MUST match, or the browser's push service will reject every send.
+import { blockedReason, noteBlocked } from './outbound-guard.js';
 import webpush from 'web-push';
 
 let _state = null; // null = unchecked, true = configured, false = not configured
@@ -53,6 +54,7 @@ export function validPushEndpoint(endpoint) {
 // or the endpoint expired) and should be deleted so we stop trying it.
 const SEND_TIMEOUT_MS = 8000;   // same bound as lib/apns.js
 export async function sendPush(subscription, payload, opts) {
+  { const _b = blockedReason(payload); if (_b) { await noteBlocked('webpush', _b, ''); return { ok: false, blocked: _b }; } }
   if (!ensure()) return { ok: false, skipped: true };
   if (!subscription || !subscription.endpoint) return { ok: false, error: 'bad subscription' };
   if (!validPushEndpoint(subscription.endpoint)) return { ok: false, error: 'blocked endpoint' };
