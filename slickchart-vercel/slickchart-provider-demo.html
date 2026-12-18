@@ -685,7 +685,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-18e';
+const APP_BUILD='2026-12-18f';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -2797,15 +2797,39 @@ const _SAMPLE_EMAILS=['maya.r@example.com','sophie.t@example.com','priya.p@examp
 const _SAMPLE_DOC_NUMBERS=['le123456','est-2019-04821','pol-88472-2025','hx-994821','sr-ge-2193847','sr-pm-0047821','47-2938471','arc-cpr-20231104'];
 const _SAMPLE_LINK_RE=/glowingskinstudio|ref\/jessica|ref\/marcus|ref\/sofia|lumierebrow\.com|glowingskin-20|amazon\.com\/dp\/(ceferulic|eltamd-uv|paulaschoice-bha|niacinamide)\b/i;
 function _healSampleLeftovers(){
-  const done={clients:0,products:0,links:0,docs:0,checkins:0,biz:0,amazon:0,wsname:0};
+  const done={clients:0,products:0,links:0,docs:0,checkins:0,biz:0,amazon:0,wsname:0,rows:0};
   try{
     if(typeof window!=='undefined'&&window.__SC_DEMO_SEED__)return done;   // the public demo keeps its showroom
-    // Sample clients: matched by their example addresses, which no real client has.
+    // Sample clients: matched by their example addresses, which no real client has. Looked for in the
+    // SAVED client list too, not only on screen: accounts that once tapped "Remove sample data" (or whose
+    // device hides deleted clients on load) never show them, yet the saved list and the server's client
+    // rows still held them (first live day, 2026-12-18: every such account stayed listed). So the saved
+    // copy is rewritten without them and pushed, and each one is recorded deleted, which also retires the
+    // server's client row (_markClientDeleted -> /api/clients deletedIds, her own rows only).
     try{
-      const gone=Object.keys(CL||{}).filter(function(id){const c=CL[id];return c&&_SAMPLE_EMAILS.indexOf(String(c.email||'').trim().toLowerCase())>=0;});
-      if(gone.length){
-        gone.forEach(function(id){try{_cleanupClientData(id);}catch(e){}delete CL[id];try{_markClientDeleted(id);}catch(e){}});
-        saveClients();done.clients=gone.length;
+      const isSample=function(c){return c&&typeof c==='object'&&_SAMPLE_EMAILS.indexOf(String(c.email||'').trim().toLowerCase())>=0;};
+      const ids={};
+      Object.keys(CL||{}).forEach(function(id){if(isSample(CL[id]))ids[id]=1;});
+      let stored=null;try{stored=JSON.parse((typeof _lsGet==='function'?_lsGet('sc_clients'):localStorage.getItem('sc_clients'))||'null');}catch(e){}
+      if(stored&&typeof stored==='object'&&!Array.isArray(stored))Object.keys(stored).forEach(function(id){if(isSample(stored[id]))ids[id]=1;});
+      // The three sample ids themselves, once the account has said sample data is gone: their server rows
+      // outlived the old "Remove sample data", which never retired them.
+      let hidden=false;try{hidden=localStorage.getItem('sc_hide_sample')==='1';}catch(e){}
+      let healedBefore=null;try{healedBefore=JSON.parse(localStorage.getItem('sc_sample_healed')||'null');}catch(e){}
+      const sweepRows=hidden&&!(healedBefore&&healedBefore.rows);
+      const gone=Object.keys(ids);
+      if(gone.length||sweepRows){
+        gone.forEach(function(id){if(CL[id]){try{_cleanupClientData(id);}catch(e){}delete CL[id];}});
+        // A sample id she turned into a real client (her own name or address on it) is hers: never retired.
+        const ownsId=function(x){const c=(CL&&CL[x])||(stored&&stored[x]);return !!(c&&typeof c==='object'&&!isSample(c)&&(String(c.email||'').trim()||String(c.phone||'').trim()||(c.visits&&c.visits.length)));};
+        const tomb=gone.concat(sweepRows?_SAMPLE_IDS.filter(function(x){return gone.indexOf(x)<0&&!ownsId(x);}):[]);
+        tomb.forEach(function(id){try{_markClientDeleted(id);}catch(e){}});
+        saveClients();
+        if(stored&&gone.some(function(id){return id in stored;})){
+          gone.forEach(function(id){delete stored[id];});
+          try{const v=JSON.stringify(Object.assign({},stored,JSON.parse(localStorage.getItem('sc_clients')||'{}')));const o=JSON.parse(v);gone.forEach(function(id){delete o[id];});const v2=JSON.stringify(o);localStorage.setItem('sc_clients',v2);if(typeof _pushKeyNow==='function')_pushKeyNow('sc_clients',v2);}catch(e){}
+        }
+        done.clients=gone.length;if(sweepRows)done.rows=1;
       }
     }catch(e){}
     // The sample check-in, recorded as cleared so no device shows it again. (Not _purgeSample: it would

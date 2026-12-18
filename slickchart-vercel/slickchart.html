@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-18e';
+const APP_BUILD='2026-12-18f';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -2554,7 +2554,9 @@ function _healSampleLeftovers(){
       const gone=Object.keys(ids);
       if(gone.length||sweepRows){
         gone.forEach(function(id){if(CL[id]){try{_cleanupClientData(id);}catch(e){}delete CL[id];}});
-        const tomb=gone.concat(sweepRows?_SAMPLE_IDS.filter(function(x){return gone.indexOf(x)<0;}):[]);
+        // A sample id she turned into a real client (her own name or address on it) is hers: never retired.
+        const ownsId=function(x){const c=(CL&&CL[x])||(stored&&stored[x]);return !!(c&&typeof c==='object'&&!isSample(c)&&(String(c.email||'').trim()||String(c.phone||'').trim()||(c.visits&&c.visits.length)));};
+        const tomb=gone.concat(sweepRows?_SAMPLE_IDS.filter(function(x){return gone.indexOf(x)<0&&!ownsId(x);}):[]);
         tomb.forEach(function(id){try{_markClientDeleted(id);}catch(e){}});
         saveClients();
         if(stored&&gone.some(function(id){return id in stored;})){
