@@ -39,7 +39,7 @@ await p.waitForTimeout(1200);
 
 const txt = () => p.evaluate(() => S.innerText);
 await p.waitForTimeout(800);
-res.push(['setup lists the website page step', /Make your website page/.test(await txt())]);
+res.push(['setup lists the website page step', /Make your website/.test(await txt())]);
 res.push(['not done while the page is off', await p.evaluate(() => { const s = _setupSteps().find(x => x.id === 'site'); return s && !s.done; })]);
 await p.evaluate(() => { const s = _setupSteps().find(x => x.id === 'site'); eval(s.act); }); await p.waitForTimeout(1200);
 res.push(['tapping it opens Your page with Set it up for me already open', await p.evaluate(() => _navCur.screen === 'site-page' && !!document.getElementById('site-qs-ov'))]);

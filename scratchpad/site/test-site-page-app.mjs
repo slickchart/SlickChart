@@ -38,10 +38,10 @@ await p.evaluate(() => { Cloud.token = Cloud.token || 'T'; bizInfo.name = 'Glow 
   bizInfo.address = '1 Main St'; bizInfo.phone = '555 111 2222'; bookCfg.on = true; bookCfg.services = [{ name: 'Signature Facial', mins: 60 }, { name: 'Brow Wax', mins: 15 }, { name: 'Chemical Peel' }]; nav('site-page'); });
 await p.waitForTimeout(1200);
 const txt = () => p.evaluate(() => document.getElementById('S') ? S.innerText : document.body.innerText);
-res.push(['the screen loads with its title', await p.evaluate(() => document.getElementById('tt').textContent) === 'Your page']);
+res.push(['the screen loads with its title', await p.evaluate(() => document.getElementById('tt').textContent) === 'Your website']);
 res.push(['all 15 looks are offered', (await p.$$('button[aria-label$=" design"]')).length === 15]);
 res.push(['the link is shown', /\/book\/glow-studio/.test(await txt())]);
-res.push(['readiness score and next best step show', /Your page is \d+% ready/.test(await txt()) && /Next best step/i.test(await txt())]);
+res.push(['readiness score and next best step show', /Your website is \d+% ready/.test(await txt()) && /Next best step/i.test(await txt())]);
 // "Set it up for me": one screen of taps fills the page in
 res.push(['a new page offers "Set it up for me"', /Set it up for me/.test(await txt())]);
 await p.click('text=Set it up for me'); await p.waitForTimeout(300);
@@ -82,7 +82,7 @@ res.push(['FAQ saves her answers incl. one from her policies', server.cfg.faq.so
 await p.click('button[aria-label="Noir design"]'); await p.waitForTimeout(1200);
 res.push(['picking a look saves it', server.cfg.template === 'noir', server.cfg.template]);
 res.push(['the picked look is marked', await p.getAttribute('button[aria-label="Noir design"]', 'aria-pressed') === 'true']);
-await p.click('button[aria-label="Show my full page"]'); await p.waitForTimeout(500);
+await p.click('button[aria-label="Show my website"]'); await p.waitForTimeout(500);
 res.push(['going live with no photos lists what would help first', await p.$('#site-golive') !== null && /photos of your work/.test(await p.textContent('#site-golive'))]);
 await p.click('#site-golive [data-any]'); await p.waitForTimeout(800);
 res.push(['turning the page on saves on:true', server.cfg.on === true]);

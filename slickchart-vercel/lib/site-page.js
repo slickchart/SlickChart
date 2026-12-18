@@ -492,7 +492,7 @@ ${ogImg ? `<meta property="og:image" content="${esc(ogImg)}"><meta name="twitter
 ${FONT_FILES[t.head] ? `<link rel="preload" href="/assets/fonts/${FONT_FILES[t.head]}" as="font" type="font/woff2" crossorigin>` : ''}
 <script type="application/ld+json">${ldJson}</script>
 <style>${css}</style></head><body>
-${o.preview ? `<div class="pv">Preview: only you can see this until you turn your page on.</div>` : ''}
+${o.preview ? `<div class="pv">Preview: only you can see this until you turn your website on.</div>` : ''}
 <a class="skip" href="#main">Skip to content</a>
 <div class="top"><a class="nm" href="${svcItem ? esc(mainPath) : '#'}">${brand.logo && heroKind !== 'centered' ? `<img src="${esc(brand.logo)}" alt="" height="34">` : ''}<span>${esc(name)}</span></a><nav aria-label="Sections">${navLinks}</nav>${bookBtn('Book', 'tb')}</div>
 <main id="main">${hero}${body}</main>

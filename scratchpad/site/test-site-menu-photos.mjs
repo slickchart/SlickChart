@@ -42,7 +42,7 @@ const txt = () => p.evaluate(() => S.innerText);
 let t = await txt();
 res.push(['lists her Square services', /Signature Hydrating Facial/.test(t) && /Qi Beauty Treatment/.test(t)]);
 res.push(['never the starter menu in the app', !/Brow Lamination|Lash Lift/.test(t.split('A page for each service')[1] || t)]);
-res.push(['says the count and where it comes from', /2 services on your page/.test(t) && /from Square/.test(t)]);
+res.push(['says the count and where it comes from', /2 services on your website/.test(t) && /from Square/.test(t)]);
 // 2. Add a service with Square: points her at Square, adds nothing locally
 await p.click('button:has-text("Missing one? Add a service")'); await p.waitForTimeout(300);
 res.push(['with Square, Add a service explains it goes in Square', /comes? from Square/.test(await p.innerText('#site-addsvc'))]);
