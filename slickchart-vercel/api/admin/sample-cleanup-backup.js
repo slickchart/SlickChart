@@ -48,12 +48,13 @@ export default async function handler(req, res) {
       const ents = await q`SELECT e.key AS id, left(e.value::text, 300) AS v, jsonb_typeof(e.value) AS t
         FROM kv, jsonb_each(CASE WHEN jsonb_typeof(kv.v::jsonb) = 'object' THEN kv.v::jsonb ELSE '{}'::jsonb END) e
         WHERE kv.owner = ${o} AND kv.k = 'sc_clients' AND e.value::text ILIKE ANY(${pats}::text[])`;
-      const flags = await q`SELECT k, left(v, 200) AS v, updated_at FROM kv WHERE owner = ${o}
-        AND k IN ('sc_hide_sample','sc_sample_healed','sc_deleted_clients','sc_wsname')`;
+      const flags = await q`SELECT k, v, updated_at FROM kv WHERE owner = ${o}
+        AND k IN ('sc_hide_sample','sc_sample_healed','sc_deleted_clients','sc_undeleted_clients','sc_wsname')`;
+      const clMeta = await q`SELECT updated_at, length(v) AS bytes FROM kv WHERE owner = ${o} AND k = 'sc_clients'`;
       const bz = await q`SELECT left(v, 400) AS v, updated_at FROM kv WHERE owner = ${o} AND k = 'sc_bizinfo'`;
       const tbl = await q`SELECT id, left(email, 3) AS e3, deleted_at FROM clients WHERE provider_id = ${o}
         AND lower(email) IN ('maya.r@example.com','sophie.t@example.com','priya.p@example.com','maya@email.com')`;
-      res.status(200).json({ account: tail(o), clientEntries: ents, flags: flags.map(f => ({ k: f.k, updated: f.updated_at, v: f.k === 'sc_deleted_clients' ? String(f.v).slice(0, 200) : f.v })), bizinfo: bz[0] || null, table: tbl });
+      res.status(200).json({ account: tail(o), clientsKv: clMeta[0] || null, clientEntries: ents, flags: flags.map(f => ({ k: f.k, updated: f.updated_at, v: /deleted_clients/.test(f.k) ? (String(f.v).match(/"(maya|sophie|priya)":\s*-?\d+/g) || []).join(' ') : String(f.v).slice(0, 200) })), bizinfo: bz[0] || null, table: tbl });
       return;
     }
     const doWrite = req.method === 'POST';
