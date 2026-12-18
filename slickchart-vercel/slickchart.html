@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-18c';
+const APP_BUILD='2026-12-18d';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -8557,15 +8557,98 @@ const _idb=(function(){
       return _once(mode,body).catch(function(){return fallback;});
     });
   }
+  function _rawGet(k){return _op('readonly',function(st,ok,bad){const rq=st.get(k);rq.onsuccess=function(){ok(rq.result);};rq.onerror=bad;},undefined);}
+  function _rawSet(k,v){return _op('readwrite',function(st,ok,bad,t){st.put(v,k);t.oncomplete=function(){ok(true);};},false);}
+  function _rawDel(k){return _op('readwrite',function(st,ok,bad,t){st.delete(k);t.oncomplete=function(){ok(true);};},false);}
+  function _rawKeys(){return _op('readonly',function(st,ok,bad){const rq=st.getAllKeys();rq.onsuccess=function(){ok(rq.result||[]);};rq.onerror=bad;},null);}
+  // ── Session photos, ONE record per photo (2026-12-18) ── 'captured_photos' (and the per-owner copies
+  // 'captured_photos__<owner>') used to be ONE IndexedDB value holding every photo of every client, and
+  // every capture, pid, check-in and restore rewrote all of it. A busy phone's write grew to tens of MB
+  // and iOS aborted it ("aborted" in a provider's device report on 2026-12-17): the photos stayed in
+  // memory and on the server, but not on the device. Now each photo is its own record
+  // ('<key>#r#<client>#<photo>'), a small list says which records make the set ('<key>#m'), and a save
+  // writes only the photos that changed. Callers still get and set the whole {clientId:[photo]} object,
+  // so nothing above this changed. The old single value is read once, moved, and then removed.
+  const _CP_FAIL={};
+  function _isCP(k){return typeof k==='string'&&k.indexOf('captured_photos')===0&&k!=='captured_photos_owner'&&k.indexOf('#')<0;}
+  const _cpSig={},_cpQ={};
+  function _cpHash(str){let h=5381;const n=str.length;const a=str.slice(0,2048),b=n>4096?str.slice(-2048):'';const t=n+'|'+a+'|'+b;for(let i=0;i<t.length;i++){h=((h<<5)+h+t.charCodeAt(i))|0;}return (h>>>0).toString(36)+n.toString(36);}
+  // Cheap fingerprint of a photo: a long string (the image) counts by length and its ends, not in full.
+  function _cpSigOf(p){try{return JSON.stringify(p,function(f,v){return (typeof v==='string'&&v.length>512)?'L'+_cpHash(v):v;});}catch(e){return 'x'+Math.random();}}
+  // A photo's record name: its pid (the permanent name), else a short url, else a fingerprint of it.
+  function _cpRecId(p){if(p.pid)return 'p'+String(p.pid);const u=(typeof p.url==='string'&&p.url)||(typeof p.src==='string'&&p.src)||'';if(u&&u.length<200)return 'u'+u;return 'h'+_cpHash(u||_cpSigOf(p));}
+  function _cpGetMany(keys){return _op('readonly',function(st,ok,bad){const out=new Array(keys.length);let left=keys.length;if(!left)return ok(out);keys.forEach(function(rk,i){const rq=st.get(rk);rq.onsuccess=function(){out[i]=rq.result;if(--left===0)ok(out);};rq.onerror=bad;});},_CP_FAIL);}
+  function _cpGet(base){
+    return _op('readonly',function(st,ok,bad){const rq=st.get(base+'#m');rq.onsuccess=function(){ok(rq.result);};rq.onerror=bad;},_CP_FAIL).then(function(m){
+      if(m===_CP_FAIL)return undefined;                       // could not read: same as before, nothing
+      if(!m||typeof m!=='object'||!m.c||typeof m.c!=='object')return _rawGet(base).then(function(v){delete _cpSig[base];return v;});   // not moved yet
+      const pairs=[];Object.keys(m.c).forEach(function(cid){(Array.isArray(m.c[cid])?m.c[cid]:[]).forEach(function(rk){pairs.push([cid,rk]);});});
+      return _cpGetMany(pairs.map(function(x){return x[1];})).then(function(vals){
+        if(vals===_CP_FAIL)return undefined;
+        const out={},sig={};
+        pairs.forEach(function(x,i){const p=vals[i];if(p==null)return;(out[x[0]]=out[x[0]]||[]).push(p);sig[x[1]]=_cpSigOf(p);});
+        _cpSig[base]=sig;
+        // The old single value is removed once every photo in it has moved. While it is still there
+        // (a photo that would not move, or an older build wrote it since) its photos are added back.
+        return _rawGet(base).then(function(v){
+          if(v&&typeof v==='object')Object.keys(v).forEach(function(cid){if(!Array.isArray(v[cid]))return;const got=new Set((out[cid]||[]).map(function(p){return _cpRecId(p);}));v[cid].forEach(function(p){if(p&&typeof p==='object'&&!got.has(_cpRecId(p))){(out[cid]=out[cid]||[]).push(p);got.add(_cpRecId(p));}});});
+          return out;
+        });
+      });
+    });
+  }
+  function _cpWrite(base,obj){
+    const man={},want={},writes=[];const prev=_cpSig[base]||null;
+    Object.keys(obj||{}).forEach(function(cid){
+      const arr=obj[cid];if(!Array.isArray(arr))return;const used={};man[cid]=[];
+      arr.forEach(function(p){
+        if(!p||typeof p!=='object')return;
+        let id=_cpRecId(p);while(used[id])id+='~';used[id]=1;
+        const rk=base+'#r#'+encodeURIComponent(cid)+'#'+id;const sg=_cpSigOf(p);
+        man[cid].push(rk);want[rk]=sg;
+        if(!prev||prev[rk]!==sg)writes.push([rk,p,sg]);
+      });
+      if(!man[cid].length)delete man[cid];
+    });
+    let allOk=true;const nowSig=Object.assign({},prev||{});
+    // One small transaction per photo, so one that will not fit cannot take the others down with it.
+    let chain=Promise.resolve();
+    writes.forEach(function(w){chain=chain.then(function(){return _rawSet(w[0],w[1]).then(function(ok){if(ok===false)allOk=false;else nowSig[w[0]]=w[2];});});});
+    return chain.then(function(){return _rawKeys();}).then(function(keys){
+      // The list names only photos that are really stored, so a failed one is never listed as saved.
+      const have=new Set((keys||[]).map(String));
+      Object.keys(man).forEach(function(cid){man[cid]=man[cid].filter(function(rk){return Object.prototype.hasOwnProperty.call(nowSig,rk)||have.has(rk);});if(!man[cid].length)delete man[cid];});
+      const stale=(keys||[]).filter(function(k){k=String(k);return k.indexOf(base+'#r#')===0&&!Object.prototype.hasOwnProperty.call(want,k);});
+      return _op('readwrite',function(st,ok,bad,t){
+        st.put({v:2,c:man},base+'#m');
+        stale.forEach(function(k){st.delete(k);});
+        if(allOk)st.delete(base);                             // the old single value, once fully moved
+        t.oncomplete=function(){ok(true);};
+      },false).then(function(ok){
+        if(ok===false)allOk=false;
+        else{stale.forEach(function(k){delete nowSig[k];});Object.keys(nowSig).forEach(function(k){if(!Object.prototype.hasOwnProperty.call(want,k))delete nowSig[k];});_cpSig[base]=nowSig;}
+        return allOk;
+      });
+    }).catch(function(){return false;});
+  }
+  // Saves of the same set run one after another, so an older save can never land after a newer one.
+  function _cpSet(base,obj){const q=(_cpQ[base]||Promise.resolve()).then(function(){return _cpWrite(base,obj);},function(){return _cpWrite(base,obj);});_cpQ[base]=q.catch(function(){});return q;}
+  function _cpDel(base){
+    const q=(_cpQ[base]||Promise.resolve()).catch(function(){}).then(function(){return _rawKeys();}).then(function(keys){
+      const mine=(keys||[]).filter(function(k){k=String(k);return k===base||k.indexOf(base+'#')===0;});
+      return _op('readwrite',function(st,ok,bad,t){st.delete(base);mine.forEach(function(k){st.delete(k);});t.oncomplete=function(){ok(true);};},false);
+    }).then(function(ok){delete _cpSig[base];return ok;});
+    _cpQ[base]=q.catch(function(){});return q;
+  }
   return {
     available:function(){return !_bad && typeof indexedDB!=='undefined' && !!indexedDB;},
     info:function(){return {lastErr:_lastErr,off:_bad,openFails:_openFails};},
-    get:function(k){return _op('readonly',function(st,ok,bad){const rq=st.get(k);rq.onsuccess=function(){ok(rq.result);};rq.onerror=bad;},undefined);},
-    set:function(k,v){return _op('readwrite',function(st,ok,bad,t){st.put(v,k);t.oncomplete=function(){ok(true);};},false);},
+    get:function(k){return _isCP(k)?_cpGet(k):_rawGet(k);},
+    set:function(k,v){return _isCP(k)?_cpSet(k,v):_rawSet(k,v);},
     // Enumerate stored keys. Needed to find lesson files whose course record is gone, which is the
     // only thing left to rebuild from after a course is lost.
     keys:function(){return _op('readonly',function(st,ok,bad){const rq=st.getAllKeys();rq.onsuccess=function(){ok(rq.result||[]);};rq.onerror=bad;},[]);},
-    del:function(k){return _op('readwrite',function(st,ok,bad,t){st.delete(k);t.oncomplete=function(){ok(true);};},false);}
+    del:function(k){return _isCP(k)?_cpDel(k):_rawDel(k);}
   };
 })();
 function persistCapturedPhotos(){

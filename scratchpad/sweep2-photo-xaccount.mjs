@@ -47,7 +47,8 @@ await p.waitForTimeout(3000);
 // By design (2026-10) sign-out does not delete the photo store: it can hold photos taken offline that
 // never uploaded. It must instead carry its OWNER's stamp, so it is set aside for A and never given to
 // B (the B checks below are the isolation proof).
-const idbAfterLogout = await p.evaluate(() => new Promise(res => { const rq = indexedDB.open('slickchart', 1); rq.onsuccess = () => { const st = rq.result.transaction('kv', 'readonly').objectStore('kv'); const g = st.get('captured_photos'); g.onsuccess = () => { const o = st.get('captured_photos_owner'); o.onsuccess = () => res({ keys: g.result ? Object.keys(g.result) : null, owner: o.result || '' }); o.onerror = () => res('err'); }; g.onerror = () => res('err'); }; rq.onerror = () => res('err'); }));
+// Photos are one record per photo since 2026-12-18, so read the set through the app's own store.
+const idbAfterLogout = await p.evaluate(async () => { try { const g = await _idb.get('captured_photos'); const o = await _idb.get('captured_photos_owner'); return { keys: g ? Object.keys(g) : null, owner: o || '' }; } catch (e) { return 'err'; } });
 check('logout leaves A\'s photo store either empty or stamped with its owner', idbAfterLogout !== 'err' && (!(idbAfterLogout.keys || []).includes('cA') || !!idbAfterLogout.owner), 'IDB after logout: ' + JSON.stringify(idbAfterLogout));
 
 // B signs in on the same device.
