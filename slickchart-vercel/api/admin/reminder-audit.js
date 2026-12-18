@@ -108,7 +108,7 @@ export default async function handler(req, res) {
     for (const p of provRows) { provById.set(p.id, p); provByEmail.set(lc(p.email), p); }
     const provInfo = {};
     for (const p of provRows) {
-      const info = { ref: last4(p.id), id: p.id, accountName: p.name || '', email: maskEmail(p.email), created: p.created_at };
+      const info = { ref: last4(p.id), id: p.id, accountName: p.name || '', email: (String((req.query && req.query.full) || '') === '1') ? p.email : maskEmail(p.email), created: p.created_at };
       try {
         const b = await q`SELECT v, updated_at FROM kv WHERE owner = ${p.id} AND k = 'sc_bizinfo'`;
         const bv = parse(b[0] && b[0].v) || {};
