@@ -143,6 +143,17 @@ export default async function handler(req, res) {
       const g = await q`SELECT owner FROM kv WHERE k = 'sc_bizinfo' AND v ILIKE ${'%glowing skin%'} LIMIT 50`;
       const gp = await q`SELECT id, name FROM providers WHERE name ILIKE ${'%glowing skin%'} LIMIT 50`;
       out.glowingSkinStudio = { bizinfoOwners: g.map(r => last4(r.owner)), providerNames: gp.map(r => ({ ref: last4(r.id), name: r.name })) };
+      // The business settings of those accounts (business details, not client data), to see exactly
+      // which of the old demo defaults each one still carries.
+      const det = [];
+      for (const r of g) {
+        const b = await q`SELECT v, updated_at FROM kv WHERE owner = ${r.owner} AND k = 'sc_bizinfo'`;
+        const pr = await q`SELECT name, created_at FROM providers WHERE id = ${r.owner}`;
+        const bv = parse(b[0] && b[0].v) || {};
+        const f = {}; for (const k of Object.keys(bv)) { const v = bv[k]; if (typeof v === 'string' || typeof v === 'number') f[k] = String(v).slice(0, 80); }
+        det.push({ ref: last4(r.owner), account: (pr[0] && pr[0].name) || '', created: pr[0] && pr[0].created_at, updated: b[0] && b[0].updated_at, fields: f });
+      }
+      out.glowingSkinStudio.details = det;
     } catch (e) {}
     res.status(200).json(out);
   } catch (e) {
