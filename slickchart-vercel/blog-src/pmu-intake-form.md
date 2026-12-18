@@ -1,7 +1,7 @@
 ---
 title: PMU intake form: what to ask first
 h1: PMU intake form: the medical screening before microblading, lip blush and eyeliner
-description: What a permanent makeup intake form should ask: past PMU, health history, allergies, medications to pause, skin type and the agreements.
+description: What a permanent makeup intake form should ask: past PMU, health history, allergies, medications to ask about, skin type and the agreements.
 date: 2026-12-09
 keywords: pmu intake form, permanent makeup intake form, microblading intake form, pmu client intake form, permanent makeup health history form, pmu consultation form
 draft: false

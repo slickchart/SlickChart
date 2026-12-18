@@ -15,7 +15,7 @@ The short answer is no, you probably don't. But the reason is not the one you'd 
 
 ## Let's be fair about the alternatives first
 
-Several of the bigger all-in-one platforms do include real charting now. Not a notes box — actual per-visit records, photo storage, consent forms. That's genuine, and if you're starting from nothing it's a perfectly sensible place to land.
+Several of the bigger all-in-one platforms do include real charting now. Not a notes box, but actual per-visit records, photo storage, consent forms. That's genuine, and if you're starting from nothing it's a perfectly sensible place to land.
 
 So the honest version of this question isn't *"who has charting."* Plenty of them do. It's **"what does getting it cost me, given I already have a booking system that works?"**
 
@@ -39,7 +39,7 @@ Not perfect. Working. Clients can book without calling you, money arrives, remin
 
 **If booking is working**, then what you're short of is the chart. That's a gap, not a reason to tear out the half that's fine. Replacing a working system to fix a missing one is a lot of upheaval to solve a problem you could add to.
 
-**If booking genuinely isn't working** — if you're taking bookings by DM because the system is confusing, if payouts are a mess, if you dread opening it — then you have two problems, and moving to one platform that does both well is probably the right call. Make that decision on the booking, though. Decide it on the thing that's broken, not on the thing that's missing.
+**If booking genuinely isn't working**: if you're taking bookings by DM because the system is confusing, if payouts are a mess, if you dread opening it, then you have two problems, and moving to one platform that does both well is probably the right call. Make that decision on the booking, though. Decide it on the thing that's broken, not on the thing that's missing.
 
 I wrote more about separating those two jobs in [a profile and a chart are not the same thing](/blog/square-appointments-client-charting), because most of the confusion here comes from treating them as one.
 
@@ -47,7 +47,7 @@ I wrote more about separating those two jobs in [a profile and a chart are not t
 
 If your booking works and you just need the clinical side, you want something that sits next to what you have rather than replacing it. Your calendar stays where it is. Your payments stay where they are. Your clients book exactly the way they booked last week and never see a change. What you gain is the per-visit record: what you did, at what strength, the photos, the forms, the aftercare you sent.
 
-That's the whole idea behind [SlickChart](/esthetician-app) — it connects to the Square account you already have rather than asking you to move. You keep the booking and the payments you've already set up, and you add the chart that was missing. No migration, no new link to explain, nothing for your clients to relearn.
+That's the whole idea behind [SlickChart](/esthetician-app): it connects to the Square account you already have rather than asking you to move. You keep the booking and the payments you've already set up, and you add the chart that was missing. No migration, no new link to explain, nothing for your clients to relearn.
 
 I'm not going to pretend that's right for everyone. If you're on a platform you actively dislike, adding to it is treating the symptom. But if your real sentence is *"the booking is fine, the notes are the problem,"* then the booking is fine, and you can leave it alone.
 

@@ -8,7 +8,7 @@ keywords: best app for estheticians, best esthetician software, solo esthetician
 draft: false
 ---
 
-Every "best software" roundup I've read has the same flaw. It ranks products that aren't trying to do the same job — a booking platform and a clinical records system end up on the same list, one of them wins, and you still have no idea whether the winner solves *your* problem.
+Every "best software" roundup I've read has the same flaw. It ranks products that aren't trying to do the same job: a booking platform and a clinical records system end up on the same list, one of them wins, and you still have no idea whether the winner solves *your* problem.
 
 ![A sample client chart in SlickChart: contact details, an allergy alert, concerns, skin type and Fitzpatrick type, and buttons for notes, photos and rebooking](/assets/blog/best-software-solo-esthetician-client-chart-screen.jpg)
 
@@ -44,13 +44,13 @@ These are real products built for real clinics, and the price reflects a clinic 
 
 **Mangomint** lists $120 a month per location plus $10 per user, with forms and charting included rather than sold as a tier. Processing is 2.45% + 15c in person and 2.90% + 30c virtual.
 
-Charting at the base price is the right instinct and I wish more of the category copied it. But a solo pro pays the same $120 location fee as a six-chair salon, so per person it's the most expensive option here — and it's openly built for teams, which is a perfectly reasonable thing to be.
+Charting at the base price is the right instinct and I wish more of the category copied it. But a solo pro pays the same $120 location fee as a six-chair salon, so per person it's the most expensive option here, and it's openly built for teams, which is a perfectly reasonable thing to be.
 
 ## 4. Keep your booking, add the chart
 
 Then there's the option most roundups leave out, because it isn't a platform at all.
 
-If your booking and payments already work — for a lot of us that's Square — then what you're actually short of is the chart. Square Appointments has a tier aimed at solo professionals and it does the diary and the money well. What it gives you per client is a **profile**: contact details, appointment history, a notes box. That isn't the same thing as a per-visit record with photos, strengths, reactions and the aftercare you sent. I wrote about [why a profile and a chart are different jobs](/blog/square-appointments-client-charting) separately.
+If your booking and payments already work (for a lot of us that's Square), then what you're actually short of is the chart. Square Appointments has a tier aimed at solo professionals and it does the diary and the money well. What it gives you per client is a **profile**: contact details, appointment history, a notes box. That isn't the same thing as a per-visit record with photos, strengths, reactions and the aftercare you sent. I wrote about [why a profile and a chart are different jobs](/blog/square-appointments-client-charting) separately.
 
 That gap is the whole reason [SlickChart](/esthetician-app) exists. If you use Square, it connects to the account you already have in one click instead of replacing it, so your calendar, your booking link and your payments stay exactly where they are and your clients never see a change. You add the chart that was missing.
 
@@ -62,7 +62,7 @@ The limits, plainly: it's built for one-person businesses, not a salon with a fr
 
 One question, and it isn't about features.
 
-**Is your booking and payment working?** Not perfect. Working — clients book without texting you, money lands, reminders go out, you don't dread opening it.
+**Is your booking and payment working?** Not perfect. Working: clients book without texting you, money lands, reminders go out, you don't dread opening it.
 
 - **Working, and the notes are the gap** → add charting. Don't tear out the half that's fine. [What switching really costs you](/blog/leave-booking-system-for-charting) is mostly invisible until you're in the middle of it.
 - **Not working** → you have two problems, and one platform that does both well is probably right. But decide it on the booking. Decide on what's broken, not on what's missing.
@@ -75,4 +75,4 @@ One question, and it isn't about features.
 3. **If I leave in two years, what do I get back, and what does the export cost?** Ask for a price in writing. The review sites are full of people who found out afterwards.
 4. **How long am I required to keep these records?** Your state board sets that, not a software company. Ask them, not a sales rep.
 
-There is no best. There's the one that fixes your real problem with the least disruption — and you already know which half of your setup you dread opening.
+There is no best. There's the one that fixes your real problem with the least disruption. And you already know which half of your setup you dread opening.

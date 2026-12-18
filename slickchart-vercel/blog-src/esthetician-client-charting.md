@@ -18,7 +18,7 @@ Three reasons, in order of how often they matter.
 
 **Continuity.** Six weeks between visits is long enough to forget everything. Good notes mean the client doesn't have to re-explain their history, and you don't have to guess at strength or timing.
 
-**Safety.** Contraindications change between visits. Someone starts a retinoid, gets a new prescription, has a cosmetic procedure, becomes pregnant. If you're not capturing that every time, you're relying on the client to volunteer it — and they often don't, because they don't know it's relevant.
+**Safety.** Contraindications change between visits. Someone starts a retinoid, gets a new prescription, has a cosmetic procedure, becomes pregnant. If you're not capturing that every time, you're relying on the client to volunteer it. And they often don't, because they don't know it's relevant.
 
 **Proof.** If a reaction ever gets disputed, your chart is the record of what you used, what you asked, and what they told you. A chart written at the time carries weight. A memory doesn't.
 
@@ -27,25 +27,25 @@ Three reasons, in order of how often they matter.
 If you record nothing else, record these:
 
 - **Date and service.** Obvious, and still the thing most often missing.
-- **Products and strengths.** Not "peel" — "mandelic 22%, single layer, 4 minutes." Future you needs the number.
+- **Products and strengths.** Not "peel" but "mandelic 22%, single layer, 4 minutes." Future you needs the number.
 - **Timings.** How long it sat, whether you neutralised, how many passes.
 - **Skin response during treatment.** Erythema level, frosting, stinging, when it started.
 - **What changed since last time.** New medications, sun exposure, actives at home, life stress, hormonal changes.
 - **Aftercare given.** What you actually told them, not what's on the printed sheet.
-- **Plan for next time.** Strength up, hold, or back off — and why.
+- **Plan for next time.** Strength up, hold, or back off, and why.
 
 That last line is the one people skip, and it's the most valuable. It turns a pile of records into a plan. For the first consult, a [skin analysis form and treatment plan](/blog/skin-analysis-form) scores the same ten things every visit, so the plan has something to measure against.
 
 ## SOAP notes, adapted for skin
 
-Medical charting uses SOAP — Subjective, Objective, Assessment, Plan. It adapts well:
+Medical charting uses SOAP: Subjective, Objective, Assessment, Plan. It adapts well:
 
-- **Subjective** — what the client reports. "Tight and flaky since starting tretinoin two weeks ago."
-- **Objective** — what you observe. "Dehydration lines across cheeks, mild perioral flaking, no active inflammation."
-- **Assessment** — what you make of it. "Barrier impairment from retinoid ramp-up, not dehydration alone."
-- **Plan** — what you did and what's next. "Enzyme only today, no acids. Barrier support homecare. Reassess in three weeks before resuming peels."
+- **Subjective**: what the client reports. "Tight and flaky since starting tretinoin two weeks ago."
+- **Objective**: what you observe. "Dehydration lines across cheeks, mild perioral flaking, no active inflammation."
+- **Assessment**: what you make of it. "Barrier impairment from retinoid ramp-up, not dehydration alone."
+- **Plan**: what you did and what's next. "Enzyme only today, no acids. Barrier support homecare. Reassess in three weeks before resuming peels."
 
-You don't need the letters. You need the discipline of separating *what they said*, *what you saw*, and *what you concluded* — because when something goes sideways, those three get blurred together in memory.
+You don't need the letters. You need the discipline of separating *what they said*, *what you saw*, and *what you concluded*. Because when something goes sideways, those three get blurred together in memory.
 
 ## Photos that are actually useful
 
@@ -57,7 +57,7 @@ Most progress photos are unusable because the conditions change between them. A 
 4. **Shoot before, always.** After-only photos prove nothing.
 5. **Attach them to the chart, not your camera roll.** A photo that isn't linked to the visit it belongs to is just a photo.
 
-And get explicit consent — separately for *keeping* photos in the record and for *sharing* them publicly. Those are two different permissions, and a client agreeing to one is not agreeing to the other. Written, dated, and revocable.
+And get explicit consent: separately for *keeping* photos in the record and for *sharing* them publicly. Those are two different permissions, and a client agreeing to one is not agreeing to the other. Written, dated, and revocable.
 
 ## What to leave out
 
@@ -71,9 +71,9 @@ Charts are records, not diaries.
 
 Two things matter here and they pull in opposite directions.
 
-**Keep them long enough.** Requirements vary by state and by whether you're operating under any medical supervision — check your own board rather than trusting a number you read online. In practice, several years past the last visit is the common floor, and longer if a minor was treated.
+**Keep them long enough.** Requirements vary by state and by whether you're operating under any medical supervision. Check your own board rather than trusting a number you read online. In practice, several years past the last visit is the common floor, and longer if a minor was treated.
 
-**Keep them private.** Client contact details plus health notes is sensitive personal information. Which means: not a shared Google Drive folder, not a spreadsheet emailed to yourself, not a paper binder in an unlocked drawer. If you use software, it should be locked to your account, encrypted, and exportable — so the records are yours if you ever leave the platform.
+**Keep them private.** Client contact details plus health notes is sensitive personal information. Which means: not a shared Google Drive folder, not a spreadsheet emailed to yourself, not a paper binder in an unlocked drawer. If you use software, it should be locked to your account, encrypted, and exportable, so the records are yours if you ever leave the platform.
 
 ## Do it in the room
 
@@ -81,4 +81,4 @@ The single biggest improvement most people can make: chart during the appointmen
 
 Notes written six hours and four clients later are shorter, vaguer, and wrong more often. Two minutes at the end of the service, while the client is getting dressed, gets you a better record than twenty minutes that evening. If your system is slow enough that you can't do that, the system is the problem.
 
-That's a large part of why we built [SlickChart](/esthetician-app) the way we did — charting, photos, forms and payment in one place on your phone, fast enough to finish before the client's shoes are on. But the principle stands whatever you use: the note you write in the room is the note that's true.
+That's a large part of why we built [SlickChart](/esthetician-app) the way we did: charting, photos, forms and payment in one place on your phone, fast enough to finish before the client's shoes are on. But the principle stands whatever you use: the note you write in the room is the note that's true.
