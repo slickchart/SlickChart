@@ -30,6 +30,18 @@ values in memory on load (never writes on load). Tests: test-appt-reminders-cron
 code), test-demo-bizinfo-scrub (Chromium + WebKit).
 OPEN: whether Helen's appointment itself is real is Crystal's to check (her own Square/app booking).
 
+### 2026-12-17: all-day sweeps, evening (build 2026-12-17t)
+- Client app, 22 routes x light/dark x 320/390 (dark via `_scSetTheme` after load): no overflow, no
+  unnamed controls. Fixed: notification/unread badges #1aa35a (3.27:1) -> #13804a; "Before" photo label;
+  Journey photo-pick buttons were hard-coded light colours (unreadable in dark) -> theme vars; welcome
+  initial dark-on-teal -> --accent-ink.
+- Escape on sheets (scanner checks body AND .shell children): every sheet opened closed, focus returned.
+- `scratchpad/sweep-long-names-big-prices.mjs` (60-char name, 40 clients, 40 services at $99,999, both
+  engines): no overflow. Fixed: checkout menu picker / line items / invoice rows used bare toFixed(2)
+  ("$99999.00") -> `_fmtMoney`; client-file fact tiles split words mid-word ("Hyperpigment/ation") ->
+  flex tiles that never shrink below their longest word and wrap to a second row on small phones.
+- iPad 820x1180, 1180x820 and sideways phone 844x390, both apps, both engines: nothing runs off screen.
+
 ### 2026-12-17: all-day sweeps, afternoon (build 2026-12-17r)
 - Booking page: 32 runs (Chromium+WebKit x instant/request x phone/computer x ok/500/taken/offline), clean.
 - Two devices: 11 xdevice sweeps both engines pass, except `sweep-dup-xdevice-stale` 11/12, which fails
