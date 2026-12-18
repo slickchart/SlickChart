@@ -147,7 +147,7 @@ let fail = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FAIL ') + m 
 { await db.query("INSERT INTO providers (id,email,created_at) VALUES ('demoleft','leftover@x.com', now()-interval '150 days'),('oak','oakland@x.com', now()-interval '90 days')");
   await db.query("INSERT INTO kv VALUES ('demoleft','sc_affiliate_links',$1),('demoleft','sc_bizinfo',$2),('oak','sc_bizinfo',$3)",
     [JSON.stringify([{ id: 'a1', name: 'C E Ferulic', url: 'skinceuticals.com/ref/jessica' }]), JSON.stringify({ name: 'Glowing Skin Studio', phone: '(510) 882-4401' }), JSON.stringify({ name: 'Oak Skin', city: 'Oakland', zip: '94609' })]);
-  await db.query("INSERT INTO clients (id,provider_id,token,name,email,phone,created_at) VALUES ('c_demo','demoleft','t9','Maya Rodriguez','maya.r@example.com','(510) 555-0142',1),('c_priya','oak','t10','Priya Patel','priya@realmail.com','(510) 555-1234',1)");
+  await db.query("INSERT INTO clients (id,provider_id,token,name,email,phone,created_at) VALUES ('c_demo','demoleft','t9','Maya Rodriguez','maya.r@example.com','(510) 555-0142',1),('c_priya','oak','t10','Priya Patel','priya@realmail.com','(510) 555-0123',1)");
   await db.query("CREATE TABLE outbound_blocked (id bigserial PRIMARY KEY, at timestamptz DEFAULT now(), channel text, reason text, to_masked text)");
   await db.query("INSERT INTO outbound_blocked (channel, reason, to_masked) VALUES ('email','demo data: glowing skin studio','c***@client.com')"); }
 const { default: handler, runSweep } = await import(pathToFileURL(path.join(dir, 'api/admin/health-sweep.js')));

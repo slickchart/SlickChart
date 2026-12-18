@@ -732,7 +732,9 @@ export async function runSweep(q) {
     let cl = [];
     try {
       cl = await q`SELECT provider_id, count(*)::int AS n FROM clients WHERE deleted_at IS NULL
-        AND (lower(email) IN ('maya.r@example.com','sophie.t@example.com','priya.p@example.com','maya@email.com') OR phone ~ '555[-. ]?01[0-9][0-9]')
+        AND lower(email) IN ('maya.r@example.com','sophie.t@example.com','priya.p@example.com','maya@email.com')
+        -- by the sample addresses only: a real client can type a fiction 555-01xx number (2026-12-18,
+        -- one real client was flagged that way)
         GROUP BY provider_id`;
     } catch (e) {}
     for (const c of cl) { const l = by.get(c.provider_id) || []; by.set(c.provider_id, l); l.push(c.n + ' sample client(s) on the client list'); }
