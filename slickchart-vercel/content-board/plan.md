@@ -35,7 +35,7 @@ template trip, and old Now 3 (internal links) moved to the top of Next.
    free.html main same day; the template through the release train. Metric: em dashes in built
    pages = 0 (today: 89 of 89 /blog pages carry one, from the template).
 
-3. **[2026-12-18: (b) visitor counting dropped, Ashley said no; do (a) only.] One template trip for Ashley's two yeses: the Build banner below the article, and visitor
+3. **[2026-12-18: (b) visitor counting dropped, Ashley said no; do (a) only. 2026-12-19: banner moved below the content on the 8 forms hubs and /free (live); blog post template next, release train.] One template trip for Ashley's two yeses: the Build banner below the article, and visitor
    counting.** (a) Banner below the article on blog posts, forms guides, the 8 forms hubs and /free
    (her yes, 2026-12-17). Homepage, /build, /build-an-app and the Build blog unchanged. Today it sits
    above the H1 on all of them (hubs: banner line 97, H1 line 106; free.html 143 vs 155).
