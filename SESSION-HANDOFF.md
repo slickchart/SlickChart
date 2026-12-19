@@ -84,6 +84,27 @@ Test: scratchpad/test-sweep-1217-readability.mjs (light + dark, both engines).
 Note for test runs here: with PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-webkit, symlink chromium-1243 and
 chromium_headless_shell-1243 into it so tests with no executablePath still launch.
 
+## 2026-12-18: Your website = bookings and sales first (build 2026-12-18h)
+Ashley's observations (her own account, Safari on her Mac): her website preview showed products with
+prices but nothing to tap ("Available at your visit") and NO way to book. Read on her real account: 0
+Book buttons, 48/48 products with no way to buy. Her booking link is OFF (she books in Square) and her
+products are in-office only, with no links. Also: "Your page" is now called "Your website" (18g).
+- Why the review missed it: every board seat and every test used a made-up provider with booking ON and
+  linked products (scratchpad/site/render-sample.mjs always passed bookHref). No one read a real account.
+- Book path (lib/site-render.js bookPath, shared with api/site.js GET `book`): booking form -> her saved
+  Square booking page even with the link off -> Call/Email to book if she shows them -> none. Booking
+  opens in the same tab. Editor: amber "Clients can't book online from your website yet" card at the top
+  with "Turn on online booking", and it is step 1 (weight 30) of the ready score.
+- Shop: every product opens a "ways to buy" sheet (lib/site-page.js buyWays, same as the client Shop):
+  her store, brand site, Amazon (else her Amazon storefront, sc_amazon_assoc.store), "Pick it up at your
+  visit" (books), text/email to set one aside (only if shown). "Retail · $52" label dropped.
+- New mechanical checks: CI scripts/check-site-conversion.mjs (real-account shapes); GET
+  /api/admin/site-audit (Monitor key, read-only, one account at a time): book path + products with no
+  way to buy for every account with a website. Safety Board gate 4/5 and Improvement Board seat 13 updated.
+- Tests: scratchpad/site/test-site-buy-book.mjs (22, Chromium + WebKit), test-site-page-app (booking
+  warning), test-site-svc-shop updated.
+- Still for her: turn on online booking (or save her Square booking page) so the Book buttons book.
+
 ## 2026-12-17: repeat sweep, round 2 (build 2026-12-17m)
 
 Ashley: "keep going". Scanned every screen for the same fact twice and for extra bright buttons:

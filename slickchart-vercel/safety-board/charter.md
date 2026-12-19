@@ -76,7 +76,15 @@ push, booking alerts, and the rest of `no-demo-data.yml`. Never loosen a check t
 4. **Does this send or show something new to a client?** If yes: before it is switched on, a read-only
    dry run composes what it WOULD send for every real account (masked) and the board reads it for wrong
    names, wrong studio, sample data, empty fields, wrong recipient. Then it starts small. (seat 5)
-5. Is there a test that fails without this change, in both engines where it touches the app? (seat 6)
+   **This includes a provider's public website** (`/book/<slug>`): a page shown to the public is shown
+   to clients. Its dry run is `GET /api/admin/site-audit` (Monitor key): for every real account, how a
+   visitor books and how many products can be bought. 2026-12-18: Ashley's own website had NO Book
+   button and 48 products with nothing to tap, after a board review that only ever looked at a made-up
+   provider with booking on and linked products. `problems` must be empty for live pages, and any new
+   "none" is a stop.
+5. Is there a test that fails without this change, in both engines where it touches the app? Its test
+   data must include the shapes REAL accounts have (booking off, books in Square, in-office products
+   with no links, nothing shown), not only the tidy sample. (seat 6)
 6. Does a device on the previous build still work against it? (seat 7)
 7. How is it turned off fast, and what alert tells us it went wrong? (seat 8)
 8. Did I read the other service's own docs for the format and what it does with a bad value? (seat 9)
@@ -96,6 +104,9 @@ the change. It stays on the preview branch until fixed.
   by library name, read-only. **Daily blocked-message check** (`outbound-blocked`). Both are ALERTs in
   the daily brief.
 - `lib/biz-info.js` scrubs the demo business details on every server read.
+- **Website conversion check** (CI `scripts/check-site-conversion.mjs`, 2026-12-18): renders a website
+  with the shapes real accounts have and fails if a visitor cannot book or cannot buy a product.
+  `/api/admin/site-audit` is the same question asked of every real account (read-only, numbers).
 
 ## Rhythm
 

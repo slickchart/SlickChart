@@ -23,6 +23,27 @@ const DAY_SCHEMA = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thur
 const DAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
 // What she does, in the words people search with, and the schema.org type that fits it best.
+// Every way a visitor can buy one product (2026-12-18, Ashley: "multiple ways to buy", like her clients'
+// Shop). Shared with api/admin/site-audit.js so the real-account check counts exactly what the page shows.
+// ctx: { name, bookHow, bookHref, bookExt, amzStore, phone, email } (phone/email only if she shows them).
+export function buyWays(x, ctx) {
+  const c = ctx || {}, ways = [];
+  const brandOk = x.brand && !/\$\s?\d/.test(x.brand) && String(x.brand).toLowerCase() !== 'retail';
+  if (x.site) ways.push({ h: x.site, t: 'Buy from ' + (c.name || 'me') + ' online', s: 'Opens my online store', ext: 1 });
+  if (x.url) ways.push({ h: x.url, t: 'Shop at ' + (brandOk ? x.brand : "the brand's site"), s: "Opens the brand's site", ext: 1 });
+  const az = x.amazon || (/^https:\/\/(www\.)?(amazon\.com|amzn\.to)\//i.test(String(c.amzStore || '')) ? c.amzStore : '');
+  if (az) ways.push({ h: az, t: x.amazon ? 'Buy on Amazon' : 'Find it in my Amazon store', s: 'Opens Amazon', ext: 1 });
+  if (x.inOffice || !ways.length) {
+    const msg = 'Hi! I would like to buy ' + x.name + '. Could you set one aside for me?';
+    if (c.bookHref && c.bookHow !== 'call' && c.bookHow !== 'email') ways.push({ h: c.bookHref, t: 'Pick it up at your visit', s: 'Book a visit and it will be ready for you', ext: c.bookExt ? 1 : 0 });
+    const tel = String(c.phone || '').replace(/[^\d+]/g, '');
+    if (tel.replace(/\D/g, '').length >= 7) ways.push({ h: 'sms:' + tel + '?&body=' + encodeURIComponent(msg), t: 'Text me to set one aside', s: String(c.phone).trim() });
+    const em = String(c.email || '').trim();
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) ways.push({ h: 'mailto:' + em + '?subject=' + encodeURIComponent(x.name) + '&body=' + encodeURIComponent(msg), t: 'Email me to set one aside', s: em });
+  }
+  return ways;
+}
+
 export const PROFESSION_SEO = {
   esty: ['Esthetician', 'BeautySalon'], wax: ['Waxing', 'BeautySalon'], lash: ['Lash Extensions', 'BeautySalon'],
   brow: ['Brow Artist', 'BeautySalon'], pmu: ['Permanent Makeup', 'BeautySalon'], hair: ['Hair Stylist', 'HairSalon'],
@@ -130,7 +151,12 @@ export function renderSite(o) {
   };
   const menuNames = {}; (o.menu || []).forEach(m => { if (m && m.name) menuNames[String(m.name).toLowerCase().trim()] = String(m.name); });
   const book = o.bookHref || '';
-  const bookBtn = (label, cls, extra) => book ? `<a class="btn ${cls || ''}" href="${esc(book)}${extra || ''}">${esc(label || 'Book now')}</a>` : '';
+  // bookExt: her Square page, a phone call or an email (lib/site-render.js bookPath): no ?svc= there.
+  const bookExt = !!o.bookExt;
+  const bookFor = n => !book ? '' : (bookExt || !n ? book : book + '&svc=' + encodeURIComponent(n));
+  const bookTgt = '';   // booking opens in the same tab (it is the page's whole point; a new tab loses people)
+  const bookWord = o.bookHow === 'call' ? 'Call to book' : o.bookHow === 'email' ? 'Email to book' : 'Book now';
+  const bookBtn = (label, cls) => book ? `<a class="btn ${cls || ''}" href="${esc(book)}"${bookTgt}>${esc(label === 'Book now' ? bookWord : (label || bookWord))}</a>` : '';
   const ig = igHandle(biz.instagram) || (o.ig && o.ig.username) || '';
 
   const on = id => (cfg.sections || []).some(s => s.id === id && s.on);
@@ -161,7 +187,7 @@ export function renderSite(o) {
   else if (heroKind === 'split') hero = `<header class="hero split"><div class="hin">${heroWords}</div><div class="himg"><img src="${esc(cover)}" alt="${esc(altFor(photoById[cfg.coverId]))}" fetchpriority="high"></div></header>`;
   else hero = `<header class="hero ${heroKind}${cover ? '' : ' soft'}"><div class="hin">${heroWords}</div></header>`;
   const offer = String(cfg.offer || '').trim();
-  if (offer) hero += `<div class="offer"><strong>New clients</strong><span>${esc(offer)}</span>${book ? `<a href="${esc(book)}">Book your first visit</a>` : ''}</div>`;
+  if (offer) hero += `<div class="offer"><strong>New clients</strong><span>${esc(offer)}</span>${book ? `<a href="${esc(book)}"${bookTgt}>Book your first visit</a>` : ''}</div>`;
 
   // ── sections ──
   const secs = {};
@@ -182,7 +208,7 @@ export function renderSite(o) {
       const price = cfg.showPrices ? money(m.price) : '';
       const dur = m.mins ? m.mins + ' min' : '';
       const meta = [dur].filter(Boolean).join(' · ');
-      const bk = book ? `<a class="mini" href="${esc(book)}&amp;svc=${encodeURIComponent(m.name)}" aria-label="Book ${esc(m.name)}">Book</a>` : '';
+      const bk = book ? `<a class="mini" href="${esc(bookFor(m.name))}"${bookTgt} aria-label="Book ${esc(m.name)}">Book</a>` : '';
       const tag = isPop(m) ? '<span class="tag">Popular</span>' : '';
       return t.menu === 'cards'
         ? `<div class="mcard"><div class="mtop"><h3>${svcName(m)}${tag}</h3>${price ? `<span class="price">${esc(price)}</span>` : ''}</div>${m.desc ? `<p>${esc(String(m.desc).slice(0, 300))}</p>` : ''}<div class="mfoot"><span class="small">${esc(meta)}</span>${bk}</div></div>`
@@ -195,7 +221,7 @@ export function renderSite(o) {
   }
   const pf = (cfg.portfolio || []).map(id => photoById[id]).filter(Boolean);
   if (pf.length) {
-    secs.portfolio = `<section id="portfolio" class="sec"><h2>Portfolio</h2><div class="grid">${pf.map((p, i) => `<button type="button" class="ph" data-full="${esc(photoUrl(p.id))}"${book && p.caption && menuNames[String(p.caption).toLowerCase().trim()] ? ` data-book="${esc(book)}&amp;svc=${encodeURIComponent(menuNames[String(p.caption).toLowerCase().trim()])}" data-svc="${esc(menuNames[String(p.caption).toLowerCase().trim()])}"` : ''} aria-label="Open photo ${i + 1}${p.caption ? ': ' + esc(p.caption) : ''}"><img src="${esc(photoUrl(p.id))}" alt="${esc(altFor(p, i))}" loading="lazy"${p.w && p.h ? ` width="${p.w}" height="${p.h}"` : ''}></button>`).join('')}</div></section>`;
+    secs.portfolio = `<section id="portfolio" class="sec"><h2>Portfolio</h2><div class="grid">${pf.map((p, i) => `<button type="button" class="ph" data-full="${esc(photoUrl(p.id))}"${book && p.caption && menuNames[String(p.caption).toLowerCase().trim()] ? ` data-book="${esc(bookFor(menuNames[String(p.caption).toLowerCase().trim()]))}" data-svc="${esc(menuNames[String(p.caption).toLowerCase().trim()])}"` : ''} aria-label="Open photo ${i + 1}${p.caption ? ': ' + esc(p.caption) : ''}"><img src="${esc(photoUrl(p.id))}" alt="${esc(altFor(p, i))}" loading="lazy"${p.w && p.h ? ` width="${p.w}" height="${p.h}"` : ''}></button>`).join('')}</div></section>`;
   }
   if (o.ig && o.ig.posts && o.ig.posts.length) {
     secs.instagram = `<section id="instagram" class="sec"><h2>On Instagram</h2><div class="grid ig rail">${o.ig.posts.map((p, i) => `<a class="ph" href="${esc(p.link || ('https://www.instagram.com/' + ig + '/'))}" target="_blank" rel="noopener"><img src="${esc(p.img)}" alt="${esc(p.alt || ('Instagram post ' + (i + 1) + ' from ' + name))}" loading="lazy" referrerpolicy="no-referrer">${p.video ? '<span class="play">▶</span>' : ''}</a>`).join('')}</div>${ig ? `<p class="center"><a class="btn ghost" href="https://www.instagram.com/${esc(ig)}/" target="_blank" rel="noopener">Follow @${esc(ig)}</a></p>` : ''}</section>`;
@@ -213,22 +239,34 @@ export function renderSite(o) {
   }
   // ── shop (2026-12-17): the products she recommends, from her app's product list ──
   const shop = (o.shop || []).filter(x => x && x.name);
+  // Every product can be bought (Ashley 2026-12-18: "they should be fully coordinated with all functions
+  // of the shop where they have multiple ways to buy"). The same ways as her clients' Shop: her online
+  // store, the brand's site, Amazon (her link, else her Amazon storefront), and "pick it up at your
+  // visit" by booking or by a text/email she chose to show. A card opens all of them.
+  const shopEmail = cfg.showEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(biz.email || '').trim()) ? String(biz.email).trim() : '';
+  const amzStore = o.amzStore || '';
   if (shop.length) {
     let amz = false, ext = false;
-    const cards = shop.map(x => {
-      const href = x.site || x.url || x.amazon || '';
-      if (href) ext = true;
-      if (href && href === x.amazon) amz = true;
+    const tpls = [];
+    const cards = shop.map((x, i) => {
+      const ways = buyWays(x, { name, bookHow: o.bookHow, bookHref: book, bookExt, amzStore, phone: phoneRaw, email: shopEmail });
+      if (x.site || x.url || x.amazon || amzStore) ext = true;
+      if (x.amazon || amzStore) amz = true;
       const pr = /^\d+(\.\d+)?$/.test(String(x.price)) ? money(parseFloat(x.price)) : (/^\$/.test(x.price) ? x.price : '');
-      const pic = x.image ? `<img src="${esc(x.image)}" alt="${esc((x.brand ? x.brand + ' ' : '') + x.name)}" loading="lazy" referrerpolicy="no-referrer">` : `<span class="pic" aria-hidden="true">${esc(x.icon || '🛍️')}</span>`;
-      const act = href ? `<a class="mini" href="${esc(href)}" target="_blank" rel="sponsored noopener">${href === x.amazon && !x.site && !x.url ? 'Buy on Amazon' : 'Buy'}<span class="sr"> ${esc(x.name)}</span></a>`
-        : `<span class="small">Available at your visit</span>`;
-      return `<div class="prod"><div class="pimg">${pic}</div><div class="pin">${x.brand ? `<div class="small">${esc(x.brand)}</div>` : ''}<h3>${esc(x.name)}</h3>${pr ? `<div class="price">${esc(pr)}</div>` : ''}<div class="pact">${act}</div></div></div>`;
+      const sub = x.brand && !/\$\s?\d/.test(x.brand) && x.brand.toLowerCase() !== 'retail' ? x.brand : '';
+      const pic = x.image ? `<img src="${esc(x.image)}" alt="${esc((sub ? sub + ' ' : '') + x.name)}" loading="lazy" referrerpolicy="no-referrer">` : `<span class="pic" aria-hidden="true">${esc(x.icon || '🛍️')}</span>`;
+      let act;
+      if (!ways.length) act = `<span class="small">Ask about it at your visit</span>`;
+      else {
+        tpls.push(`<template id="bw${i}">${ways.map(w => `<a class="way" href="${esc(w.h)}"${w.ext && /^https:/.test(w.h) ? ` target="_blank" rel="${/amazon\.|amzn\./i.test(w.h) || w.h === x.site || w.h === x.url ? 'sponsored noopener' : 'noopener'}"` : ''}><span><b>${esc(w.t)}</b>${w.s ? `<small>${esc(w.s)}</small>` : ''}</span><span aria-hidden="true">›</span></a>`).join('')}</template>`);
+        act = `<button type="button" class="mini" data-buy="${i}" data-name="${esc(x.name)}" data-price="${esc(pr)}">${ways.length > 1 ? 'Ways to buy' : 'Buy'}<span class="sr"> ${esc(x.name)}</span></button>`;
+      }
+      return `<div class="prod"${ways.length ? ` data-card="${i}"` : ''}><div class="pimg">${pic}</div><div class="pin">${sub ? `<div class="small">${esc(sub)}</div>` : ''}<h3>${esc(x.name)}</h3>${pr ? `<div class="price">${esc(pr)}</div>` : ''}<div class="pact">${act}</div></div></div>`;
     }).join('');
     // Disclosures sit next to the links (FTC endorsement guides; Amazon's Associates agreement asks
     // for this exact sentence wherever its links appear). Affiliate links are rel="sponsored" (Google).
-    const disc = (ext ? 'Products I use and recommend. Some links may earn me a small commission, at no extra cost to you.' : 'Products I use and recommend. Ask about them at your visit.') + (amz ? ' As an Amazon Associate I earn from qualifying purchases.' : '');
-    secs.shop = `<section id="shop" class="sec"><h2>Shop</h2><p class="h2s">${esc(disc)}</p><div class="shop rail">${cards}</div></section>`;
+    const disc = (ext ? 'Products I use and recommend. Some links may earn me a small commission, at no extra cost to you.' : 'Products I use and recommend. Tap one to buy it.') + (amz ? ' As an Amazon Associate I earn from qualifying purchases.' : '');
+    secs.shop = `<section id="shop" class="sec"><h2>Shop</h2><p class="h2s">${esc(disc)}</p><div class="shop rail">${cards}</div>${tpls.join('')}</section>`;
   }
   const hours = o.hours || null;
   const openDays = hours ? DAY_ORDER.filter(d => hours[d] && hours[d].open) : [];
@@ -264,7 +302,7 @@ export function renderSite(o) {
   if (title.length > 70) title = title.slice(0, 70).replace(/\s+\S*$/, '');
   const descSrc = about || '';
   let desc = descSrc ? descSrc.replace(/\s+/g, ' ').trim() : '';
-  if (!desc) desc = `${name}${where ? ', ' + where : ''}.${menu.length ? ' ' + menu.slice(0, 4).map(m => m.name).join(', ') + '.' : ''}${book ? ' Book online.' : ''}`;
+  if (!desc) desc = `${name}${where ? ', ' + where : ''}.${menu.length ? ' ' + menu.slice(0, 4).map(m => m.name).join(', ') + '.' : ''}${book && o.bookHow !== 'call' && o.bookHow !== 'email' ? ' Book online.' : ''}`;
   if (desc.length > 158) desc = desc.slice(0, 155).replace(/\s+\S*$/, '') + '…';
   let ogImg = cover ? absPhoto(cfg.coverId) : (pf[0] ? absPhoto(pf[0].id) : (/^https:\/\//.test(brand.logo || '') ? brand.logo : ''));
   const ld = {
@@ -289,14 +327,14 @@ export function renderSite(o) {
   }) };
   const nums = menu.map(m => typeof m.price === 'number' ? m.price : (/^\$?\d+(\.\d+)?$/.test(String(m.price || '').trim()) ? parseFloat(String(m.price).replace('$', '')) : NaN)).filter(n => isFinite(n) && n > 0);
   if (cfg.showPrices && nums.length) { const lo = Math.round(Math.min(...nums)), hi = Math.round(Math.max(...nums)); ld.priceRange = lo === hi ? '$' + lo : '$' + lo + '-$' + hi; }
-  if (book) ld.potentialAction = { '@type': 'ReserveAction', target: o.origin + book };
+  if (book && (!bookExt || /^https:/.test(book))) ld.potentialAction = { '@type': 'ReserveAction', target: bookExt ? book : o.origin + book };
   let ldOut = ld, robotsIndex = !(o.preview || thin);
   // ── one service's page ──
   if (svcItem) {
     const m = svcItem, k = svcKey, words = svcWords(k);
     const price = cfg.showPrices ? money(m.price) : '';
     const meta = [price, m.mins ? m.mins + ' min' : ''].filter(Boolean).join(' · ');
-    const bookSvc = book ? book + '&svc=' + encodeURIComponent(m.name) : '';
+    const bookSvc = bookFor(m.name);
     const tagged = (o.photos || []).filter(p => p && p.caption && svcSlug(p.caption) === k);
     const order = new Map((cfg.portfolio || []).map((id, i) => [id, i]));
     tagged.sort((a, b) => (order.has(a.id) ? order.get(a.id) : 999) - (order.has(b.id) ? order.get(b.id) : 999));
@@ -305,7 +343,7 @@ export function renderSite(o) {
       <nav class="crumb" aria-label="Breadcrumb"><a href="${esc(mainPath)}">${esc(name)}</a> <span aria-hidden="true">›</span> <span>${esc(m.name)}</span></nav>
       <h1>${esc(m.name)}${place ? `<span class="h1s">${esc((trade.main ? trade.main + ' · ' : '') + place)}</span>` : ''}</h1>
       ${meta ? `<p class="lead">${esc(meta)}</p>` : ''}
-      <div class="hbtns" id="hbtns">${bookSvc ? `<a class="btn big" href="${esc(bookSvc)}">Book ${esc(m.name.length > 28 ? 'now' : m.name)}</a>` : ''}${tel ? `<a class="btn ghost big onlym" href="tel:${esc(tel)}">Call</a>` : ''}<a class="btn ghost big${tel ? ' onlyd' : ''}" href="${esc(mainPath)}#menu">All services</a></div></div></header>`;
+      <div class="hbtns" id="hbtns">${bookSvc ? `<a class="btn big" href="${esc(bookSvc)}"${bookTgt}>${o.bookHow === 'call' || o.bookHow === 'email' ? esc(bookWord) : 'Book ' + esc(m.name.length > 28 ? 'now' : m.name)}</a>` : ''}${tel ? `<a class="btn ghost big onlym" href="tel:${esc(tel)}">Call</a>` : ''}<a class="btn ghost big${tel ? ' onlyd' : ''}" href="${esc(mainPath)}#menu">All services</a></div></div></header>`;
     let mid = '';
     if (m.desc || words) mid += `<section id="details" class="sec"><h2>About ${esc(m.name)}</h2>${m.desc && !words.includes(String(m.desc).trim().slice(0, 60)) ? paras(String(m.desc).slice(0, 600)) : ''}${paras(words)}</section>`;
     if (tagged.length) mid += `<section id="portfolio" class="sec"><h2>${esc(m.name)} photos</h2><div class="grid">${tagged.slice(0, 18).map((p, i) => `<button type="button" class="ph" data-full="${esc(photoUrl(p.id))}"${bookSvc ? ` data-book="${esc(bookSvc)}" data-svc="${esc(m.name)}"` : ''} aria-label="Open photo ${i + 1}"><img src="${esc(photoUrl(p.id))}" alt="${esc(`${m.name} by ${name}${i === 0 && place ? ' in ' + place : ''}${i ? ', photo ' + (i + 1) : ''}`)}" loading="lazy"${p.w && p.h ? ` width="${p.w}" height="${p.h}"` : ''}></button>`).join('')}</div></section>`;
@@ -319,7 +357,7 @@ export function renderSite(o) {
     title = m.name + (place ? ' in ' + place : '') + ' | ' + name;
     if (title.length > 70) { title = m.name + ' | ' + name; if (title.length > 70) title = title.slice(0, 70).replace(/\s+\S*$/, ''); }
     let d2 = (words || String(m.desc || '')).replace(/\s+/g, ' ').trim();
-    if (!d2) d2 = `${m.name} with ${name}${place ? ' in ' + place : ''}.${price ? ' ' + price + '.' : ''}${book ? ' Book online.' : ''}`;
+    if (!d2) d2 = `${m.name} with ${name}${place ? ' in ' + place : ''}.${price ? ' ' + price + '.' : ''}${book && o.bookHow !== 'call' && o.bookHow !== 'email' ? ' Book online.' : ''}`;
     desc = d2.length > 158 ? d2.slice(0, 155).replace(/\s+\S*$/, '') + '…' : d2;
     if (tagged[0]) ogImg = absPhoto(tagged[0].id);
     robotsIndex = robotsIndex && svcIndexable(cfg, k, o.photos || []);
@@ -333,7 +371,7 @@ export function renderSite(o) {
     ] };
     const n = typeof m.price === 'number' ? m.price : (/^\$?\d+(\.\d+)?$/.test(String(m.price || '').trim()) ? parseFloat(String(m.price).replace('$', '')) : NaN);
     if (cfg.showPrices && isFinite(n) && n > 0) svcLd['@graph'][0].offers = { '@type': 'Offer', price: String(n), priceCurrency: 'USD', url: pageUrl };
-    if (book) svcLd['@graph'][0].potentialAction = { '@type': 'ReserveAction', target: o.origin + bookSvc };
+    if (book && (!bookExt || /^https:/.test(book))) svcLd['@graph'][0].potentialAction = { '@type': 'ReserveAction', target: bookExt ? bookSvc : o.origin + bookSvc };
     ldOut = svcLd;
   }
   const ldJson = jsonForScript(JSON.parse(JSON.stringify(ldOut)));
@@ -467,6 +505,14 @@ footer a{color:var(--mut)}
 .pin h3{font-size:16px;margin:2px 0 4px;text-transform:none;letter-spacing:0}
 .pin .price{font-size:15px}
 .pact{margin-top:auto;padding-top:10px}.pact .mini{width:100%;justify-content:center}
+.prod[data-card]{cursor:pointer}.pact button.mini{font:inherit;border:0;cursor:pointer}
+.buy{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;padding:0}
+.buy .bin{background:var(--surf);color:var(--ink);width:100%;max-width:460px;border-radius:var(--r) var(--r) 0 0;padding:20px 18px 22px;position:relative;max-height:85vh;overflow:auto}
+.buy h3{font-family:var(--hf);font-size:20px;margin:0 36px 2px 0}.buy .bpr{font-weight:600;color:var(--ink);margin-bottom:12px}
+.buy .x{position:absolute;top:10px;right:10px;width:36px;height:36px;border:0;background:none;font-size:26px;color:var(--mut);cursor:pointer}
+.way{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border:1px solid var(--line);border-radius:var(--r);margin-top:8px;text-decoration:none;color:var(--ink);min-height:48px}
+.way b{display:block;font-weight:600}.way small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.way:first-child{border-color:var(--acc)}
+@media(min-width:700px){.buy{align-items:center}.buy .bin{border-radius:var(--r)}}
 .rail{position:relative;display:flex;grid-template-columns:none;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;gap:10px;padding:2px 2px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .rail>*{scroll-snap-align:start}
 .shop.rail>.prod{flex:0 0 42%;min-width:0}
@@ -497,7 +543,8 @@ ${o.preview ? `<div class="pv">Preview: only you can see this until you turn you
 <div class="top"><a class="nm" href="${svcItem ? esc(mainPath) : '#'}">${brand.logo && heroKind !== 'centered' ? `<img src="${esc(brand.logo)}" alt="" height="34">` : ''}<span>${esc(name)}</span></a><nav aria-label="Sections">${navLinks}</nav>${bookBtn('Book', 'tb')}</div>
 <main id="main">${hero}${body}</main>
 <footer><p><strong>${esc(name)}</strong>${where ? ' · ' + esc(where) : ''}</p>${showAddr ? `<p>${esc(addr)}</p>` : ''}<p>© ${new Date().getFullYear()} ${esc(name)} · <a href="https://slickchart.app/?utm_source=provider_site&amp;utm_medium=footer" rel="noopener">Made with SlickChart</a></p></footer>
-${book ? `<div class="bar" id="bar">${svcItem ? `<a class="btn big" href="${esc(book)}&amp;svc=${encodeURIComponent(svcItem.name)}">Book now</a>` : bookBtn('Book now', 'big')}${tel ? `<a class="btn ghost big" href="tel:${esc(tel)}">Call</a>` : ''}</div>` : ''}
+${book ? `<div class="bar" id="bar">${svcItem ? `<a class="btn big" href="${esc(bookFor(svcItem.name))}"${bookTgt}>${esc(bookWord)}</a>` : bookBtn('Book now', 'big')}${tel ? `<a class="btn ghost big" href="tel:${esc(tel)}">Call</a>` : ''}</div>` : ''}
+<div class="buy" id="buy" role="dialog" aria-modal="true" aria-labelledby="buyt" hidden><div class="bin"><button type="button" class="x" aria-label="Close">×</button><h3 id="buyt"></h3><div class="small bpr"></div><div class="bways"></div></div></div>
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo" hidden><button type="button" class="x" aria-label="Close">×</button><figure><img alt=""></figure><a class="btn lbk" href="#">Book this</a></div>
 <script>(function(){var lb=document.getElementById('lb'),im=lb.querySelector('img'),bk=lb.querySelector('.lbk'),x=lb.querySelector('.x'),last=null;
 function close(){lb.style.display='none';lb.hidden=true;im.src='';document.body.style.overflow='';if(last)last.focus();}
@@ -506,6 +553,11 @@ var h=b.getAttribute('data-book');if(h){bk.href=h;bk.textContent='Book '+(b.getA
 lb.hidden=false;lb.style.display='flex';document.body.style.overflow='hidden';x.focus();});});
 lb.addEventListener('click',function(e){if(e.target===lb||e.target===x||e.target.tagName==='FIGURE')close();});
 document.addEventListener('keydown',function(e){if(lb.hidden)return;if(e.key==='Escape')close();if(e.key==='Tab'){var f=[x,bk].filter(function(n){return n.style.display!=='none';});var i=f.indexOf(document.activeElement);e.preventDefault();f[(i+1)%f.length].focus();}});
+var by=document.getElementById('buy'),bl=null;function bclose(){by.hidden=true;by.style.display='none';document.body.style.overflow='';if(bl)bl.focus();}
+function bopen(i,src){var t=document.getElementById('bw'+i),b=document.querySelector('[data-buy="'+i+'"]');if(!t||!b)return;bl=src||b;by.querySelector('#buyt').textContent=b.getAttribute('data-name');by.querySelector('.bpr').textContent=b.getAttribute('data-price')||'';var w=by.querySelector('.bways');w.innerHTML='';w.appendChild(t.content.cloneNode(true));by.hidden=false;by.style.display='flex';document.body.style.overflow='hidden';by.querySelector('.x').focus();}
+document.querySelectorAll('.prod[data-card]').forEach(function(c){c.addEventListener('click',function(e){if(e.target.closest('a'))return;bopen(c.getAttribute('data-card'),c.querySelector('[data-buy]'));});});
+by.addEventListener('click',function(e){if(e.target===by||e.target.classList.contains('x'))bclose();else if(e.target.closest('a.way'))setTimeout(bclose,50);});
+document.addEventListener('keydown',function(e){if(!by.hidden&&e.key==='Escape')bclose();});
 var bar=document.getElementById('bar'),hb=document.getElementById('hbtns');
 if(bar&&hb&&window.IntersectionObserver){bar.classList.add('off');new IntersectionObserver(function(en){bar.classList.toggle('off',en[0].isIntersecting);}).observe(hb);}})();</script>
 </body></html>`;

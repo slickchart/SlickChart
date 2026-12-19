@@ -15,13 +15,13 @@ const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push
 await p.addInitScript(() => { localStorage.setItem('sc_token', 'T'); localStorage.setItem('sc_onboarded', '1'); localStorage.setItem('sc_hide_sample', '1'); });
 const TPL = (await import('../../slickchart-vercel/lib/site-templates.js')).TEMPLATES;
 const { defaultConfig, cleanConfig, SECTION_LABELS } = await import('../../slickchart-vercel/lib/site.js');
-const server = { cfg: defaultConfig(), photos: [], puts: 0, posts: 0, auth: [] };
+const server = { cfg: defaultConfig(), photos: [], puts: 0, posts: 0, auth: [], book: { how: 'none', bookingOn: false, squareUrl: false } };
 let n = 0;
 await p.route('http://sc.test/**', async r => {
   const req = r.request(); const u = new URL(req.url());
   if (u.pathname === '/api/site') {
     server.auth.push(req.headers()['authorization'] || '');
-    if (req.method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, cfg: server.cfg, photos: server.photos, slug: 'glow-studio', previewKey: '123.abc', instagram: { connected: false, available: true }, templates: TPL, sectionLabels: SECTION_LABELS }) });
+    if (req.method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, cfg: server.cfg, photos: server.photos, slug: 'glow-studio', previewKey: '123.abc', instagram: { connected: false, available: true }, templates: TPL, sectionLabels: SECTION_LABELS, book: server.book }) });
     if (req.method() === 'PUT') { server.puts++; server.cfg = cleanConfig(JSON.parse(req.postData()).cfg); const own = new Set(server.photos.map(x => x.id)); server.cfg.portfolio = server.cfg.portfolio.filter(id => own.has(id)); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, cfg: server.cfg }) }); }
     if (req.method() === 'POST') { server.posts++; const j = JSON.parse(req.postData()); const id = 'abcdef' + String(++n).padStart(6, '0'); server.photos.push({ id, w: j.w, h: j.h, caption: j.caption || '' }); server.lastPhoto = j.photo.slice(0, 30); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, id }) }); }
     if (req.method() === 'DELETE') { server.photos = server.photos.filter(x => x.id !== u.searchParams.get('id')); return r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); }
@@ -42,6 +42,12 @@ res.push(['the screen loads with its title', await p.evaluate(() => document.get
 res.push(['all 15 looks are offered', (await p.$$('button[aria-label$=" design"]')).length === 15]);
 res.push(['the link is shown', /\/book\/glow-studio/.test(await txt())]);
 res.push(['readiness score and next best step show', /Your website is \d+% ready/.test(await txt()) && /Next best step/i.test(await txt())]);
+// 2026-12-18: no way to book is said at the top, is the next best step, and goes away once booking is on.
+res.push(['no-booking warning at the top', /Clients can.t book online from your website yet/.test(await txt())]);
+res.push(['next best step is turning booking on', await p.evaluate(() => _siteSteps().filter(x => !x.ok).sort((a, b) => b.w - a.w)[0].t === 'Let clients book from your website')]);
+server.book = { how: 'form', bookingOn: true, squareUrl: false };
+await p.evaluate(() => { _site._bkAt = 0; renderSitePage(); }); await p.waitForTimeout(700);
+res.push(['warning goes once booking is on', !/Clients can.t book online/.test(await txt())]);
 // "Set it up for me": one screen of taps fills the page in
 res.push(['a new page offers "Set it up for me"', /Set it up for me/.test(await txt())]);
 await p.click('text=Set it up for me'); await p.waitForTimeout(300);

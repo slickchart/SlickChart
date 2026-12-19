@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-18g';
+const APP_BUILD='2026-12-18h';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -20766,6 +20766,8 @@ function renderSitePage(){
   document.getElementById('tt').textContent='Your website';
   if(!_site){_siteLoad();S.innerHTML=`<div style="padding:40px 16px;text-align:center;color:var(--p-mut);font-size:16px;">${_siteTokNow()?'Loading your website…':'Sign in to set up your website.'}</div>`;return;}
   if(_consultSlug===null){try{_loadBookingSlug();}catch(e){}}
+  // Back from turning booking on: look again (at most every 15s) so the "can't book" warning goes away.
+  if(_site.book&&_site.book.how!=='form'&&_site.book.how!=='square'&&Date.now()-(_site._bkAt||0)>15000){_site._bkAt=Date.now();const _t=_siteTokNow();fetch('/api/site',{headers:{'Authorization':'Bearer '+_t}}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{if(j&&j.ok&&j.book&&_site&&_t===_siteTokNow()&&j.book.how!==(_site.book||{}).how){_site.book=j.book;try{if(_navCur&&_navCur.screen==='site-page')renderSitePage();}catch(e){}}});}
   const c=_site.cfg,slug=_site.slug||_consultSlug||'';
   if(slug&&!_site.slug)_site.slug=slug;
   const url=_siteUrl(),full=_jsAttr(url);
@@ -20788,7 +20790,13 @@ function renderSitePage(){
   S.innerHTML=`<div style="padding:14px 16px 40px;">
     <div style="font-size:16px;color:var(--p-mut);line-height:1.6;margin-bottom:14px;">A full website for your business: your look, your services and prices, your work and your reviews, with a Book button on every part. It uses the same link you already share, and it is set up so Google can find you.</div>
     ${!slug?card(`<div style="font-size:16px;color:var(--p-mut);line-height:1.55;margin-bottom:11px;">First, pick your link name. It is the same one as your booking link.</div><button class="btnp" style="width:100%;border-radius:8px;justify-content:center;" onclick="_setConsultSlug()"><i class="ti ti-link"></i> Choose my link name</button>`):
-    `<div style="background:var(--surf2);border:1px solid ${c.on?'var(--accent)':'var(--p-line)'};border-radius:12px;margin-bottom:14px;">
+    `${_site.book&&_site.book.how!=='form'&&_site.book.how!=='square'?`<div role="alert" style="background:var(--p-amber-bg,#fff7e6);border:1.5px solid var(--p-amber,#c98a00);border-radius:12px;padding:14px;margin-bottom:14px;">
+      <div style="display:flex;gap:10px;align-items:flex-start;"><i class="ti ti-calendar-off" aria-hidden="true" style="font-size:22px;color:var(--p-amber,#c98a00);margin-top:1px;"></i><div style="flex:1;min-width:0;">
+        <div style="font-size:16px;font-weight:600;color:var(--p-ink);">Clients can't book online from your website yet</div>
+        <div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-top:4px;">${_site.book.how==='call'?'Right now its Book buttons call you.':_site.book.how==='email'?'Right now its Book buttons email you.':'It has no Book button at all.'} Turn on online booking and every service, photo and product gets a Book button.</div>
+        <button class="btnp" style="width:100%;border-radius:8px;justify-content:center;margin-top:11px;min-height:46px;" onclick="nav('booking-link')"><i class="ti ti-calendar-plus"></i> Turn on online booking</button>
+      </div></div></div>`:''}
+    <div style="background:var(--surf2);border:1px solid ${c.on?'var(--accent)':'var(--p-line)'};border-radius:12px;margin-bottom:14px;">
       <div style="display:flex;align-items:center;gap:11px;padding:13px 14px;border-bottom:1px solid var(--p-line2);">
         <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Show my website</div>
         <div style="font-size:14px;color:${c.on?'var(--p-green)':'var(--p-mut)'};line-height:1.4;margin-top:2px;">${c.on?'Live at your link. Anyone who opens it sees your website.':'Off. Your link shows only the booking form.'}</div></div>
@@ -21250,7 +21258,11 @@ async function _siteSetup(){
 // Her single most valuable next step, weighted for bookings AND Google (board: one card, not a wall).
 function _siteSteps(){
   const c=_site.cfg,bi=bizInfo||{},menu=_siteMenuNames(),pf=(c.portfolio||[]).length,about=_siteNoBr(c.about);
+  // Booking first (Ashley 2026-12-18: bookings and revenue are the main job of this website; hers went
+  // without a single Book button because her booking link was off and nothing here said so).
+  const bk=_site.book||null,bookOk=!bk||bk.how==='form'||bk.how==='square';
   return [
+    {w:30,ok:bookOk,t:'Let clients book from your website',why:'Without it your website has no Book button. Turn on online booking and every service, photo and product gets one.',fix:"nav('booking-link')",btn:'Turn on booking'},
     {w:15,ok:menu.length>=3,t:'Add at least 3 services with prices',why:'Price is the top reason a new client picks you, and each service name is something people search.',fix:"nav('service-menu')",btn:'Add services'},
     {w:15,ok:pf>=5,t:'Add 5 or more photos of your work',why:'Real photos of your work are what make people book.',fix:'_sitePickPhotos()',btn:'Add photos'},
     {w:15,ok:about.length>=250,t:'Write your About',why:'A few friendly sentences. It is the text Google reads most.',fix:about?'_siteEditAbout()':'_siteStarterAbout()',btn:about?'Edit':'Write it for me'},

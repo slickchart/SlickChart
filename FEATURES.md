@@ -886,7 +886,7 @@ saved anywhere", not "does this always call that".
 | `_siteAddReviewSvc` | `/api/site` | via `_siteSave` |
 | `_siteAddService` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteAddService` | `/api/instagram` | via `_siteIgDisconnect` |
-| `_siteAddService` | `/api/site` | via `_siteSave` |
+| `_siteAddService` | `/api/site` | via `renderSitePage` |
 | `_siteDelReview` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteDelReview` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteDelReview` | `/api/site` | via `_siteSave` |
@@ -927,7 +927,7 @@ saved anywhere", not "does this always call that".
 | `_siteIgConnect` | `/api/instagram` | direct |
 | `_siteIgDisconnect` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteIgDisconnect` | `/api/instagram` | direct |
-| `_siteIgDisconnect` | `/api/site` | via `_siteLoad` |
+| `_siteIgDisconnect` | `/api/site` | via `renderSitePage` |
 | `_siteLoad` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteLoad` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteLoad` | `/api/site` | direct |
@@ -970,7 +970,7 @@ saved anywhere", not "does this always call that".
 | `_siteSetup` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `_siteSetup` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteSetup` | `/api/instagram` | via `_siteIgDisconnect` |
-| `_siteSetup` | `/api/site` | via `_siteSave` |
+| `_siteSetup` | `/api/site` | via `renderSitePage` |
 | `_siteSetup` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_siteShopCard` | `/api/site` | via `_siteSave` |
 | `_siteStarterAbout` | `/api/consult-slug` | via `_setConsultSlug` |
@@ -982,7 +982,7 @@ saved anywhere", not "does this always call that".
 | `_siteToggle` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `_siteToggle` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteToggle` | `/api/instagram` | via `_siteIgDisconnect` |
-| `_siteToggle` | `/api/site` | via `_siteSave` |
+| `_siteToggle` | `/api/site` | via `renderSitePage` |
 | `_siteToggle` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_siteTogglePopular` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteTogglePopular` | `/api/instagram` | via `_siteIgDisconnect` |
@@ -1397,6 +1397,7 @@ saved anywhere", not "does this always call that".
 | `renderSetupClients` | `/api/square/connection` | via `_sqConnState` |
 | `renderShop` | `/api/square/catalog` | via `_autoSyncCatalog` |
 | `renderSignOnDevice` | `/api/provider-form` | via `_flushInPersonForms` |
+| `renderSitePage` | `/api/site` | direct |
 | `renderSquareGuide` | `/api/square/connect` | via `_sqConnect` |
 | `renderSquareGuide` | `/api/square/connection` | via `_sqConnState` |
 | `renderSquareGuide` | `/api/square/diag` | via `_sqDiag` |
@@ -1545,6 +1546,7 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 | `/api/admin/roadmap-sales` | GET | founder, provider session | GET /api/admin/roadmap-sales → FOUNDER-ONLY: every Build roadmap sale and where it came from. |
 | `/api/admin/sample-cleanup-backup` | GET, POST | **public** | POST /api/admin/sample-cleanup-backup   Authorization: Monitor <key>  — FOUNDER-ONLY. |
 | `/api/admin/signups` | GET | founder, provider session | GET /api/admin/signups?since=<ms>  — FOUNDER-ONLY. |
+| `/api/admin/site-audit` | — | **public** | GET /api/admin/site-audit   Authorization: Monitor <key>   — FOUNDER-ONLY, READ-ONLY. |
 | `/api/admin/square-create-log` | — | founder, provider session | GET /api/admin/square-create-log — FOUNDER-ONLY, READ-ONLY. |
 | `/api/admin/square-foreign` | — | founder, provider session | GET /api/admin/square-foreign — FOUNDER-ONLY, READ-ONLY. |
 | `/api/admin/square-merchant` | POST | founder, provider session | FOUNDER-ONLY. Diagnose + repair cross-account Square merchant sharing. |

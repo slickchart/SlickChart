@@ -86,7 +86,7 @@ const sh = renderSite(Object.assign(common(sc), { shop: items }));
 ok(sh.includes('id="shop"') && sh.includes('>Shop</h2>'), 'shop section');
 ok(sh.includes('As an Amazon Associate I earn from qualifying purchases.'), 'amazon disclosure');
 ok(sh.includes('rel="sponsored noopener"'), 'affiliate links rel sponsored');
-ok(sh.includes('Buy on Amazon') && sh.includes('Available at your visit') && sh.includes('$42') && sh.includes('$28'), 'buttons + prices');
+ok(sh.includes('Buy on Amazon') && !sh.includes('Available at your visit') && (sh.match(/class="mini" data-buy="/g) || []).length === 5 && sh.includes('$42') && sh.includes('$28'), 'buttons + prices');
 ok(sh.includes('<a href="#shop">Shop</a>'), 'nav has Shop');
 ok(!sh.includes('javascript:'), 'no javascript links');
 fs.writeFileSync(path.join(out, 'shop-page.html'), sh);

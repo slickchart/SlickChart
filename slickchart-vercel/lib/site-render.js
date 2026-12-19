@@ -8,6 +8,7 @@ import { readBizInfo } from './biz-info.js';
 import { scrubDemoCatalog } from './outbound-guard.js';
 import { getSiteConfig, listPhotos, previewOk, svcSlug } from './site.js';
 import { renderSite } from './site-page.js';
+export { buyWays } from './site-page.js';
 import { recentPosts } from './instagram.js';
 import { squareServices, getHours, providerTz, openDayKeys } from './booking.js';
 import { appOrigin } from './email.js';
@@ -63,6 +64,22 @@ export function shopItems(raw) {
   return out;
 }
 
+// The way a visitor books from her website, best first:
+//   form    her SlickChart booking link is on (it forwards to her Square page when she set one)
+//   square  her own Square booking page, saved in Booking link, even while the link itself is off
+//   call / text / email  her phone or email, ONLY when she chose to show it on the page
+//   none    no way in: the editor says so at the top until it is fixed
+export function bookPath(slug, bookCfg, hours, site, biz) {
+  const internal = '/book/' + encodeURIComponent(slug) + '?book=1';
+  if (bookCfg && bookCfg.on && (bookCfg.squareUrl || (hours && openDayKeys(hours).length))) return { how: 'form', href: internal, ext: false };
+  if (bookCfg && bookCfg.squareUrl) return { how: 'square', href: bookCfg.squareUrl, ext: true };
+  const tel = site && site.showPhone ? String((biz && biz.phone) || '').replace(/[^\d+]/g, '') : '';
+  if (tel.replace(/\D/g, '').length >= 7) return { how: 'call', href: 'tel:' + tel, ext: true };
+  const em = site && site.showEmail ? String((biz && biz.email) || '').trim() : '';
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return { how: 'email', href: 'mailto:' + em + '?subject=' + encodeURIComponent('Booking request'), ext: true };
+  return { how: 'none', href: '', ext: false };
+}
+
 export async function sitePageFor(req, prov, brand, bookCfg, slug, previewParam, svc) {
   const site = await getSiteConfig(prov.id);
   const preview = !!(!site.on && previewParam && previewOk(prov.id, previewParam));
@@ -89,9 +106,13 @@ async function sitePage(req, prov, brand, bookCfg, site, slug, preview, svc) {
   // One service's page: it must be on HER menu right now, matched by its address part.
   let svcItem = null;
   if (svc) { svcItem = (menu || []).find(m => m && m.name && svcSlug(m.name) === svc) || null; if (!svcItem) return null; }
-  // Booking is offered only when her booking link actually takes bookings (or forwards to Square).
-  const canBook = bookCfg.on && (bookCfg.squareUrl || (hours && openDayKeys(hours).length));
+  // How a visitor books (2026-12-18, Ashley: "generating bookings and revenue" is the main job of this
+  // page, and hers had NO Book button at all because her booking link was off). bookPath() is the one
+  // answer, shared with the editor (api/site.js) so the app can warn her when there is no way in.
+  const bp = bookPath(slug, bookCfg, hours, site, biz);
+  let amzStore = '';
+  if (wantShop) { try { const a = JSON.parse(await getKVValue(prov.id, 'sc_amazon_assoc') || 'null'); amzStore = a && /^https:\/\/(www\.)?(amazon\.com|amzn\.to)\//i.test(String(a.store || '')) ? String(a.store) : ''; } catch (e) { amzStore = ''; } }
   return renderSite({ slug, origin, brand, biz, cfg: site, photos, menu, hours, tz, profs,
-    bookHref: canBook ? '/book/' + encodeURIComponent(slug) + '?book=1' : '', ig, preview,
-    shop: wantShop ? shopItems(shopRaw) : [], svcItem, svcKey: svc || '' });
+    bookHref: bp.href, bookExt: bp.ext, bookHow: bp.how, ig, preview,
+    shop: wantShop ? shopItems(shopRaw) : [], amzStore, svcItem, svcKey: svc || '' });
 }
