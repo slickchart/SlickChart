@@ -18,7 +18,7 @@
  */
 const fs = require('fs');
 const path = require('path');
-const { SITE, TITLE_SUFFIX, esc, chromeFooter, head } = require('./lib/site-chrome.cjs');
+const { SITE, TITLE_SUFFIX, esc, chromeFooter, head, buildBanner } = require('./lib/site-chrome.cjs');
 const { guides: switchGuides } = require('./lib/switch-guides.cjs');
 const { markdown } = require('./lib/md.cjs');
 
@@ -38,6 +38,9 @@ const BLOGS = [{
   ctaHref: '/try', ctaLabel: 'Try SlickChart free',
   headerCta: { href: '/slickchart', label: 'Open the app' },
   banner: true,
+  // Ashley, 2026-12-17: on SlickChart blog POSTS the Build banner goes below the article, not above the H1
+  // (the blog index keeps it on top). Same decision as the forms hubs and /free.
+  bannerBelowPosts: true,
   // Form guides link to the profession's forms page (and the index groups by it). See HUBS below.
   hubs: true
 }, {
@@ -252,7 +255,7 @@ for (const B of BLOGS) {
     };
     const html = head({
       title: p.meta.title + TITLE_SUFFIX, description: p.meta.description, canonical: p.url,
-      keywords: p.meta.keywords, jsonld, ogType: 'article', headerCta: B.headerCta, ogImage: p.images.length ? p.images[0].replace(/^\/assets\//, '') : B.ogImage, banner: B.banner
+      keywords: p.meta.keywords, jsonld, ogType: 'article', headerCta: B.headerCta, ogImage: p.images.length ? p.images[0].replace(/^\/assets\//, '') : B.ogImage, banner: B.bannerBelowPosts ? false : B.banner
     })
       + `\n<main><div class="wrap">
 <a class="back" href="${B.base}">&larr; All posts</a>
@@ -271,7 +274,7 @@ ${(hub => hub ? `<div class="endcta">
 </div>
 ${related.length ? `<h2>Keep reading</h2>\n` + related.map(r =>
         `<a class="card" href="${B.base}/${r.slug}"><h2>${esc(r.meta.h1)}</h2><p>${esc(r.meta.description)}</p></a>`).join('\n') : ''}
-</div></main>\n${chromeFooter}\n</body>\n</html>\n`;
+</div></main>\n${B.bannerBelowPosts ? buildBanner + '\n' : ''}${chromeFooter}\n</body>\n</html>\n`;
     fs.writeFileSync(path.join(OUT, p.slug + '.html'), html);
   }
 

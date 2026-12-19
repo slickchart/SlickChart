@@ -155,4 +155,4 @@ ${SRC_CAPTURE}
 ${banner ? (banner === 'any' ? buildBannerAny : buildBanner) + '\n' : ''}${headerCta ? headerWith(headerCta.href, headerCta.label) : chromeHeader}`;
 }
 
-module.exports = { SITE, TITLE_SUFFIX, esc, CSS, HEAD_FONTS, headerWith, chromeHeader, chromeFooter, head };
+module.exports = { SITE, TITLE_SUFFIX, esc, CSS, HEAD_FONTS, headerWith, chromeHeader, chromeFooter, head, buildBanner };
