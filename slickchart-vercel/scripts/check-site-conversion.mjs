@@ -6,9 +6,12 @@
 // booking link OFF and sells 48 products in her studio with no links, so her website had no Book button
 // at all and every product said "Available at your visit" with nothing to tap. Nothing failed.
 // This renders the page with the shapes real accounts have, and fails if a visitor is left without a way.
-import { renderSite, buyWays } from '../lib/site-page.js';
-import { bookPath } from '../lib/site-render.js';
-import { defaultConfig } from '../lib/site.js';
+// CI installs no packages: stand-ins for the two npm packages lib/ imports (scripts/lib/stub-packages-hooks.mjs).
+import { register } from 'node:module';
+register('./lib/stub-packages-hooks.mjs', import.meta.url);
+const { renderSite, buyWays } = await import('../lib/site-page.js');
+const { bookPath } = await import('../lib/site-render.js');
+const { defaultConfig } = await import('../lib/site.js');
 
 let fails = 0;
 const ok = (name, cond) => { if (!cond) { fails++; console.log('FAIL', name); } else console.log('ok  ', name); };
