@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-18k';
+const APP_BUILD='2026-12-19a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -38049,7 +38049,13 @@ function renderProtocolDetail(id){
   S.innerHTML=`
   <div style="padding:12px 16px 0;display:flex;align-items:center;justify-content:flex-end;gap:8px;"><button onclick="nav('edit-protocol','${id}')" style="background:var(--accent-tint);border:1px solid var(--accent-a30,var(--p-line-ctl));color:var(--accent-strong);border-radius:8px;padding:6px 12px;font-size:16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;"><i class="ti ti-pencil" style="font-size:16px;"></i> Edit</button><button onclick="nav('protocol-apply','${id}')" style="background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:8px;padding:6px 13px;font-size:16px;font-weight:500;cursor:pointer;">Apply to client</button></div>
   <div style="padding:14px 16px;display:flex;align-items:center;gap:12px;"><div style="width:52px;height:52px;border-radius:12px;background:${_fileEsc(p.col)};display:flex;align-items:center;justify-content:center;"><i class="ti ${p.icon}" style="font-size:26px;color:${p.ic};"></i></div><div><div style="font-size:18px;font-weight:500;color:var(--p-ink);">${_fileEsc(p.name)}</div><div style="font-size:16px;color:var(--p-mut);">${p.steps.length} steps · ~${_protoMins(p.steps)} min</div></div></div>
-  <div style="padding:0 16px;">${p.steps.map((s,i)=>`<div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--p-line2);"><div class="snum">${i+1}</div><div><div style="font-size:16px;font-weight:500;color:var(--p-ink);">${_fileEsc(s.t)} <span style="font-size:14px;color:var(--p-mut);font-weight:400;">· ${_fileEsc(s.d)}</span></div><div style="font-size:16px;color:var(--p-mut);">${_fileEsc(s.n)}</div></div></div>`).join('')}</div>`;
+  <div style="padding:0 16px;">${p.steps.map((s,i)=>`<div role="button" tabindex="0" data-proto-step="${i}" aria-label="Edit step ${i+1}" onclick="_protoEditStep('${id}',${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();_protoEditStep('${id}',${i});}" style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--p-line2);cursor:pointer;"><div class="snum">${i+1}</div><div><div style="font-size:16px;font-weight:500;color:var(--p-ink);">${_fileEsc(s.t)} <span style="font-size:14px;color:var(--p-mut);font-weight:400;">· ${_fileEsc(s.d)}</span></div><div style="font-size:16px;color:var(--p-mut);">${_fileEsc(s.n)}</div></div></div>`).join('')}</div>`;
+}
+// A tap on a step opens the editor on that step (2026-12-19: a provider tapped the step text on a protocol
+// again and again, expecting to change it; only the Edit button at the top did anything).
+function _protoEditStep(id,i){
+  nav('edit-protocol',id);
+  setTimeout(function(){try{const el=document.querySelectorAll('input[placeholder="Step name"]')[i];if(el){el.scrollIntoView({block:'center'});el.focus();}}catch(e){}},60);
 }
 function renderProtocolApply(pid){
   setNav('more');

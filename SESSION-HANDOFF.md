@@ -12301,3 +12301,6 @@ fills today's service and products from her Square menu, but the appointment she
 **Check out** button to the appointment sheet (Square, past Square and hand-added appointments, only when the
 appointment matches a client) that opens Take payment for that client (`_apptCheckoutBtn`). Help article
 "Taking payments from clients" now says so. Test: scratchpad/test-appt-checkout.mjs (Chromium + WebKit, 390/1280).
+
+## 2026-12-19a: tapping a protocol step opens the editor on that step
+Rage taps 2026-12-18 (jri…, iPhone): she tapped protocol step text again and again on the protocol screen; only the Edit button at the top did anything. Each step row is now a button that opens Edit protocol with that step focused (`_protoEditStep`). Test: scratchpad/test-protocol-step-tap.mjs (Chromium + WebKit).
