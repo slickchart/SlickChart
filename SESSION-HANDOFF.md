@@ -104,6 +104,12 @@ products are in-office only, with no links. Also: "Your page" is now called "You
 - Tests: scratchpad/site/test-site-buy-book.mjs (22, Chromium + WebKit), test-site-page-app (booking
   warning), test-site-svc-shop updated.
 - Still for her: turn on online booking (or save her Square booking page) so the Book buttons book.
+- 18i: the no-booking card is a switch; one tap reads her Square booking site (GET /api/site?squareBooking=1,
+  LocationBookingProfile.booking_site_url) and saves booking on with it via saveBookCfg.
+- 18j: her 133 products' store link is saved as "www.botanical-aesthetics.com/s/shop" (no https://), so
+  shopItems dropped every one and the website offered only "Pick it up at your visit". shopItems now adds
+  https:// to a bare web address (CI check-site-conversion case 8). Per-product Square pages are not
+  possible: the catalog API gives no numeric product id (see _mergeSquareRetail), so Buy opens her shop.
 
 ## 2026-12-17: repeat sweep, round 2 (build 2026-12-17m)
 

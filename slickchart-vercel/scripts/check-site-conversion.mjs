@@ -10,7 +10,7 @@
 import { register } from 'node:module';
 register('./lib/stub-packages-hooks.mjs', import.meta.url);
 const { renderSite, buyWays } = await import('../lib/site-page.js');
-const { bookPath } = await import('../lib/site-render.js');
+const { bookPath, shopItems } = await import('../lib/site-render.js');
 const { defaultConfig } = await import('../lib/site.js');
 
 let fails = 0;
@@ -57,6 +57,12 @@ ok('linked product offers the brand site', r.html.includes('brand.example.org/cr
 ok('Amazon storefront offered with the Associates disclosure', r.html.includes('amazon.com/shop/teststudio') && /As an Amazon Associate/.test(r.html));
 // 7. The shared rule: a product with no link and no booking still gets text/email when she shows them.
 ok('text/email to set one aside when shown', buyWays(inOffice[0], { phone: biz.phone, email: biz.email }).length === 2);
+
+// 8. Her real store link is saved without https:// ("www.her-site.com/s/shop"); it must still be a Buy link
+//    (2026-12-18: all 48 of Ashley's products lost their store link on the website because of this).
+const bare = shopItems([{ name: 'Body Wash', site: 'www.her-studio.example.com/s/shop', inOffice: true, price: 52 }]);
+ok('a store link saved without https:// still becomes a Buy link', bare.length === 1 && bare[0].site === 'https://www.her-studio.example.com/s/shop' && buyWays(bare[0], {}).some(w => w.h === bare[0].site));
+ok('a script link is never a Buy link', shopItems([{ name: 'X', site: 'javascript:alert(1)' }]).length === 0);
 
 if (fails) { console.log(`\n${fails} failed: a visitor could not book or buy.`); process.exit(1); }
 console.log('\nsite conversion: every shape has a way to book and to buy');

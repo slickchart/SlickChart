@@ -47,7 +47,11 @@ export function shopItems(raw) {
   let a; try { a = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { a = null; }
   if (!Array.isArray(a)) return [];
   a = scrubDemoCatalog(a);   // never the sample products' demo links (2026-12-18)
-  const https = u => (/^https:\/\//i.test(String(u || '')) && String(u).length <= 2000) ? String(u) : '';
+  // Her store links are often saved without the https:// (the app keeps her shop as "www.her-site.com/s/shop",
+  // and her clients' Shop adds it when opening). A bare web address gets https://; anything else is dropped.
+  const https = u => { let v = String(u || '').trim(); if (/^http:\/\//i.test(v)) v = 'https://' + v.slice(7);
+    else if (!/^https:\/\//i.test(v) && /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(\/[^\s]*)?$/i.test(v)) v = 'https://' + v;
+    return (/^https:\/\/[^\s"'<>]+$/i.test(v) && v.length <= 2000) ? v : ''; };
   const out = [], seen = new Set();
   for (const p of a) {
     if (!p || typeof p !== 'object') continue;
