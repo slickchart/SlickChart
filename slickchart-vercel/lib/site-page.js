@@ -30,7 +30,8 @@ export function buyWays(x, ctx) {
   const c = ctx || {}, ways = [];
   const brandOk = x.brand && !/\$\s?\d/.test(x.brand) && String(x.brand).toLowerCase() !== 'retail';
   if (x.site) ways.push({ h: x.site, t: 'Buy from ' + (c.name || 'me') + ' online', s: 'Opens my online store', ext: 1 });
-  if (x.url) ways.push({ h: x.url, t: 'Shop at ' + (brandOk ? x.brand : "the brand's site"), s: "Opens the brand's site", ext: 1 });
+  let host = ''; try { host = new URL(x.url).hostname.replace(/^www\./, ''); } catch (e) {}
+  if (x.url) ways.push({ h: x.url, t: 'Shop at ' + (brandOk ? x.brand : (host || "the brand's site")), s: "Opens the brand's site", ext: 1 });
   const az = x.amazon || (/^https:\/\/(www\.)?(amazon\.com|amzn\.to)\//i.test(String(c.amzStore || '')) ? c.amzStore : '');
   if (az) ways.push({ h: az, t: x.amazon ? 'Buy on Amazon' : 'Find it in my Amazon store', s: 'Opens Amazon', ext: 1 });
   if (x.inOffice || !ways.length) {
