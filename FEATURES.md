@@ -887,6 +887,14 @@ saved anywhere", not "does this always call that".
 | `_siteAddService` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteAddService` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteAddService` | `/api/site` | via `renderSitePage` |
+| `_siteBookOn` | `/api/consult-requests` | via `_loadConsultRequests` |
+| `_siteBookOn` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteBookOn` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_siteBookOn` | `/api/site` | direct |
+| `_siteBookOn` | `/api/square/connection` | via `_bookCheckSquare` |
+| `_siteBookSquare` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteBookSquare` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_siteBookSquare` | `/api/site` | via `_siteRecheckBook` |
 | `_siteDelReview` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteDelReview` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteDelReview` | `/api/site` | via `_siteSave` |
@@ -952,9 +960,12 @@ saved anywhere", not "does this always call that".
 | `_siteRRToggle` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteRRToggle` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteRRToggle` | `/api/site` | via `_siteSave` |
+| `_siteRecheckBook` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteRecheckBook` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_siteRecheckBook` | `/api/site` | direct |
 | `_siteSave` | `/api/site` | direct |
 | `_siteScore` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_siteScore` | `/api/site` | via `_siteUpload` |
+| `_siteScore` | `/api/site` | via `_siteBookOn` |
 | `_siteSecMove` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteSecMove` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteSecMove` | `/api/site` | via `_siteSave` |
@@ -978,7 +989,7 @@ saved anywhere", not "does this always call that".
 | `_siteStarterAbout` | `/api/site` | via `draw` |
 | `_siteSteps` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteSteps` | `/api/instagram` | via `_siteIgDisconnect` |
-| `_siteSteps` | `/api/site` | via `_siteUpload` |
+| `_siteSteps` | `/api/site` | via `_siteBookOn` |
 | `_siteToggle` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `_siteToggle` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteToggle` | `/api/instagram` | via `_siteIgDisconnect` |

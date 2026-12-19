@@ -80,6 +80,21 @@ function clampInt(v, lo, hi, dflt) {
 }
 
 // The provider's booking-page settings, normalised so the public page can trust every field.
+// Her Square online booking site, read from Square (2026-12-18, Ashley: turn booking on "right there" on
+// Your website). Square's LocationBookingProfile carries booking_site_url and online_booking_enabled
+// (APPOINTMENTS_BUSINESS_SETTINGS_READ, which our OAuth asks for). Her OWN connection only; read-only;
+// only a Square-host address passes normalizeSquareBookingUrl. '' when there is none.
+export async function squareBookingSite(providerId) {
+  const conn = await getConnection(providerId).catch(() => null);
+  if (!conn || !conn.token) return { connected: false, url: '' };
+  let d = null;
+  try { d = await squareFetch('/v2/bookings/location-booking-profiles?limit=20', {}, conn.token); } catch (e) { return { connected: true, url: '', error: 'square' }; }
+  const list = (d && d.location_booking_profiles) || [];
+  const on = list.filter(x => x && x.online_booking_enabled && x.booking_site_url);
+  const url = normalizeSquareBookingUrl((on[0] || {}).booking_site_url || '');
+  return { connected: true, url, locations: list.length };
+}
+
 export async function getBookingConfig(providerId) {
   const cfg = Object.assign({}, DEFAULT_CONFIG);
   try {

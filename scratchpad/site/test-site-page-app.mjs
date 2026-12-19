@@ -21,6 +21,7 @@ await p.route('http://sc.test/**', async r => {
   const req = r.request(); const u = new URL(req.url());
   if (u.pathname === '/api/site') {
     server.auth.push(req.headers()['authorization'] || '');
+    if (req.method() === 'GET' && u.searchParams.get('squareBooking') === '1') { server.sqAsked = (server.sqAsked || 0) + 1; return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, connected: true, url: 'https://book.squareup.com/appointments/abc/location/XYZ/services' }) }); }
     if (req.method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, cfg: server.cfg, photos: server.photos, slug: 'glow-studio', previewKey: '123.abc', instagram: { connected: false, available: true }, templates: TPL, sectionLabels: SECTION_LABELS, book: server.book }) });
     if (req.method() === 'PUT') { server.puts++; server.cfg = cleanConfig(JSON.parse(req.postData()).cfg); const own = new Set(server.photos.map(x => x.id)); server.cfg.portfolio = server.cfg.portfolio.filter(id => own.has(id)); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, cfg: server.cfg }) }); }
     if (req.method() === 'POST') { server.posts++; const j = JSON.parse(req.postData()); const id = 'abcdef' + String(++n).padStart(6, '0'); server.photos.push({ id, w: j.w, h: j.h, caption: j.caption || '' }); server.lastPhoto = j.photo.slice(0, 30); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, id }) }); }
@@ -43,11 +44,19 @@ res.push(['all 15 looks are offered', (await p.$$('button[aria-label$=" design"]
 res.push(['the link is shown', /\/book\/glow-studio/.test(await txt())]);
 res.push(['readiness score and next best step show', /Your website is \d+% ready/.test(await txt()) && /Next best step/i.test(await txt())]);
 // 2026-12-18: no way to book is said at the top, is the next best step, and goes away once booking is on.
-res.push(['no-booking warning at the top', /Clients can.t book online from your website yet/.test(await txt())]);
+res.push(['no-booking warning at the top', /Online booking/.test(await txt()) && /has no Book button/.test(await txt())]);
 res.push(['next best step is turning booking on', await p.evaluate(() => _siteSteps().filter(x => !x.ok).sort((a, b) => b.w - a.w)[0].t === 'Let clients book from your website')]);
+res.push(['booking switch right on the card', !!(await p.$('[role=alert] button[aria-label="Online booking"], [role=alert] [onclick="_siteBookOn()"]'))]);
+server.book = { how: 'square', bookingOn: true, squareUrl: true };
+await p.click('[role=alert] [onclick="_siteBookOn()"]'); await p.waitForTimeout(2500);
+res.push(['one tap: asks Square for her booking site and saves booking on with it', server.sqAsked === 1 && await p.evaluate(() => bookCfg.on === true && /^https:\/\/book\.squareup\.com\//.test(bookCfg.squareUrl) && JSON.parse(localStorage.getItem('sc_booking_page')).on === true)]);
+res.push(['warning goes once booking is on', !/Online booking/.test(await p.evaluate(() => (document.querySelector('[role=alert]') || {}).textContent || ''))]);
+// Booking on but no times (no hours, no Square page): the card says so with the two ways to fix it.
+server.book = { how: 'none', bookingOn: true, squareUrl: false };
+await p.evaluate(() => { _site.book = { how: 'none', bookingOn: true, squareUrl: false }; renderSitePage(); });
+res.push(['booking on but no times: Set my hours / Use my Square page', /can.t pick a time yet/.test(await txt()) && /Set my hours/.test(await txt()) && /Use my Square page/.test(await txt())]);
 server.book = { how: 'form', bookingOn: true, squareUrl: false };
-await p.evaluate(() => { _site._bkAt = 0; renderSitePage(); }); await p.waitForTimeout(700);
-res.push(['warning goes once booking is on', !/Clients can.t book online/.test(await txt())]);
+await p.evaluate(() => { _site.book = { how: 'form', bookingOn: true, squareUrl: false }; renderSitePage(); });
 // "Set it up for me": one screen of taps fills the page in
 res.push(['a new page offers "Set it up for me"', /Set it up for me/.test(await txt())]);
 await p.click('text=Set it up for me'); await p.waitForTimeout(300);

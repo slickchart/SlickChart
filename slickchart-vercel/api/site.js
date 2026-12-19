@@ -16,7 +16,7 @@ import { connectionStatus } from '../lib/instagram.js';
 import { TEMPLATES } from '../lib/site-templates.js';
 import { SECTION_LABELS } from '../lib/site.js';
 import { siteMenu, bookPath } from '../lib/site-render.js';
-import { getBookingConfig, getHours } from '../lib/booking.js';
+import { getBookingConfig, getHours, squareBookingSite } from '../lib/booking.js';
 import { readBizInfo } from '../lib/biz-info.js';
 
 export const config = { api: { bodyParser: { sizeLimit: '3mb' } } };
@@ -27,6 +27,13 @@ export default async function handler(req, res) {
   const provider = await providerFromReqChecked(req);
   if (!provider) { res.status(401).json({ error: 'Please sign in again.' }); return; }
   try {
+    // Her Square booking site, so "Turn on online booking" on Your website can use it in one tap. Her own
+    // connection only (provider from the verified session); nothing is saved here, the app saves it.
+    if (req.method === 'GET' && String((req.query || {}).squareBooking || '') === '1') {
+      const r = await squareBookingSite(provider).catch(() => ({ connected: false, url: '' }));
+      res.status(200).json({ ok: true, connected: !!r.connected, url: r.url || '' });
+      return;
+    }
     if (req.method === 'GET') {
       const [cfg, photos, slug, ig, menu] = await Promise.all([getSiteConfig(provider), listPhotos(provider), getSlugForProvider(provider), connectionStatus(provider).catch(() => ({ connected: false, available: false })),
         siteMenu(provider, null, true).catch(() => null)]);
