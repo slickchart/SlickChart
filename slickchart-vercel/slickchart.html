@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-18j';
+const APP_BUILD='2026-12-18k';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -33965,6 +33965,7 @@ function _coErr(msg,reconnect){_coActionLock=false;
   // Lines that add up to $0: say which one needs a price, not "add line items" when she already has.
   // Build invoice has no amount box, so "or an amount" pointed at nothing there.
   try{if(msg==='Add line items or an amount first.'&&!_coItems.length&&document.getElementById('bi-client-label'))msg='Add a line item first: tap Add from menu or Add custom line.';}catch(e){}
+  try{if(msg==='Add line items or an amount first.'&&!_coItems.length&&document.getElementById('co-amt'))msg='Type the amount at the top, or tap Add from menu to pick the service.';}catch(e){}
   try{if(msg==='Add line items or an amount first.'){const z=_coItems.filter(it=>it.variationId&&!((+it.price)>0));if(z.length)msg='Type a price for '+z.map(it=>(it.name&&String(it.name).trim())||'the line item').slice(0,3).join(', ')+' in the line items, or remove '+(z.length>1?'them':'it')+' and type the amount at the top.';}}catch(e){}
   if(reconnect==='gone')msg='Square isn\u2019t connected right now. Tap Reconnect Square, sign in, then try again.';try{_alAdd('toast-err',(_alLastNav?_alLastNav+': ':'')+_alScrub(msg));}catch(e){}const el=document.getElementById('co-result');if(!el)return;el.innerHTML='<div style="background:var(--p-red-bg);border:1px solid var(--p-red-line);border-radius:12px;padding:11px 13px;font-size:16px;color:var(--p-red);line-height:1.5;">'+String(msg).replace(/</g,'&lt;')+(reconnect?' <button onclick="_sqConnect()" style="background:none;border:none;color:var(--p-red);text-decoration:underline;font-weight:600;cursor:pointer;font-family:inherit;font-size:16px;">Reconnect Square</button>':'')+'</div>';}
 function _coBusy(t){const el=document.getElementById('co-result');if(el)el.innerHTML='<div style="text-align:center;color:var(--p-mut);font-size:16px;padding:8px;">'+t+'</div>';}
@@ -34900,7 +34901,9 @@ function _coMenuMatch(name,kind){
   return all.find(m=>String(m.name).toLowerCase().trim()===n)||all.find(m=>String(m.name).toLowerCase().startsWith(n+' —'))||null;
 }
 async function _coPrefill(id){
-  const v=_todayVisitFor(id);if(!v.service&&!v.products.length)return;
+  const v=_todayVisitFor(id);
+  // Opened from an appointment: that appointment's treatment, whatever day it is on.
+  let fromAppt=false;try{const fa=_coFromAppt;_coFromAppt=null;if(fa&&fa.cid===id){const t=_realSvc(fa.tx);if(t){v.service=t;fromAppt=true;}}}catch(e){}if(!v.service&&!v.products.length)return;
   try{await _coEnsureMenu();}catch(e){}
   // She may have typed or picked something while the menu loaded: never overwrite it.
   if(!document.getElementById('co-items')||_coItems.length||_coVal('co-amt'))return;
@@ -34910,7 +34913,7 @@ async function _coPrefill(id){
   if(!add.length)return;
   _coItems=add;_coRenderItems();
   const el=document.getElementById('co-prefill-note');
-  if(el)el.innerHTML='<div style="font-size:14px;color:var(--p-mut);line-height:1.5;margin:-4px 0 12px;"><i class="ti ti-sparkles" style="font-size:14px;"></i> Filled in from today’s visit. Remove anything she didn’t take.</div>';
+  if(el)el.innerHTML='<div style="font-size:14px;color:var(--p-mut);line-height:1.5;margin:-4px 0 12px;"><i class="ti ti-sparkles" style="font-size:14px;"></i> '+(fromAppt?'Filled in from the appointment.':'Filled in from today’s visit.')+' Remove anything she didn’t take.</div>';
 }
 
 // Redefined checkout actions: use the line-item subtotal when present, and log every payment to the ledger.
@@ -43147,9 +43150,12 @@ function _closeApptSheet(){var m=document.getElementById('appt-detail');if(m)m.r
 // Check out straight from the appointment (2026-12-18, Jennifer: "Is there a check button that directly links to
 // square check out?"). Opens Take payment for this client: today's service and products fill in from Square's
 // menu, and the money goes to her own connected Square, same as Take payment on the client file.
-function _apptCheckoutBtn(cid){
+// The appointment's own treatment goes with it (2026-12-18: a provider opened Check out on an appointment that
+// was not today, nothing filled in, and "Add line items or an amount first" came back 7 times in a row).
+let _coFromAppt=null;
+function _apptCheckoutBtn(cid,tx){
   if(!cid||!CL[cid])return '';
-  return '<button class="btng" data-appt-checkout="1" style="width:100%;border-radius:12px;margin-top:9px;" onclick="_closeApptSheet();nav(\'checkout\','+_jsStr2(cid)+')"><i class="ti ti-receipt"></i> Check out</button>';
+  return '<button class="btng" data-appt-checkout="1" style="width:100%;border-radius:12px;margin-top:9px;" onclick="_coFromAppt={cid:'+_jsStr2(cid)+',tx:'+_jsStr2(String(tx||''))+'};_closeApptSheet();nav(\'checkout\','+_jsStr2(cid)+')"><i class="ti ti-receipt"></i> Check out</button>';
 }
 function _apptSheetShell(inner){
   _closeApptSheet();
@@ -43176,7 +43182,7 @@ function openApptDetail(source,id){
       +_attWhoHTML()
       +'<button class="btnp" style="border-radius:12px;" onclick="_apptRescheduleSquare('+_jsStr2(id)+')"><i class="ti ti-calendar-event"></i> Save new time</button>'
       +(a.at.getTime()<=Date.now()?'<button class="btng" style="width:100%;border-radius:12px;margin-top:9px;" onclick="_attMarkNoShow('+_jsStr2(cid||'')+','+_jsStr2(id)+','+a.at.getTime()+','+_jsStr2(a.tx||'')+',\'square\')"><i class="ti ti-user-x" style="color:var(--p-red);"></i> Mark as no-show</button>':'')
-      +_apptCheckoutBtn(cid)
+      +_apptCheckoutBtn(cid,a.tx)
       +(cid?'<button class="btng" style="width:100%;border-radius:12px;margin-top:9px;" onclick="_closeApptSheet();nav(\'client\',\''+cid+'\')"><i class="ti ti-user"></i> Open client</button>':'')
       +'<button onclick="_apptCancelSquare('+_jsStr2(id)+')" style="width:100%;margin-top:9px;background:var(--p-red-bg);border:1px solid var(--p-red-line);color:var(--p-red);border-radius:12px;padding:12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-x"></i> Cancel this appointment</button>'
       +'<button onclick="_closeApptSheet()" style="width:100%;margin-top:8px;background:none;border:none;color:var(--p-mut);font-size:16px;cursor:pointer;padding:6px;">Close</button>'
@@ -43193,7 +43199,7 @@ function openApptDetail(source,id){
       +_attApptNoteHTML(cid)
       +(nsDone?'<div style="font-size:16px;color:var(--p-red);margin-bottom:10px;"><i class="ti ti-user-x"></i> Marked as a no-show</div>'
         :'<button class="btng" style="width:100%;border-radius:12px;" onclick="_attMarkNoShow('+_jsStr2(cid||'')+','+_jsStr2(id)+','+a.at.getTime()+','+_jsStr2(a.tx||'')+',\'square\')"><i class="ti ti-user-x" style="color:var(--p-red);"></i> Mark as no-show</button>')
-      +_apptCheckoutBtn(cid)
+      +_apptCheckoutBtn(cid,a.tx)
       +(cid?'<button class="btng" style="width:100%;border-radius:12px;margin-top:9px;" onclick="_closeApptSheet();nav(\'client\',\''+cid+'\')"><i class="ti ti-user"></i> Open client</button>':'')
       +'<button onclick="_closeApptSheet()" style="width:100%;margin-top:8px;background:none;border:none;color:var(--p-mut);font-size:16px;cursor:pointer;padding:6px;">Close</button>'
     );
@@ -43210,7 +43216,7 @@ function openApptDetail(source,id){
       +_attWhoHTML().replace('Who asked to move it','If you change the day or time, who asked')
       +'<button class="btnp" style="border-radius:12px;" onclick="_manualApptSave('+_jsStr2(id)+')"><i class="ti ti-check"></i> Save changes</button>'
       +((function(){var w=_apptWhen(a.date,a.time);return w&&w.getTime()<=Date.now();})()?'<button class="btng" style="width:100%;border-radius:12px;margin-top:9px;" onclick="_attMarkNoShow('+_jsStr2((a.clientId&&CL[a.clientId])?a.clientId:(_matchClientByName(a.client)||''))+','+_jsStr2(id)+','+((_apptWhen(a.date,a.time)||{getTime:function(){return 0;}}).getTime())+','+_jsStr2(a.tx||'')+',\'manual\')"><i class="ti ti-user-x" style="color:var(--p-red);"></i> Mark as no-show</button>':'')
-      +_apptCheckoutBtn((a.clientId&&CL[a.clientId])?a.clientId:_matchClientByName(a.client))
+      +_apptCheckoutBtn((a.clientId&&CL[a.clientId])?a.clientId:_matchClientByName(a.client),a.tx||a.treatment)
       +'<button onclick="_manualApptDelete('+_jsStr2(id)+')" style="width:100%;margin-top:9px;background:var(--p-red-bg);border:1px solid var(--p-red-line);color:var(--p-red);border-radius:12px;padding:12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-calendar-x"></i> Cancel or delete</button>'
       +'<button onclick="_closeApptSheet()" style="width:100%;margin-top:8px;background:none;border:none;color:var(--p-mut);font-size:16px;cursor:pointer;padding:6px;">Close</button>'
     );
