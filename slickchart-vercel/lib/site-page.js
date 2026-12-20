@@ -176,7 +176,12 @@ export function renderSite(o) {
   const logo = brand.logo ? `<img class="logo" src="${esc(brand.logo)}" alt="${esc(name)} logo" height="110">` : '';
   // A count, never an average: these are reviews she chose to show, so a star average would read as
   // a full rating (board: SEO and provider seats). Only once there are enough to help (5+).
-  const chip = reviewsAll.length >= 5 && on('reviews') ? `<a class="chip" href="#reviews">${reviewsAll.length} client reviews</a>` : '';
+  // Her live Google rating (lib/gbp.js): Google's OWN average and count, shown as Google gives them,
+  // never one we compute (Business Profile API policy: "cannot be manipulated or aggregated").
+  const gr = o.gr && on('reviews') ? o.gr : null;
+  const gHas = !!(gr && gr.count > 0 && typeof gr.rating === 'number');
+  const chip = gHas ? `<a class="chip" href="#reviews">★ ${esc(gr.rating.toFixed(1))} · ${esc(String(gr.count))} Google review${gr.count === 1 ? '' : 's'}</a>`
+    : reviewsAll.length >= 5 && on('reviews') ? `<a class="chip" href="#reviews">${reviewsAll.length} client reviews</a>` : '';
   const heroWords = `
       ${heroKind === 'centered' && logo ? `<div class="hlogo">${logo}</div>` : ''}
       <h1>${esc(name)}${where ? `<span class="h1s">${esc(where)}</span>` : ''}</h1>
@@ -234,10 +239,18 @@ export function renderSite(o) {
   const gReview = isGoogleReviewLink(cfg.rr && cfg.rr.link) ? String(cfg.rr.link) : '';
   const gBtn = gReview ? `<p class="center gr"><a class="btn ghost" href="${esc(gReview)}" target="_blank" rel="noopener">Leave a review on Google</a></p>` : '';
   const revCard = r => `<figure class="rev">${r.stars ? `<div class="stars" role="img" aria-label="${r.stars} out of 5 stars"><span aria-hidden="true">${'★'.repeat(r.stars)}${'<span class="off">★</span>'.repeat(5 - r.stars)}</span></div>` : ''}<blockquote>${esc(r.text)}</blockquote>${r.name || r.svc ? `<figcaption>${esc([r.name, r.svc ? r.svc + ' client' : ''].filter(Boolean).join(' · '))}</figcaption>` : ''}</figure>`;
-  if (!reviews.length && gReview) secs.reviews = `<section id="reviews" class="sec center"><h2>Reviews</h2><p>Been in to see me? I would love to hear how it went.</p>${gBtn}</section>`;
-  if (reviews.length) {
-    secs.reviews = `<section id="reviews" class="sec"><h2>Client reviews</h2><div class="revs">${reviews.map(r => `<figure class="rev">${r.stars ? `<div class="stars" role="img" aria-label="${r.stars} out of 5 stars"><span aria-hidden="true">${'★'.repeat(r.stars)}${'<span class="off">★</span>'.repeat(5 - r.stars)}</span></div>` : ''}<blockquote>${esc(r.text)}</blockquote>${r.name || r.svc ? `<figcaption>${esc([r.name, r.svc ? r.svc + ' client' : ''].filter(Boolean).join(' · '))}</figcaption>` : ''}</figure>`).join('')}</div>${gBtn}</section>`;
-  }
+  // Google's reviews first (newest first, in Google's order, good and bad alike: the policy says no
+  // manipulating, and the FTC's review rule says a page must not hide the bad ones), with the reviewer's
+  // name and photo as Google gives them and a link to all of them on Google. Her own added ones follow.
+  const gStars = n => `<div class="stars" role="img" aria-label="${n} out of 5 stars"><span aria-hidden="true">${'★'.repeat(n)}${'<span class="off">★</span>'.repeat(5 - n)}</span></div>`;
+  const gList = gr && Array.isArray(gr.reviews) ? gr.reviews.slice(0, 6) : [];
+  const gCard = r => `<figure class="rev grev">${gStars(r.stars)}<blockquote>${esc(r.text.length > 420 ? r.text.slice(0, 400).replace(/\s+\S*$/, '') + '…' : r.text)}</blockquote><figcaption>${r.photo ? `<img src="${esc(r.photo)}" alt="" width="28" height="28" loading="lazy" referrerpolicy="no-referrer">` : ''}<span>${esc(r.name)}<small> · Google review${r.when ? ' · ' + esc(r.when.slice(0, 7)) : ''}</small></span></figcaption></figure>`;
+  const gAll = gr && /^https:\/\//.test(gr.maps || '') ? `<a class="btn ghost" href="${esc(gr.maps)}" target="_blank" rel="noopener">See all ${gHas ? esc(String(gr.count)) + ' ' : ''}reviews on Google</a>` : '';
+  const gHead = gHas ? `<p class="center gsum"><span class="stars" aria-hidden="true">★</span> <b>${esc(gr.rating.toFixed(1))}</b> out of 5 from ${esc(String(gr.count))} Google review${gr.count === 1 ? '' : 's'}</p>` : '';
+  const gBtns = (gAll || gReview) ? `<p class="center gr">${gAll}${gReview ? `<a class="btn ghost" href="${esc(gReview)}" target="_blank" rel="noopener">Leave a review on Google</a>` : ''}</p>` : '';
+  if (gHas || gList.length || reviews.length) {
+    secs.reviews = `<section id="reviews" class="sec"><h2>${gHas || gList.length ? 'Reviews' : 'Client reviews'}</h2>${gHead}<div class="revs">${gList.map(gCard).join('')}${reviews.map(revCard).join('')}</div>${gBtns || gBtn}</section>`;
+  } else if (gReview) secs.reviews = `<section id="reviews" class="sec center"><h2>Reviews</h2><p>Been in to see me? I would love to hear how it went.</p>${gBtn}</section>`;
   // ── shop (2026-12-17): the products she recommends, from her app's product list ──
   const shop = (o.shop || []).filter(x => x && x.name);
   // Every product can be bought (Ashley 2026-12-18: "they should be fully coordinated with all functions
@@ -468,6 +481,8 @@ p{margin-bottom:12px}
 .rev{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:22px}
 .rev blockquote{font-size:17px;margin:8px 0 10px}
 .rev figcaption{color:var(--mut);font-size:15px}
+.grev figcaption{display:flex;align-items:center;gap:9px}.grev figcaption img{border-radius:50%;flex:0 0 28px}.grev small{font-size:13px}
+.gsum{font-size:17px;margin:-6px 0 18px}.gr .btn{margin:4px}
 .stars{color:var(--acc-tx);letter-spacing:2px}.stars .off{opacity:.25}
 .hgrid{display:grid;gap:28px}
 @media(min-width:760px){.hgrid{grid-template-columns:1fr 1fr}}

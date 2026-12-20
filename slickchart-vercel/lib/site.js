@@ -86,6 +86,20 @@ export async function ensureSiteSchema() {
     media_at timestamptz,
     updated_at timestamptz DEFAULT now()
   )`;
+  // Her Google Business Profile, for her live Google reviews (lib/gbp.js, 2026-12-19).
+  await q`CREATE TABLE IF NOT EXISTS gbp_connections (
+    provider_id text PRIMARY KEY,
+    refresh_enc text,
+    email text,
+    locations_json text,
+    location text,
+    title text,
+    maps_uri text,
+    reviews_json text,
+    reviews_at timestamptz,
+    status text,
+    updated_at timestamptz DEFAULT now()
+  )`;
   _ready = true;
 }
 

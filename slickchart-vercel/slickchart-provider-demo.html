@@ -685,7 +685,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-19b';
+const APP_BUILD='2026-12-19c';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -7511,6 +7511,10 @@ function _handleAuthParams(){
     // "Ending" in the meantime instead of "Active" (which reads as "the cancel didn't take").
     if(p.get('billing')==='canceled'){try{sessionStorage.setItem('sc_just_canceled',String(Date.now()));}catch(e){}setTimeout(()=>{if(typeof proToast==='function')proToast('Your plan is canceled. You keep everything until the end of the time you paid for.',6000);},600);try{const u=new URL(location.href);u.searchParams.delete('billing');history.replaceState({},'',u);}catch(e){}}
     if(p.get('gcal')==='connected'){setTimeout(()=>{if(typeof proToast==='function')proToast('Google Calendar connected \u2713');},500);try{const u=new URL(location.href);u.searchParams.delete('gcal');history.replaceState({},'',u);}catch(e){}}
+    const gbr=p.get('gbp');
+    if(gbr){const rs=p.get('reason');setTimeout(()=>{if(typeof proToast==='function'){if(gbr==='connected')proToast('Google reviews connected \u2713');else proToast(rs==='no_listing'?'That Google account has no business on Google. Sign in with the account that manages your Business Profile.':'Google was not connected'+(rs==='access_denied'?'.':' ('+String(rs||'').slice(0,60)+').'),7000,'error');}
+      try{if(typeof _siteLoad==='function'){_site=null;_siteLoad(true);}if(Cloud&&Cloud.token)nav('site-page');}catch(e){}},700);
+      try{const u=new URL(location.href);u.searchParams.delete('gbp');u.searchParams.delete('reason');history.replaceState({},'',u);}catch(e){}}
     const igr=p.get('ig');
     if(igr){const rs=p.get('reason');setTimeout(()=>{if(typeof proToast==='function'){if(igr==='connected')proToast('Instagram connected \u2713');else proToast('Instagram was not connected'+(rs?' ('+String(rs).slice(0,60)+')':'')+'. It needs a Business or Creator account.',7000,'error');}
       try{if(typeof _siteLoad==='function'){_site=null;_siteLoad(true);}if(Cloud&&Cloud.token)nav('site-page');}catch(e){}},700);
@@ -21128,7 +21132,8 @@ function renderSitePage(){
       ${_siteSvcRows(menuNames).map(r=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--p-line2);"><i class="ti ${r.st==='live'?'ti-circle-check-filled':'ti-file-text'}" style="font-size:20px;color:${r.st==='live'?'var(--p-green)':'var(--p-mut)'};"></i><div style="flex:1;min-width:0;"><div style="font-size:15px;color:var(--p-ink);">${_fileEsc(r.name)}</div><div style="font-size:13px;color:${r.st==='live'?'var(--p-green)':'var(--p-mut)'};">${_fileEsc(r.note)}</div></div><button class="${r.st==='none'?'btng':'btng'}" style="flex:0 0 auto;padding:6px 12px;font-size:14px;" onclick="_siteEditSvc('${_jsAttr(r.name)}')">${r.st==='none'?'Add':'Edit'}</button></div>`).join('')}
       <div style="border-top:1px solid var(--p-line2);padding-top:10px;"><button class="btng" style="padding:7px 12px;font-size:14px;" onclick="_siteAddService()"><i class="ti ti-plus"></i> Missing one? Add a service</button></div>`):''}
 
-    ${h('5. Reviews','Kind words clients sent you, with their OK. First name or initials is best. Showing 5 or more adds a review count at the top.')}
+    ${h('5. Reviews','Your Google reviews, live, plus any kind words clients sent you.')}
+    ${card(_siteGbpCard())}
     ${card(`${(c.reviews||[]).map((r,i)=>`<div style="padding:9px 0;border-bottom:1px solid var(--p-line2);display:flex;gap:10px;"><div style="flex:1;min-width:0;"><div style="color:var(--accent-strong);font-size:14px;">${'★'.repeat(r.stars||0)}</div><div style="font-size:15px;color:var(--p-ink);line-height:1.45;">“${_fileEsc(r.text.length>140?r.text.slice(0,140)+'…':r.text)}”</div><div style="font-size:14px;color:var(--p-mut);">${_fileEsc([r.name||'',r.svc?r.svc+' client':''].filter(Boolean).join(' · '))}</div></div><button onclick="_siteDelReview(${i})" aria-label="Remove review" style="background:none;border:0;color:var(--p-mut);cursor:pointer;font-size:20px;"><i class="ti ti-trash"></i></button></div>`).join('')}
       <button class="btng" style="padding:7px 12px;font-size:14px;margin-top:${(c.reviews||[]).length?10:0}px;" onclick="_siteAddReview()"><i class="ti ti-plus"></i> Add a review</button>`)}
     ${card(_siteRRCard())}
@@ -21159,6 +21164,7 @@ function renderSitePage(){
     <button class="btnp" style="flex:1;border-radius:10px;justify-content:center;min-height:48px;font-size:16px;" onclick="_sitePreview()"><i class="ti ti-eye"></i> ${c.on?'View my website':'Preview my website'}</button>
     ${c.on?`<button class="btng" style="flex:0 0 auto;min-height:48px;" onclick="_shareOrCopy('${full}','${_jsAttr((bizInfo&&bizInfo.name)||'My website')}')" aria-label="Share my website"><i class="ti ti-share"></i></button>`:''}
   </div>`:''}`;
+  _siteGbpWire(S);
 }
 function _siteDefaultHeadline(){const bi=bizInfo||{},tr=_siteTrade(),pl=[bi.city,bi.state].map(x=>String(x||'').trim()).filter(Boolean).join(', ');return tr&&pl?tr+' in '+pl:(tr||pl||'');}
 async function _siteToggle(){
@@ -21714,6 +21720,51 @@ function _siteShopCard(secs){
     ${items.length?`<div style="display:flex;gap:6px;overflow:hidden;margin-bottom:10px;">${items.slice(0,6).map(p=>`<div style="flex:0 0 52px;height:52px;border-radius:8px;background:#fff;border:1px solid var(--p-line);display:flex;align-items:center;justify-content:center;overflow:hidden;">${p.image?`<img src="${_fileEsc(p.image)}" alt="" style="width:100%;height:100%;object-fit:contain;">`:`<span style="font-size:24px;">${_fileEsc(p.icon||'🛍️')}</span>`}</div>`).join('')}</div>`:''}
     <div style="font-size:13px;color:var(--p-mut);line-height:1.45;margin-bottom:10px;">Only products you have switched on, with your store, brand or Amazon link, or marked "in office". Your client discount codes stay in the client app.</div>
     <button class="btng" style="padding:7px 12px;font-size:14px;" onclick="nav('shop')">${items.length?'Edit my products':'Add products'}</button>`;
+}
+// ── Live Google reviews (2026-12-19, lib/gbp.js, api/gbp.js) ─────────────────────────────────────
+// She signs in to Google once; her website then shows Google's own rating, count and newest reviews,
+// refreshed by the server. Nothing here is a synced sc_* key: the connection lives on the server.
+function _siteGbpCard(){
+  const g=(_site&&_site.google)||{};
+  const title='<div style="font-size:16px;font-weight:600;color:var(--p-ink);">Google reviews</div>';
+  if(g.connected&&!g.location&&(g.locations||[]).length){
+    return `${title}<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin:3px 0 10px;">Your Google account has more than one business. Which one is this website for?</div>
+      ${(g.locations||[]).slice(0,20).map(l=>`<button class="btng" data-gbp-loc="${_fileEsc(l.name)}" style="display:block;width:100%;text-align:left;border-radius:8px;padding:10px 12px;margin-bottom:6px;min-height:46px;"><b>${_fileEsc(l.title||'Business')}</b>${l.addr?`<div style="font-size:13px;color:var(--p-mut);">${_fileEsc(l.addr)}</div>`:''}</button>`).join('')}
+      <button class="btng" style="padding:7px 12px;font-size:14px;margin-top:4px;" onclick="_siteGbpDisconnect()">Disconnect</button>`;
+  }
+  if(g.connected){
+    const nums=typeof g.rating==='number'&&g.count?`★ ${g.rating.toFixed(1)} from ${g.count} Google review${g.count===1?'':'s'}. `:'';
+    const many=(g.locations||[]).length>1;
+    return `<div style="display:flex;align-items:center;gap:10px;"><i class="ti ti-circle-check-filled" style="font-size:22px;color:var(--p-green);"></i><div style="flex:1;min-width:0;">${title}
+      <div style="font-size:14px;color:var(--p-mut);line-height:1.45;margin-top:2px;">Connected to ${_fileEsc(g.title||'your Google listing')}. ${nums}Your newest reviews show on your website and update on their own.</div></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">${many?'<button class="btng" style="padding:7px 12px;font-size:14px;" onclick="_siteGbpChange()">Change business</button>':''}<button class="btng" style="padding:7px 12px;font-size:14px;" onclick="_siteGbpDisconnect()">Disconnect</button></div>`;
+  }
+  if(g.expired)return `${title}<div style="font-size:15px;color:var(--p-red);line-height:1.5;margin:3px 0 10px;">Google stopped sharing your reviews. Connect again to show them.</div><button class="btnp" style="width:100%;border-radius:8px;justify-content:center;" onclick="_siteGbpConnect()"><i class="ti ti-brand-google"></i> Connect Google again</button>`;
+  if(g.available)return `${title}<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin:3px 0 10px;">Show your real Google rating and newest reviews on your website. They update on their own. Sign in with the Google account that manages your business on Google.</div><button class="btnp" style="width:100%;border-radius:8px;justify-content:center;" onclick="_siteGbpConnect()"><i class="ti ti-brand-google"></i> Connect Google reviews</button>`;
+  return `${title}<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-top:3px;">Showing your live Google reviews is coming soon.</div>`;
+}
+function _siteGbpWire(root){(root||document).querySelectorAll('[data-gbp-loc]').forEach(b=>b.onclick=()=>_siteGbpPick(b.dataset.gbpLoc));}
+async function _siteGbpConnect(){
+  const tok=_siteTokNow();if(!tok){proToast('Please log in first');return;}
+  try{const B=_nativeBrowser();
+    const r=await fetch('/api/gbp'+(B?'?app=1':''),{method:'POST',headers:{'Authorization':'Bearer '+tok}});
+    const j=await r.json();if(!r.ok||!j.url){proToast((j&&j.error)||'Could not start Google connect',5000,'error');return;}
+    if(B){await B.open({url:j.url,presentationStyle:'popover'});return;}
+    location.href=j.url;
+  }catch(e){proToast('Could not reach Google',5000,'error');}
+}
+async function _siteGbpPick(name){
+  try{const r=await fetch('/api/gbp',{method:'POST',headers:{'Authorization':'Bearer '+_siteTokNow(),'Content-Type':'application/json'},body:JSON.stringify({location:name})});
+    const j=await r.json().catch(()=>({}));if(!r.ok){proToast((j&&j.error)||'Could not choose that business',5000,'error');return;}
+    const g=_site.google||{};const l=(g.locations||[]).find(x=>x.name===name)||{};g.location=name;g.title=l.title||'';g.rating=null;g.count=null;renderSitePage();proToast('Google reviews connected ✓');
+    _siteGbpRefresh();
+  }catch(e){proToast('Could not choose that business',5000,'error');}
+}
+function _siteGbpChange(){const g=_site.google||{};g.location='';renderSitePage();}
+async function _siteGbpRefresh(){try{const r=await fetch('/api/gbp',{headers:{'Authorization':'Bearer '+_siteTokNow()}});if(r.ok&&_site){_site.google=await r.json();renderSitePage();}}catch(e){}}
+async function _siteGbpDisconnect(){
+  try{await fetch('/api/gbp',{method:'DELETE',headers:{'Authorization':'Bearer '+_siteTokNow()}});}catch(e){}
+  if(_site)_site.google={connected:false,available:true};renderSitePage();proToast('Google reviews disconnected');
 }
 async function _siteIgConnect(){
   const tok=_siteTokNow();if(!tok){proToast('Please log in first');return;}

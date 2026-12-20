@@ -8,6 +8,7 @@
 import { sql, dbEnabled, ensureProvidersTable } from '../lib/db.js';
 import { verifyToken, isSessionValid } from '../lib/auth.js';
 import { disconnect } from '../lib/square.js';
+import { disconnect as gbpDisconnect } from '../lib/gbp.js';
 
 // Best-effort: cancel the provider's Stripe subscription so billing stops with the account.
 async function cancelStripe(subId) {
@@ -89,6 +90,8 @@ export default async function handler(req, res) {
     await del(() => q`DELETE FROM provider_sites WHERE provider_id = ${providerId}`);
     await del(() => q`DELETE FROM site_photos WHERE provider_id = ${providerId}`);
     await del(() => q`DELETE FROM instagram_connections WHERE provider_id = ${providerId}`);
+    // Her Google Business Profile connection (2026-12-19, lib/gbp.js): revoke at Google, then delete.
+    await del(() => gbpDisconnect(providerId));
     if (email) {
       await del(() => q`DELETE FROM subscriptions WHERE email = ${email}`);
       await del(() => q`DELETE FROM login_attempts WHERE email = ${email} OR email = ${'reset:' + email}`);

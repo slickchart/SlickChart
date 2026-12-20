@@ -13,6 +13,7 @@ import { providerFromReqChecked } from '../lib/square.js';
 import { getSlugForProvider } from '../lib/consult.js';
 import { getSiteConfig, saveSiteConfig, listPhotos, addPhoto, deletePhoto, previewKey } from '../lib/site.js';
 import { connectionStatus } from '../lib/instagram.js';
+import { connectionStatus as gbpStatus } from '../lib/gbp.js';
 import { TEMPLATES } from '../lib/site-templates.js';
 import { SECTION_LABELS } from '../lib/site.js';
 import { siteMenu, bookPath } from '../lib/site-render.js';
@@ -35,8 +36,8 @@ export default async function handler(req, res) {
       return;
     }
     if (req.method === 'GET') {
-      const [cfg, photos, slug, ig, menu] = await Promise.all([getSiteConfig(provider), listPhotos(provider), getSlugForProvider(provider), connectionStatus(provider).catch(() => ({ connected: false, available: false })),
-        siteMenu(provider, null, true).catch(() => null)]);
+      const [cfg, photos, slug, ig, menu, gbp] = await Promise.all([getSiteConfig(provider), listPhotos(provider), getSlugForProvider(provider), connectionStatus(provider).catch(() => ({ connected: false, available: false })),
+        siteMenu(provider, null, true).catch(() => null), gbpStatus(provider).catch(() => ({ connected: false, available: false }))]);
       // The services her page actually shows (Square's catalog when connected, else her app's menu), so the
       // editor lists the same ones and never the app's starter menu (Ashley 2026-12-18). null = could not read.
       const svcMenu = Array.isArray(menu) ? { from: menu.from || '', items: menu.slice(0, 60).map(m => ({ name: m.name, mins: m.mins || 0 })) } : null;
@@ -44,7 +45,7 @@ export default async function handler(req, res) {
       // at the top when there is no way at all (Ashley 2026-12-18: her page had no Book button).
       let book = null;
       try { const [bc, hrs, biz] = await Promise.all([getBookingConfig(provider), getHours(provider).catch(() => null), readBizInfo(provider, getKVValue).catch(() => ({}))]); book = { how: bookPath(slug || 'x', bc, hrs, cfg, biz).how, bookingOn: !!bc.on, squareUrl: !!bc.squareUrl }; } catch (e) { book = null; }
-      res.status(200).json({ ok: true, cfg, photos, slug, previewKey: previewKey(provider, 6 * 3600), instagram: ig, templates: TEMPLATES, sectionLabels: SECTION_LABELS, menu: svcMenu, book });
+      res.status(200).json({ ok: true, cfg, photos, slug, previewKey: previewKey(provider, 6 * 3600), instagram: ig, google: gbp, templates: TEMPLATES, sectionLabels: SECTION_LABELS, menu: svcMenu, book });
       return;
     }
     if (req.method === 'PUT') {

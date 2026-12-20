@@ -84,6 +84,28 @@ Test: scratchpad/test-sweep-1217-readability.mjs (light + dark, both engines).
 Note for test runs here: with PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-webkit, symlink chromium-1243 and
 chromium_headless_shell-1243 into it so tests with no executablePath still launch.
 
+## 2026-12-19: Live Google reviews on Your website (build 2026-12-19c)
+
+Ashley asked for providers' real Google reviews on their websites with a live connection, and NOT the
+paid Places lookup. Google approved Business Profile API access for Cloud project 283933102868
+(slickchart-2097d, her gmail; case 4-8187000042100) on 2026-12-19. The three APIs (Account Management,
+Business Information, My Business v4) are enabled there.
+
+- `lib/gbp.js`, `api/gbp.js`, `api/gbp-callback.js`, table `gbp_connections` (lib/site.js). OAuth scope
+  business.manage only, offline, refresh token encrypted. Needs `GBP_CLIENT_ID` and `GBP_CLIENT_SECRET`
+  in Vercel; without them the card says "coming soon". The OAuth client MUST be in project 283933102868.
+- Policy (developers.google.com/my-business/content/policies): copy kept 6h, never shown older than 12h
+  (Google allows 30 days); Google's own averageRating/totalReviewCount; newest reviews in Google's order,
+  low stars included (also the FTC review rule); reviewer name/photo kept; "See all N reviews on Google".
+  No AggregateRating schema (self-serving reviews).
+- She can only pick a listing from the list HER token returned. Disconnect and account delete revoke at
+  Google. A revoked permission marks the row expired and the editor asks to connect again.
+- Tests: `scratchpad/gbp/test-gbp.mjs` (page + lib with fake Google/DB, 27), `test-gbp-app.mjs` (editor,
+  390/1280, Chromium + WebKit, 11).
+- Still to do outside the code: OAuth consent screen + web client in that project; business.manage is a
+  SENSITIVE scope, so Google's app verification is needed before it works for everyone without the
+  "unverified app" warning (100-user cap until then).
+
 ## 2026-12-18: Your website = bookings and sales first (build 2026-12-18h)
 Ashley's observations (her own account, Safari on her Mac): her website preview showed products with
 prices but nothing to tap ("Available at your visit") and NO way to book. Read on her real account: 0

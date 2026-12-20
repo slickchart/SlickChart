@@ -882,9 +882,11 @@ saved anywhere", not "does this always call that".
 | `_siteAddReview` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteAddReview` | `/api/site` | via `_siteSave` |
 | `_siteAddReviewSvc` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteAddReviewSvc` | `/api/gbp` | via `_siteGbpDisconnect` |
 | `_siteAddReviewSvc` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteAddReviewSvc` | `/api/site` | via `_siteSave` |
 | `_siteAddService` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteAddService` | `/api/gbp` | via `_siteGbpDisconnect` |
 | `_siteAddService` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteAddService` | `/api/site` | via `renderSitePage` |
 | `_siteBookOn` | `/api/consult-requests` | via `_loadConsultRequests` |
@@ -917,39 +919,53 @@ saved anywhere", not "does this always call that".
 | `_siteEditPolicyBuilder` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteEditPolicyBuilder` | `/api/site` | via `_siteSave` |
 | `_siteEditRR` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteEditRR` | `/api/gbp` | via `_siteGbpDisconnect` |
 | `_siteEditRR` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteEditRR` | `/api/site` | via `_siteSave` |
-| `_siteEditSvc` | `/api/consult-requests` | via `_loadConsultRequests` |
-| `_siteEditSvc` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_siteEditSvc` | `/api/instagram` | via `_siteIgDisconnect` |
-| `_siteEditSvc` | `/api/site` | via `_siteSave` |
-| `_siteEditSvc` | `/api/square/connection` | via `_bookCheckSquare` |
-| `_siteFromClients` | `/api/consult-requests` | via `_loadConsultRequests` |
-| `_siteFromClients` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_siteFromClients` | `/api/instagram` | via `_siteIgDisconnect` |
-| `_siteFromClients` | `/api/site` | via `draw` |
-| `_siteFromClients` | `/api/square/connection` | via `_bookCheckSquare` |
+| `_siteGbpCard` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteGbpCard` | `/api/gbp` | via `_siteGbpDisconnect` |
+| `_siteGbpCard` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_siteGbpCard` | `/api/site` | via `renderSitePage` |
+| `_siteGbpChange` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteGbpChange` | `/api/gbp` | via `_siteGbpDisconnect` |
+| `_siteGbpChange` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_siteGbpChange` | `/api/site` | via `renderSitePage` |
+| `_siteGbpConnect` | `/api/gbp` | direct |
+| `_siteGbpDisconnect` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteGbpDisconnect` | `/api/gbp` | direct |
+| `_siteGbpDisconnect` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_siteGbpDisconnect` | `/api/site` | via `renderSitePage` |
+| `_siteGbpPick` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteGbpPick` | `/api/gbp` | direct |
+| `_siteGbpPick` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_siteGbpPick` | `/api/site` | via `renderSitePage` |
+| `_siteGbpRefresh` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteGbpRefresh` | `/api/gbp` | direct |
+| `_siteGbpRefresh` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_siteGbpRefresh` | `/api/site` | via `renderSitePage` |
+| `_siteGbpWire` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteGbpWire` | `/api/gbp` | via `_siteGbpPick` |
+| `_siteGbpWire` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_siteGbpWire` | `/api/site` | via `renderSitePage` |
 | `_siteGoogleGuide` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `_siteGoogleGuide` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteGoogleGuide` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_siteIgConnect` | `/api/instagram` | direct |
 | `_siteIgDisconnect` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteIgDisconnect` | `/api/gbp` | via `_siteGbpDisconnect` |
 | `_siteIgDisconnect` | `/api/instagram` | direct |
 | `_siteIgDisconnect` | `/api/site` | via `renderSitePage` |
 | `_siteLoad` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteLoad` | `/api/gbp` | via `_siteGbpDisconnect` |
 | `_siteLoad` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteLoad` | `/api/site` | direct |
 | `_sitePfMove` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_sitePfMove` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_sitePfMove` | `/api/site` | via `_siteSave` |
 | `_sitePfRemove` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_sitePfRemove` | `/api/gbp` | via `_siteGbpDisconnect` |
 | `_sitePfRemove` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_sitePfRemove` | `/api/site` | direct |
-| `_sitePickPhotos` | `/api/consult-requests` | via `_loadConsultRequests` |
-| `_sitePickPhotos` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_sitePickPhotos` | `/api/instagram` | via `_siteIgDisconnect` |
-| `_sitePickPhotos` | `/api/site` | via `_siteUpload` |
-| `_sitePickPhotos` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_sitePreview` | `/api/consult-requests` | via `_loadConsultRequests` |
 | `_sitePreview` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_sitePreview` | `/api/site` | via `_siteSave` |
@@ -958,9 +974,11 @@ saved anywhere", not "does this always call that".
 | `_siteRRCard` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteRRCard` | `/api/site` | via `_siteSave` |
 | `_siteRRToggle` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteRRToggle` | `/api/gbp` | via `_siteGbpDisconnect` |
 | `_siteRRToggle` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteRRToggle` | `/api/site` | via `_siteSave` |
 | `_siteRecheckBook` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteRecheckBook` | `/api/gbp` | via `_siteGbpDisconnect` |
 | `_siteRecheckBook` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteRecheckBook` | `/api/site` | direct |
 | `_siteSave` | `/api/site` | direct |
@@ -973,16 +991,13 @@ saved anywhere", not "does this always call that".
 | `_siteSecToggle` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteSecToggle` | `/api/site` | via `_siteSave` |
 | `_siteSet` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteSet` | `/api/gbp` | via `_siteGbpDisconnect` |
 | `_siteSet` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteSet` | `/api/site` | via `_siteSave` |
 | `_siteSetLook` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteSetLook` | `/api/gbp` | via `_siteGbpDisconnect` |
 | `_siteSetLook` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteSetLook` | `/api/site` | via `_siteSave` |
-| `_siteSetup` | `/api/consult-requests` | via `_loadConsultRequests` |
-| `_siteSetup` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_siteSetup` | `/api/instagram` | via `_siteIgDisconnect` |
-| `_siteSetup` | `/api/site` | via `renderSitePage` |
-| `_siteSetup` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_siteShopCard` | `/api/site` | via `_siteSave` |
 | `_siteStarterAbout` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteStarterAbout` | `/api/instagram` | via `_siteIgDisconnect` |
@@ -990,11 +1005,6 @@ saved anywhere", not "does this always call that".
 | `_siteSteps` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteSteps` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteSteps` | `/api/site` | via `_siteBookOn` |
-| `_siteToggle` | `/api/consult-requests` | via `_loadConsultRequests` |
-| `_siteToggle` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_siteToggle` | `/api/instagram` | via `_siteIgDisconnect` |
-| `_siteToggle` | `/api/site` | via `renderSitePage` |
-| `_siteToggle` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_siteTogglePopular` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteTogglePopular` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteTogglePopular` | `/api/site` | via `_siteSave` |
@@ -1224,6 +1234,7 @@ saved anywhere", not "does this always call that".
 | `doSetupAccount` | `/api/client-code` | via `_clientSendCode` |
 | `doSignup` | `/api/app-launch` | via `_alSend` |
 | `draw` | `/api/consult-slug` | via `_setConsultSlug` |
+| `draw` | `/api/gbp` | via `_siteGbpDisconnect` |
 | `draw` | `/api/instagram` | via `_siteIgDisconnect` |
 | `draw` | `/api/site` | direct |
 | `editHomecareItem` | `/api/consult-slug` | via `_setConsultSlug` |
@@ -1620,6 +1631,8 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 | `/api/device-report` | POST | **public** | POST /api/device-report — provider-authed. The app sends a small health report about the device it is |
 | `/api/feedback` | GET, POST | founder, provider session | POST /api/feedback  { message, rating?, kind?, timeSaved? }  → logs a provider's beta feedback |
 | `/api/free-signup` | POST | **public** | POST /api/free-signup  { email }  → join the free starter list and get the link emailed now. |
+| `/api/gbp-callback` | — | provider session | GET /api/gbp-callback?code=...&state=... — Google sends her back here after she says yes. |
+| `/api/gbp` | GET, POST, DELETE | provider session | connect her Google Business Profile so her real Google reviews show on her website |
 | `/api/google-cal-callback` | — | provider session | GET /api/google-cal-callback?code=…&state=… |
 | `/api/google-cal` | GET, PATCH, POST, DELETE | provider session | GET    /api/google-cal            → { connected, configured, lastOk, needsReconnect, authUrl } |
 | `/api/guide-file` | PUT, POST, DELETE, GET | provider session, client link token | storage for provider-uploaded guide files (PDFs, images, docs). |
@@ -1686,7 +1699,7 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 
 ## Server tables
 
-`announcement_emails`, `announcements`, `app_launch_logs`, `auth_tokens`, `beta_events`, `booking_alert_log`, `booking_blind`, `build_purchases`, `cancel_confirmations`, `cancel_feedback`, `client_events`, `client_login_codes`, `client_prefs`, `client_tombstones`, `clients`, `consult_requests`, `course_versions`, `cron_runs`, `device_reports`, `feedback`, `files`, `founder_accounts`, `founder_settings`, `free_signups`, `google_accounts`, `google_connections`, `instagram_connections`, `kv`, `kv_history`, `login_attempts`, `membership_billing_reports`, `membership_charges`, `native_push_log`, `notify_log`, `nurture_optout`, `nurture_sends`, `outbound_blocked`, `provider_blast_emails`, `provider_push_subscriptions`, `provider_sites`, `providers`, `push_subscriptions`, `referral_codes`, `referral_promos`, `referral_shares`, `referrals`, `reminder_log`, `review_optouts`, `sessions`, `signup_help_sent`, `signup_problems`, `signup_sources`, `site_photos`, `square_booking_seen`, `square_connections`, `square_create_log`, `square_webhook_seen`, `subscription_pauses`, `subscriptions`, `sync_requests`, `trial_outcomes`, `waitlist`.
+`announcement_emails`, `announcements`, `app_launch_logs`, `auth_tokens`, `beta_events`, `booking_alert_log`, `booking_blind`, `build_purchases`, `cancel_confirmations`, `cancel_feedback`, `client_events`, `client_login_codes`, `client_prefs`, `client_tombstones`, `clients`, `consult_requests`, `course_versions`, `cron_runs`, `device_reports`, `feedback`, `files`, `founder_accounts`, `founder_settings`, `free_signups`, `gbp_connections`, `google_accounts`, `google_connections`, `instagram_connections`, `kv`, `kv_history`, `login_attempts`, `membership_billing_reports`, `membership_charges`, `native_push_log`, `notify_log`, `nurture_optout`, `nurture_sends`, `outbound_blocked`, `provider_blast_emails`, `provider_push_subscriptions`, `provider_sites`, `providers`, `push_subscriptions`, `referral_codes`, `referral_promos`, `referral_shares`, `referrals`, `reminder_log`, `review_optouts`, `sessions`, `signup_help_sent`, `signup_problems`, `signup_sources`, `site_photos`, `square_booking_seen`, `square_connections`, `square_create_log`, `square_webhook_seen`, `subscription_pauses`, `subscriptions`, `sync_requests`, `trial_outcomes`, `waitlist`.
 
 Anything in these survives a lost or wiped device. Anything only in localStorage or IndexedDB
 does not.
