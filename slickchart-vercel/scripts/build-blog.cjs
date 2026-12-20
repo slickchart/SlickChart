@@ -34,7 +34,10 @@ const BLOGS = [{
   indexLede: 'Practical guides for solo estheticians: charting, client care, and the unglamorous business bits that keep a one-person treatment room running.',
   blogName: 'The SlickChart Blog',
   blogDesc: 'Practical guides for solo estheticians on charting, client care, and running the business side.',
-  ctaText: 'SlickChart is the charting and client app built for solo estheticians: notes, photos, forms and payments in one place.',
+  // Content board 2026-12-18: the end box says what she gets, and the trial length matches checkout.
+  ctaText: 'Your notes, photos and signed forms in one place, on your phone. 14 days free.',
+  // A visible byline linking /about (content board, trust seat).
+  byline: 'By <a href="/about">Ashley Watson</a>, licensed esthetician',
   ctaHref: '/try', ctaLabel: 'Try SlickChart free',
   headerCta: { href: '/slickchart', label: 'Open the app' },
   banner: true,
@@ -261,7 +264,7 @@ for (const B of BLOGS) {
 <a class="back" href="${B.base}">&larr; All posts</a>
 <article>
 <h1>${esc(p.meta.h1)}</h1>
-<p class="meta">${esc(pretty(p.meta.date))} &middot; ${esc(readTime(p.body))}</p>
+<p class="meta">${esc(pretty(p.meta.date))} &middot; ${esc(readTime(p.body))}${B.byline ? ' &middot; ' + B.byline : ''}</p>
 ${p.html}
 </article>
 ${(hub => hub ? `<div class="endcta">
