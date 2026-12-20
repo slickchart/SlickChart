@@ -35,7 +35,8 @@ const REVIEWS_MAX_AGE_MS = 12 * 3600 * 1000;      // never show a copy older tha
 
 export function gbpConfig() {
   return {
-    clientId: process.env.GBP_CLIENT_ID || '',
+    // The client id is not a secret (it is in every sign-in address); only the secret is set in Vercel.
+    clientId: process.env.GBP_CLIENT_ID || '283933102868-83keg2lh9bh61pap6n9ujdboob0l08tb.apps.googleusercontent.com',
     clientSecret: process.env.GBP_CLIENT_SECRET || '',
   };
 }
