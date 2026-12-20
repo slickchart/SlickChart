@@ -49,6 +49,8 @@ const sqBody = { none: [200, { oauth: false, connected: false }], expired: [200,
 await page.route('**/api/**', r => { const u = r.request().url(); const m = r.request().method();
   if (u.includes('cloud-status')) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"enabled":true}' });
   if (u.includes('/api/store') && m === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: seed }) });
+  // GET /api/site always answers with cfg (api/site.js); the generic stub below has none, which made "Make your website" throw in this sweep only.
+  if (/\/api\/site(\?|$)/.test(u) && m === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, cfg: {}, photos: [], slug: 'frances-skin', previewKey: 'k', instagram: { connected: false, available: false }, templates: [], sectionLabels: {} }) });
   if (u.includes('/api/square/connection') || u.includes('/api/square/token-status')) return r.fulfill({ status: sqBody[0], contentType: 'application/json', body: JSON.stringify(sqBody[1]) });
   if (u.includes('/api/square/')) {
     if (SQ === 'offline') return r.abort('internetdisconnected');
