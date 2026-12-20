@@ -22,7 +22,7 @@ template trip, and old Now 3 (internal links) moved to the top of Next.
    (content only: blog-src and the built blog pages). Metric: trial checkouts whose first page is a
    blog post or forms hub (Stripe `client_reference_id`). Today: 0 since 2026-11-22.
 
-2. **[2026-12-18: em dashes fixed in the 7 posts and free.html, PMU line fixed (all live); template `&mdash;` fix on the preview, to release once CI is green. Left: end box wording and byline.] Fix live rule breaks.** Em dashes: `scripts/build-blog.cjs:34,:37` (the `&mdash;` in the index
+2. **[2026-12-18: em dashes fixed in the 7 posts and free.html, PMU line fixed (all live); template `&mdash;` fix on the preview, to release once CI is green. 2026-12-20: end box wording and byline on release, live overnight. Now 2 done.] Fix live rule breaks.** Em dashes: `scripts/build-blog.cjs:34,:37` (the `&mdash;` in the index
    lede and end box, on all 89 /blog pages), 61 lines in 7 posts (six-figure-esthetician-math 14,
    esthetician-client-charting 13, solo-esthetician-rebooking 10, choosing-an-esthetician-app 9,
    square-appointments-client-charting 7, best-software-solo-esthetician 5,
