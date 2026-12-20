@@ -84,6 +84,22 @@ Test: scratchpad/test-sweep-1217-readability.mjs (light + dark, both engines).
 Note for test runs here: with PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-webkit, symlink chromium-1243 and
 chromium_headless_shell-1243 into it so tests with no executablePath still launch.
 
+## 2026-12-20: logo upload did nothing on iPhone (build 2026-12-20b)
+
+**What she observed (Jaimie, Top Notch Beauty, Feedback Inbox #40, iPhone app, build 2026-12-19c):** she has
+been trying to upload her logo "for a few weeks", tried several file types, and after she picks the photo
+"it doesn't show at all in the upload area" and does not save. Her app log shows Branding opened at
+21:28 UTC, then she skipped the logo setup step at 21:32.
+
+**Cause:** `_pickLogo` (and `_pickImages`, `_cancelAddShot`, `_pickGuideFile`) made a file input with
+createElement and clicked it without putting it in the page. iPhone WebKit can drop such an input while the
+photo sheet is open, so `change` never fires. The website photo picker already did it the right way.
+**Fix:** `_clickFileInput(inp)` puts the input in the page, hidden, and removes it once it answers. All four
+pickers now use it. The logo picker also takes `image/*` now, not just four types.
+Test: `scratchpad/test-logo-picker-in-page.mjs` (Chromium + WebKit, 390 and 1280 wide).
+Unproven: I could not reproduce the iPhone app itself here. If she still can't upload after 20b, read her
+launch log for the Branding screen first.
+
 ## 2026-12-19: Live Google reviews on Your website (build 2026-12-19c)
 
 Ashley asked for providers' real Google reviews on their websites with a live connection, and NOT the

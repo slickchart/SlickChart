@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-20a';
+const APP_BUILD='2026-12-20b';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -41609,6 +41609,15 @@ function addConfirmedAppt(b){
   }catch(e){}
   try{_rebuildCalendarFeed();}catch(e){}
 }
+// A file picker made with createElement and never put in the page can be thrown away by iPhone
+// Safari (and the app's iPhone web view) while the photo sheet is open, so its change never fires and
+// the picked picture goes nowhere (2026-12-20: Jaimie, iPhone app, logo "doesn't show at all in the
+// upload area" after picking it, for weeks). Put it in the page, hidden, and take it out once it answers.
+function _clickFileInput(inp){
+  try{inp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';document.body.appendChild(inp);
+    inp.addEventListener('change',function(){setTimeout(function(){try{inp.remove();}catch(e){}},0);},{once:true});}catch(e){}
+  inp.click();
+}
 // ── Image helpers (downscale uploads to a shareable data URL, or accept a link) ──
 function _pickImages(cb){
   const inp=document.createElement('input');
@@ -41618,7 +41627,7 @@ function _pickImages(cb){
     const out=[];let done=0;
     files.forEach((f,idx)=>_downscaleImg(f,src=>{out[idx]=src;if(++done===files.length)cb(out.filter(Boolean));}));
   };
-  inp.click();
+  _clickFileInput(inp);
 }
 // Logos need their real format preserved (PNG/SVG transparency), unlike photos
 // which are fine getting flattened to JPEG, so this resizes down to a sane
@@ -41627,7 +41636,7 @@ function _pickImages(cb){
 // fail to save at all.
 function _pickLogo(cb){
   const inp=document.createElement('input');
-  inp.type='file';inp.accept='image/png,image/svg+xml,image/jpeg,image/webp';
+  inp.type='file';inp.accept='image/*';
   inp.onchange=()=>{
     const f=(inp.files||[])[0];if(!f)return;
     if(f.size>8*1024*1024){proToast('Please choose an image under 8MB');return;}
@@ -41661,7 +41670,7 @@ function _pickLogo(cb){
     r.onerror=()=>proToast('Could not read that file');
     r.readAsDataURL(f);
   };
-  inp.click();
+  _clickFileInput(inp);
 }
 function _downscaleImg(file,cb,max=900){
   // Bake the photo's EXIF orientation into the pixels via createImageBitmap so re-encoded
@@ -45043,7 +45052,7 @@ function _cancelAddShot(){
       _downscaleImg(f,function(d){if(_cancelShots.length>=3||!d||d.indexOf('data:image/jpeg')!==0)return;_cancelShots.push(d);_cancelDrawShots();},1400);
     });
   };
-  inp.click();
+  _clickFileInput(inp);
 }
 function _cancelDrawShots(){
   const box=document.getElementById('cancel-shots');if(!box)return;
@@ -45894,7 +45903,7 @@ function _pickGuideFile(){
       r.readAsDataURL(f);
     });
   };
-  inp.click();
+  _clickFileInput(inp);
 }
 function _removeGuideFile(i){
   const f=(_guideFileDrafts||[])[i];
