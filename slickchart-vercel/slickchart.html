@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-19c';
+const APP_BUILD='2026-12-20a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -34017,6 +34017,11 @@ function _coErr(msg,reconnect){_coActionLock=false;
   // Lines that add up to $0: say which one needs a price, not "add line items" when she already has.
   // Build invoice has no amount box, so "or an amount" pointed at nothing there.
   try{if(msg==='Add line items or an amount first.'&&!_coItems.length&&document.getElementById('bi-client-label'))msg='Add a line item first: tap Add from menu or Add custom line.';}catch(e){}
+  // Build invoice: "Pick a client first." sat under the line items while the Client box was at the top,
+  // off screen on a phone; a provider tapped Send twice and left (2026-12-20). Open the picker for her.
+  let _pickNow=false;
+  try{if(msg==='Pick a client first.'&&document.getElementById('bi-client-label')){if(Object.keys(CL||{}).length)_pickNow=true;else msg='You have no clients yet. Add one on the Clients tab, then build the invoice.';}}catch(e){}
+  if(_pickNow)setTimeout(()=>{try{if(document.getElementById('bi-client-label')&&!document.getElementById('bi-client-sheet'))_biClientPick();}catch(e){}},300);
   try{if(msg==='Add line items or an amount first.'&&!_coItems.length&&document.getElementById('co-amt'))msg='Type the amount at the top, or tap Add from menu to pick the service.';}catch(e){}
   try{if(msg==='Add line items or an amount first.'){const z=_coItems.filter(it=>it.variationId&&!((+it.price)>0));if(z.length)msg='Type a price for '+z.map(it=>(it.name&&String(it.name).trim())||'the line item').slice(0,3).join(', ')+' in the line items, or remove '+(z.length>1?'them':'it')+' and type the amount at the top.';}}catch(e){}
   if(reconnect==='gone')msg='Square isn\u2019t connected right now. Tap Reconnect Square, sign in, then try again.';try{_alAdd('toast-err',(_alLastNav?_alLastNav+': ':'')+_alScrub(msg));}catch(e){}const el=document.getElementById('co-result');if(!el)return;el.innerHTML='<div style="background:var(--p-red-bg);border:1px solid var(--p-red-line);border-radius:12px;padding:11px 13px;font-size:16px;color:var(--p-red);line-height:1.5;">'+String(msg).replace(/</g,'&lt;')+(reconnect?' <button onclick="_sqConnect()" style="background:none;border:none;color:var(--p-red);text-decoration:underline;font-weight:600;cursor:pointer;font-family:inherit;font-size:16px;">Reconnect Square</button>':'')+'</div>';}
@@ -36741,7 +36746,7 @@ function _biClientFilter(q){
   const entries=Object.entries(CL).filter(([cid])=>_hit.has(cid));
   el.innerHTML=entries.length?entries.map(([cid,c])=>`<div onclick="_biClientSet('${cid}')" style="display:flex;align-items:center;gap:10px;padding:11px 6px;border-bottom:1px solid var(--p-line-ctl);cursor:pointer;"><span style="font-size:16px;color:var(--p-ink);">${String(c.name||'').replace(/</g,'&lt;')}</span>${c.email?`<span style="font-size:14px;color:var(--p-mut);margin-left:auto;">${String(c.email).replace(/</g,'&lt;')}</span>`:''}</div>`).join(''):'<div style="color:var(--p-mut);font-size:16px;padding:16px;text-align:center;">No clients match.</div>';
 }
-function _biClientSet(cid){_biClient=cid;const lb=document.getElementById('bi-client-label');if(lb&&CL[cid])lb.textContent=CL[cid].name;const sh=document.getElementById('bi-client-sheet');if(sh)sh.remove();}
+function _biClientSet(cid){_biClient=cid;try{const r=document.getElementById('co-result');if(r&&/Pick a client first/.test(r.textContent||''))r.innerHTML='';}catch(e){}const lb=document.getElementById('bi-client-label');if(lb&&CL[cid])lb.textContent=CL[cid].name;const sh=document.getElementById('bi-client-sheet');if(sh)sh.remove();}
 
 async function _biSend(){
   const el=document.getElementById('bi-client');const cid=_biClient||(el&&el.value)||'';const c=CL[cid];
