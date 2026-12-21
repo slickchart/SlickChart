@@ -125,7 +125,7 @@ const btnText=p=>p.evaluate(()=>[...document.querySelectorAll('#S button, button
   await page.close(); }
 { const {page}=await open();
   const r=await page.evaluate(async()=>{__ttp.calls=[];nav('checkout','t1');await _coTapToPay('t1');return {t:document.getElementById('co-result').textContent,auth:__ttp.calls.length};});
-  ok(/amount first/.test(r.t) && r.auth===0, 'no amount: asks for one, Square not touched');
+  ok(/amount first|amount at the top/.test(r.t) && r.auth===0, 'no amount: asks for one, Square not touched');
   await page.close(); }
 
 // 5. Awareness: full-screen once per Square location when not turned on; Set up -> terms -> guide -> ready
