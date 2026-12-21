@@ -66,7 +66,7 @@ the app stores, launch.
       answers that match the store forms.
 - [x] **Do you need an LLC to sell an app?** (2026-12-16, `do-you-need-an-llc-to-sell-an-app.md`, published 2026-12-16 with Ashley's answer; Apple and Google help pages checked that day) Honest, non-legal-advice version: what it is for, what
       it is not, look up your own state, never pay hundreds for a form.
-- [x] **What to do when the store turns you down.** (2026-12-20, `app-store-rejection.md`, draft; Apple and Google help pages checked that day) Rejection is normal, it comes with a reason code,
+- [x] **What to do when the store turns you down.** (2026-12-20, `app-store-rejection.md`, published 2026-12-21; Apple and Google help pages checked that day) Rejection is normal, it comes with a reason code,
       and it is usually a small fix.
 - [ ] **Six habits that keep your AI bill down.** One change at a time, boundaries, new conversations,
       don't paste the whole app.
