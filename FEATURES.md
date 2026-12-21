@@ -606,6 +606,7 @@ saved anywhere", not "does this always call that".
 | `_pgvStep` | `/api/guide-file` | via `_getGuideFile` |
 | `_photoRmAfter` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_photoRmToast` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_pickWatch` | `/api/app-launch` | via `_alSend` |
 | `_pingChart` | `/api/beta-event` | direct |
 | `_pkChargeAll` | `/api/admin/membership-billing` | via `_pkFounderBillFill` |
 | `_pkChargeAll` | `/api/membership-charges` | via `_pkChargeOne` |

@@ -67,6 +67,15 @@ export function deviceProblems(row, since) {
   // A sign-out she asked for is logged as 'signout' first; only one the app did on its own counts.
   const asked = of('signout').length;
   if (drop.length > asked) add('urgent', 'signed-out', 'the app signed her out ' + (drop.length - asked) + 'x (' + String(drop[0].d || '').slice(0, 80) + ')', drop.length - asked, drop);
+  // A file picker that gave the app nothing back (2026-12-21: Jaimie's logo picker on iPhone did nothing
+  // for weeks and nothing was logged). Grouped by picker. Two or more = she tried again and it still did
+  // nothing: a fix. One = could be a slip: watch. A cancel is her choice and is not counted.
+  const pickNone = {};
+  for (const e of of('pick-none')) { const k = String(e.d || 'file').replace(/ \(.*$/, ''); (pickNone[k] = pickNone[k] || []).push(e); }
+  for (const [k, list] of Object.entries(pickNone)) {
+    const got = of('pick-got').filter(e => String(e.d || '').startsWith(k + ' ')).length;
+    add(list.length >= 2 ? 'fix' : 'watch', 'picker-nothing', 'tapped to pick a ' + k + ' ' + list.length + 'x and the app got nothing back' + (got ? ' (' + got + 'x it did work)' : ''), list.length, list, k);
+  }
   const big = [...of('store-413'), ...of('store-big-failed')];
   if (big.length) {
     const keys = [...new Set(big.map(e => (/^(sc_[a-z0-9_]+)/i.exec(String(e.d || '')) || [])[1] || '?'))];

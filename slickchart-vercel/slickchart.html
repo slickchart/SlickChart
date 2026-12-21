@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-20b';
+const APP_BUILD='2026-12-21a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -41613,9 +41613,38 @@ function addConfirmedAppt(b){
 // Safari (and the app's iPhone web view) while the photo sheet is open, so its change never fires and
 // the picked picture goes nowhere (2026-12-20: Jaimie, iPhone app, logo "doesn't show at all in the
 // upload area" after picking it, for weeks). Put it in the page, hidden, and take it out once it answers.
-function _clickFileInput(inp){
-  try{inp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';document.body.appendChild(inp);
-    inp.addEventListener('change',function(){setTimeout(function(){try{inp.remove();}catch(e){}},0);},{once:true});}catch(e){}
+// Every file picker is logged with what came back (2026-12-21). Jaimie tapped Upload your logo again and
+// again for weeks on her iPhone and nothing happened; nothing was logged either, because a picker that
+// never answers is not an error, so the hourly watch could not see it. Now every <input type=file> in
+// the page logs pick-open, then pick-got (files arrived), pick-cancel (she closed the picker) or
+// pick-none (the app got NOTHING back). api/admin/activity-watch.js makes two pick-none for the same
+// picker a "fix" item. One listener on the document covers every picker, old and new.
+function _pickName(inp){
+  try{if(inp.dataset&&inp.dataset.pick)return inp.dataset.pick;if(inp.id)return inp.id.replace(/(-(input|file))+$/,'').slice(0,24)||'file';
+    const l=inp.closest&&inp.closest('label');if(l&&l.textContent.trim())return l.textContent.trim().replace(/\s+/g,' ').slice(0,24);}catch(e){}
+  return 'file';
+}
+function _pickWatch(inp){
+  if(!inp||inp.__pickWatched)return;inp.__pickWatched=true;
+  const what=_pickName(inp);let settled=false,timer=0;
+  const off=function(){try{window.removeEventListener('focus',onBack);document.removeEventListener('visibilitychange',onBack);}catch(e){}};
+  const settle=function(ev,d){if(settled)return;settled=true;clearTimeout(timer);off();inp.__pickWatched=false;
+    try{_alAdd(ev,d);if(typeof _alSend==='function')_alSend(true);}catch(e){}};
+  // Back on the page with nothing from the picker: give change/cancel a moment to land, then call it.
+  const onBack=function(){if(document.visibilityState==='hidden')return;clearTimeout(timer);timer=setTimeout(function(){settle('pick-none',what);},2500);};
+  inp.addEventListener('change',function(){settle('pick-got',what+' '+((inp.files&&inp.files.length)||0));},{once:true});
+  inp.addEventListener('cancel',function(){settle('pick-cancel',what);},{once:true});
+  try{_alAdd('pick-open',what);}catch(e){}
+  // The picker takes focus away; listen for coming back only after it has had time to open.
+  setTimeout(function(){if(settled)return;try{window.addEventListener('focus',onBack);document.addEventListener('visibilitychange',onBack);}catch(e){}},400);
+  // A picker that never opens never takes focus, so nothing above fires: call it after two minutes.
+  timer=setTimeout(function(){settle('pick-none',what+' (no answer in 2 min)');},120000);
+}
+try{document.addEventListener('click',function(e){const t=e.target;if(t&&t.tagName==='INPUT'&&String(t.type).toLowerCase()==='file')_pickWatch(t);},true);}catch(e){}
+function _clickFileInput(inp,what){
+  try{inp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;';if(what)inp.dataset.pick=String(what).slice(0,24);document.body.appendChild(inp);
+    const gone=function(){setTimeout(function(){try{inp.remove();}catch(e){}},0);};
+    inp.addEventListener('change',gone,{once:true});inp.addEventListener('cancel',gone,{once:true});}catch(e){}
   inp.click();
 }
 // ── Image helpers (downscale uploads to a shareable data URL, or accept a link) ──
@@ -41627,7 +41656,7 @@ function _pickImages(cb){
     const out=[];let done=0;
     files.forEach((f,idx)=>_downscaleImg(f,src=>{out[idx]=src;if(++done===files.length)cb(out.filter(Boolean));}));
   };
-  _clickFileInput(inp);
+  _clickFileInput(inp,'photo');
 }
 // Logos need their real format preserved (PNG/SVG transparency), unlike photos
 // which are fine getting flattened to JPEG, so this resizes down to a sane
@@ -41670,7 +41699,7 @@ function _pickLogo(cb){
     r.onerror=()=>proToast('Could not read that file');
     r.readAsDataURL(f);
   };
-  _clickFileInput(inp);
+  _clickFileInput(inp,'logo');
 }
 function _downscaleImg(file,cb,max=900){
   // Bake the photo's EXIF orientation into the pixels via createImageBitmap so re-encoded
@@ -45052,7 +45081,7 @@ function _cancelAddShot(){
       _downscaleImg(f,function(d){if(_cancelShots.length>=3||!d||d.indexOf('data:image/jpeg')!==0)return;_cancelShots.push(d);_cancelDrawShots();},1400);
     });
   };
-  _clickFileInput(inp);
+  _clickFileInput(inp,'cancel-shot');
 }
 function _cancelDrawShots(){
   const box=document.getElementById('cancel-shots');if(!box)return;
@@ -45903,7 +45932,7 @@ function _pickGuideFile(){
       r.readAsDataURL(f);
     });
   };
-  _clickFileInput(inp);
+  _clickFileInput(inp,'guide-file');
 }
 function _removeGuideFile(i){
   const f=(_guideFileDrafts||[])[i];
