@@ -179,7 +179,11 @@ export function courseSampleGone(oldV, nowV) {
   const sample = c => String(c.status || '') === 'Draft' && !c._ts && !(Number(c.enrolled) > 0) && !(Number(c.revenue) > 0) && !(Array.isArray(c.lessons) && c.lessons.length) && !c.cover;
   return { gone: gone.length, samples: gone.filter(sample).length, sampleIds: gone.filter(sample).map(c => c.id) };
 }
-export function explainShrink(k, oldV, nowV, hiddenV) {
+// A per-client map loses a client's entry when SHE deletes or merges that client (and the sample
+// cleanup retires the three sample clients). 2026-12-21 a summaries shrink on a real account could not
+// be told apart from the §0.8 sync loss, because nothing said whose clients went. Say it.
+export const CLIENT_MAP_KEYS = { sc_session_summaries: 1, sc_client_recs: 1, sc_client_homecare: 1 };
+export function explainShrink(k, oldV, nowV, hiddenV, goneClients) {
   let a, b, hid = {};
   try { a = JSON.parse(oldV); b = nowV == null ? null : JSON.parse(nowV); } catch (e) { return ''; }
   if (hiddenV && typeof hiddenV === 'object') hid = hiddenV; else try { hid = JSON.parse(hiddenV || '{}') || {}; } catch (e) {}
@@ -201,6 +205,11 @@ export function explainShrink(k, oldV, nowV, hiddenV) {
       const gone = Object.keys(a).filter(id => !nowK.has(id));
       const isEmpty = v => v == null || v === '' || (Array.isArray(v) ? v.length === 0 : (typeof v === 'object' && Object.keys(v).length === 0));
       if (gone.length && !DELETE_KEYS[k]) out += ' (' + gone.filter(id => isEmpty(a[id])).length + ' of the ' + gone.length + ' gone held nothing)';
+      if (gone.length && CLIENT_MAP_KEYS[k] && goneClients && typeof goneClients === 'object') {
+        const dc = gone.filter(id => id in goneClients).length;
+        const tidy = gone.filter(id => id in goneClients || isEmpty(a[id])).length;
+        out += ' (' + dc + ' of the ' + gone.length + ' gone are clients she deleted or merged' + (tidy === gone.length ? '; every one gone was deleted or empty' : '') + ')';
+      }
     }
     out += explainListItems(k, a, b);
     return out;
@@ -287,7 +296,11 @@ export async function runSweep(q) {
         let gc = {};
         try { gc = deletedSet((await q`SELECT v FROM kv WHERE owner = ${r.owner} AND k = ANY(${['sc_deleted_clients', 'sc_merged_ids']})`).map(x => x.v)); } catch (e) {}
         why = explainNoteDrafts(r.old_v, r.now_v, del, gc);
-      } else why = explainShrink(r.k, r.old_v, r.now_v, del);
+      } else {
+        let gc = null;
+        if (CLIENT_MAP_KEYS[r.k]) { try { gc = deletedSet((await q`SELECT v FROM kv WHERE owner = ${r.owner} AND k = ANY(${['sc_deleted_clients', 'sc_merged_ids']})`).map(x => x.v)); } catch (e) { gc = null; } }
+        why = explainShrink(r.k, r.old_v, r.now_v, del, gc);
+      }
       // Every missing entry is one she deleted (or a finished draft): tidying, not loss. Still listed.
       const m = / \((\d+) of the (\d+) gone were deleted by her\)/.exec(why);
       let allHers = !!(m && m[1] === m[2]);
@@ -307,6 +320,8 @@ export async function runSweep(q) {
       // Every entry that went was an empty slot and nothing that stayed got shorter: no work lost.
       const em = / \((\d+) of the (\d+) gone held nothing\)/.exec(why);
       if (em && em[1] === em[2] && _weight(r.now_v) >= _weight(r.old_v) - Number(em[2])) continue;
+      // Every entry that went was empty or belonged to a client she deleted or merged: tidying, still listed.
+      if (/; every one gone was deleted or empty\)/.test(why)) allHers = true;
       if ((r.old_bytes || 0) > 2000 && !allHers) big = true;
       items.push(who(r.owner) + ': ' + r.k + ' went from ' + r.old_bytes + ' to ' + (r.now_bytes || 0) + ' bytes (' + (r.old_items != null ? r.old_items + ' items before; ' : '') + 'earlier copy kept)' + why);
     }
