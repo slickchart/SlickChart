@@ -21,7 +21,11 @@ await P.p.waitForTimeout(800);
 await P.p.locator('#usend-sheet button', { hasText: 'Text it' }).click();
 await P.p.waitForTimeout(300);
 const s1 = await P.p.evaluate(() => window.__sms.slice());
-T.check('Text it opens Messages with her client link', s1.length === 1 && /TOKC1/.test(s1[0].msg), JSON.stringify(s1));
+// The link carries the token the app holds for THIS client: the saved one, or the one the server's client
+// row answered with (since 2026-12-18 the one-time sample sweep pushes the client rows at boot, and this
+// mock server hands out TOK_<id>). Never the other client's.
+const tok1 = await P.p.evaluate(() => (CL.c1 && CL.c1._token) || '');
+T.check('Text it opens Messages with her client link', s1.length === 1 && !!tok1 && s1[0].msg.includes('c=' + tok1 + '&') && !/TOKC2|TOK_c2/.test(s1[0].msg), JSON.stringify(s1) + ' held=' + tok1);
 T.check('the form is on the server before the text goes', s1.length === 1 && firstServerAt('c1') <= s1[0].at, 'server@' + firstServerAt('c1') + ' sms@' + (s1[0] && s1[0].at));
 T.check('the copy on the server carries the questions', formOnServer('c1'));
 
