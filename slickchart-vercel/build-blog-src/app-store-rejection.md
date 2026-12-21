@@ -4,7 +4,6 @@ h1: App rejected by the App Store or Google Play? What to do next
 description: A rejection from Apple or Google is normal and comes with a reason. How to read it, fix it, reply, and when an appeal makes sense, from each store's own pages.
 date: 2026-12-20
 keywords: app rejected app store, app store rejection, google play app rejected, app review guideline 2.1, appeal app store rejection, build your own app
-draft: true
 ---
 
 If Apple or Google turns your app down, it is not the end of the build. A rejection comes with a reason, usually a guideline number, and most of the time the fix is small: a broken link, a missing demo login, a screenshot that doesn't match the app. Read the reason, fix that one thing, reply in the store's own message area, and resubmit. If you truly think the reviewer got it wrong, both stores have an appeal. Everything below comes from Apple's and Google's own help pages, linked as we go.
