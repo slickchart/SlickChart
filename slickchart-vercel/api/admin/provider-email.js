@@ -5,10 +5,12 @@
 //
 //   { audience:'paid', dryRun:true }  -> { wouldEmail, optedOut, sample:[masked] }   sends nothing
 //   { audience:'paid', campaign, subject, body, ctaUrl, ctaLabel, expect }
-//        -> sends. `expect` must equal the current recipient count (from the dry run), so a send can
-//           never reach a list bigger or different from the one she was shown. Each address is claimed
-//           once per `campaign`, so a retry or double tap never emails anyone twice. Ashley gets a copy
-//           of what went out and to how many, the moment it is sent.
+//        -> SENDS NOTHING. Since 2026-12-21 this only saves the email and pushes a one-time "Approve"
+//           link to Ashley's PHONE (lib/blast-approval.js). It goes out only when she taps "Send it"
+//           there, on a page showing the exact text and count (/api/admin/provider-email-approve).
+//           Her rule after a scheduled Claude run emailed 59 providers without her OK: "never do that
+//           again". No caller, key or login can skip the phone step. `expect` must still equal the
+//           current recipient count, so what she is shown is the list as it is now.
 //
 // Every email is addressed to one provider alone (never a shared To/CC), carries the one-click
 // unsubscribe, and skips anyone who unsubscribed. No other provider's address is ever in an email.
@@ -16,13 +18,8 @@ import { dbEnabled, sql } from '../../lib/db.js';
 import { verifyToken, isSessionValid } from '../../lib/auth.js';
 import { monitorKeyOk } from '../feedback.js';
 import { maskEmail } from '../../lib/app-launch-log.js';
-import { sendEmail } from '../../lib/email.js';
-import { blastRecipients, emailBlast, safeCta } from '../../lib/announce-email.js';
-
-function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function founderNotifyTo() {
-  return String(process.env.FOUNDER_NOTIFY_EMAIL || process.env.FOUNDER_EMAILS || 'botanicalaestheticsbyashley@gmail.com').split(',')[0].trim();
-}
+import { blastRecipients, safeCta } from '../../lib/announce-email.js';
+import { createPending, cancelPending, pushApprovalToPhone } from '../../lib/blast-approval.js';
 async function founderSession(req, q) {
   const secret = process.env.SESSION_SECRET || '';
   const h = req.headers['authorization'] || '';
@@ -63,13 +60,17 @@ export default async function handler(req, res) {
       res.status(409).json({ error: 'The list changed: it is ' + now.emails.length + ' now, not ' + b.expect + '. Run the dry run again.', wouldEmail: now.emails.length });
       return;
     }
-    const out = await emailBlast(q, campaign, audience, subject, body, cta);
-    try {
-      await sendEmail({ to: founderNotifyTo(), subject: 'Sent to your paying providers: ' + subject,
-        text: 'This email just went to ' + out.sent + ' paying providers' + (out.already ? ' (' + out.already + ' already had it)' : '') + (out.failed ? '. ' + out.failed + ' could not be sent: ' + out.error : '') + '.\n\n' + subject + '\n\n' + body + (cta ? '\n\n' + cta.label + ': ' + cta.url : ''),
-        html: '<p>This email just went to <b>' + out.sent + '</b> paying providers' + (out.already ? ' (' + out.already + ' already had it)' : '') + (out.failed ? '. ' + out.failed + ' could not be sent: ' + escHtml(out.error) : '') + '.</p><p><b>' + escHtml(subject) + '</b></p><p style="white-space:pre-wrap">' + escHtml(body) + '</p>' + (cta ? '<p>' + escHtml(cta.label) + ': ' + escHtml(cta.url) + '</p>' : '') });
-    } catch (e) {}
-    res.status(out.failed && !out.sent ? 502 : 200).json({ ok: !out.failed, ...out });
+    // Never send from here. Save it and ask her phone.
+    const viaKey = String(req.headers['authorization'] || '').startsWith('Monitor ');
+    const p = await createPending(q, { kind: 'blast', campaign, audience, subject, body, ctaUrl: cta ? cta.url : '', ctaLabel: cta ? cta.label : '', requestedBy: viaKey ? 'monitor-key' : 'founder-session' });
+    const ph = await pushApprovalToPhone(p.id, p.code, subject, now.emails.length);
+    if (!ph.sent) {
+      await cancelPending(q, p.id, ph.error);
+      res.status(409).json({ ok: false, sent: 0, waitingForPhone: false, error: 'Nothing was sent. The approval could not reach Ashley\'s phone (' + ph.error + ').' });
+      return;
+    }
+    res.status(202).json({ ok: true, sent: 0, waitingForPhone: true, recipients: now.emails.length,
+      message: 'Nothing was sent. Ashley got a notification on her phone to read this email and tap Send it or Don\'t send. It goes out only if she taps Send it.' });
   } catch (e) {
     res.status(500).json({ error: 'Could not send just now.' });
   }

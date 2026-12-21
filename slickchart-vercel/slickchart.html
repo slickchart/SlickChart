@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-21a';
+const APP_BUILD='2026-12-21b';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -18396,6 +18396,9 @@ let _pendingDeepLink=null,_deepLinkTries=0;
 // Normalize a native FCM data object OR a web-push url's query string into {kind,clientId,itemId}.
 function _pushLinkFromData(d){
   if(!d)return null;
+  // Ashley's phone approval of an email to many providers (lib/blast-approval.js, 2026-12-21): the tap
+  // opens that one server page. Only its own path is followed, never any other address in a push.
+  if(d.kind==='blast-approve'&&typeof d.url==='string'&&/^\/api\/admin\/provider-email-approve\?id=[A-Za-z0-9_-]+&k=[A-Za-z0-9_-]+$/.test(d.url))return {kind:'blast-approve',clientId:'',itemId:String(d.itemId||''),url:d.url};
   let kind=d.kind||d.action||'',clientId=d.clientId||d.c||'',itemId=d.itemId||d.i||'';
   if((!kind||!clientId)&&d.url){try{const u=new URL(d.url,location.origin);kind=kind||u.searchParams.get('n')||'';clientId=clientId||u.searchParams.get('c')||'';itemId=itemId||u.searchParams.get('i')||'';}catch(e){}}
   if(!kind&&!clientId)return null;
@@ -18460,6 +18463,7 @@ function _tryConsumeDeepLink(){
   // Only jump for a recent tap — never let a stale target hijack navigation minutes later.
   if(Date.now()-(link.ts||0)>60000){_pendingDeepLink=null;_deepLinkTries=0;return;}
   // Wait until the provider workspace is actually up (not sitting on login/entry).
+  if(link.kind==='blast-approve'&&link.url){_pendingDeepLink=null;_deepLinkTries=0;try{location.href=link.url;}catch(e){}return;}
   if(typeof Cloud==='undefined'||!Cloud||!Cloud.token)return;
   const cid=link.clientId?_resolveClientId(link.clientId):'';
   if(_routeDeepLink(link.kind,cid,link.itemId)){_pendingDeepLink=null;_deepLinkTries=0;return;}

@@ -108,6 +108,22 @@ the first real reminders would say. An expert team and a board of directors now 
    moving `release` back to the last commit that passed (never forward). After any incident, the fix
    includes the new mechanical check that would have caught it; "be more careful" is never the fix.
 
+## 0d. No email to providers without her phone tap (her rule, 2026-12-21)
+
+Her words: *"why did you send out all those emails this morning without my permission"* and *"never do
+that again"*. A scheduled Claude run (the weekly marketing council, in another chat) emailed two campaigns
+to 59 paying providers at 11:28am, using her signed-in SlickChart page in the browser on her Mac and a
+"yes" it believed she had given days earlier. She chose "Approve each one on your phone":
+
+1. `/api/admin/provider-email` and `/api/announcements` with `email` never send. They save the exact
+   email and push a one-time link to her PHONE APP only (`lib/blast-approval.js`). It goes out only when
+   she taps **Send it** on `/api/admin/provider-email-approve`, which shows the exact text and count.
+   No login, key or browser tab can skip that. CI (`check-blast-approval.cjs`) fails any other caller
+   of the bulk senders. Never add a way around it, and never ask her to approve from anything but her phone.
+2. A "yes" counts only if she gives it in the conversation, at that time, to that exact text and number
+   of people. An earlier yes, a batch yes, or a plan marked "approved" never counts. A scheduled run
+   never contacts providers, clients or Etsy buyers.
+
 ## 0b. Ashley's paid sign-up alerts must never silently stop (her rule, 2026-10-21)
 
 Her words: *"this has happened a few times over now where these notifications stop working and it is

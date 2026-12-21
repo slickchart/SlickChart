@@ -1,6 +1,7 @@
 // GET  /api/announcements            → { items, canPost, you, ownerSet }
 // POST /api/announcements {title,body,notify,email} → owner-only (provider email === OWNER_EMAIL) publish.
-//   email:true also emails it to every provider who has not unsubscribed (lib/announce-email.js, 2026-11-11).
+//   email:true asks Ashley's PHONE to approve emailing it to every provider (lib/blast-approval.js, since
+//   2026-12-21; before that it emailed straight away). Nothing is emailed until she taps Send it.
 //   retryEmail:<id> emails an earlier post to whoever it has not reached yet.
 //   dryRun:true posts nothing and sends nothing: it says how many providers the email would reach.
 //   Also pushes it to every provider's phone and browser unless notify === false (2026-10-23).
@@ -13,7 +14,18 @@ import { verifyToken, sessionOk } from '../lib/auth.js';
 import { pushAnnouncementToProviders } from '../lib/announce-push.js';
 import { monitorKeyOk } from './feedback.js';
 import { sendEmail } from '../lib/email.js';
-import { emailAnnouncementToProviders, announcementRecipients } from '../lib/announce-email.js';
+import { announcementRecipients } from '../lib/announce-email.js';
+import { createPending, cancelPending, pushApprovalToPhone } from '../lib/blast-approval.js';
+
+// Emailing a post to every provider never happens from here (Ashley 2026-12-21, "never do that
+// again"): it is saved and her phone gets a link to read it and tap Send it (lib/blast-approval.js).
+async function askPhoneToEmail(q, id, title, body, viaKey) {
+  const n = (await announcementRecipients(q)).emails.length;
+  const p = await createPending(q, { kind: 'announce', announcementId: Number(id), subject: title, body, requestedBy: viaKey ? 'monitor-key' : 'founder-session' });
+  const ph = await pushApprovalToPhone(p.id, p.code, title, n);
+  if (!ph.sent) { await cancelPending(q, p.id, ph.error); return { sent: 0, waitingForPhone: false, error: 'Not emailed: the approval could not reach Ashley\'s phone (' + ph.error + ').' }; }
+  return { sent: 0, waitingForPhone: true, recipients: n, note: 'Not emailed yet. It goes out only when Ashley taps Send it on her phone.' };
+}
 
 const MONITOR_POSTS_PER_DAY = 3;
 function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -61,7 +73,7 @@ export default async function handler(req, res) {
       if (b.retryEmail != null) {
         const a = (await q`SELECT id, title, body FROM announcements WHERE id = ${Number(b.retryEmail) || 0}`)[0];
         if (!a) { res.status(404).json({ error: 'No such post.' }); return; }
-        res.status(200).json({ ok: true, emailed: await emailAnnouncementToProviders(q, Number(a.id), a.title, a.body || '') }); return;
+        res.status(200).json({ ok: true, emailed: await askPhoneToEmail(q, a.id, a.title, a.body || '', viaKey) }); return;
       }
       if (b.dryRun === true) {
         const r = await announcementRecipients(q);
@@ -75,11 +87,11 @@ export default async function handler(req, res) {
       if (dup.length) { res.status(200).json({ ok: true, duplicate: true }); return; }
       const ins = await q`INSERT INTO announcements (title, body, source) VALUES (${title}, ${body}, ${viaKey ? 'claude' : 'owner'}) RETURNING id`;
       let emailed = null;
-      if (b.email === true && ins[0]) { try { emailed = await emailAnnouncementToProviders(q, Number(ins[0].id), title, body); } catch (e) { emailed = { error: 'email failed' }; } }
+      if (b.email === true && ins[0]) { try { emailed = await askPhoneToEmail(q, ins[0].id, title, body, viaKey); } catch (e) { emailed = { error: 'email failed' }; } }
       if (viaKey) {
         try {
           await sendEmail({ to: founderNotifyTo(), subject: 'Claude posted a What\u2019s new update: ' + title,
-            text: 'This went up on the What\u2019s new board just now and was sent to every provider.' + (emailed ? ' It was also emailed to ' + (emailed.sent || 0) + ' providers' + (emailed.failed ? ' (' + emailed.failed + ' could not be sent: ' + emailed.error + ')' : '') + '.' : '') + '\n\n' + title + '\n\n' + body + '\n\nIf you did not ask for this, tap Switch off on the daily brief key in Feedback Inbox so nothing else can be posted.',
+            text: 'This went up on the What\u2019s new board just now and was sent to every provider.' + (emailed ? (emailed.waitingForPhone ? ' The email to providers is waiting for you to approve it on your phone.' : ' The email to providers was not sent.') : '') + '\n\n' + title + '\n\n' + body + '\n\nIf you did not ask for this, tap Switch off on the daily brief key in Feedback Inbox so nothing else can be posted.',
             html: '<p>This went up on the What\u2019s new board just now and was sent to every provider.</p><p><b>' + escHtml(title) + '</b></p><p style="white-space:pre-wrap">' + escHtml(body) + '</p><p>If you did not ask for this, tap Switch off on the daily brief key in Feedback Inbox so nothing else can be posted.</p>' });
         } catch (e) {}
       }
