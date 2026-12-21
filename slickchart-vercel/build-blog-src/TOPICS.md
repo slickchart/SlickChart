@@ -32,7 +32,7 @@ the app stores, launch.
       when a website or an existing tool is enough, and when owning the app is worth it.
 - [x] **Before you build: the interview that decides your app's features.** (2026-12-17, `app-features-for-your-business.md`, published 2026-12-17 with her answer) Keyword: "app features
       for my business". Why answering questions about how you work beats a feature wishlist.
-- [ ] **Why a prompt library beats a blank chat box.** Keyword: "AI prompts to build an app". The
+- [x] **Why a prompt library beats a blank chat box.** (2026-12-21, `ai-prompts-to-build-an-app.md`, draft) Keyword: "AI prompts to build an app". The
       order and wording are the product; no prompt-pack framing (Etsy rule does not apply here, but
       keep it about the roadmap, not a list of prompts).
 - [ ] **Getting your business app onto the App Store and Google Play.** Keyword: "put my app on the
