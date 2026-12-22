@@ -53,7 +53,7 @@ template trip, and old Now 3 (internal links) moved to the top of Next.
 
 ## Next
 
-- **[2026-12-21: index.html now has a "Comparing apps?" guides box after the FAQ, 7 posts linked. Left: free.html/build.html to Build posts, weakest posts to 5+ inbound links.] Money pages link the posts that answer buying questions** (was Now 3, score 6). `index.html`
+- **[2026-12-21: index.html now has a "Comparing apps?" guides box after the FAQ, 7 posts linked. 2026-12-22: free.html "Before you start" box links 5 Build posts. Left: build.html to more Build posts, weakest posts to 5+ inbound links.] Money pages link the posts that answer buying questions** (was Now 3, score 6). `index.html`
   links /blog once and no post; `free.html` 0 posts. A "Guides" row near the end of `index.html` to
   comparison and best-software posts; `free.html`/`build.html` to Build blog posts. Weakest posts to
   5+ inbound links (hydrodermabrasion 3, perm 3 today). Moved down only for the 3-item cap: it can't
