@@ -198,6 +198,18 @@ const fakeRes = () => { const r = { code: 200, body: null, status(c) { r.code = 
 await withCronRun('cron-reminders', async (req, res) => res.status(200).json({ ok: true, sent: 3, providers: ['a@b.com', 'c@d.com'], note: 'Ann Private' }))({ headers: {} }, fakeRes());
 await withCronRun('cron-checkins', async (req, res) => res.status(401).json({ error: 'Unauthorized' }))({ headers: {} }, fakeRes());
 // A run that started and never finished (the platform stopped it): only the START row exists.
+// Bulk provider emails (2026-12-21): two campaigns reached 59 providers that Ashley never approved.
+// One unapproved campaign (alert), one announcement she approved on her phone, one old campaign (ignored).
+await db.exec(`
+CREATE TABLE provider_blast_emails (campaign text NOT NULL, email text NOT NULL, sent_at timestamptz DEFAULT now(), PRIMARY KEY (campaign, email));
+CREATE TABLE announcement_emails (announcement_id bigint NOT NULL, email text NOT NULL, sent_at timestamptz DEFAULT now(), PRIMARY KEY (announcement_id, email));
+CREATE TABLE provider_blast_pending (id text PRIMARY KEY, kind text NOT NULL, campaign text, audience text, subject text NOT NULL, body text NOT NULL, cta_url text, cta_label text, announcement_id bigint, content_hash text NOT NULL, code_hash text NOT NULL, requested_by text, status text NOT NULL DEFAULT 'waiting', created_at timestamptz NOT NULL DEFAULT now(), expires_at timestamptz NOT NULL, decided_at timestamptz, result text);
+INSERT INTO provider_blast_emails (campaign,email,sent_at) VALUES ('holiday-promo','p1@x.com',now()-interval '3 hours'),('holiday-promo','p2@x.com',now()-interval '3 hours'),('holiday-promo','p3@x.com',now()-interval '3 hours'),('oldie','p1@x.com',now()-interval '5 days');
+INSERT INTO announcement_emails (announcement_id,email,sent_at) VALUES (7,'p1@x.com',now()-interval '2 hours'),(7,'p2@x.com',now()-interval '2 hours');
+INSERT INTO provider_blast_pending (id,kind,campaign,announcement_id,subject,body,content_hash,code_hash,status,expires_at,decided_at) VALUES
+  ('a1','announce',NULL,7,'s','b','h','c','sent',now()+interval '1 day',now()-interval '2 hours 1 minute'),
+  ('a2','blast','holiday-promo',NULL,'s','b','h','c','cancelled',now()+interval '1 day',now()-interval '4 hours');
+`);
 await db.query("INSERT INTO cron_runs (name, started_at, finished_at) VALUES ('cron-events', now()-interval '2 hours', NULL)");
 const runs = (await db.query('SELECT name, ok, status, summary FROM cron_runs WHERE finished_at IS NOT NULL')).rows;
 ok(runs.length === 1 && runs[0].name === 'cron-reminders' && runs[0].ok, 'a cron run is recorded; a refused caller is not', JSON.stringify(runs));
@@ -297,4 +309,7 @@ ok(!JSON.stringify(j).match(/hea…@ok\.com/), 'the healthy account appears nowh
   ok(t.trialsEnded === 6 && t.conversionPct === 33 && /4 left in the last 24 hours/.test(t.summary) && /2 of 6 ended trials became paying \(33%\)/.test(t.summary), 'the summary gives the conversion rate', t.summary + ' ' + t.trialsEnded);
   ok(/checked 3 recent subscriptions in Stripe/.test(t.stripeSync || ''), 'the reply says Stripe was re-read', t.stripeSync);
   ok(!/quit@trial|unpaid@trial|left@trial|sync@trial|Quitter|Stripeonly/.test(JSON.stringify(j)), 'first names and masked emails only'); }
+{ const pb = by['provider-blasts'] || { items: [] }; const t = pb.items.join(' | ');
+  ok(pb.level === 'alert' && pb.items.length === 2 && /campaign holiday-promo: 3 provider email\(s\) sent .* NOT approved by Ashley/.test(t) && /announcement 7: 2 provider email\(s\) sent .*she approved it on her phone/.test(t) && !/oldie|p1@x/.test(t),
+    'a bulk provider email she did not approve is an ALERT (a cancelled approval does not count; her approved one is listed as approved; old sends ignored)', t); }
 console.log(fail ? fail + ' FAILED' : 'ALL PASS'); process.exit(fail ? 1 : 0);

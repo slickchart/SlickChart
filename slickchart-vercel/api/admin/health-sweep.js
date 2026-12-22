@@ -759,6 +759,22 @@ export async function runSweep(q) {
     return { level: 'ok', items: c.last24h, note: c.summary + (c.error ? ' (Stripe read failed: ' + c.error + ')' : '') };
   });
 
+  // 17b. Every bulk email to providers in the last 24 hours, and whether Ashley approved it (2026-12-21,
+  // her rule: never email providers without her yes to that exact email). Unapproved = alert, so the
+  // hourly watch tells her within the hour instead of her finding out from a provider.
+  await check('provider-blasts', 'Every bulk email to providers was approved by Ashley (last 24 hours)', async () => {
+    const has = await q`SELECT to_regclass('provider_blast_emails') AS b, to_regclass('announcement_emails') AS a, to_regclass('provider_blast_pending') AS p`;
+    const h = has[0] || {};
+    let sends = [];
+    if (h.b) sends = sends.concat(await q`SELECT 'blast:' || campaign AS key, count(*)::int AS n, min(sent_at) AS first_at FROM provider_blast_emails WHERE sent_at > now() - interval '24 hours' GROUP BY campaign`);
+    if (h.a) sends = sends.concat(await q`SELECT 'announce:' || announcement_id::text AS key, count(*)::int AS n, min(sent_at) AS first_at FROM announcement_emails WHERE sent_at > now() - interval '24 hours' GROUP BY announcement_id`);
+    if (!sends.length) return { level: 'ok', items: [] };
+    const approvals = h.p ? await q`SELECT (CASE WHEN kind = 'announce' THEN 'announce:' || coalesce(announcement_id::text, '') ELSE 'blast:' || coalesce(campaign, '') END) AS key, status, decided_at
+      FROM provider_blast_pending WHERE decided_at > now() - interval '3 days'` : [];
+    const f = blastFindings(sends, approvals);
+    return { level: f.some(x => !x.approved) ? 'alert' : 'ok', items: f.map(x => x.line) };
+  });
+
   // 18. Sample data still saved in a real account (Safety Board, 2026-12-18). The wrong-studio reminder
   // happened because the CODE was cleaned of sample data in September and the DATA already saved in
   // early accounts never was. This looks for any sample-only value (demo studio, its address, phones,
@@ -803,6 +819,22 @@ export async function runSweep(q) {
   const problems = [];
   checks.filter(c => c.level !== 'ok').forEach(c => c.items.forEach(i => problems.push((c.level === 'alert' ? 'ALERT ' : '') + c.title + ': ' + i)));
   return { at: new Date().toISOString(), build: APP_BUILD, checks, problems, trials, cancellations };
+}
+
+// Bulk emails to providers in the last day, each matched to Ashley's own Send it (2026-12-21: two
+// campaigns reached 59 paying providers she never approved, and nothing here noticed). A group of sends
+// is approved when a provider_blast_pending row for the same campaign or announcement was decided (not
+// cancelled or replaced) between a day before its first send and five minutes after it.
+export function blastFindings(sends, approvals) {
+  const ok = new Set(['sending', 'sent', 'failed']);
+  return (sends || []).map(g => {
+    const first = new Date(g.first_at).getTime();
+    const hit = (approvals || []).some(a => a.key === g.key && ok.has(String(a.status || '')) && a.decided_at
+      && new Date(a.decided_at).getTime() <= first + 5 * 60000 && new Date(a.decided_at).getTime() >= first - 86400000);
+    const what = (g.key.startsWith('announce:') ? 'announcement ' : 'campaign ') + g.key.replace(/^(announce|blast):/, '');
+    return { approved: hit, line: what + ': ' + g.n + ' provider email(s) sent ' + new Date(first).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
+      + (hit ? ' (she approved it on her phone)' : ' — NOT approved by Ashley') };
+  });
 }
 
 export default async function handler(req, res) {
