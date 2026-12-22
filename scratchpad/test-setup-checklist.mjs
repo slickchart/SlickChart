@@ -2,7 +2,7 @@
 // there should be a whole flow that prompts them to bring over their clients (with a walkthrough
 // tutorial), set up payments (the square flow), full square integration if they have it, etc."
 //   - Get Set Up = ordered checklist, each step ticks itself from real data, one "Next step" card
-//   - payments first, with the one-button referral sign-up / connect; cash-only choice ticks it
+//   - payments last of the must-haves (2026-12-22), with the one-button referral sign-up / connect; cash-only choice ticks it
 //   - Square connected -> payments done + "Your Square is synced" step appears
 //   - Bring your clients over walkthrough: pick old app -> export steps (verified only) -> upload
 //   - Home card follows the same checklist, stays for a set-up provider with many clients
@@ -28,33 +28,36 @@ async function open(conn, width=390){
   return {ctx,page};
 }
 const NOSQ={connected:false,oauth:false,expired:false}, SQ={connected:true,oauth:true,expired:false};
-const readSetup = page => page.evaluate(async()=>{
-  nav('data-setup'); await new Promise(r=>setTimeout(r,500));
+const readSetup = (page,focus) => page.evaluate(async(focus)=>{
+  nav('data-setup',focus||''); await new Promise(r=>setTimeout(r,500));
   const steps=[...document.querySelectorAll('[data-setup-step]')].map(e=>({id:e.dataset.setupStep,done:e.dataset.done==='1'}));
   const nc=document.querySelector('[data-setup-nextcard]');
   return {steps, next:nc&&nc.dataset.setupNextcard, nextText:nc?nc.textContent.replace(/\s+/g,' '):'',
     signup:(document.querySelector('[data-setup-sq="signup"]')||{}).href||null,
     count:(document.querySelector('[data-setup-count]')||{}).textContent,
     overflow:document.getElementById('S').scrollWidth>document.getElementById('S').clientWidth+1};
-});
+},focus);
 
 for (const width of [390,1280]) {
   const {ctx,page} = await open(NOSQ,width);
-  const r = await readSetup(page);
-  const ids=r.steps.map(s=>s.id).join(',');
-  ok(ids==='account,pay,clients,services,hours,booking,site,forms,logo,invite,app', `${width}: checklist in order (${ids})`);
+  const r0 = await readSetup(page);
+  const ids=r0.steps.map(s=>s.id).join(',');
+  // 2026-12-22: payments moved to the END of the must-haves (5 of 12 new providers stopped there), practice visit added.
+  ok(ids==='account,clients,services,hours,booking,pay,practice,site,forms,logo,invite,app', `${width}: checklist in order (${ids})`);
+  ok(r0.next==='clients', `${width}: first next step is Bring your clients over (${r0.next})`);
+  const r = await readSetup(page,'pay');
   ok(r.next==='pay' && /first \$1,000 in card sales, processed free/.test(r.nextText) && /run through your own Square account/.test(r.nextText) && /first \$1,000/.test(r.nextText), `${width}: next step is payments, says Square is needed, names $1,000`);
   ok(r.signup===REF, `${width}: payments button is the referral link`);
-  ok(/1 of 11 done/.test(r.count||''), `${width}: progress count shown (${r.count})`);
+  ok(/1 of 12 done/.test(r.count||''), `${width}: progress count shown (${r.count})`);
   ok(!r.overflow, `${width}: no overflow`);
   await ctx.close();
 }
 // cash only ticks payments, next moves to clients
 { const {ctx,page} = await open(NOSQ);
-  await readSetup(page);
+  await readSetup(page,'pay');
   await page.click('[data-setup-sq="cash"]'); await page.waitForTimeout(300);
   const r = await readSetup(page);
-  ok(r.steps[0].done && r.next==='clients', 'cash only: payments ticked, next is Bring your clients over');
+  ok(r.steps.find(s=>s.id==='pay').done && r.next==='clients', 'cash only: payments ticked, next is Bring your clients over');
   // tapping the payments row still brings the Square card back
   const back = await page.evaluate(async()=>{nav('data-setup','pay');await new Promise(r=>setTimeout(r,300));const n=document.querySelector('[data-setup-nextcard]');return n&&n.dataset.setupNextcard;});
   ok(back==='pay', 'cash only: tapping Set up card payments shows the Square card again');
@@ -120,7 +123,7 @@ for (const width of [390,1280]) {
     const card=document.querySelector('[data-gs-card]');
     return {card:!!card, steps:card?[...card.querySelectorAll('[data-gs-step]')].map(e=>e.dataset.gsStep):[], all:!!document.querySelector('[data-gs-all]')};
   });
-  ok(r.card && r.steps[0]==='pay' && r.all, 'Home: set-up provider with 5 clients still sees the checklist card, payments first ('+r.steps.join(',')+')');
+  ok(r.card && r.steps[0]==='services' && r.all, 'Home: set-up provider with 5 clients still sees the checklist card, quick steps first, payments after ('+r.steps.join(',')+')');
   const r2 = await page.evaluate(async()=>{_setupMark('started',false);nav('home');await new Promise(r=>setTimeout(r,400));return !!document.querySelector('[data-gs-card]');});
   ok(!r2, 'Home: established provider (old rule, 3+ clients, never set up) sees no card');
   await ctx.close(); }
@@ -154,11 +157,11 @@ for (const width of [390,1280]) {
     const ready2=!!document.querySelector('[data-setup-ready]');
     return {groups,acct,learn,ready0,ready1,ready2,heading:/You’re ready to see clients/.test(title),next1,ov:document.getElementById('S').scrollWidth>document.getElementById('S').clientWidth+1};
   });
-  ok(r.groups[0]==='core:account/pay/clients/services/hours/booking' && r.groups[1]==='extra:site/forms/logo/invite/app', 'two groups: Ready to see clients, Make it yours ('+r.groups.join(' | ')+')');
+  ok(r.groups[0]==='core:account/clients/services/hours/booking/pay' && r.groups[1]==='extra:practice/site/forms/logo/invite/app', 'two groups: Ready to see clients, Make it yours ('+r.groups.join(' | ')+')');
   ok(r.acct==='1', '"Your account is ready" is already ticked');
   ok(r.learn, 'Learn the app section: walkthrough card');
   ok(!r.ready0 && r.ready1 && !r.ready2, 'ready moment shows once, when the first group is done, never again');
-  ok(r.heading && r.next1==='site', 'after the first group: heading says ready, next step moves to Make it yours');
+  ok(r.heading && r.next1==='practice', 'after the first group: heading says ready, next step moves to Make it yours');
   ok(!r.ov, 'groups: no overflow');
   await ctx.close(); }
 // first-time tips: only for providers who set up from this build, once per screen, Got it ends it
@@ -197,7 +200,7 @@ for (const width of [390,1280]) {
   await page.evaluate(async()=>{CL['c9']={id:'c9',name:'R'};try{Cloud.token=Cloud.token||'TESTTOKEN';}catch(e){} _devRepAt=0; await _sendDeviceReport();});
   await page.waitForTimeout(300);
   const rep=body&&body.report||{};
-  ok(rep.setupDone==='account,clients' && rep.setupNext==='pay' && rep.setupCore===2 && rep.setupCoreOf===6, 'device report: setupDone '+rep.setupDone+', next '+rep.setupNext+', core '+rep.setupCore+'/'+rep.setupCoreOf);
+  ok(rep.setupDone==='account,clients' && rep.setupNext==='services' && rep.setupCore===2 && rep.setupCoreOf===6, 'device report: setupDone '+rep.setupDone+', next '+rep.setupNext+', core '+rep.setupCore+'/'+rep.setupCoreOf);
   const fs=await import('fs');const src=fs.readFileSync(new URL('../slickchart-vercel/lib/device-report.js',import.meta.url),'utf8').replace(/^import .*$/mg,'');
   const {cleanReport}=await import('data:text/javascript,'+encodeURIComponent(src));
   const c=cleanReport({setupDone:'account,<b>Jane</b> Doe,pay',setupNext:'Booking!',setupCore:3,setupCoreOf:6});

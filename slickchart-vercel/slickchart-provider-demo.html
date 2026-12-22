@@ -685,7 +685,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-21c';
+const APP_BUILD='2026-12-22a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -37622,25 +37622,35 @@ function _setupSteps(){
   // finished far more often (Nunes & Dreze: 34% vs 19%).
   return [
     {id:'account',grp:'core',icon:'ti-user-check',done:true,t:'Your account is ready',s:'Your profession, practice name and hours are saved',act:"nav('biz-info')"},
+    {id:'clients',grp:'core',icon:'ti-users',done:gs.realCount>0,t:'Bring your clients over',
+      s:gs.realCount>0?(gs.realCount+' client'+(gs.realCount===1?'':'s')+' in SlickChart'):'A short walkthrough for moving your list from your old app',act:"nav('setup-clients')",guide:'add-client'},
+    {id:'services',grp:'core',icon:'ti-list-details',done:svc,t:'Add your services and prices',s:'What clients can book and what you charge. Or snap a photo of your price list',act:"nav('service-menu')"},
+    {id:'hours',grp:'core',icon:'ti-clock',done:gs.hours,t:'Set your working hours',s:'Clients can only request times you are open',act:"nav('biz-info')"},
+    {id:'booking',grp:'core',icon:'ti-calendar-share',done:book,t:'Turn on your booking link',s:'One link for Instagram and texts, clients book or request a time',act:"nav('booking-link')",guide:'booking-link'},
+    // Payments go LAST of the must-haves (2026-12-22, "hard to use" deep dive): 5 of 12 new providers in the
+    // last 3 weeks stopped with payments as their next step, the one step that sends them out to open a Square
+    // account. Quick steps inside the app come first, so the first minutes end with something done.
     {id:'pay',grp:'core',icon:'ti-credit-card',done:sqOn||_setupFlag('cash'),
       t:'Set up card payments',
       s:sqOn?'Square is connected. Card payments, links, invoices and deposits are ready.':_setupFlag('cash')?'You chose cash, Venmo or Zelle only. Set up Square any time.':'🎉 Your first $1,000 in card sales processed free with a new Square account. Only take cash, Venmo or Zelle? Tap here to say so.',
       act:sqOn?"nav('square-guide')":"nav('data-setup','pay')"},
     {id:'square',grp:'core',icon:'ti-refresh',done:sqOn,hidden:!sqOn,
       t:'Your Square is synced',s:'Clients, services and appointments come in from Square on their own.',act:"nav('square-sync')"},
-    {id:'clients',grp:'core',icon:'ti-users',done:gs.realCount>0,t:'Bring your clients over',
-      s:gs.realCount>0?(gs.realCount+' client'+(gs.realCount===1?'':'s')+' in SlickChart'):'A short walkthrough for moving your list from your old app',act:"nav('setup-clients')",guide:'add-client'},
-    {id:'services',grp:'core',icon:'ti-list-details',done:svc,t:'Add your services and prices',s:'What clients can book and what you charge. Or snap a photo of your price list',act:"nav('service-menu')"},
-    {id:'hours',grp:'core',icon:'ti-clock',done:gs.hours,t:'Set your working hours',s:'Clients can only request times you are open',act:"nav('biz-info')"},
-    {id:'booking',grp:'core',icon:'ti-calendar-share',done:book,t:'Turn on your booking link',s:'One link for Instagram and texts, clients book or request a time',act:"nav('booking-link')",guide:'booking-link'},
     // Her website page (Ashley 2026-12-17: "add making the website/your page into the setup flow"). Done when
     // the page is switched on. "Set it up for me" opens straight away on a page that is still empty.
+    // A practice visit is how she first SEES what SlickChart does (2026-12-22): only 2 of 12 new providers saved a
+    // visit summary or had a booking in their first weeks. Done once any visit summary is saved, practice or real.
+    {id:'practice',grp:'extra',icon:'ti-player-play',done:_setupAnyVisit(),t:'Try a practice visit on yourself',s:'Two minutes. Start a session, write a note, and send yourself the visit summary to see what your clients get',act:'startPracticeSelf()'},
     {id:'site',grp:'extra',icon:'ti-world',done:_setupSiteOn(),t:'Make your website',s:'Your services, prices, work and reviews on one page Google can find. A few taps and it fills in from your app',act:"nav('site-page','setup')"},
     {id:'forms',grp:'extra',icon:'ti-clipboard-check',done:gs.anyForms||_setupFlag('forms'),t:'Check your intake and consent forms',s:'Ready made for your profession, edit anything you like',act:"_setupMark('forms');nav('forms')"},
     {id:'logo',grp:'extra',icon:'ti-photo',done:logo,t:'Add your logo',s:'Goes on your forms and your clients’ app',act:"nav('business-branding')"},
     {id:'invite',grp:'extra',icon:'ti-send',done:gs.anyInvited,t:'Invite your clients to their app',s:'A private link to summaries, aftercare, forms and rebooking',act:"nav('invite-clients')"},
     {id:'app',grp:'extra',icon:'ti-device-mobile',done:app,t:'Get the SlickChart phone app',s:'Alerts for new bookings and messages',act:'_setupGetApp()'}
   ].filter(s=>!s.hidden);
+}
+function _setupAnyVisit(){
+  try{if(typeof sessionSummaries==='undefined'||!sessionSummaries)return false;
+    return Object.keys(sessionSummaries).some(function(k){return (typeof _SAMPLE_IDS==='undefined'||_SAMPLE_IDS.indexOf(k)<0)&&Array.isArray(sessionSummaries[k])&&sessionSummaries[k].length>0;});}catch(e){return false;}
 }
 function _setupSiteOn(){
   try{if(_site&&_site.cfg){const on=!!_site.cfg.on;if(on)localStorage.setItem('scsetup_site_on','1');else localStorage.removeItem('scsetup_site_on');return on;}}catch(e){}
@@ -38734,6 +38744,8 @@ const _FIND_INDEX=[
   ['Treatment protocols','protocols steps treatment plan','protocols'],
   ['Note formats','notes templates soap chart charting note format','note-formats'],
   ['Forms','forms intake consent waiver questionnaire contraindications','forms'],
+  ['Make your own form','own form new form custom form create a form build a form write my own intake add a form','forms'],
+  ['Add-ons when clients book','add on add ons addon addons extras extra upsell upgrade pop up popup prompt booking','booking-link'],
   ['Pre-visit check-in','check in checkin before visit pre-visit','checkin-settings'],
   ['Appointment reminders','appointment reminders reminder remind booking reminders no show no-show email text before visit 72 24 hours','appt-reminders'],
   ['Client reminders and follow-ups','automations reminders appointment reminder follow up aftercare birthday rebook texts messages automatic','automations'],
@@ -38775,14 +38787,29 @@ const _FIND_INDEX=[
   ['See the client app','client app preview what clients see','_previewClientApp()'],
   ['Delete my account','delete close account','delete-account']
 ];
+// Words a question carries that say nothing about WHAT she is looking for.
+const _FIND_STOP={where:1,how:1,what:1,when:1,why:1,which:1,who:1,can:1,could:1,do:1,does:1,did:1,is:1,are:1,am:1,was:1,there:1,
+  the:1,an:1,to:1,of:1,for:1,in:1,on:1,at:1,my:1,me:1,it:1,its:1,and:1,or:1,be:1,way:1,find:1,get:1,want:1,need:1,would:1,
+  like:1,please:1,help:1,with:1,that:1,this:1,you:1,your:1,we:1,our:1,will:1,should:1,go:1,see:1,any:1,some:1,from:1,into:1};
 function _findMatches(q){
   const norm=x=>String(x||'').toLowerCase().replace(/[‘’']/g,'').replace(/[^a-z0-9 ]+/g,' ');
-  const words=norm(q).split(/\s+/).filter(w=>w.length>1);
-  if(!words.length)return {tools:[],clients:[],help:[]};
-  const hit=(hay)=>{const h=' '+norm(hay)+' ';return words.every(w=>h.indexOf(' '+w)>=0);};
-  const tools=_FIND_INDEX.filter(e=>hit(e[0]+' '+e[1])).slice(0,6);
-  let clients=[];try{clients=Object.keys(CL).filter(id=>CL[id]&&CL[id].name&&hit(CL[id].name)).slice(0,3);}catch(e){}
-  let help=[];try{help=_helpList().filter(a=>hit(a.title+' '+a.kw)).slice(0,3);}catch(e){}
+  const raw=norm(q).split(/\s+/).filter(w=>w.length>1);
+  if(!raw.length)return {tools:[],clients:[],help:[]};
+  // People type a QUESTION here ("where can I add service descriptions"), and every word had to match, so
+  // "where", "can" and the plural "descriptions" sank it (2026-12-22, "hard to use" deep dive; real asks in the
+  // Feedback Inbox). Small words are dropped, a plural matches its singular, and when nothing matches every
+  // word the entries matching the most words still show.
+  const stem=w=>(w.length>4&&/[^s]s$/.test(w))?w.slice(0,-1):w;
+  const words=raw.filter(w=>!_FIND_STOP[w]).map(stem);
+  const useW=words.length?words:raw.map(stem);
+  const score=(hay)=>{const h=' '+norm(hay)+' ';let n=0;useW.forEach(w=>{if(h.indexOf(' '+w)>=0)n++;});return n;};
+  const pick=(list,txt,max,loose)=>{const sc=list.map(x=>[x,score(txt(x))]);
+    let out=sc.filter(p=>p[1]===useW.length);
+    if(!out.length&&loose&&useW.length>1){const need=Math.max(1,Math.ceil(useW.length/2));out=sc.filter(p=>p[1]>=need).sort((a,b)=>b[1]-a[1]);}
+    return out.slice(0,max).map(p=>p[0]);};
+  const tools=pick(_FIND_INDEX,e=>e[0]+' '+e[1],6,true);
+  let clients=[];try{clients=pick(Object.keys(CL).filter(id=>CL[id]&&CL[id].name),id=>CL[id].name,3,false);}catch(e){}
+  let help=[];try{help=pick(_helpList(),a=>a.title+' '+a.kw,3,true);}catch(e){}
   return {tools,clients,help};
 }
 function _findGo(i){const e=_FIND_INDEX[i];if(!e)return;try{_alAdd('find',e[2]);}catch(x){}if(/\)$/.test(e[2])){try{(new Function(e[2]))();}catch(x){}}else nav(e[2]);}

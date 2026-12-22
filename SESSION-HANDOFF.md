@@ -6,6 +6,18 @@ break quietly if nobody touches it.
 
 ---
 
+### 2026-12-22 — "Hard to use" deep dive, round 2 (build 2026-12-22a, thread "Make SlickChart easier to learn")
+Data read (new-providers?days=21, Feedback Inbox 30 days, launch logs): of 12 new providers, 5 had **payments** as their next
+setup step (the one step that sends them off to open a Square account); only 2 of 12 saved a visit summary or had a booking.
+Inbox asks were "where is X" questions ("Where can I add service descriptions?", "different time for services", "add ons"),
+and the Find box required EVERY word to match, so a typed question never found anything.
+- Setup: payments moved to the END of "Ready to see clients" (after clients, services, hours, booking). Skip still there.
+- New "Try a practice visit on yourself" step, first in "Make it yours" (opens startPracticeSelf; ticks itself once any
+  visit summary exists, practice or real). Ready-to-see-clients count unchanged.
+- Find: drops small question words (_FIND_STOP), plural matches singular, falls back to best partial matches; new entries
+  "Make your own form" and "Add-ons when clients book". Same matcher feeds the help results.
+- Tests: scratchpad/test-hard-to-use-1222.mjs (new); test-setup-checklist and test-setup-skip updated for the new order.
+
 ### 2026-12-18: Your page fixes (build 2026-12-18e, thread "Build fuller provider landing pages")
 OBSERVED (Ashley, her Mac, Safari, slickchart.app): (1) "Add photos" on Your page did not upload and
 nothing showed on the preview; (2) "A page for each service" listed Signature Facial, Dermaplane, Chemical

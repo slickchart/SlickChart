@@ -15,7 +15,10 @@ const r=await p.evaluate(async()=>{
   const q=s=>document.querySelector(s);
   const out={};
   out.first=q('[data-setup-nextcard]')&&q('[data-setup-nextcard]').dataset.setupNextcard;
-  out.hasSkip=!!q('[data-setup-skip="pay"]');
+  out.hasSkip=!!q('[data-setup-skip="clients"]');
+  // payments now comes after clients, services, hours and booking (2026-12-22): skip those four to reach it
+  ['clients','services','hours','booking'].forEach(id=>{const b=q('[data-setup-skip="'+id+'"]');if(b)b.click();});
+  out.reached=q('[data-setup-nextcard]')&&q('[data-setup-nextcard]').dataset.setupNextcard;
   const total=_setupSteps().filter(s=>!s.done).length;
   q('[data-setup-skip="pay"]').click();await new Promise(r=>setTimeout(r,200));
   out.afterPay=q('[data-setup-nextcard]')&&q('[data-setup-nextcard]').dataset.setupNextcard;
@@ -35,7 +38,8 @@ const r=await p.evaluate(async()=>{
   return out;
 });
 console.log(width,JSON.stringify(r));
-ok(r.first==='pay'&&r.hasSkip,'payments is first and has Skip for now');
+ok(r.first==='clients'&&r.hasSkip,'Bring your clients over is first and has Skip for now');
+ok(r.reached==='pay','skipping the quick steps reaches payments ('+r.reached+')');
 ok(r.afterPay&&r.afterPay!=='pay','skip moves on to '+r.afterPay);
 ok(r.payTodo&&r.payDone==='0','payments still un-ticked and marked Still to do');
 ok(r.backToPay==='pay','tapping payments row opens it again');
