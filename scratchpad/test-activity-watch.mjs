@@ -53,6 +53,9 @@ const logs = [
     ev(30, 'toast-err', 'clients: Could not save 3 photos'), ev(29, 'toast-err', 'clients: Could not save 5 photos'), ev(28, 'toast-err', 'clients: Could not save 2 photos'), ev(20, 'token-dropped', '_pullInner')]],
   ['dev_door', null, 'ios', [ev(80, 'launch'), ev(80, 'signin-screen', 'welcome'), ev(79, 'signin-screen', 'login'), ev(79, 'signin-refused', 'Email or password is incorrect.'),
     ev(70, 'signin-refused', 'Email or password is incorrect.'), ev(69, 'signin-screen', 'reset'), ev(68, 'signin-screen', 'sent')]],
+  // 2026-12-21 Jaimie: tapped Upload your logo again and again, the iPhone picker gave nothing back, nothing logged.
+  ['dev_pick', 'jaimie@gmail.com', 'ios', [ev(30, 'pick-open', 'logo'), ev(29, 'pick-none', 'logo'), ev(25, 'pick-open', 'logo'), ev(24, 'pick-none', 'logo (no answer in 2 min)'),
+    ev(20, 'pick-open', 'photo'), ev(19, 'pick-none', 'photo'), ev(15, 'pick-open', 'photo'), ev(14, 'pick-got', 'photo 2'), ev(12, 'pick-open', 'guide-file'), ev(11, 'pick-cancel', 'guide-file'), ev(10, 'pick-open', 'guide-file'), ev(9, 'pick-cancel', 'guide-file')]],
   ['dev_web', 'newbie@gmail.com', 'web-mac', [ev(10, 'error', 'TypeError: x is undefined at renderCal'), ev(9, 'prev-launch-cut-off'), ev(5, 'prev-launch-cut-off'), ev(4, 'camera-fail', 'NotAllowedError'), ev(3, 'camera-fail', 'User cancelled photos app'), ev(2, 'camera-closed', 'User cancelled photos app')]],
 ];
 for (const [k, e, plat, events] of logs) await db.query(`INSERT INTO app_launch_logs (device_key, email, platform, build, events, updated_at) VALUES ($1,$2,$3,'2026-11-18f',$4::jsonb, now())`, [k, e, plat, JSON.stringify(events)]);
@@ -76,6 +79,10 @@ console.log(JSON.stringify(r.counts), r.problems.map(p => p.level + ' ' + p.kind
 ok(r.errors.length === 0, 'no section failed: ' + r.errors.join('; '));
 ok(find('save-refused', 'ros')[0]?.level === 'urgent', 'saves refused as too large is urgent');
 ok(find('didnt-work', 'ros').length === 1 && find('didnt-work', 'ros')[0].count === 3 && find('didnt-work', 'ros')[0].level === 'fix', '"Could not save N photos" x3 grouped into one fix');
+ok(find('picker-nothing', 'jai').find(p => p.key.endsWith('|logo'))?.level === 'fix', 'logo picker gave nothing back twice: fix');
+ok(/2x/.test(find('picker-nothing', 'jai').find(p => p.key.endsWith('|logo'))?.detail || ''), 'it says how many times');
+ok(find('picker-nothing', 'jai').find(p => p.key.endsWith('|photo'))?.level === 'watch', 'one empty photo pick (and one that worked): watch');
+ok(!find('picker-nothing', 'jai').some(p => p.key.endsWith('|guide-file')), 'a cancel is her choice, not flagged');
 ok(find('signed-out', 'ros')[0]?.level === 'urgent', 'app signing her out is urgent');
 ok(find('signed-out', 'hap').length === 0, 'a sign-out she asked for is not flagged');
 ok(!r.problems.some(p => p.account.startsWith('hap')), 'healthy provider raises nothing (old error, 1 unsent, stale device ignored)');
