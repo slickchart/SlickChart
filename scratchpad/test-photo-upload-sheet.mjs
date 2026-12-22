@@ -49,7 +49,11 @@ await page.addInitScript(() => { window.__said = []; const iv = setInterval(() =
 await page.goto('http://localhost:' + PORT + '/slickchart.html', { waitUntil: 'load' }); await page.waitForTimeout(8000);
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 errs.length = 0;
-const F = [0,1,2,3,4,5,6,7].map(i => '/tmp/claude-0/ph/p' + i + '.png');
+// Make the 8 picture files itself (a fresh container has none): small distinct PNGs from the page's canvas.
+const PH = '/tmp/claude-0/ph'; (await import('fs')).mkdirSync(PH, { recursive: true });
+const F = [0,1,2,3,4,5,6,7].map(i => PH + '/p' + i + '.png');
+{ const fsx = await import('fs'); const b64 = await page.evaluate(() => [0,1,2,3,4,5,6,7].map(i => { const c = document.createElement('canvas'); c.width = 64 + i; c.height = 48; const x = c.getContext('2d'); x.fillStyle = 'hsl(' + i * 40 + ',60%,50%)'; x.fillRect(0, 0, c.width, c.height); return c.toDataURL('image/png').split(',')[1]; }));
+  b64.forEach((d, i) => { if (!fsx.existsSync(F[i])) fsx.writeFileSync(F[i], Buffer.from(d, 'base64')); }); }
 await page.evaluate(() => { CL.p1 = { id: 'p1', name: 'Pia Test' }; capturedPhotos.p1 = []; openPhotoUpload('p1'); });
 await page.setInputFiles('#photo-file-input', F.slice(0, 2));
 await page.evaluate(() => savePhotos());   // tapped straight away
