@@ -49,7 +49,7 @@ exact Etsy listing (Share & Save form, no parameters).
 
 - [x] Skin analysis form and treatment plan (2026-12-15, `skin-analysis-form.md`, published; ec skin-analysis; Etsy 4594145537; most views and favorites in the shop)
 - [x] PMU color theory cheat sheet (2026-12-19, `pmu-color-theory-cheat-sheet.md`, published; pm color-theory; Etsy 4600432445; sold)
-- [ ] Hair consultation form: service plan, color goals and quote (hs consult; Etsy 4616649977; sold)
+- [x] Hair consultation form: service plan, color goals and quote (2026-12-23, `hair-consultation-form.md`, published; hs consult; Etsy 4616649977; sold)
 - [ ] Massage aftercare for deep tissue, cupping and prenatal (mt aftercare-cards and the aftercare pages; Etsy 4616695680; sold)
 - [ ] Spa sanitation log: a weekly cleaning checklist (ec sanitation; Etsy 4594171058; sold)
 - [ ] Esthetician treatment protocols: writing a facial SOP (ec protocols; find its Etsy id on esthetician-forms.html)
