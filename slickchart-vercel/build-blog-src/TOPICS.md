@@ -72,7 +72,7 @@ the app stores, launch.
       it is not, look up your own state, never pay hundreds for a form.
 - [x] **What to do when the store turns you down.** (2026-12-20, `app-store-rejection.md`, published 2026-12-21; Apple and Google help pages checked that day) Rejection is normal, it comes with a reason code,
       and it is usually a small fix.
-- [ ] **Six habits that keep your AI bill down.** One change at a time, boundaries, new conversations,
+- [x] **Six habits that keep your AI bill down.** (2026-12-24, `ai-bill-habits.md`, draft; Anthropic help and Claude Code docs checked that day) One change at a time, boundaries, new conversations,
       don't paste the whole app.
 - [ ] **Launching to nobody: the founding offer.** Why launch work starts in week two and not on
       launch day.

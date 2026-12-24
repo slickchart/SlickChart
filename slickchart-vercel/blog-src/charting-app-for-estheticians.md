@@ -40,7 +40,7 @@ This is where the app earns its keep. You open her file and see, without scrolli
 - skin type and Fitzpatrick type
 - her last visit's summary and its "next visit notes"
 
-Her check-in this time says she started a new prescription. You see it before she sits down, not halfway through the treatment.
+Her check-in this time says she started a new prescription. You see it before she sits down, not halfway through the treatment. (A new medication is exactly what a [hydrodermabrasion consent form](/blog/hydrodermabrasion-consent-form) asks about.)
 
 After the facial, you pull up her photos and set the first visit's photos beside today's. The jawline is visibly clearer. That goes in the chart as an observation, with the photos as proof, and in her summary as good news: "Hyperpigmentation responding beautifully to the Vitamin C series, jawline visibly clearer. Keep SPF daily."
 
