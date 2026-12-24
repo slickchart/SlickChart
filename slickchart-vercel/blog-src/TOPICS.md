@@ -79,9 +79,11 @@ Gaps found in the 2026-12-02 SEO sweep (Ashley: "do anything you can to increase
 - [x] Lash extension intake form: what to ask before the first full set (2026-12-07, `lash-extension-intake-form.md`, draft, weekly forms post) (link /lash-brow-forms)
 - [x] Nail client intake form (2026-12-11, `nail-client-intake-form.md`, published, daily forms post): allergies, nail health and the questions that prevent lifting (link /nail-tech-forms)
 - [x] PMU intake form: medical screening before microblading, lip blush and eyeliner (2026-12-09, `pmu-intake-form.md`, published, daily forms post) (link /pmu-forms)
-- [ ] Hair salon client consultation form: what to record before color (link /hair-salon-forms)
+- [x] Hair salon client consultation form: what to record before color (done as `hair-consultation-form.md`, published 2026-12-23, from the Forms days list) (link /hair-salon-forms)
 - [ ] Aftercare instructions template: how to write aftercare clients actually follow (link /forms)
 - [ ] SOAP notes for estheticians: a worked example for a facial series (link /esthetician-forms)
+- [ ] Booking deposits for estheticians: taking a deposit when clients book online, without a second app (SEO sweep 2026-12-24 gap: keyword "esthetician booking deposit"; no post says plainly that SlickChart has its own booking and payments and Square is optional. Link /esthetician-app and /pricing)
+- [ ] Mangomint alternatives for a solo esthetician (SEO sweep 2026-12-24 gap: same shape as the Vagaro and Fresha posts; prices re-checked on each company's own pricing page that day, never from memory; honest "stay if"; link /pricing and /esthetician-app)
 
 - [x] Esthetician intake form: what to include (2026-11-30, `esthetician-intake-form.md`, draft; no free template offered, it points to the in-app form and the Etsy set) (SEO audit 2026-11-24: Search Console shows ~130 impressions in 3 months for "esthetician intake form", "esthetician client intake form" and "client intake form esthetician" at position 26-28, and no page targets it. Link /esthetician-forms.)
 - [x] Esthetician consent form: what it must cover for facials, peels and extractions (2026-12-02, `esthetician-consent-form.md`, published as the first weekly forms post) (SEO audit 2026-11-24: "esthetician consent form" gets impressions at position 17 with no page built for it. Link /esthetician-forms and the per-treatment consent posts.)

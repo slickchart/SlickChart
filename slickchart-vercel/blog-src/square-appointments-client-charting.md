@@ -51,7 +51,7 @@ It also usually means you're paying two subscriptions to still not have a chart.
 
 **Or keep what works and add what's missing.** If booking and payments are fine, the thing you're actually short of is the chart. You don't have to tear out a working system to get one.
 
-That second route is why [SlickChart](/esthetician-app) connects to your own Square account rather than replacing it. Your booking, your payments and your card reader stay exactly where they are; notes, photos, consent forms and aftercare sit on top, attached to the client and the visit. Nothing to migrate, and no new booking link to explain to anyone.
+That second route is why [SlickChart](/esthetician-app) can connect to your own Square account rather than replacing it. Your booking, your payments and your card reader stay exactly where they are; notes, photos, consent forms and aftercare sit on top, attached to the client and the visit. Nothing to migrate, and no new booking link to explain to anyone. (Square is optional, though. SlickChart has its own booking and payments if you ever want to leave it.)
 
 ## Before you pay for anything
 

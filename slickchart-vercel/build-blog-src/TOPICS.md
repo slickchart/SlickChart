@@ -38,6 +38,10 @@ the app stores, launch.
 - [ ] **Getting your business app onto the App Store and Google Play.** Keyword: "put my app on the
       app store". What to plan early, checked against Apple's and Google's current pages.
 - [ ] **Branding your app: name, icon and the home screen.** Keyword: "brand my business app".
+- [ ] **Bookings and payments in your own business app: what day one needs.** Keyword: "booking app
+      for my business". (SEO sweep 2026-12-24 gap: the booking posts so far are beauty only.) Examples
+      from a dog groomer, a tutor and a contractor; deposits, reminders, cancellations; checked against
+      the payment provider's own docs. Link `/build-an-app` and `/free`.
 
 ### Beauty Biz angle (Ashley, 2026-10-19: "focus it on the new beauty biz build angle")
 

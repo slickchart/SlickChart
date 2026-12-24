@@ -81,7 +81,7 @@ The form has a visit number for a reason. Fill in a fresh one at each consult in
 
 ## Paper or digital
 
-If you chart on paper, print it and keep one per visit in her file. If you'd rather it lived on your phone, [SlickChart](/slickchart) keeps skin type, Fitzpatrick, concerns and allergies at the top of every client file, with notes and before and after photos underneath. More on that in [esthetician client charting](/blog/esthetician-client-charting).
+If you chart on paper, print it and keep one per visit in her file. If you'd rather it lived on your phone, [SlickChart, the app for estheticians](/esthetician-app), keeps skin type, Fitzpatrick, concerns and allergies at the top of every client file, with notes and before and after photos underneath. More on that in [esthetician client charting](/blog/esthetician-client-charting).
 
 ## Get the form
 
