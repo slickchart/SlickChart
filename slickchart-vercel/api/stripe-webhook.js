@@ -13,6 +13,7 @@
 //
 // Vercel-specific: signature verification needs the exact raw request bytes,
 // so automatic body parsing is turned off below and the body is read by hand.
+import { sendBillingFailedAlert } from '../lib/billing-alert.js';
 import crypto from 'crypto';
 import { sql, ensureProvidersTable } from '../lib/db.js';
 import { sendEmail } from '../lib/email.js';
@@ -406,6 +407,9 @@ export default async function handler(req, res) {
       if (effStatus === 'active' && subEmail) await notifyFounderPaid(q, subEmail);
       // A referred friend who cancels before ever paying: nobody waits on her credit.
       if (effStatus === 'canceled') await markReferralCanceled(q, customerId);
+      // Her card just failed: one phone alert to her own devices (lib/billing-alert.js, Ashley 2026-12-24).
+      // Not when another live subscription on her email was swapped in (she is still paying).
+      if (effStatus === 'past_due') { try { const r = await sendBillingFailedAlert(q, event, subEmail || await lookupCustomerEmail(customerId)); console.log('[stripe-webhook] billing alert: ' + r); } catch (e) {} }
       // What happened to her free trial: canceled in it, first bill failed, paying, or left after paying.
       // THIS subscription's own fields, not the live one swapped in above. Never throws.
       if (sub && sub.trial_end) {
