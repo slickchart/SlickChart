@@ -653,8 +653,8 @@ Business posts and images, and gives the button links. The old per-blog Routines
 so on 2026-11-23 they fired into a conversation Ashley never saw and she noticed nothing had run.
 
 **Weekly SEO sweep (2026-12-02, Ashley: "schedule to do this sweep once a week").** "Weekly SEO sweep"
-`trig_017bgZTxZpK1jqZaG1PK4rjm`, Tuesdays 2:41pm Pacific, bound to the "Boost SEO across all SlickChart
-products" thread's session `session_01HCyvHWif8e5EmMkA1dKBCV`. It re-checks every sitemap page's head,
+`trig_01Ko6rPksakFDvA4jpR89rn4`, Tuesdays 2:41pm Pacific, bound to the "Weekly SEO content" thread's
+session `session_018kjEUQyJdHYnctcSnJ6aj9` (moved 2026-12-24: the old copy, bound to a resolved thread, never ran). It re-checks every sitemap page's head,
 schema and links, fixes drift, queues content gaps in TOPICS.md, and ships by §1a. Same re-pointing rule
 as below if that session is retired.
 
