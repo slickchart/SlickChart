@@ -685,7 +685,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-22a';
+const APP_BUILD='2026-12-24a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -45145,6 +45145,10 @@ function _renderBillingBanner(info){
     +'<b style="color:var(--p-ink);">Your last payment didn’t go through.</b> '+where+'</span>'
     +action+'</div>';
   el.style.display='block';
+  // Board B2 (2026-12-24): five card-failure cancels in a month and no way to tell whether any of
+  // them ever SAW this. Log it once per day per device, and log the tap on its button.
+  try{const day=new Date().toISOString().slice(0,10);if(localStorage.getItem('sc_billing_banner_logged')!==day){localStorage.setItem('sc_billing_banner_logged',day);_alAdd('billing-banner',native?'native':(url?'pay-link':'account'));if(typeof _alSend==='function')_alSend(true);}
+    const b=el.querySelector('a,button');if(b)b.addEventListener('click',function(){try{_alAdd('billing-banner-tap',native?'native':(url?'pay-link':'account'));_alSend(true);}catch(e){}},{once:true});}catch(e){}
 }
 // Asked once at boot and after a sign-in. One indexed row read for everybody who is paying normally;
 // only a provider who is actually behind costs a Stripe lookup (api/billing-status).

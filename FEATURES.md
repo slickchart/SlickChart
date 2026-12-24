@@ -217,6 +217,7 @@ saved anywhere", not "does this always call that".
 | `_cfsSendGuide` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_chatShareSheet` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_chatShareSheet` | `/api/provider-message` | via `_sendProviderMessageToClient` |
+| `_checkBillingBanner` | `/api/app-launch` | via `_alSend` |
 | `_checkBillingBanner` | `/api/billing-status` | direct |
 | `_checkBillingBanner` | `/api/create-portal-session` | via `_growUnpause` |
 | `_checkBillingBanner` | `/api/referral` | via `_refLoad` |
@@ -405,6 +406,7 @@ saved anywhere", not "does this always call that".
 | `_growCancel` | `/api/create-portal-session` | via `_openBillingPortal` |
 | `_growPause` | `/api/billing-status` | via `_loadBillingStatus` |
 | `_growPause` | `/api/create-portal-session` | direct |
+| `_growUnpause` | `/api/app-launch` | via `_alSend` |
 | `_growUnpause` | `/api/billing-status` | via `_loadBillingStatus` |
 | `_growUnpause` | `/api/create-portal-session` | direct |
 | `_guideDraw` | `/api/site` | via `draw` |
@@ -728,6 +730,7 @@ saved anywhere", not "does this always call that".
 | `_remSaveFromSheet` | `/api/provider-push` | via `_pushDisable` |
 | `_removeSessionPhoto` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_removeSessionPhoto` | `/api/guide-file` | via `_putFileBody` |
+| `_renderBillingBanner` | `/api/app-launch` | via `_alSend` |
 | `_renderFvpClients` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_renderHelpResults` | `/api/ai` | via `_aiComplete` |
 | `_renderLessonFile` | `/api/guide-file` | via `_getGuideFile` |
