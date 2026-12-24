@@ -55,7 +55,7 @@ The approval line is written in plain words: she reviewed the plan and quote wit
 
 Under it are three boxes to check before you begin: **before photos taken**, **allergy alert test done or waived**, and **strand test done or N/A**. Then the client signs, you sign, and you date it.
 
-The allergy alert test has its own record. I cover it in my [hair dye patch test form](/blog/hair-dye-patch-test-form) post. The consultation plans the service; the consent form for that service covers the risks. See the [hair color consent form](/blog/hair-color-consent-form), [hair lightening consent form](/blog/hair-lightening-consent-form) and [hair extension consent form](/blog/hair-extension-consent-form) guides.
+The allergy alert test has its own record. I cover it in my [hair dye patch test form](/blog/hair-dye-patch-test-form) post. The consultation plans the service; the consent form for that service covers the risks. See the [hair color consent form](/blog/hair-color-consent-form), [hair lightening consent form](/blog/hair-lightening-consent-form), [perm consent form](/blog/perm-consent-form) and [hair extension consent form](/blog/hair-extension-consent-form) guides.
 
 ## Questions to decide for your own salon
 

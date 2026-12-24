@@ -37,7 +37,7 @@ One item clients rarely think of is "washed or scratched in 48 hrs." My aftercar
 
 ## The acknowledgements
 
-She confirms she shared her full history, including any perms, curls or home treatments, and that she understands relaxers and perm or curl solutions can't be used over each other without serious breakage. She agrees to say right away if she feels burning or stinging, so the relaxer can be rinsed straight away.
+She confirms she shared her full history, including any perms, curls or home treatments, and that she understands relaxers and perm or curl solutions can't be used over each other without serious breakage. (The perm side of that is in my [perm consent form](/blog/perm-consent-form) guide.) She agrees to say right away if she feels burning or stinging, so the relaxer can be rinsed straight away.
 
 The strand test line gives you room to say no: a strand test was offered, and the stylist may decline or delay the service if her hair is not strong enough. She accepts that bone-straight results aren't guaranteed, agrees to wait 2 weeks before color, and promises not to relax her hair at home between visits.
 

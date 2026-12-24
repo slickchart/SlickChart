@@ -43,7 +43,7 @@ Two settings protect your week:
 
 ## Service lengths that match reality
 
-A brow wax and a hydrodermabrasion facial do not take the same time. Your booking app should let each service carry its own length, so a client booking a 90 minute treatment gets a 90 minute slot. If it only offers one default length for everything, you will end up fixing bookings by hand.
+A brow wax and a [hydrodermabrasion facial](/blog/hydrodermabrasion-consent-form) do not take the same time. Your booking app should let each service carry its own length, so a client booking a 90 minute treatment gets a 90 minute slot. If it only offers one default length for everything, you will end up fixing bookings by hand.
 
 ## Deposits
 
