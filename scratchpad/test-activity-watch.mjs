@@ -60,6 +60,10 @@ const logs = [
 ];
 for (const [k, e, plat, events] of logs) await db.query(`INSERT INTO app_launch_logs (device_key, email, platform, build, events, updated_at) VALUES ($1,$2,$3,'2026-11-18f',$4::jsonb, now())`, [k, e, plat, JSON.stringify(events)]);
 await db.query(`INSERT INTO app_launch_logs (device_key, email, platform, build, events, updated_at) VALUES ('dev_stale','happyprovider@gmail.com','ios','x','[{"t":1,"e":"error","d":"ancient"}]'::jsonb, now() - interval '3 days')`);
+// The phone app's "Can't open SlickChart" page logs each showing under a new random device (build 'shell').
+// Two showings while the phone said online, one with no signal, one older than since: one watch item, counted across devices.
+for (const [k, d, t] of [['offline-aaaa1111', 'phone says online', now - 0.5 * H], ['offline-bbbb2222', 'phone says online', now - 0.4 * H], ['offline-cccc3333', 'phone says offline', now - 0.3 * H], ['offline-dddd4444', 'phone says online', since - 60000]])
+  await db.query(`INSERT INTO app_launch_logs (device_key, email, platform, build, events, updated_at) VALUES ($1,NULL,'app','shell',$2::jsonb, now())`, [k, JSON.stringify([{ t, e: 'offline-page-shown', d }])]);
 const { ensureDeviceReportsTable } = await import(pathToFileURL(path.join(dir, 'lib/device-report.js')));
 await ensureDeviceReportsTable();
 await db.query(`INSERT INTO device_reports VALUES ('p_big','dev_big',$1::jsonb, now())`, [JSON.stringify({ platform: 'ios', kind: 'app', memOnly: 1, idbWorks: false, unsent: 7, memKeys: 'sc_room_draft_…', storageKB: 5100 })]);
@@ -126,6 +130,16 @@ ok(r.problems[0].level === 'urgent', 'worst first');
   ok(!got.some(p => p.kind === 'client-stuck-at-door'), 'a client who got in after two wrong codes is not flagged');
   const old = deviceProblems({ ...base, events: [{ t: since - 60000, e: 'signin-screen', d: 'clientcode' }, { t: since - 50000, e: 'signin-screen', d: 'clientcode' }] }, since);
   ok(!old.some(p => p.kind === 'client-stuck-at-door'), 'nothing older than since');
+}
+{
+  const sh = r.problems.filter(p => p.kind === 'app-shell-offline');
+  ok(sh.length === 1, 'app opening page shown while online: ONE item across the random shell devices');
+  ok(sh[0] && sh[0].level === 'watch' && sh[0].count === 2 && /2x while the phone said it was online \(\+1x with no signal\)/.test(sh[0].detail), 'counts only showings since `since`, online ones apart: ' + (sh[0] && sh[0].detail));
+  ok(!r.problems.some(p => /offline-/.test(String(p.key)) && p.kind !== 'app-shell-offline'), 'no per-device noise for the shell logs');
+  const { shellOfflineProblems } = await import(pathToFileURL(path.join(dir, 'api/admin/activity-watch.js')));
+  const three = shellOfflineProblems([1, 2, 3].map(i => ({ build: 'shell', events: [{ t: now - i * 1000, e: 'offline-page-shown', d: 'phone says online' }] })), since);
+  ok(three.length === 1 && three[0].level === 'fix', '3 showings while online is a fix');
+  ok(shellOfflineProblems([{ build: 'shell', events: [{ t: now, e: 'offline-page-shown', d: 'phone says offline' }] }], since).length === 0, 'no signal only: nothing raised');
 }
 const keys = r.problems.map(p => p.key); ok(new Set(keys).size === keys.length, 'every key is unique');
 const r2 = await runWatch((strs, ...v) => { let t = ''; strs.forEach((s, i) => { t += s + (i < v.length ? '$' + (i + 1) : ''); }); return db.query(t, v).then(x => x.rows); }, since);

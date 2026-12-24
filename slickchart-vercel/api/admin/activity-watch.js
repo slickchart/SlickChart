@@ -117,6 +117,26 @@ export function deviceProblems(row, since) {
   return out;
 }
 
+// The phone app's "Can't open SlickChart right now" page (native-shell/index.html) logs itself under a
+// NEW random device id each time it shows, so the per-device rule above (2+ on one device) can never
+// fire for it. Count it across every shell log instead. Shown while the phone says it is ONLINE means
+// the app failed to load with the internet working (a bug, per the page's own comment), not a lost
+// signal (2026-12-24 board: two such showings on 12-19 were never raised).
+export function shellOfflineProblems(rows, since) {
+  const hits = [];
+  for (const r of rows || []) {
+    if (String(r.build || '') !== 'shell') continue;
+    for (const e of (Array.isArray(r.events) ? r.events : [])) if (e && e.e === 'offline-page-shown' && Number(e.t) > since) hits.push({ e, os: r.os || '', platform: r.platform || '' });
+  }
+  const online = hits.filter(h => /online/.test(String(h.e.d || '')) && !/offline/.test(String(h.e.d || '')));
+  if (!online.length) return [];
+  const last = Math.max(...online.map(h => Number(h.e.t)));
+  const n = online.length;
+  return [{ level: n >= 3 ? 'fix' : 'watch', kind: 'app-shell-offline', account: '(not known: shown before sign-in)', device: '', where: 'phone app opening page',
+    detail: "the app's \"Can't open SlickChart\" page showed " + n + 'x while the phone said it was online' + (hits.length > n ? ' (+' + (hits.length - n) + 'x with no signal)' : ''),
+    count: n, last, key: 'app-shell-offline|app|' }];
+}
+
 export async function runWatch(q, since) {
   const now = Date.now();
   const problems = [];
@@ -133,6 +153,7 @@ export async function runWatch(q, since) {
     const rows = await q`SELECT device_key, email, platform, build, events FROM app_launch_logs WHERE updated_at > ${sinceTs}`;
     devices = rows.length;
     for (const r of rows) { if (r.email) accounts.add(String(r.email).toLowerCase()); problems.push(...deviceProblems(r, since)); }
+    problems.push(...shellOfflineProblems(rows, since));
   } catch (e) { errors.push('app logs: ' + e.message); }
 
   // 2. Device health reports that arrived since `since` (saves not reaching the account, storage broken).
