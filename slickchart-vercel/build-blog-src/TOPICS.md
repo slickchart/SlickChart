@@ -37,7 +37,7 @@ the app stores, launch.
       keep it about the roadmap, not a list of prompts).
 - [ ] **Getting your business app onto the App Store and Google Play.** Keyword: "put my app on the
       app store". What to plan early, checked against Apple's and Google's current pages.
-- [ ] **Branding your app: name, icon and the home screen.** Keyword: "brand my business app".
+- [x] **Branding your app: name, icon and the home screen.** (2026-12-25, `brand-your-business-app.md`, draft; USPTO, MDN and Apple pages checked that day) Keyword: "brand my business app".
 - [ ] **Bookings and payments in your own business app: what day one needs.** Keyword: "booking app
       for my business". (SEO sweep 2026-12-24 gap: the booking posts so far are beauty only.) Examples
       from a dog groomer, a tutor and a contractor; deposits, reminders, cancellations; checked against
