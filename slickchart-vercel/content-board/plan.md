@@ -5,51 +5,21 @@ Score = Impact (1-5) x Confidence (1-3) / Effort (S=1, M=2, L=4). Minutes: `/mnt
 
 ## Now (ranked; the team does these without Ashley)
 
-Re-set 2026-12-18 at the first Friday meeting (minutes `/mnt/project-files/seo/board/minutes/2026-12-18.md`).
-Last week had 5 Now items; the cap is 3. Old Now 1 shipped, old Now 4 and 5 are merged into one
-template trip, and old Now 3 (internal links) moved to the top of Next.
+Re-set 2026-12-25 at the Friday meeting (minutes `/mnt/project-files/seo/board/minutes/2026-12-25.md`).
+The 2026-12-18 Now items are all shipped: /try and true trial wording, rule breaks (em dashes 89 -> 0),
+and the Build banner below the content. Their grades are under "Last week graded".
 
-1. **[2026-12-18: 61 inline links now go to /try (live); "no card" removed from choosing-an-esthetician-app. Left: /esthetician-app button waits on question 1.] Finish the trial path, and make its words true.** The /try page shipped (live from the
-   2026-12-18 deploy). Left: (a) 61 inline "try SlickChart" links in 61 blog-src posts still go to
-   `/slickchart` (the sign-in screen): change them to `/try`. The 77 "[SlickChart](/slickchart)"
-   name links stay (they read as "the app", not "start a trial"). (b) Stripe shows checkout ALWAYS
-   asks for a card (`payment_method_collection: always` on all 76 trial checkouts read 2026-12-18),
-   so "no card" in `choosing-an-esthetician-app.md:78` is false: say "14 days free, you are not
-   charged until the trial ends". (c) On `esthetician-app.html` the first trial button sits below the
-   first phone screen because the $97 Build banner fills it; that page is outside her 2026-12-17 yes,
-   so it waits on Question 1 below, nothing else in this item does.
-   **12** (4x3/1). Seat 5; seat 6 checks the wording against checkout. Ships: posts to main same day
-   (content only: blog-src and the built blog pages). Metric: trial checkouts whose first page is a
-   blog post or forms hub (Stripe `client_reference_id`). Today: 0 since 2026-11-22.
-
-2. **[2026-12-18: em dashes fixed in the 7 posts and free.html, PMU line fixed (all live); template `&mdash;` fix on the preview, to release once CI is green. 2026-12-20: end box wording and byline on release, live overnight. Now 2 done.] Fix live rule breaks.** Em dashes: `scripts/build-blog.cjs:34,:37` (the `&mdash;` in the index
-   lede and end box, on all 89 /blog pages), 61 lines in 7 posts (six-figure-esthetician-math 14,
-   esthetician-client-charting 13, solo-esthetician-rebooking 10, choosing-an-esthetician-app 9,
-   square-appointments-client-charting 7, best-software-solo-esthetician 5,
-   leave-booking-system-for-charting 3), `free.html:22`. `pmu-intake-form.md:4`: "medications to
-   pause" becomes "medications to ask about". In the same template edit: the end box says what she
-   gets ("Your notes, photos and signed forms in one place. 14 days free.") and a visible byline
-   links /about. If Ashley says yes to Question 2, the two "Why it pays for itself" headings and the
-   "Income that can help you plan for retirement" lines on `index.html` go in this item too.
-   **4.5** (3x3/2), ranked up because these break written rules. Seat 4, seat 10. Ships: posts and
-   free.html main same day; the template through the release train. Metric: em dashes in built
-   pages = 0 (today: 89 of 89 /blog pages carry one, from the template).
-
-3. **[2026-12-18: (b) visitor counting dropped, Ashley said no; do (a) only. 2026-12-19: banner moved below the content on the 8 forms hubs and /free (live); blog post template on release 2026-12-19, live overnight. Now 3 done.] One template trip for Ashley's two yeses: the Build banner below the article, and visitor
-   counting.** (a) Banner below the article on blog posts, forms guides, the 8 forms hubs and /free
-   (her yes, 2026-12-17). Homepage, /build, /build-an-app and the Build blog unchanged. Today it sits
-   above the H1 on all of them (hubs: banner line 97, H1 line 106; free.html 143 vs 155).
-   (b) Visitor counting on marketing pages and both blog templates only, never slickchart.html,
-   slickchart-client.html, the client page or /api (client PII, §0). Checked 2026-12-18: Web Analytics
-   is already switched on for the project (since 2026-12-06) but no page carries the script, so it
-   counts 0. It is NOT free on her plan: the team is on Vercel Pro, which charges $0.03 per 1,000 page
-   views (Vercel's pricing page, read 2026-12-18), and her usage is already past the Pro credit. Her
-   yes was "if it costs anything, stop and ask", so (b) waits on Question 3; (a) goes ahead.
-   **4.5** (3x3/2). Seat 5 (banner), seat 11 (counting). Ships: hubs and free.html main same day; the
-   blog template and the counting script through the release train. Metric: Etsy and trial clicks
-   from /blog and the hubs (Stripe first-page tag until counting is on); Build checkouts by page,
-   watched so the move does not kill them (today: 3 Build checkouts started this week, from /build
-   and the homepage, 0 from posts).
+1. **Find out why /try checkouts never finish.** 6 started since launch (Dec 17-21), 0 finished, none
+   reached an email; homepage checkouts finished 4 of about 19 in the same week. Read the /try page at
+   phone width as a new visitor: does it say a card is asked and nothing is charged for 14 days, before
+   the button? Compare its words with the homepage's. Content fixes go to main; anything in checkout
+   itself is app code and goes through the release train. **8** (4x2/1). Seat 5, seat 6 checks wording.
+   Metric: /try checkouts finished (today 0 of 6).
+2. **Posts under 5 inbound links, weakest first.** 36 of 91 /blog posts (built pages, 2026-12-25);
+   lowest makeup-artist-client-records 1, waxing-software-one-person-studio 2, then 13 at 3. Add links
+   only where they help the reader. **6** (3x2/1). Seat 1, main. Metric: posts under 5 (today 36).
+3. **Comparison posts link the competitor pricing page they cite**, re-fetched that day. **6**. Seat 10,
+   main. Metric: comparison posts with a cited, linked pricing source (count it on the first pass).
 
 ## Next
 
@@ -105,6 +75,12 @@ The 2026-12-17 questions are answered (above). The 2026-12-18 questions, answere
 
 ## Weekly numbers
 
+Read 2026-12-25 for 2026-12-18 to 2026-12-25: 25 trial checkouts started, 4 finished (2 Google, 2 no
+referrer). From a post or hub: 0. /try: 6 started, 0 finished. Instagram test ad: 5 started, 0 finished
+(for the marketing council). Build: 3 started, 0 finished, one from /esthetician-forms via Google.
+ChatGPT tag: 1 started. Etsy, Search Console, GBP and ChatGPT itself: not readable here.
+
+
 Read 2026-12-18 for 2026-12-11 to 2026-12-18 (minutes have the detail):
 
 1. **Trial checkouts by first page** (Stripe, read only). 31 app trial checkouts started, 4 finished
@@ -118,6 +94,13 @@ Read 2026-12-18 for 2026-12-11 to 2026-12-18 (minutes have the detail):
    same 3 named SlickChart in 0 of 3. ChatGPT-tagged checkouts: 0 this week (3 started, 1 finished,
    2026-12-06 to 12-09).
 4. **Page views** (Vercel). 0, because no page carries the counting script (Now 3b).
+
+## Last week graded (2026-12-25)
+
+- Old Now 1 (/try, true wording): shipped; metric still 0 and /try 0 of 6. Now item 1 this week.
+- Old Now 2 (rule breaks): met. Em dashes in built pages 0.
+- Old Now 3 (banner below content): met. Build checkouts steady (3 vs 3).
+- Posts this week: search and Etsy unreadable; 0 trial checkouts from posts. Incomplete.
 
 ## Last week graded (2026-12-18)
 
