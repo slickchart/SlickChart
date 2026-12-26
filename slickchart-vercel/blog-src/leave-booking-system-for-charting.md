@@ -47,7 +47,7 @@ I wrote more about separating those two jobs in [a profile and a chart are not t
 
 If your booking works and you just need the clinical side, you want something that sits next to what you have rather than replacing it. Your calendar stays where it is. Your payments stay where they are. Your clients book exactly the way they booked last week and never see a change. What you gain is the per-visit record: what you did, at what strength, the photos, the forms, the aftercare you sent.
 
-That's the whole idea behind [SlickChart](/esthetician-app): if you're on Square, it connects to the account you already have rather than asking you to move. You keep the booking and the payments you've already set up, and you add the chart that was missing. No migration, no new link to explain, nothing for your clients to relearn. Square is optional, too: SlickChart has its own booking and payments if you'd rather run everything in one place.
+That's the whole idea behind [SlickChart](/esthetician-app): if you're on Square, it connects to the account you already have rather than asking you to move. You keep the booking and the payments you've already set up, and you add the chart that was missing. No migration, no new link to explain, nothing for your clients to relearn. SlickChart also has its own booking link if you'd rather book clients in one place, while card payments and deposits run through your own Square account.
 
 I'm not going to pretend that's right for everyone. If you're on a platform you actively dislike, adding to it is treating the symptom. But if your real sentence is *"the booking is fine, the notes are the problem,"* then the booking is fine, and you can leave it alone.
 
