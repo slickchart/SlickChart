@@ -114,7 +114,7 @@ const photoId = v => (/^[a-z0-9]{6,32}$/i.test(String(v || '')) ? String(v) : ''
 export function defaultConfig() {
   return {
     on: false, template: DEFAULT_TEMPLATE, useBrand: false,
-    headline: '', about: '', policies: '', offer: '',
+    headline: '', title: '', about: '', policies: '', offer: '',
     sections: DEFAULT_ORDER.map(id => ({ id, on: true })),   // an empty section never shows
     coverId: '', aboutPhotoId: '', portfolio: [], reviews: [], faq: [], popular: [], pol: null, svc: {}, rr: { ...RR_DEFAULTS },
     showPrices: true, showPhone: false, showEmail: false, showAddress: true
@@ -130,6 +130,7 @@ export function cleanConfig(c) {
     template: TEMPLATES.some(t => t.id === c.template) ? c.template : d.template,
     useBrand: !!c.useBrand,
     headline: str(c.headline, 140),
+    title: str(c.title, 40),   // her own title on the page, e.g. Cosmetologist (2026-12-26)
     about: str(c.about, 2500),
     policies: str(c.policies, 2500),
     offer: str(c.offer, 160),

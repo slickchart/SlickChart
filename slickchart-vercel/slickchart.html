@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-24a';
+const APP_BUILD='2026-12-26a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -20757,6 +20757,7 @@ function _siteSet(k,v,redraw){if(!_site)return;_site.cfg[k]=v;_siteSave();if(red
 function _sitePhotoUrl(id){return _site&&_site.slug?('/api/site-photo?s='+encodeURIComponent(_site.slug)+'&id='+encodeURIComponent(id)):'';}
 function _siteUrl(){return _site&&_site.slug?('https://'+_consultHost()+'/book/'+_site.slug):'';}
 function _siteTrade(){
+  try{const own=_site&&_site.cfg&&String(_site.cfg.title||'').trim();if(own)return own;}catch(e){}
   try{const names=(selectedProfessions||[]).map(id=>{const p=(typeof allProfessions!=='undefined'&&allProfessions.find(x=>x.id===id));return p&&p.name;}).filter(Boolean);return names[0]||'';}catch(e){return '';}
 }
 function _siteTplTile(t,on){
@@ -20852,7 +20853,10 @@ function renderSitePage(){
       </div>`)}
 
     ${h('3. Tell people about you','A few friendly sentences in your own words. This is the text Google reads most.')}
-    ${card(`<div style="font-size:14px;color:var(--p-mut);margin-bottom:4px;">Headline</div>
+    ${card(`<div style="font-size:14px;color:var(--p-mut);margin-bottom:4px;">Your title</div>
+      <div style="font-size:16px;color:${c.title?'var(--p-ink)':'var(--p-mut)'};margin-bottom:8px;">${_fileEsc(c.title||('Shows as: '+(_siteTradeDefault()||'your profession')))}</div>
+      <button class="btng" style="padding:7px 12px;font-size:14px;margin-bottom:14px;" onclick="_siteEditTitle()">${c.title?'Change':'Use my own title'}</button>
+      <div style="font-size:14px;color:var(--p-mut);margin-bottom:4px;">Headline</div>
       <div style="font-size:16px;color:${c.headline?'var(--p-ink)':'var(--p-mut)'};margin-bottom:8px;">${_fileEsc(c.headline||'None yet. Under your name your website shows: '+(_siteDefaultHeadline()||'your trade and city'))}</div>
       <button class="btng" style="padding:7px 12px;font-size:14px;margin-bottom:14px;" onclick="_siteEditHeadline()">${c.headline?'Change':'Pick a headline'}</button>
       <div style="font-size:14px;color:var(--p-mut);margin-bottom:4px;">About me</div>
@@ -21104,6 +21108,14 @@ function _siteHeadlineIdeas(){
   if(tr&&c)out.push('Your '+tr.toLowerCase()+' in '+c);
   if(names[0]&&c)out.push(names[0]+' in '+c);
   return out.filter((v,i,a)=>v.length<=70&&a.indexOf(v)===i).slice(0,4);
+}
+// Her own title on the website (2026-12-26): a cosmetologist must not be shown as "Esthetician".
+function _siteTradeDefault(){try{const names=(selectedProfessions||[]).map(id=>{const p=(typeof allProfessions!=='undefined'&&allProfessions.find(x=>x.id===id));return p&&p.name;}).filter(Boolean);return names[0]||'';}catch(e){return '';}}
+function _siteEditTitle(){
+  if(!_site)return;
+  _siteOv('site-title','Your title',`<div style="font-size:15px;color:var(--p-mut);line-height:1.5;">This shows under your business name and as "Licensed ..." on your website. Use the title on your license.</div>
+    ${_siteQ('What should your page call you?','')}<input id="site-title-in" maxlength="40" style="${_SITE_INP}" value="${_fileEsc(_site.cfg.title||'')}" placeholder="${_fileEsc(_siteTradeDefault()||'Cosmetologist')}">
+    <div style="font-size:13px;color:var(--p-mut);margin-top:6px;">For example: Cosmetologist, Licensed Cosmetologist, Skin Therapist. Leave empty to use ${_fileEsc(_siteTradeDefault()||'your profession')}.</div>`,'Save',ov=>{_siteSet('title',ov.querySelector('#site-title-in').value.replace(/\s+/g,' ').trim().slice(0,40));proToast('Title saved ✓');});
 }
 function _siteEditHeadline(){
   if(!_site)return;

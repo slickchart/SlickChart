@@ -926,6 +926,9 @@ saved anywhere", not "does this always call that".
 | `_siteEditRR` | `/api/gbp` | via `_siteGbpDisconnect` |
 | `_siteEditRR` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteEditRR` | `/api/site` | via `_siteSave` |
+| `_siteEditTitle` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteEditTitle` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_siteEditTitle` | `/api/site` | via `_siteSave` |
 | `_siteGbpCard` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteGbpCard` | `/api/gbp` | via `_siteGbpDisconnect` |
 | `_siteGbpCard` | `/api/instagram` | via `_siteIgDisconnect` |

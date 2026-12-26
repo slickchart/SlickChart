@@ -127,6 +127,11 @@ export function renderSite(o) {
   const about = noBrackets(cfg.about);
   const name = String(brand.name || biz.name || '').trim() || 'Book an appointment';
   const trade = seoTrade(o.profs);
+  // Her own title (2026-12-26, a licensed cosmetologist did not want her page to say "Esthetician": the
+  // state board cares which license a page claims). When she sets one it replaces the profession word
+  // everywhere the page names her trade: under her name, "Licensed ...", photo alt text, search words.
+  const ownTitle = String(cfg.title || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (ownTitle) { trade.main = ownTitle; trade.words = [ownTitle].concat(trade.words.slice(1).filter(w => w !== ownTitle)); }
   const city = String(biz.city || '').trim(), state = String(biz.state || '').trim();
   const place = [city, state].filter(Boolean).join(', ');
   const tradeLine = trade.words.slice(0, 3).join(' · ');
@@ -199,7 +204,7 @@ export function renderSite(o) {
   const secs = {};
   if (about) {
     const ap = cfg.aboutPhotoId && photoById[cfg.aboutPhotoId] ? `<img class="aboutimg" src="${esc(photoUrl(cfg.aboutPhotoId))}" alt="${esc(biz.ownerName ? biz.ownerName + ', ' + (trade.main || 'owner') : name)}" loading="lazy">` : '';
-    secs.about = `<section id="about" class="sec about${ap ? ' hasimg' : ''}">${ap}<div><h2>About${biz.ownerName ? ' ' + esc(String(biz.ownerName).split(/\s+/)[0]) : ''}</h2>${paras(about)}${biz.license ? `<p class="small">Licensed ${esc(trade.main || 'professional')}${place ? ' · ' + esc(place) : ''}</p>` : ''}</div></section>`;
+    secs.about = `<section id="about" class="sec about${ap ? ' hasimg' : ''}">${ap}<div><h2>About${biz.ownerName ? ' ' + esc(String(biz.ownerName).split(/\s+/)[0]) : ''}</h2>${paras(about)}${biz.license ? `<p class="small">${/^licensed\b/i.test(trade.main) ? esc(trade.main) : 'Licensed ' + esc(trade.main || 'professional')}${place ? ' · ' + esc(place) : ''}</p>` : ''}</div></section>`;
   }
   let menu = (o.menu || []).filter(m => m && m.name);
   // Her "most popular" (up to 3) lead the menu with a tag: best-sellers first.
