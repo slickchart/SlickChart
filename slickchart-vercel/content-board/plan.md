@@ -9,7 +9,7 @@ Re-set 2026-12-25 at the Friday meeting (minutes `/mnt/project-files/seo/board/m
 The 2026-12-18 Now items are all shipped: /try and true trial wording, rule breaks (em dashes 89 -> 0),
 and the Build banner below the content. Their grades are under "Last week graded".
 
-1. **Find out why /try checkouts never finish.** 6 started since launch (Dec 17-21), 0 finished, none
+1. **[2026-12-26: tagging proven to work (Chromium: Google -> /blog/esthetician-booking-app -> /try sent `ref__google_com___blog_esthetician-booking-app` to Stripe), so a /try checkout from a post WOULD show its post. The 6 tagged `ref_____try` had no earlier page and no referrer: the visitor opened /try directly. No email, app, GBP post or project file links to slickchart.app/try, so the likeliest source is our own checks (2 on launch day) plus visitors whose browser kept no storage; not a page-wording problem. Also 2026-12-26: Brand and Risk caught "payments built in" / "SlickChart has its own payments" on index.html and 2 posts, false because card payments and deposits run through the provider's own Square; fixed same day, homepage back to Ashley's approved 12-17 line. Left: re-read /try numbers next Friday; if real visitors keep starting and dropping, the card step on Stripe is the next suspect.] Find out why /try checkouts never finish.** 6 started since launch (Dec 17-21), 0 finished, none
    reached an email; homepage checkouts finished 4 of about 19 in the same week. Read the /try page at
    phone width as a new visitor: does it say a card is asked and nothing is charged for 14 days, before
    the button? Compare its words with the homepage's. Content fixes go to main; anything in checkout
