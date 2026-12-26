@@ -2,9 +2,8 @@
 title: Six habits that keep your AI bill down
 h1: Claude usage limits: six habits that keep your AI bill down while you build
 description: How to make your Claude plan go further while you build your own app: one change at a time, fresh sessions, a short rules file, and specific asks.
-date: 2026-12-24
+date: 2026-12-26
 keywords: claude usage limits, claude code cost, reduce claude usage, ai app builder cost, claude pro limits, build an app with claude
-draft: true
 ---
 
 The paid Claude plan is the one bill you cannot avoid when you build your own app, and the way to keep it from growing is mostly habits, not settings. Ask for one change at a time, start fresh when you switch tasks, keep your standing rules short, be specific about what you want, use the lighter model for small jobs, and do not leave work running when you are not watching. Each one comes straight from Anthropic's own help pages, linked below.

@@ -2,9 +2,8 @@
 title: Branding your app: name, icon, home screen
 h1: How to brand your business app: the name, the icon and the home screen
 description: How to brand your own business app: a name that is clear and not taken, a short name for the home screen, and an icon people recognize at a glance.
-date: 2026-12-25
+date: 2026-12-26
 keywords: brand my business app, app name and icon, app icon design, business app branding, home screen app name, build an app for my business
-draft: true
 ---
 
 Branding your business app comes down to three decisions: a name that says what it is and is not already someone else's, a short version of that name that fits under the icon on a phone's home screen, and an icon simple enough to recognize at a glance. Get those three right and the app feels like yours the first time a customer taps it. Each one has a rule from the people who decide how apps look and what names you can use, linked below.

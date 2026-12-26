@@ -2,9 +2,8 @@
 title: Lash tech app: what a solo lash artist needs
 h1: Lash tech app: booking, patch tests, fills and aftercare in one place
 description: What a solo lash artist needs from an app: a lash map on file, patch test records, a fill policy clients sign, rebooking on rhythm, and aftercare they keep.
-date: 2026-12-22
+date: 2026-12-26
 keywords: lash tech app, lash artist app, lash extension app, lash booking app, lash map, lash fill rebooking, lash patch test record
-draft: true
 ---
 
 A good lash tech app does five jobs: it keeps each client's lash map so every fill starts from the last set, it records patch tests, it gets your fill policy signed before the first set, it brings clients back on their fill rhythm, and it puts aftercare where the client can find it. Booking is only one of those jobs. Here is what each one needs, and what to check before you pick an app.

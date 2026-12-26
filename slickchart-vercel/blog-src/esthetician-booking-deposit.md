@@ -4,7 +4,6 @@ h1: Booking deposits for estheticians: how much, what the policy says, and how t
 description: How a solo esthetician can take a deposit when clients book online: picking the amount, writing a policy that holds up, and what happens on a no-show.
 date: 2026-12-26
 keywords: esthetician booking deposit, deposit for facial appointment, esthetician deposit policy, booking deposit no show, non-refundable deposit esthetician, take deposit online booking
-draft: true
 ---
 
 A booking deposit is a small payment a client makes when she books, so the time you hold for her is not free to throw away. For a solo esthetician it works best when three things line up: one usual amount, with different amounts for longer services; a short written policy she agrees to before she books; and a booking link that takes the deposit with her card before the appointment goes through, so nothing is booked unpaid.
@@ -27,6 +26,8 @@ There is no right number, and nobody should pick it for you. These are the choic
 - **It goes toward the total.** Say so. A deposit that is "applied to your service" feels like paying early, not paying extra.
 
 Start with a number that would cover the time you would lose, then see how it feels for a month. You can always change it.
+
+In my own practice, I ask for a $50 deposit that goes toward the cost of the service. Since I started taking deposits, my no-show rate is down to almost zero.
 
 ## The policy is what makes the deposit work
 
