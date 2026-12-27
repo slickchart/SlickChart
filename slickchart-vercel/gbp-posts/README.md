@@ -92,6 +92,16 @@ sending it**: nothing cut off at the bottom of the phone, and the headline wraps
 
 Headlines stay short (two to six words a line) and make no income claims.
 
+**The headline names exactly what the post is about (her rule, 2026-12-27).** *"these are supposed to have
+text that directly say what it is. for example the hair consultation image does not say that anywhere on
+it."* The dark line is the product or post title in the reader's words ("Hair consultation", "Booking
+deposits", "Massage aftercare"), the italic line finishes it ("form", "for estheticians", "cards &
+instructions"); a forms image uses the Etsy listing's own name. The pill says what kind of thing it is
+(PRINTABLE FORM, SLICKCHART BLOG, BUILD YOUR OWN APP), never a slogan. Checked 2026-12-27: Google's own post
+help (support.google.com/business/answer/7342169) sets no rule on text in images, only "Avoid misspelled
+words, extra characters, text that adds no value", so a short, exact label is within it; keep it to the
+label, no paragraphs on the image. Content Board seat 7 checks this before any GBP image ships.
+
 **The forms post image shows the REAL form** (her rule, 2026-12-07: *"the forms should be real UI of
 the form it's speaking of ... just the real forms"*). Not a screenshot of the forms page and not the
 in-app form screen: the actual printable page from her collection, the same one sold on Etsy. Render
