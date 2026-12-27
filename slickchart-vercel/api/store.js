@@ -10,6 +10,7 @@ import { verifyToken, signToken, isSessionValid } from '../lib/auth.js';
 import { snapshotBeforeWrite, rescueDeviceCopy } from '../lib/kv-history.js';
 import { reconcileDeletedClients } from '../lib/clients.js';
 import { dedupeExact } from '../lib/exact-repeats.js';
+import { CLIENT_UNION_KEYS, unionClientMap } from '../lib/client-map-union.js';
 
 // Lists that grew by copying themselves on old builds (2026-11-17). See the write loop below.
 const EXACT_REPEAT_KEYS = { sc_autos: 1, sc_imported_products: 1 };
@@ -229,6 +230,28 @@ export default async function handler(req, res) {
         items = { [pr.k]: pr.value };
       }
       if (!items || typeof items !== 'object') { res.status(400).json({ error: 'Nothing to save.' }); return; }
+
+      // Per-client maps: keep clients another device wrote that this device has not read yet
+      // (lib/client-map-union.js). Done before the history snapshot, so a stale device's smaller copy
+      // is neither stored nor reported as a shrink.
+      for (const k of Object.keys(items)) {
+        if (!CLIENT_UNION_KEYS[k] || items[k] == null) continue;
+        try {
+          const rows = await q`SELECT k, v FROM kv WHERE owner = ${owner} AND k = ANY(${[k, 'sc_deleted_clients', 'sc_undeleted_clients', 'sc_merged_ids', 'sc_deleted_note_drafts']})`;
+          const got = {}; for (const r of rows) got[r.k] = r.v;
+          if (got[k] == null) continue;
+          // Delete records arriving in this same request count too.
+          const rec = key => {
+            const a = (() => { try { return JSON.parse(got[key] || 'null'); } catch (e) { return null; } })();
+            const b = (() => { try { return items[key] != null ? JSON.parse(String(items[key])) : null; } catch (e) { return null; } })();
+            if (Array.isArray(a) || Array.isArray(b)) return [].concat(Array.isArray(a) ? a : (a ? Object.keys(a) : []), Array.isArray(b) ? b : (b ? Object.keys(b) : []));
+            const out = Object.assign({}, a || {});
+            for (const [i, v] of Object.entries(b || {})) { const x = typeof out[i] === 'number' ? Math.abs(out[i]) : 0, y = typeof v === 'number' ? Math.abs(v) : 1; if (!(i in out) || y > x) out[i] = v; }
+            return out;
+          };
+          items[k] = unionClientMap(k, got[k], String(items[k]), { deleted: rec('sc_deleted_clients'), undeleted: rec('sc_undeleted_clients'), merged: rec('sc_merged_ids'), noteTomb: rec('sc_deleted_note_drafts') });
+        } catch (e) { console.error('[store] client-map union skipped:', e && e.message); }
+      }
 
       const entries = Object.entries(items);
 
