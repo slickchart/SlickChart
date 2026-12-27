@@ -28,7 +28,7 @@ and meeting minutes in `/mnt/project-files/seo/board/minutes/<date>.md`.
 | 4 | Copywriting and brand voice | headlines, clarity, Ashley's voice | plain words, short sentences, no em dashes, lead with the answer, her real experience only (never invented) |
 | 5 | Website conversion (CRO) | landing pages, calls to action, the path from post to trial, roadmap or Etsy | one clear next step per page, above the fold and at the end; proof near the ask; no dead ends |
 | 6 | SaaS growth and positioning | the funnel, comparison and pricing pages, trial to paid, "keep Square, add what's missing" | honest positioning (we connect to Square, we don't replace it), price facts that match /pricing everywhere |
-| 7 | Local and Google Business | GBP posts, posters, the local listing | the GBP rules in `gbp-posts/README.md` |
+| 7 | Local and Google Business | GBP posts, posters, the local listing | the GBP rules in `gbp-posts/README.md`; every poster's headline names exactly what the post is (Ashley, 2026-12-27) and Google's post content policy (support.google.com/business/answer/7342169, /7213077) |
 | 8 | Marketplaces: Etsy and Pinterest | listing titles, tags, photos, pins | Etsy's own policies (CLAUDE.md §4f), the pin rules (§4g), the Etsy sales data in `blog-src/TOPICS.md` |
 | 9 | Social and video | TikTok, Instagram, demo reels | `seo/tiktok-caption-rules.md`; every clip has a searchable spoken line, on-screen text and caption |
 | 10 | Trust, compliance and E-E-A-T | claims, disclosures, competitor facts, FTC, health claims | competitor facts fetched and cited that day; no income claims ever (Build); no medical or legal advice; author and experience shown |
