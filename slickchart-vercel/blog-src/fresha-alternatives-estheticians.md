@@ -49,7 +49,7 @@ This is the question an esthetician should ask any booking app. Fresha lists con
 
 **GlossGenius.** A polished booking experience, with forms on its Gold plan. [Compared in detail here.](/blog/glossgenius-alternatives-solo-esthetician)
 
-**SlickChart.** I'm an esthetician and I built SlickChart, so weigh this one accordingly. It's $17 a month or $170 a year, one plan: booking page, client charting, before and after photos, consent and intake forms with contraindications flagged, invoicing and payments, and a free app for your clients. There's no marketplace, so there's no commission on new clients. Your clients come from you. If you already use Square, it connects in one click so you can keep Square for payments. 14-day free trial. Best for: a one-person studio where the chart matters as much as the calendar.
+**SlickChart.** I'm an esthetician and I built SlickChart, so weigh this one accordingly. It's $17 a month or $170 a year, one plan: booking page, client charting, before and after photos, consent and intake forms with contraindications flagged, invoicing and payments, and a free app for your clients. There's no marketplace, so there's no commission on new clients. Your clients come from you. Card payments run through your own Square account: it connects in one click if you have one, or you can open a free one. 14-day free trial. Best for: a one-person studio where the chart matters as much as the calendar.
 
 ## A quick way to compare
 

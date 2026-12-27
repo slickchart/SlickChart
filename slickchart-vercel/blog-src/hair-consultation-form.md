@@ -65,6 +65,6 @@ The allergy alert test has its own record. I cover it in my [hair dye patch test
 
 ## Use this form with your clients
 
-SlickChart has this exact consultation and service plan built in for hair stylist subscribers, along with the intake, every chemical service consent and the aftercare. You fill it in during the consultation and she signs on your device in the chair, and it stays on her file, so the next visit starts from the plan, the formula and the quote you agreed on. It has its own booking and payments, or works alongside Square if you already use it.
+SlickChart has this exact consultation and service plan built in for hair stylist subscribers, along with the intake, every chemical service consent and the aftercare. You fill it in during the consultation and she signs on your device in the chair, and it stays on her file, so the next visit starts from the plan, the formula and the quote you agreed on. It has its own booking link, with card payments through your own Square.
 
 Prefer paper? The printable [Hair Consultation Form](https://slickchart.etsy.com/listing/4616649977) is in my Etsy shop, ready to print or edit in free Canva. The rest of the set is on the [hair salon forms](/hair-salon-forms) page, and every collection is on [forms](/forms).

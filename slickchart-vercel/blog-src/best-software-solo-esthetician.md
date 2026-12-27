@@ -54,7 +54,7 @@ If your booking and payments already work (for a lot of us that's Square), then 
 
 That gap is the whole reason [SlickChart](/esthetician-app) exists. If you use Square, it connects to the account you already have in one click instead of replacing it, so your calendar, your booking link and your payments stay exactly where they are and your clients never see a change. You add the chart that was missing.
 
-It also works without Square. SlickChart has its own booking, invoicing and payments, so a new esthetician can run the whole business from it: charting, before and after photos, consent forms with contraindications flagged, a free client app, and virtual consults and homecare plans that earn outside the room. It's $17 a month or $170 a year, one plan, everything included.
+SlickChart has its own booking link, and card payments, deposits and invoices run through your own Square (a free account is enough), so a new esthetician can run the whole business from it: charting, before and after photos, consent forms with contraindications flagged, a free client app, and virtual consults and homecare plans that earn outside the room. It's $17 a month or $170 a year, one plan, everything included.
 
 The limits, plainly: it's built for one-person businesses, not a salon with a front desk and a team schedule. And if you're on Vagaro and happy, you already have SOAP notes. Stay where you are.
 
