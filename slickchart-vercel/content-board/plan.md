@@ -23,6 +23,8 @@ and the Build banner below the content. Their grades are under "Last week graded
 
 ## Next
 
+- **[Ashley 2026-12-27] Posts that sell "SlickChart builds and hosts your website, no web skills, made for Google".** Four topics at the top of the blog-src app queue; app days take them first. Also check that /esthetician-app and the homepage say it (today neither names Your website). Seat 6 positioning, seat 10 checks every claim against lib/site-page.js, never a ranking promise. Metric: trial checkouts from these posts (Stripe first page).
+
 - **[2026-12-21: index.html now has a "Comparing apps?" guides box after the FAQ, 7 posts linked. 2026-12-22: free.html "Before you start" box links 5 Build posts. 2026-12-23: build.html "Free guides for beauty pros" box links 6 Build posts. 2026-12-24: perm and hydrodermabrasion guides went from 0 to 2 inbound post links each. Left: weakest posts to 5+ inbound links.] Money pages link the posts that answer buying questions** (was Now 3, score 6). `index.html`
   links /blog once and no post; `free.html` 0 posts. A "Guides" row near the end of `index.html` to
   comparison and best-software posts; `free.html`/`build.html` to Build blog posts. Weakest posts to
