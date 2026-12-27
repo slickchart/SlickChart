@@ -33,6 +33,7 @@ res.push(['tap goes to the Google sign-in the server made', /google-signin/.test
 // Back, connected, with two businesses: she picks one.
 S.google = { connected: true, available: true, location: '', title: '', locations: [{ name: 'accounts/1/locations/1', title: 'Studio A', addr: '1 Main, Austin' }, { name: 'accounts/1/locations/2', title: 'Studio B', addr: '' }] };
 await p.goto('http://sc.test/slickchart.html?gbp=connected'); await p.waitForTimeout(8000);
+res.push(['two businesses, neither named like hers: the screen goes to the question', await p.evaluate(() => { const el = document.getElementById('site-gbp-pick'); return !!el && el.getBoundingClientRect().top < innerHeight; })]);
 res.push(['back from Google: lands on Your website and asks which business', /Which one is this website for/.test(await txt()) && /Studio A/.test(await txt())]);
 await p.click('[data-gbp-loc="accounts/1/locations/2"]'); await p.waitForTimeout(1500);
 res.push(['picking one saves HER choice', S.posts.some(x => x.location === 'accounts/1/locations/2')]);
@@ -44,6 +45,11 @@ await p.evaluate(() => { _site.google = { connected: false, expired: true, avail
 res.push(['expired: asks to connect again', /Connect Google again/.test(await txt())]);
 await p.evaluate(() => { _site.google = { connected: false, available: false }; renderSitePage(); });
 res.push(['not switched on yet: says coming soon, no button', /coming soon/.test(await txt()) && !/Connect Google reviews/.test(await txt())]);
+// Auto-pick: one of her businesses is named like her Business info name.
+S.posts.length = 0;
+S.google = { connected: true, available: true, location: '', title: '', locations: [{ name: 'accounts/1/locations/1', title: 'Glow Studio', addr: '' }, { name: 'accounts/1/locations/2', title: 'SlickChart', addr: '' }] };
+await p.evaluate(() => { bizInfo.name = 'Glow  studio'; _siteLoad(true); }); await p.waitForTimeout(1500);
+res.push(['named like her business: picked for her', S.posts.some(x => x.location === 'accounts/1/locations/1')]);
 const over = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
 res.push(['no sideways scroll at ' + W, !over]);
 res.push(['no page errors', errs.length === 0, errs.join(' | ')]);
