@@ -20,6 +20,7 @@
 // Nothing is kept for a write that grows or leaves a library the same size, which is almost all of
 // them. A quiet day costs one row per key.
 import { sql } from './db.js';
+import { CLIENT_UNION_KEYS, unionClientMap } from './client-map-union.js';
 
 let _ready = false;
 export async function ensureHistoryTable() {
@@ -241,13 +242,29 @@ export async function restoreVersion(owner, id) {
   await ensureHistoryTable();
   const rows = await q`SELECT k, v, items FROM kv_history WHERE id=${Number(id)} AND owner=${owner}`;
   if (!rows.length) return { ok: false, error: 'That version is not there any more.' };
-  const { k, v } = rows[0];
+  const { k } = rows[0];
   // sc_purged_clients is not a synced key — it is the copy taken before a junk-client purge, and it
   // holds clients TABLE rows, not a library. Writing it into kv would put a blob nothing reads into
   // the account and would not bring a single client back. It has its own restore (purgeClasses'
   // counterpart, restorePurgedId in api/admin/client-recover.js), which re-inserts the rows.
   if (k === 'sc_purged_clients') return { ok: false, error: 'Use \u201cPut the cleared clients back\u201d for this one \u2014 it holds client records, not a library.' };
   const cur = await q`SELECT v FROM kv WHERE owner=${owner} AND k=${k}`;
+  // Note drafts and visit summaries (2026-12-27, Ashley: "put it back if you can"): putting an earlier
+  // copy back only ADDS the clients it has that are missing now. A client whose entry is there now
+  // keeps it exactly as it is, so a note typed or a visit saved since that copy is never replaced, and
+  // a client she deleted or merged, or a draft she finished, stays gone (the same rules the server
+  // uses on every save, lib/client-map-union.js).
+  let v = rows[0].v, added = null;
+  if (CLIENT_UNION_KEYS[k] && cur.length && cur[0].v != null) {
+    const rec = await q`SELECT k, v FROM kv WHERE owner=${owner}
+      AND k = ANY(${['sc_deleted_clients', 'sc_undeleted_clients', 'sc_merged_ids', 'sc_deleted_note_drafts']})`;
+    const got = {}; for (const r of rec) got[r.k] = r.v;
+    const nowV = String(cur[0].v);
+    v = unionClientMap(k, String(rows[0].v), nowV, { deleted: got.sc_deleted_clients, undeleted: got.sc_undeleted_clients,
+      merged: got.sc_merged_ids, noteTomb: got.sc_deleted_note_drafts });
+    added = Math.max(0, itemCount(v) - itemCount(nowV));
+    if (v === nowV) return { ok: true, key: k, items: itemCount(nowV), added: 0, nothingMissing: true };
+  }
   if (cur.length) {
     try {
       await q`INSERT INTO kv_history (owner, k, v, bytes, items, reason)
@@ -256,5 +273,5 @@ export async function restoreVersion(owner, id) {
   }
   await q`INSERT INTO kv (owner, k, v, updated_at) VALUES (${owner}, ${k}, ${v}, now())
     ON CONFLICT (owner, k) DO UPDATE SET v = EXCLUDED.v, updated_at = now()`;
-  return { ok: true, key: k, items: itemCount(v) };
+  return added == null ? { ok: true, key: k, items: itemCount(v) } : { ok: true, key: k, items: itemCount(v), added };
 }

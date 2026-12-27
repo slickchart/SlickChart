@@ -29,4 +29,7 @@ ok('merge(X,X) is X', unionClientMap('sc_note_drafts', same, same, {}) === same)
 ok('bad JSON passes through', unionClientMap('sc_note_drafts', '{bad', J({ c2: 1 }), {}) === J({ c2: 1 }));
 const store = fs.readFileSync(new URL('../api/store.js', import.meta.url), 'utf8');
 ok('api/store.js applies it before the write', /unionClientMap\(/.test(store) && store.indexOf('unionClientMap(') < store.indexOf('snapshotBeforeWrite(owner'));
+const hist = fs.readFileSync(new URL('../lib/kv-history.js', import.meta.url), 'utf8');
+const rv = hist.slice(hist.indexOf('export async function restoreVersion'));
+ok('Earlier copies "Put back" only ADDS missing clients for these maps (lib/kv-history.js)', /CLIENT_UNION_KEYS\[k\]/.test(rv) && rv.indexOf('unionClientMap(') > 0 && rv.indexOf('unionClientMap(') < rv.indexOf('INSERT INTO kv ('));
 console.log(fail ? fail + ' failed' : 'client-map-union: clean'); process.exit(fail ? 1 : 0);

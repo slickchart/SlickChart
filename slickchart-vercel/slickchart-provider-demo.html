@@ -685,7 +685,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-26a';
+const APP_BUILD='2026-12-27a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -41158,7 +41158,7 @@ function renderClientRecover(){
               +'<div style="font-size:16px;color:var(--p-ink);">'+esc(LBL2[x.k]||x.k)+' \u2014 '+(x.items||0)+' item'+((x.items||0)===1?'':'s')+'</div>'
               +'<div style="font-size:14px;color:var(--p-mut);">'+esc(when(x.saved_at))+' \u00b7 '+esc(WHY2[x.reason]||x.reason||'')+'</div>'
             +'</div>'
-            +'<button onclick="_recoverRollback('+Number(x.id)+',\''+esc(LBL2[x.k]||x.k)+'\','+(x.items||0)+')" style="background:var(--surf1);border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:8px;padding:8px 12px;font-size:16px;cursor:pointer;font-family:inherit;flex-shrink:0;">Put back</button>'
+            +'<button onclick="_recoverRollback('+Number(x.id)+',\''+esc(LBL2[x.k]||x.k)+'\','+(x.items||0)+',\''+esc(x.k)+'\')" style="background:var(--surf1);border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:8px;padding:8px 12px;font-size:16px;cursor:pointer;font-family:inherit;flex-shrink:0;">Put back</button>'
             +'</div>';}).join(''),320)
         +'</div>';
     })()
@@ -41729,10 +41729,15 @@ async function _recoverImport(){
     if(j2&&j2.ok){_recoverState=j2;_recoverPick={};renderClientRecover();}
   }catch(e){ if(typeof proToast==='function')proToast('Could not reach the server'); }
 }
-async function _recoverRollback(id,label,items){
+async function _recoverRollback(id,label,items,key){
   const j=_recoverState;if(!j)return;
-  confirmModal({title:'Go back to this copy?',
-    body:'This puts '+label+' back to the copy with '+items+' item'+(items===1?'':'s')+' in it.\n\nWhat is there now is kept first, so this can be undone. They will need to open the app and pull down to refresh.',
+  // Note drafts and visit summaries only ADD back the clients missing now (lib/kv-history.js).
+  const addOnly=key==='sc_note_drafts'||key==='sc_session_summaries';
+  confirmModal({title:addOnly?'Add back what is missing?':'Go back to this copy?',
+    body:(addOnly
+      ?'This adds back the '+label+' from this copy that are missing now. Anything there now stays exactly as it is, and clients they deleted stay deleted.'
+      :'This puts '+label+' back to the copy with '+items+' item'+(items===1?'':'s')+' in it.')
+      +'\n\nWhat is there now is kept first, so this can be undone. They will need to open the app and pull down to refresh.',
     action:'Put it back'},async function(){
     try{
       const tok=(typeof Cloud!=='undefined'&&Cloud&&Cloud.token)||'';
@@ -41740,7 +41745,9 @@ async function _recoverRollback(id,label,items){
         body:JSON.stringify({email:j.provider.email,restoreVersionId:id})});
       const out=await r.json().catch(()=>({}));
       if(!r.ok||!out.ok){if(typeof proToast==='function')proToast((out&&out.error)||'Could not put it back');return;}
-      if(typeof proToast==='function')proToast('Put back \u2014 '+out.items+' item'+(out.items===1?'':'s'));
+      if(typeof proToast==='function')proToast(typeof out.added==='number'
+        ?(out.added?'Added back '+out.added+' \u2014 nothing else changed':'Nothing was missing, so nothing changed')
+        :'Put back \u2014 '+out.items+' item'+(out.items===1?'':'s'));
       // Re-read so the screen shows what is actually there now.
       const r2=await fetch('/api/admin/client-recover?email='+encodeURIComponent(j.provider.email),{headers:{'Authorization':'Bearer '+tok}});
       const j2=await r2.json().catch(()=>null);
