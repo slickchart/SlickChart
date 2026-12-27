@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-27a';
+const APP_BUILD='2026-12-27b';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -32816,7 +32816,7 @@ function notifCard(n,bare){
       </div>
       <div style="flex:1;min-width:0;">
         <div style="font-size:16px;font-weight:${n.read?400:600};color:var(--p-ink);margin-bottom:3px;">${_fileEsc(n.title)}</div>
-        <div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:4px;">${_fileEsc(n.body)}</div>
+        ${n.type==='news'?`<div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:4px;">${_fileEsc(_newsPreview(n.body))}${_newsPreview(n.body)?' ':''}<span style="color:var(--accent-strong);font-weight:600;white-space:nowrap;">Tap to read the update</span></div>`:`<div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:4px;">${_fileEsc(n.body)}</div>`}
         <div style="font-size:14px;color:var(--p-mut2);">${_fileEsc(n.time)}</div>
         ${_viewFile}
       </div>
@@ -34338,11 +34338,46 @@ async function _fbMonitorOff(){
   try{await _fbMonitorPost('monitor-off');_fbMonitorCard({on:false});proToast('Daily brief key switched off');}catch(e){proToast('Could not switch it off. Try again');}
 }
 
+// A "What's new" update is written as short sections: a heading line, then "- " lines under it
+// (2026-12-27, Ashley: the bell showed one long run-on paragraph, "messy and hard to read"). The
+// update is stored as plain text, so this draws it: a line followed by "- " lines (or wrapped in
+// **...**) is a bold heading, "- " lines are a bulleted list, blank lines split paragraphs. Older
+// updates written as plain paragraphs come out exactly as before. Owner-authored, still escaped.
+function _newsEsc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function _newsInline(t){return _newsEsc(t).replace(/\*\*(.+?)\*\*/g,'<b style="color:var(--p-ink);font-weight:600;">$1</b>');}
+function _newsBullet(l){const m=/^\s*(?:[-*\u2022]\s+)(.*)$/.exec(l);return m?m[1]:null;}
+function _newsHTML(body){
+  const lines=String(body==null?'':body).replace(/\r\n?/g,'\n').split('\n');
+  let out='',list=[];
+  const flush=()=>{if(list.length){out+='<ul style="margin:0 0 12px;padding-left:22px;">'+list.map(x=>'<li style="margin:0 0 6px;">'+_newsInline(x)+'</li>').join('')+'</ul>';list=[];}};
+  for(let i=0;i<lines.length;i++){
+    const raw=lines[i],l=raw.trim();
+    if(!l){flush();continue;}
+    const b=_newsBullet(raw);
+    if(b!==null){list.push(b);continue;}
+    flush();
+    let next='';for(let j=i+1;j<lines.length;j++){if(lines[j].trim()){next=lines[j];break;}}
+    const bold=/^\*\*(.+)\*\*:?$/.exec(l);
+    const isHead=bold||(l.length<=60&&!/[.!?]$/.test(l)&&_newsBullet(next)!==null);
+    if(isHead){const h=(bold?bold[1]:l).replace(/:$/,'');out+='<div style="font-size:16px;font-weight:700;color:var(--p-ink);margin:4px 0 6px;">'+_newsInline(h)+'</div>';}
+    else out+='<p style="margin:0 0 12px;">'+_newsInline(l)+'</p>';
+  }
+  flush();
+  return out;
+}
+// The bell shows a short preview, never the whole update: the opening line, then "Tap to read".
+function _newsPreview(body){
+  const paras=String(body==null?'':body).replace(/\r\n?/g,'\n').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);
+  let first=(paras[0]||'').split('\n')[0].replace(/\*\*/g,'').trim();
+  if(_newsBullet(first)!==null)first='';
+  if(first.length>140)first=first.slice(0,137).trimEnd()+'\u2026';
+  return first;
+}
 function renderWhatsNew(){
   setNav('more');document.getElementById('tt').textContent="What\u2019s new";
   const fmt=ts=>{try{return new Date(ts).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}catch(e){return '';}};
   const composer=window._newsCanPost?`<div style="margin:0 16px 14px;background:var(--surf1);border:1px solid var(--p-line3);border-radius:12px;padding:14px;"><div style="font-size:16px;font-weight:600;color:var(--accent-strong);margin-bottom:8px;">Post an update (owner)</div><input id="an-title" class="fi" placeholder="Title \u2014 e.g. New: Google Calendar sync" style="margin-bottom:8px;"><textarea id="an-body" class="fi" placeholder="What changed, and what to try" style="height:70px;resize:vertical;margin-bottom:8px;"></textarea><div style="font-size:14px;color:var(--p-mut);margin-bottom:10px;">Every provider gets a notification when you publish.</div><button class="btnp" style="width:100%;border-radius:8px;" onclick="_postAnnouncement()"><i class="ti ti-send"></i> Publish update</button></div>`:'';
-  const list=_news.length?_news.map(n=>`<div style="margin:0 16px 12px;background:var(--surf1);border:1px solid var(--p-line3);border-radius:12px;padding:14px;"><div style="font-size:14px;color:var(--p-mut);margin-bottom:4px;">${fmt(n.ts)}</div><div style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:5px;">${String(n.title||'').replace(/</g,'&lt;')}</div>${n.body?`<div style="font-size:16px;color:var(--p-mut);line-height:1.6;white-space:pre-wrap;">${String(n.body).replace(/</g,'&lt;')}</div>`:''}</div>`).join(''):`<div style="margin:14px 16px;text-align:center;color:var(--p-mut);font-size:16px;padding:26px 16px;background:var(--surf1);border:1px solid var(--p-line3);border-radius:12px;">No updates yet \u2014 check back soon.</div>`;
+  const list=_news.length?_news.map(n=>`<div style="margin:0 16px 12px;background:var(--surf1);border:1px solid var(--p-line3);border-radius:12px;padding:14px;"><div style="font-size:14px;color:var(--p-mut);margin-bottom:4px;">${fmt(n.ts)}</div><div style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:5px;">${String(n.title||'').replace(/</g,'&lt;')}</div>${n.body?`<div class="news-body" style="font-size:16px;color:var(--p-mut);line-height:1.6;">${_newsHTML(n.body)}</div>`:''}</div>`).join(''):`<div style="margin:14px 16px;text-align:center;color:var(--p-mut);font-size:16px;padding:26px 16px;background:var(--surf1);border:1px solid var(--p-line3);border-radius:12px;">No updates yet \u2014 check back soon.</div>`;
   // A sign-in check for the owner only. Every provider used to see "Signed in as ... Owner mode: not set" under the list.
   const diag=(window._newsCanPost||!(typeof _isFounder!=='undefined'&&_isFounder))?'':`<div style="margin:14px 16px 0;font-size:14px;color:var(--p-mut);line-height:1.5;border-top:1px solid var(--p-line2);padding-top:10px;">Signed in as: ${window._newsYou?String(window._newsYou).replace(/</g,'&lt;'):'(email not detected)'} \u00b7 Owner mode: ${window._newsOwnerSet?'configured':'not set'}</div>`;
   S.innerHTML=`<div style="padding:14px 16px 6px;"><div style="font-size:16px;color:var(--p-mut);line-height:1.5;">Everything new in SlickChart \u2014 many of these come straight from your feedback. \ud83d\udc9b</div></div>${composer}${list}${diag}<div style="height:20px;"></div>`;

@@ -12354,3 +12354,15 @@ appointment matches a client) that opens Take payment for that client (`_apptChe
 
 ## 2026-12-19a: tapping a protocol step opens the editor on that step
 Rage taps 2026-12-18 (jri…, iPhone): she tapped protocol step text again and again on the protocol screen; only the Edit button at the top did anything. Each step row is now a button that opens Edit protocol with that step focused (`_protoEditStep`). Test: scratchpad/test-protocol-step-tap.mjs (Chromium + WebKit).
+
+## 2026-12-27b: What's new updates are easy to read
+Ashley, 2026-12-27, with a phone screenshot of the bell: the update posted that day ("New: your own website,
+reminders and deposits", id 12) was "messy and hard to read" and should look like the simple version she approved
+(headings with short bullets, /mnt/project-files/whats-new/2026-12-27-post.md). Observed: the bell card showed the
+whole update as one run-on paragraph ("Thank you! Your own website - Go to Settings ..."). Cause: the bell printed
+the full body with newlines collapsed, and What's new only used pre-wrap (no headings, no list). Now: the bell and
+the phone push show only the opening line plus "Tap to read the update" (`_newsPreview`, lib/announce-push.js), and
+What's new draws the body (`_newsHTML`): a line followed by "- " lines, or one wrapped in **...**, is a bold heading;
+"- " lines are a bulleted list; blank lines split paragraphs. Old plain updates read as before. Already-posted
+updates (including id 12) pick this up on the next launch; nothing stored changed. Posting format for the weekly
+routine is in /mnt/project-files/whats-new/weekly-task.md. Test: scratchpad/test-news-readable.mjs (Chromium + WebKit).

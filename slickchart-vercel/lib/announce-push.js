@@ -22,7 +22,12 @@ async function pool(items, fn) {
 
 export async function pushAnnouncementToProviders(title, body) {
   const out = { devices: 0, sent: 0, phones: 0, browsers: 0 };
-  const text = String(body || '').replace(/\s+/g, ' ').trim();
+  // The phone shows the opening line only, never the whole update run together into one paragraph
+  // (2026-12-27, Ashley: "messy and hard to read"). The full update is one tap away on What's new.
+  const paras = String(body || '').replace(/\r\n?/g, '\n').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+  let first = (paras[0] || '').split('\n')[0].replace(/\*\*/g, '').trim();
+  if (/^[-*\u2022]\s/.test(first)) first = '';
+  const text = (first ? first + ' ' : '') + 'Tap to read the update.';
   const payload = {
     title: String(title || 'SlickChart update').slice(0, 120),
     body: text.length > 180 ? text.slice(0, 177).trimEnd() + '…' : text,
