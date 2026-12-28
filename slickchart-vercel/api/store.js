@@ -132,7 +132,7 @@ const NEWEST_WINS_KEYS = { sc_deleted_clients: 1, sc_undeleted_clients: 1, sc_me
   // appointment she had cancelled on her phone. The larger magnitude is the more recent decision.
   sc_deleted_appts: 1, sc_hidden_forms: 1, sc_hidden_courses: 1, sc_hidden_guides: 1, sc_hidden_square: 1,
   sc_deleted_vc_types: 1, sc_deleted_products: 1, sc_deleted_docs: 1, sc_deleted_protocols: 1, sc_deleted_note_tmpls: 1,
-  sc_deleted_note_drafts: 1, sc_deleted_needle_presets: 1, sc_deleted_autos: 1, sc_deleted_inv: 1, sc_deleted_vendors: 1, sc_deleted_shop_bundles: 1,
+  sc_deleted_note_drafts: 1, sc_deleted_summaries: 1, sc_deleted_needle_presets: 1, sc_deleted_autos: 1, sc_deleted_inv: 1, sc_deleted_vendors: 1, sc_deleted_shop_bundles: 1,
   sc_deleted_bundles: 1, sc_deleted_partners: 1, sc_deleted_payments: 1, sc_deleted_routines: 1,
   sc_deleted_svc: 1, sc_deleted_msg_tmpls: 1, sc_deleted_starters: 1, sc_deleted_reminders: 1 };
 const UNION_OBJ_KEYS = { sc_merged_into: 1 };      // dropped id -> surviving id; the incoming write wins a collision
@@ -237,7 +237,7 @@ export default async function handler(req, res) {
       for (const k of Object.keys(items)) {
         if (!CLIENT_UNION_KEYS[k] || items[k] == null) continue;
         try {
-          const rows = await q`SELECT k, v FROM kv WHERE owner = ${owner} AND k = ANY(${[k, 'sc_deleted_clients', 'sc_undeleted_clients', 'sc_merged_ids', 'sc_deleted_note_drafts']})`;
+          const rows = await q`SELECT k, v FROM kv WHERE owner = ${owner} AND k = ANY(${[k, 'sc_deleted_clients', 'sc_undeleted_clients', 'sc_merged_ids', 'sc_deleted_note_drafts', 'sc_deleted_summaries']})`;
           const got = {}; for (const r of rows) got[r.k] = r.v;
           if (got[k] == null) continue;
           // Delete records arriving in this same request count too.
@@ -249,7 +249,7 @@ export default async function handler(req, res) {
             for (const [i, v] of Object.entries(b || {})) { const x = typeof out[i] === 'number' ? Math.abs(out[i]) : 0, y = typeof v === 'number' ? Math.abs(v) : 1; if (!(i in out) || y > x) out[i] = v; }
             return out;
           };
-          items[k] = unionClientMap(k, got[k], String(items[k]), { deleted: rec('sc_deleted_clients'), undeleted: rec('sc_undeleted_clients'), merged: rec('sc_merged_ids'), noteTomb: rec('sc_deleted_note_drafts') });
+          items[k] = unionClientMap(k, got[k], String(items[k]), { deleted: rec('sc_deleted_clients'), undeleted: rec('sc_undeleted_clients'), merged: rec('sc_merged_ids'), noteTomb: rec('sc_deleted_note_drafts'), summaryTomb: rec('sc_deleted_summaries') });
         } catch (e) { console.error('[store] client-map union skipped:', e && e.message); }
       }
 

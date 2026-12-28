@@ -725,7 +725,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-28e';
+const APP_BUILD='2026-12-28f';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -4047,7 +4047,12 @@ const _TOMB_OBJ={sc_photo_removed:1,sc_ci_clear_at:1,sc_deleted_svc:1,sc_deleted
   // Without a record of that, the shrunk upload was refused for the rest of the session, so no other
   // note draft from that device reached the account either. Ids are "nd:<clientId>" so that a client
   // id here never reads as "this client was deleted" to the guard on every other per-client key.
-  sc_deleted_note_drafts:1};
+  sc_deleted_note_drafts:1,
+  // A saved visit summary she DELETED (2026-12-28). Visits now union entry by entry on every device and
+  // on the server, so a device that had not seen her delete would otherwise put it straight back. Ids are
+  // "vs:<clientId>|<entry key>" and "vs:<clientId>|ts:<ts>" (the client-facing copy is matched by ts), so a
+  // client id here never reads as "this client was deleted". Never capped: it is a delete record.
+  sc_deleted_summaries:1};
 const _TOMB_ARR_CAP={sc_flag_dismissed:5000,sc_ci_cleared:5000,sc_ci_read:5000,sc_notif_cleared:5000,sc_notif_read:5000,sc_paper_removed:5000,sc_form_flag_dismissed:5000,sc_photo_backed:60000};
 const _TOMB_ARR={sc_photo_backed:1,
   // Paper forms she removed from a client's file (2026-11-16). Union, so a removal on the iPad holds
@@ -4240,6 +4245,15 @@ function _unionClientForms(winner,other){
   var sKey=function(x){return x?String(x._draftDate||x.ts||((x.date||'')+'|'+(x.title||''))):'';};
   var ws=Array.isArray(winner.summaries)?winner.summaries:[];
   var os=Array.isArray(other.summaries)?other.summaries:[];
+  // A visit she deleted stays deleted on the client's side too (2026-12-28, sc_deleted_summaries).
+  try{
+    var cidS=winner.id||other.id,stomb=(cidS!=null&&typeof _tombSet==='function')?_tombSet('sc_deleted_summaries'):null;
+    if(stomb&&Object.keys(stomb).length){
+      var wsF=ws.filter(function(x){return !_summaryTombHides(stomb,cidS,x);});
+      if(wsF.length!==ws.length){ws=wsF;winner.summaries=wsF;grew=true;}
+      os=os.filter(function(x){return !_summaryTombHides(stomb,cidS,x);});
+    }
+  }catch(e){}
   if(os.length){
     var sIdx={};ws.forEach(function(x,i){var k=sKey(x);if(k)sIdx[k]=i;});
     var sAdd=[],sRep=false;
@@ -4604,6 +4618,13 @@ function _tombPick(a,b){const x=_tombVal(a),y=_tombVal(b);return Math.abs(y)>Mat
 // hide absolutely, as before. A dated delete loses to a row saved AFTER it: re-added, restored, or
 // re-saved (an item that ran out and came back used to stay hidden for good).
 function _tombHides(t,ts){t=_tombVal(t);if(t<=0)return false;const i=Number(ts)||0;if(t<=1||!i)return true;return t>=i;}
+// Is this saved visit (provider list or the client-facing copy) one she deleted? See sc_deleted_summaries.
+function _summaryTombHides(tomb,cid,x){
+  if(!tomb||!x||cid==null)return false;
+  const at=Number(x._ts||x.ts)||0,p='vs:'+cid+'|';
+  const k1=String(x._draftDate||x.ts||x.date||''),k2=x.ts?('ts:'+x.ts):'';
+  return (k1&&_tombHides(tomb[p+k1],at))||(k2&&_tombHides(tomb[p+k2],at))||false;
+}
 function _tombSet(keys){
   const out={};
   [].concat(keys||[]).forEach(function(tk){
@@ -4884,6 +4905,10 @@ function _mergeClientMap(serverStr,localStr,mapKey){
   const out=_unionById(srv,loc,gone,function(){changed=true;},_clientMapInner(mapKey));
   // The account was still carrying entries for clients that have since been deleted. Dropping them
   // is a real change and worth pushing, so every device stops carrying them too.
+  if(mapKey==='sc_session_summaries'){
+    // A visit she deleted stays deleted, whichever device still held it.
+    try{const tomb=_tombSet('sc_deleted_summaries');if(Object.keys(tomb).length)Object.keys(out).forEach(function(id){const l=out[id];if(!Array.isArray(l))return;const f=l.filter(function(x){return !_summaryTombHides(tomb,id,x);});if(f.length!==l.length){out[id]=f;changed=true;}});}catch(e){}
+  }
   if(mapKey==='sc_note_drafts'){
     // An expired draft stays expired: a device that still held it must not put it back.
     try{const tomb=_tombSet('sc_deleted_note_drafts');Object.keys(out).forEach(function(id){const d=out[id];if(d&&_tombHides(tomb['nd:'+id],Number(d.ts)||Number(d.committedAt)||0)){delete out[id];changed=true;}});}catch(e){}
@@ -17975,6 +18000,14 @@ function _commitDeleteSummary(id,i){
   const modal=document.getElementById('delete-summary-modal');if(modal)modal.remove();
   const list=sessionSummaries[id]||[];const s=list[i];if(!s)return;
   const prevTs=s.ts, prevDate=s.date, prevTreatment=s.treatment;
+  // Record the delete FIRST (2026-12-28): visits union entry by entry, so without this record any
+  // device that still holds this summary would bring it back.
+  try{
+    const tk='sc_deleted_summaries';const t=JSON.parse(_lsGet(tk)||'{}')||{};const now=Date.now();
+    const k1=String(s._draftDate||s.ts||s.date||'');if(k1)t['vs:'+id+'|'+k1]=now;
+    if(s.ts)t['vs:'+id+'|ts:'+s.ts]=now;
+    const v=JSON.stringify(t);localStorage.setItem(tk,v);if(typeof _pushKeyNow==='function')_pushKeyNow(tk,v);
+  }catch(e){}
   // Remove the provider record.
   list.splice(i,1);
   // Remove the matching client-facing copy (by ts, else date+title).

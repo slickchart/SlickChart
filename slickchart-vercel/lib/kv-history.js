@@ -257,11 +257,11 @@ export async function restoreVersion(owner, id) {
   let v = rows[0].v, added = null;
   if (CLIENT_UNION_KEYS[k] && cur.length && cur[0].v != null) {
     const rec = await q`SELECT k, v FROM kv WHERE owner=${owner}
-      AND k = ANY(${['sc_deleted_clients', 'sc_undeleted_clients', 'sc_merged_ids', 'sc_deleted_note_drafts']})`;
+      AND k = ANY(${['sc_deleted_clients', 'sc_undeleted_clients', 'sc_merged_ids', 'sc_deleted_note_drafts', 'sc_deleted_summaries']})`;
     const got = {}; for (const r of rec) got[r.k] = r.v;
     const nowV = String(cur[0].v);
     v = unionClientMap(k, String(rows[0].v), nowV, { deleted: got.sc_deleted_clients, undeleted: got.sc_undeleted_clients,
-      merged: got.sc_merged_ids, noteTomb: got.sc_deleted_note_drafts });
+      merged: got.sc_merged_ids, noteTomb: got.sc_deleted_note_drafts, summaryTomb: got.sc_deleted_summaries });
     added = Math.max(0, unionEntryCount(k, v) - unionEntryCount(k, nowV));
     if (v === nowV) return { ok: true, key: k, items: itemCount(nowV), added: 0, nothingMissing: true };
   }

@@ -46,6 +46,7 @@ export function unionClientMap(k, stored, incoming, recs) {
     else if (m && typeof m === 'object') Object.keys(m).forEach(x => { merged[x] = 1; });
   }
   const tomb = obj(recs.noteTomb) || {};
+  const vtomb = obj(recs.summaryTomb) || {};
   const gone = id => {
     if (id in merged) return true;
     if (!(id in del)) return false;
@@ -60,6 +61,14 @@ export function unionClientMap(k, stored, incoming, recs) {
     if (id in inc) {
       // Note drafts carry their own stamp: a stale device sends its OLD draft for a client too, and the
       // newer one must win, as it does on every device (_newerStamped). Equal or unstamped: incoming.
+      if (k === 'sc_session_summaries' && !gone(id) && Array.isArray(old[id]) && Array.isArray(inc[id])) {
+        // A visit list GROWS (2026-12-28): a stale device sends this client's list without the visit
+        // another device saved minutes ago. Union by visit, the newer edit stamp winning, and leave out
+        // only the visits she deleted (sc_deleted_summaries), as every device does on pull.
+        const u = unionVisits(id, old[id], inc[id], vtomb);
+        if (u) { out[id] = u; kept++; }
+        continue;
+      }
       if (k === 'sc_note_drafts' && !gone(id)) {
         const a = old[id], b = inc[id];
         const ta = Number(a && a.ts) || 0, tb = Number(b && b.ts) || 0;
@@ -77,9 +86,44 @@ export function unionClientMap(k, stored, incoming, recs) {
         if (t >= at) continue;
       }
     }
+    if (k === 'sc_session_summaries' && Array.isArray(e)) {
+      const f = e.filter(x => !visitDeleted(vtomb, id, x));
+      if (!f.length) continue;
+      out[id] = f; kept++; continue;
+    }
     out[id] = e; kept++;
   }
   return kept ? JSON.stringify(out) : incoming;
+}
+// Same identity and delete rule as the app (_CLIENT_MAP_LIST.sc_session_summaries, _summaryTombHides).
+const visitKey = x => (x && typeof x === 'object') ? String(x._draftDate || x.ts || x.date || '') : '';
+const tombVal = v => (typeof v === 'number' ? v : (v ? 1 : 0));
+function tombHides(t, ts) { t = tombVal(t); if (t <= 0) return false; const i = Number(ts) || 0; if (t <= 1 || !i) return true; return t >= i; }
+function visitDeleted(tomb, cid, x) {
+  if (!tomb || !x || typeof x !== 'object') return false;
+  const at = Number(x._ts || x.ts) || 0, p = 'vs:' + cid + '|', k1 = visitKey(x), k2 = x.ts ? 'ts:' + x.ts : '';
+  return !!((k1 && tombHides(tomb[p + k1], at)) || (k2 && tombHides(tomb[p + k2], at)));
+}
+// Returns the merged list when it differs from the incoming one, else null (incoming stands).
+function unionVisits(cid, a, b, tomb) {
+  const out = [], idx = {};
+  const take = x => {
+    if (x == null) return;
+    const k = visitKey(x) || ('u:' + JSON.stringify(x));
+    if (!(k in idx)) { idx[k] = out.length; out.push(x); return; }
+    const cur = out[idx[k]];
+    const ca = Number(cur && (cur._ts || cur.ts)) || 0, cb = Number(x && (x._ts || x.ts)) || 0;
+    if (cb > ca) out[idx[k]] = x;
+  };
+  b.forEach(take);                    // incoming first: it wins a tie
+  const before = out.length, snap = JSON.stringify(out);
+  a.forEach(take);
+  const merged = out.filter(x => !visitDeleted(tomb, cid, x));
+  merged.sort((p, q) => (Number(q && q.ts) || 0) - (Number(p && p.ts) || 0));
+  // Unchanged (same visits, same versions): leave the incoming list exactly as sent.
+  const inc = b.filter(x => !visitDeleted(tomb, cid, x));
+  if (merged.length === b.length && inc.length === b.length && out.length === before && JSON.stringify(out) === snap) return null;
+  return merged;
 }
 function goneFn(recs) {
   recs = recs || {};
