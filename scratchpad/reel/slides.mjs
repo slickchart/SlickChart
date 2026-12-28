@@ -5,21 +5,20 @@ const R=process.argv[2], SH=R+'/shots', OUT=R+'/slides';fs.mkdirSync(OUT,{recurs
 const logo='data:image/png;base64,'+fs.readFileSync('/home/user/SlickChart/slickchart-vercel/assets/slickchart-logo.png').toString('base64');
 const img=f=>'data:image/png;base64,'+fs.readFileSync(SH+'/'+f+'.png').toString('base64');
 const S=[
- {t:'title',h:'Run your whole business from your phone.',s:'For estheticians, lash &amp; brow artists, hair stylists and wellness pros.'},
- {f:'p1-home',h:'Your whole day, one screen',s:'Schedule, alerts, and who needs you, in one place.'},
- {f:'p2-clients',h:'Every client, organized',s:'Search anyone in a tap. See who needs you first.'},
- {f:'p3-client',h:'The full chart, one tap in',s:'Notes, photos, history, no more digging.'},
- {f:'p5-form',h:'Forms that look like you',s:'Luxe intake and consent forms with your logo.'},
- {f:'p9-library',h:'Ready-made forms &amp; aftercare',s:'Esthetics, lash, brow and hair, written by a licensed pro.'},
- {f:'p6-messages',h:'Messages that send themselves',s:'Birthdays and check-ins on autopilot.'},
- {f:'p7-calendar',h:'A calendar that has your back',s:'Booking requests and your day, side by side.'},
- {t:'mid',k:'And your clients?',h:'They get their own app.',s:'Beautiful, branded, and always with them.'},
- {f:'c1-home',h:'Their own branded app',s:'A home screen that feels like yours.'},
+ {t:'title',h:'Your whole business, in one app.',s:'For estheticians, lash &amp; brow, hair, PMU, nail, massage and wellness pros.'},
+ {f:'p1-home',h:'Your whole day, one screen',s:'Who is next, what they signed, and what needs you.'},
+ {f:'w1-site',h:'Your own website, built in',s:'Made for Google, from what your app already knows.'},
+ {f:'w2-sitepage',h:'Clients find you, then book',s:'15 designs, a Book button on every service.'},
+ {f:'b1-deposit',h:'Deposits before they book',s:'Paid through your own Square, straight to you.'},
+ {f:'r1-reminders',h:'Reminders that send themselves',s:'By email and the client app, on your schedule.'},
+ {f:'p3-client',h:'The full chart, one tap in',s:'Notes, photos and history, no more digging.'},
+ {f:'p5-form',h:'Forms that look like you',s:'Intake and consent forms with your logo, signed on their phone.'},
+ {f:'p6-messages',h:'Every message, one inbox',s:'Clients and automatic check-ins, side by side.'},
+ {t:'mid',k:'And your clients?',h:'They get their own app.',s:'Free for them, branded to you, nothing to download.'},
+ {f:'c1-home',h:'Their own branded space',s:'Their next visit and aftercare, always with them.'},
  {f:'c5-checkin',h:'Check-ins before every visit',s:'Know what changed before they arrive.'},
- {f:'c6-summary',h:'Summaries they keep',s:'Your notes, homecare and products, in their pocket.'},
- {f:'c2-journey',h:'They watch the progress',s:'Sessions, photos, and results, all tracked.'},
+ {f:'c6-summary',h:'Summaries they keep',s:'Your notes, homecare and product picks, in their pocket.'},
  {f:'c3-homecare',h:'Homecare that sticks',s:'Their routine, checked off day by day.'},
- {f:'c4-messages',h:'Always in touch',s:'Clients message you right from their app.'},
  {t:'outro'},
 ];
 const css=`*{box-sizing:border-box;margin:0}html,body{width:1080px;height:1920px;overflow:hidden}
@@ -42,7 +41,7 @@ function html(x){
  if(x.t==='outro')return `${head}<div class="center big"><img src="${logo}"><div class="wm" style="margin-top:24px">Slick<span class="c">Chart</span></div><div class="tag">Protect and grow your business.</div><div class="sub" style="margin-top:34px;color:#2bc7ac;font-weight:600">slickchart.app</div></div>`;
  return `${head}${brand}<h1>${x.h}</h1><div class="bar"></div><div class="sub">${x.s}</div><div class="ph"><div><img src="${img(x.f)}"></div></div>`;
 }
-const b=await pw.chromium.launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome'});
+const b=await pw.chromium.launch();
 const p=await b.newPage({viewport:{width:1080,height:1920}});
 for(let i=0;i<S.length;i++){await p.setContent(html(S[i]),{waitUntil:'networkidle'});await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(200);
   await p.screenshot({path:OUT+'/s'+String(i).padStart(2,'0')+'.png'});}
