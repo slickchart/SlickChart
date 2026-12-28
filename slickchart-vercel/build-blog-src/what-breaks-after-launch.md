@@ -4,7 +4,6 @@ h1: What breaks after your beauty app launches, and the calendar that stops it
 description: The renewals that quietly take a beauty app offline after launch: store memberships, Google's yearly rule, your domain and cards on file.
 date: 2026-12-28
 keywords: app renewal checklist, apple developer membership expired, google play target api level, domain name expired, keep my app running, beauty app after launch
-draft: true
 ---
 
 After launch, your beauty app rarely breaks because of the code. It breaks when something renews and nobody noticed. The common ones are your Apple developer membership (if you are in the App Store), Google's yearly rule for apps on Google Play, your web address, and the cards your hosting and tools charge. Each one has a date. Write every date on the same calendar you book clients on, with a reminder a month ahead, and most of the ways an app goes dark disappear.
@@ -13,15 +12,17 @@ After launch, your beauty app rarely breaks because of the code. It breaks when 
 
 ## Why this catches people out
 
-Launch day feels like the finish line. Clients are booking, the forms come back signed, and you go back to the treatment room. Months later a renewal email lands in a folder you never check, or a card on file expires, and one morning a client texts that the booking link will not open.
+Launch day feels like the finish line. Months later a renewal email lands in a folder you never check, or a card on file expires, and one morning a client texts that the booking link will not open.
 
-The fix is the habit you already have for your license and insurance: know the date, and get a reminder before it.
+I know this one from my own studio. I once let my establishment license lapse by accident and came close to a fine. I had been keeping those dates in my head, and that is the problem: a date you only remember is a date you can forget.
+
+The fix is not technical. Know the date, write it down, and get a reminder before it.
 
 ## 1. Your Apple developer membership, every year
 
 If your app is in the App Store, Apple's developer membership is annual. Apple's help page is titled ["Renewing your annual membership"](https://developer.apple.com/help/account/membership/renewal/), and you can turn on auto-renew or renew by hand starting 30 days before it expires.
 
-If it lapses, Apple says your apps "will no longer be available for download" and you cannot send updates. Clients who already installed the app can keep using it, but nobody new can get it. The good news from the same page: when you renew, a free app comes back without being submitted again.
+If it lapses, Apple says your apps "will no longer be available for download" and you cannot send updates. Clients who already installed the app can keep using it, but nobody new can get it. Renew, and Apple says a free app comes back without resubmitting.
 
 **On the calendar:** the renewal date, with a reminder a month ahead. Check that auto-renew is on and the card on it is current.
 
@@ -66,7 +67,7 @@ The point is one place for every date. A simple list works:
 - Business filing, if your state has one
 - Read the privacy policy and terms
 
-Put each on your calendar with a reminder a month before. Then, when one comes up, ask Claude to walk you through that one task. You do not have to remember how, only when.
+Put each on your calendar with a reminder a month before. When one comes up, ask Claude to walk you through it.
 
 ## Where to start
 

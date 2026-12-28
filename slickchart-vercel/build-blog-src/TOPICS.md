@@ -76,7 +76,7 @@ the app stores, launch.
       don't paste the whole app.
 - [ ] **Launching to nobody: the founding offer.** Why launch work starts in week two and not on
       launch day.
-- [x] **What breaks after launch.** (2026-12-28, `what-breaks-after-launch.md`, draft; Apple, Google Play and ICANN pages checked that day) Renewals, filings and certificates that quietly take an app
+- [x] **What breaks after launch.** (2026-12-28, `what-breaks-after-launch.md`, published 2026-12-28 with Ashley's answer; Apple, Google Play and ICANN pages checked that day) Renewals, filings and certificates that quietly take an app
       offline if nobody wrote them in a calendar.
 - [ ] **Building between clients.** Time management for someone with a real job. Honest about six
       weeks meaning evenings.
