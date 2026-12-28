@@ -20,7 +20,7 @@ export async function ensureDeviceReportsTable() {
 }
 
 // Only these fields, only these shapes. Anything else is dropped, so a report can never carry text.
-const NUM = ['summaryClients', 'summaryEntries', 'summariesOpen', 'homecareClients', 'clientsSaved', 'clientsOpen', 'storageKB', 'unsent', 'unsentStale', 'memOnly', 'dupesMerged', 'dupesLeft', 'evPollStatus', 'evPollFails', 'evPollOkAgoMin', 'setupCore', 'setupCoreOf', 'diskFreeMB', 'diskQuotaMB', 'summaryFirstAt'];
+const NUM = ['typingUnsaved', 'typingUnsavedChars', 'summaryClients', 'summaryEntries', 'summariesOpen', 'homecareClients', 'clientsSaved', 'clientsOpen', 'storageKB', 'unsent', 'unsentStale', 'memOnly', 'dupesMerged', 'dupesLeft', 'evPollStatus', 'evPollFails', 'evPollOkAgoMin', 'setupCore', 'setupCoreOf', 'diskFreeMB', 'diskQuotaMB', 'summaryFirstAt'];
 const BOOL = ['logo', 'idbWorks', 'idbOff', 'standalone', 'native'];
 // clientsGone: the last few clients this device took off her list and why, as ids (never names).
 // idbWhy/idbOff/diskFreeMB/diskQuotaMB: why the phone's big-item storage failed and how full it is. The app

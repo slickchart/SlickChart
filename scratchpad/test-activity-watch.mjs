@@ -54,6 +54,7 @@ const logs = [
   ['dev_door', null, 'ios', [ev(80, 'launch'), ev(80, 'signin-screen', 'welcome'), ev(79, 'signin-screen', 'login'), ev(79, 'signin-refused', 'Email or password is incorrect.'),
     ev(70, 'signin-refused', 'Email or password is incorrect.'), ev(69, 'signin-screen', 'reset'), ev(68, 'signin-screen', 'sent')]],
   // 2026-12-21 Jaimie: tapped Upload your logo again and again, the iPhone picker gave nothing back, nothing logged.
+  ['dev_typed', 'typist@gmail.com', 'ios', [ev(20, 'typing-restored', 'client tj-note (154 chars)'), ev(18, 'typing-restored', 'client tj-note (12 chars)')]],
   ['dev_pick', 'jaimie@gmail.com', 'ios', [ev(30, 'pick-open', 'logo'), ev(29, 'pick-none', 'logo'), ev(25, 'pick-open', 'logo'), ev(24, 'pick-none', 'logo (no answer in 2 min)'),
     ev(20, 'pick-open', 'photo'), ev(19, 'pick-none', 'photo'), ev(15, 'pick-open', 'photo'), ev(14, 'pick-got', 'photo 2'), ev(12, 'pick-open', 'guide-file'), ev(11, 'pick-cancel', 'guide-file'), ev(10, 'pick-open', 'guide-file'), ev(9, 'pick-cancel', 'guide-file')]],
   ['dev_web', 'newbie@gmail.com', 'web-mac', [ev(10, 'error', 'TypeError: x is undefined at renderCal'), ev(9, 'prev-launch-cut-off'), ev(5, 'prev-launch-cut-off'), ev(4, 'camera-fail', 'NotAllowedError'), ev(3, 'camera-fail', 'User cancelled photos app'), ev(2, 'camera-closed', 'User cancelled photos app')]],
@@ -83,6 +84,7 @@ console.log(JSON.stringify(r.counts), r.problems.map(p => p.level + ' ' + p.kind
 ok(r.errors.length === 0, 'no section failed: ' + r.errors.join('; '));
 ok(find('save-refused', 'ros')[0]?.level === 'urgent', 'saves refused as too large is urgent');
 ok(find('didnt-work', 'ros').length === 1 && find('didnt-work', 'ros')[0].count === 3 && find('didnt-work', 'ros')[0].level === 'fix', '"Could not save N photos" x3 grouped into one fix');
+ok(find('typing-restored', 'typ')[0]?.level === 'fix' && /2x/.test(find('typing-restored', 'typ')[0]?.detail || '') && /client tj-note/.test(find('typing-restored', 'typ')[0]?.detail || ''), 'a put-back of unsaved typing is a fix, naming the screen and box');
 ok(find('picker-nothing', 'jai').find(p => p.key.endsWith('|logo'))?.level === 'fix', 'logo picker gave nothing back twice: fix');
 ok(/2x/.test(find('picker-nothing', 'jai').find(p => p.key.endsWith('|logo'))?.detail || ''), 'it says how many times');
 ok(find('picker-nothing', 'jai').find(p => p.key.endsWith('|photo'))?.level === 'watch', 'one empty photo pick (and one that worked): watch');

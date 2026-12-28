@@ -725,7 +725,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-28d';
+const APP_BUILD='2026-12-28e';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -3790,7 +3790,8 @@ try{document.addEventListener('input',function(e){const t=e.target;if(e.isTruste
 // ── Cloud sync (database + login). Falls back to local-only until configured. ──
 function saveProfessions(){try{(function(_v){localStorage.setItem('sc_professions',_v);if(typeof _pushKeyNow==='function')_pushKeyNow('sc_professions',_v);return _v;})(JSON.stringify(selectedProfessions));}catch(e){}}
 function loadProfessions(){try{const raw=localStorage.getItem('sc_professions');if(raw){const a=JSON.parse(raw);if(Array.isArray(a)&&a.length)selectedProfessions=a;}}catch(e){}}
-const _SYNC_SKIP={sc_unsent_keys:1,sc_prev_owner:1,sc_staff:1,sc_ev_fails:1,sc_dupes_last:1,   /* device-local note of the last automatic duplicate merge */
+const _SYNC_SKIP={sc_typing_backup:1,   /* device-only copy of everything typed, saved or not (2026-12-27) */
+  sc_unsent_keys:1,sc_prev_owner:1,sc_staff:1,sc_ev_fails:1,sc_dupes_last:1,   /* device-local note of the last automatic duplicate merge */
      /* device-local record of ingest failures, for the self-check */
      /* retired: SlickChart is for solo providers, so there is no staff roster */
   sc_token:1,sc_sqkey:1,sc_bus:1,sc_chart_activity:1,sc_pulse:1,sc_cloud_seeded:1,
@@ -7328,6 +7329,8 @@ async function _sendDeviceReport(){
       offloaded:Object.keys((Cloud&&Cloud._offloaded)||{}).join(','),
       // Changes not yet confirmed by the account, and values this device was too full to store
       // (held in memory only, so they are gone from the phone at the next launch until re-pulled).
+      // Text typed on this device that has not been saved anywhere yet (counts only, never the text).
+      typingUnsaved:(function(){try{return _tjStats().n;}catch(e){return 0;}})(),typingUnsavedChars:(function(){try{return _tjStats().c;}catch(e){return 0;}})(),
       unsent:(function(){try{return Object.keys(_outboxRead().keys).length;}catch(e){return 0;}})(),
       // How many of those have waited over 5 minutes: the report goes 8 s after launch, while that launch's own
       // saves are still on their way up, so the plain count flagged a phone that was saving fine (provider watch 2026-11-20).
@@ -10774,8 +10777,158 @@ try{if(_nativeBrowser()){
 function _provScrollTop(){try{S.scrollTop=0;}catch(e){}try{window.scrollTo(0,0);}catch(e){}}
 let _ncLastStep=-1;
 const _NAV_CLIENT_SCREENS={client:1,notes:1,photos:1,'write-note':1,'virtual-client':1,brief:1,room:1,rebook:1,'summary-history':1,'session-summary':1,'client-forms':1,checkout:1};
+// TYPING BACKUP (2026-12-27). Ashley: "lets make sure an unsaved note never gets lost. the whole app
+// should track progress on everything whether saved or not." A new provider lost an unsaved note
+// on 2026-12-26 when another device's save replaced it. The server now keeps such notes
+// (lib/client-map-union.js), and this is the last line of defence ON THE DEVICE: every text box in
+// the app, saved or not, keeps what was typed into it here, so the device where it was typed can
+// always put it back, whatever happened to the screen, the app or the account copy.
+//   - Kept per field: the screen, the client or item that screen is about, and the field's own id
+//     (or name, or label), with the text and when it was typed. Only the latest text per field.
+//   - Not kept: passwords, codes, card numbers, email and phone boxes, search and filter boxes.
+//   - A field counts as SAVED once the app shows the same text in it again, or a Save / Send /
+//     Done-type button is tapped beside it. Cancel, Close and Back leave it unsaved.
+//   - When a field opens EMPTY and this device holds unsaved text for it, a bar under the field
+//     offers to put it back. Nothing is ever filled in on its own.
+//   - Device-only (never synced: it is the copy that survives when the account copy does not), and
+//     cleared with everything else at sign-out, so the next person on the device never sees it.
+const _TJ_KEY='sc_typing_backup';
+let _tjScreen='',_tjCtx='',_tjMem=null,_tjTimer=null,_tjDismissed={};
+const _TJ_SKIP_TYPES={password:1,email:1,tel:1,number:1,date:1,time:1,'datetime-local':1,month:1,week:1,search:1,url:1,file:1,checkbox:1,radio:1,range:1,color:1,hidden:1,submit:1,button:1,reset:1,image:1};
+const _TJ_SKIP_NAME=/search|filter|query|otp|code|pass|pin\b|token|card|cvc|cvv|iban|routing|ssn|email|phone|^q$/i;
+const _TJ_COMMIT=/\b(save|send|done|submit|add|finish|update|create|post|confirm|apply|publish|sign|book|schedule|reply|share|keep|use this|set)\b/i;
+const _TJ_NOCOMMIT=/\b(cancel|close|back|discard|not now|delete|remove|dismiss|skip|undo)\b|^\s*[×✕x]\s*$/i;
+function _tjRead(){
+  if(_tjMem)return _tjMem;
+  try{const o=JSON.parse(localStorage.getItem(_TJ_KEY)||'null');_tjMem=(o&&typeof o==='object'&&o.e&&typeof o.e==='object')?o:{e:{}};}
+  catch(e){_tjMem={e:{}};}
+  return _tjMem;
+}
+function _tjWrite(){
+  if(_tjTimer)return;
+  _tjTimer=setTimeout(_tjFlush,400);
+}
+function _tjFlush(){
+  if(_tjTimer){clearTimeout(_tjTimer);_tjTimer=null;}
+  try{
+    const o=_tjRead(),ks=Object.keys(o.e);
+    // Housekeeping only: a field that is SAVED needs no backup. Never drops unsaved text unless the
+    // device has an implausible number of open fields, and then the oldest saved ones go first.
+    if(ks.length>400){
+      ks.sort(function(a,b){const x=o.e[a],y=o.e[b];return ((x.s?0:1)-(y.s?0:1))||((x.t||0)-(y.t||0));});
+      ks.slice(0,ks.length-400).forEach(function(k){delete o.e[k];});
+    }
+    localStorage.setItem(_TJ_KEY,JSON.stringify(o));
+  }catch(e){}
+}
+function _tjEligible(el){
+  if(!el||!el.tagName)return false;
+  const tag=el.tagName;
+  if(tag!=='TEXTAREA'&&tag!=='INPUT')return false;
+  if(tag==='INPUT'&&_TJ_SKIP_TYPES[String(el.type||'text').toLowerCase()])return false;
+  if(el.readOnly||el.disabled)return false;
+  if(el.getAttribute&&el.getAttribute('data-tj')==='off')return false;
+  const ac=String((el.getAttribute&&el.getAttribute('autocomplete'))||'');
+  if(/one-time-code|password|cc-/.test(ac))return false;
+  // The field's own name decides. A textarea's placeholder is prose ("Write the email to send...") and
+  // must not switch it off; a one-line box's placeholder is its label ("Search clients").
+  const nm=(el.id||'')+' '+(el.name||'')+' '+(tag==='INPUT'?((el.getAttribute&&(el.getAttribute('placeholder')||el.getAttribute('aria-label')))||''):'');
+  if(_TJ_SKIP_NAME.test(nm))return false;
+  return true;
+}
+function _tjFieldKey(el){
+  let f=el.id||el.name||(el.getAttribute&&(el.getAttribute('aria-label')||el.getAttribute('placeholder')))||'';
+  if(!f)return null;
+  f=String(f).slice(0,60);
+  // A field inside a pop-up is keyed by that pop-up's title, so two pop-ups on one screen differ.
+  let box='';
+  try{const m=el.closest('#confirm-modal,[role=dialog],.modal,.sheet');if(m){const h=m.querySelector('h1,h2,h3,[id$=-title]');box=(m.id||'')+':'+(h?String(h.textContent||'').trim().slice(0,40):'');}}catch(e){}
+  return _tjScreen+'|'+_tjCtx+'|'+box+'|'+f;
+}
+function _tjOnInput(ev){
+  try{
+    if(ev&&ev.isTrusted===false)return;
+    const el=ev.target;if(!_tjEligible(el))return;
+    const k=_tjFieldKey(el);if(!k)return;
+    const o=_tjRead(),v=String(el.value==null?'':el.value);
+    const prev=o.e[k];
+    if(!v&&!prev)return;
+    o.e[k]={v:v,t:Date.now(),s:0};
+    const bar=el.nextElementSibling;if(bar&&bar.classList&&bar.classList.contains('tj-bar'))bar.remove();
+    _tjWrite();
+  }catch(e){}
+}
+function _tjOnClick(ev){
+  try{
+    const b=ev.target&&ev.target.closest&&ev.target.closest('button,[role=button],a.btn,.btn,.btng');
+    if(!b)return;
+    const label=String(b.textContent||b.getAttribute('aria-label')||'').trim();
+    if(!label||_TJ_NOCOMMIT.test(label)||!_TJ_COMMIT.test(label))return;
+    const root=b.closest('#confirm-modal,[role=dialog],.modal,.sheet')||document.getElementById('main')||document.body;
+    const o=_tjRead();let any=false;
+    root.querySelectorAll('textarea,input').forEach(function(el){
+      if(!_tjEligible(el))return;const k=_tjFieldKey(el);const e=k&&o.e[k];
+      if(e&&!e.s&&e.v===String(el.value||'')){e.s=1;any=true;}
+    });
+    if(any)_tjWrite();
+  }catch(e){}
+}
+// Each field is looked at ONCE, shortly after it appears, so the text the app fills in is what is
+// compared. Looking again while she types would read her own typing as "the app shows it: saved".
+const _tjSeen=(typeof WeakSet==='function')?new WeakSet():null;
+function _tjCheck(el){
+  try{
+    if(!_tjSeen||_tjSeen.has(el))return;
+    if(!_tjEligible(el)||!el.isConnected)return;
+    _tjSeen.add(el);
+    if(document.activeElement===el)return;
+    const k=_tjFieldKey(el);if(!k)return;
+    const o=_tjRead(),e=o.e[k];if(!e||!e.v)return;
+    const cur=String(el.value||'');
+    if(cur===e.v){if(!e.s){e.s=1;_tjWrite();}return;}       // the app shows the same text: it was saved
+    if(cur||e.s||_tjDismissed[k])return;
+    const nx=el.nextElementSibling;if(nx&&nx.classList&&nx.classList.contains('tj-bar'))return;
+    const bar=document.createElement('div');bar.className='tj-bar';
+    bar.setAttribute('role','status');
+    bar.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 8px;padding:8px 10px;border-radius:10px;background:var(--p-amber-bg,#fff6e0);border:1px solid var(--p-amber,#e0b040);color:var(--p-ink,#222);font-size:15px;line-height:1.4;';
+    const when=(function(){try{return new Date(e.t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}catch(x){return '';}})();
+    const peek=e.v.replace(/\s+/g,' ').trim().slice(0,60)+(e.v.length>60?'\u2026':'');
+    bar.innerHTML='<span style="flex:1;min-width:160px;">You typed this here on '+_fileEsc(when)+' and it was not saved: <i>\u201c'+_fileEsc(peek)+'\u201d</i></span>'
+      +'<button type="button" class="tj-put" style="background:var(--accent);color:var(--accent-ink);border:none;border-radius:8px;padding:8px 12px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;">Put it back</button>'
+      +'<button type="button" class="tj-no" aria-label="Not now" style="background:none;border:none;color:var(--p-mut,#666);font-size:15px;cursor:pointer;font-family:inherit;padding:8px;">Not now</button>';
+    bar.querySelector('.tj-put').onclick=function(x){
+      x.stopPropagation();
+      el.value=e.v;
+      try{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}catch(y){}
+      bar.remove();try{el.focus();}catch(y){}
+      try{const pp=String(k).split('|');_alAdd('typing-restored',(pp[0]||'?')+' '+String(pp[3]||'').slice(0,40)+' ('+e.v.length+' chars)');}catch(y){}
+    };
+    bar.querySelector('.tj-no').onclick=function(x){x.stopPropagation();_tjDismissed[k]=1;bar.remove();};
+    el.insertAdjacentElement('afterend',bar);
+  }catch(x){}
+}
+function _tjScan(root){
+  try{(root||document).querySelectorAll('textarea,input').forEach(_tjCheck);}catch(e){}
+}
+function _tjStats(){
+  try{const o=_tjRead();let n=0,c=0;Object.keys(o.e).forEach(function(k){const e=o.e[k];if(e&&!e.s&&e.v){n++;c+=e.v.length;}});return {n:n,c:c};}
+  catch(e){return {n:0,c:0};}
+}
+function _tjInit(){
+  if(window._tjOn)return;window._tjOn=1;
+  document.addEventListener('input',_tjOnInput,true);
+  document.addEventListener('click',_tjOnClick,true);
+  // Write it NOW when the app is hidden or closed: a phone can kill a backgrounded app at once.
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')_tjFlush();});
+  window.addEventListener('pagehide',_tjFlush);
+  let pend=null;
+  try{new MutationObserver(function(){if(pend)return;pend=setTimeout(function(){pend=null;_tjScan(document);},250);})
+    .observe(document.documentElement,{childList:true,subtree:true});}catch(e){}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_tjInit);else _tjInit();
 var _alLastNav='';
 function nav(screen,data){
+  try{_tjScreen=String(screen||'');_tjCtx=(typeof data==='string'||typeof data==='number')?String(data):'';}catch(e){}
   try{if(screen!==_alLastNav){_alLastNav=screen;_alAdd('screen',String(screen));}}catch(e){}
   // Safari does not fire blur/change on a focused field that is simply removed from the page, so a
   // note typed less than a debounce ago was lost when the screen changed without a tap (a timer, a
@@ -41898,7 +42051,7 @@ async function _recoverImport(){
 async function _recoverRollback(id,label,items,key){
   const j=_recoverState;if(!j)return;
   // Note drafts and visit summaries only ADD back the clients missing now (lib/kv-history.js).
-  const addOnly=key==='sc_note_drafts'||key==='sc_session_summaries';
+  const addOnly=key==='sc_note_drafts'||key==='sc_session_summaries'||key==='sc_summary_drafts';
   confirmModal({title:addOnly?'Add back what is missing?':'Go back to this copy?',
     body:(addOnly
       ?'This adds back the '+label+' from this copy that are missing now. Anything there now stays exactly as it is, and clients they deleted stay deleted.'

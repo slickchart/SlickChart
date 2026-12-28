@@ -76,6 +76,13 @@ export function deviceProblems(row, since) {
     const got = of('pick-got').filter(e => String(e.d || '').startsWith(k + ' ')).length;
     add(list.length >= 2 ? 'fix' : 'watch', 'picker-nothing', 'tapped to pick a ' + k + ' ' + list.length + 'x and the app got nothing back' + (got ? ' (' + got + 'x it did work)' : ''), list.length, list, k);
   }
+  // She put back text the app had not saved (2026-12-27, the typing backup). It worked, and it also
+  // means that screen let go of something she typed: find out why. Screen and field only, never text.
+  const tr = of('typing-restored');
+  if (tr.length) {
+    const where = [...new Set(tr.map(e => String(e.d || '').replace(/ \(\d+ chars\)$/, '')))];
+    add('fix', 'typing-restored', 'put back unsaved typing ' + tr.length + 'x (' + where.slice(0, 3).join('; ') + ')', tr.length, tr, where[0]);
+  }
   const big = [...of('store-413'), ...of('store-big-failed')];
   if (big.length) {
     const keys = [...new Set(big.map(e => (/^(sc_[a-z0-9_]+)/i.exec(String(e.d || '')) || [])[1] || '?'))];

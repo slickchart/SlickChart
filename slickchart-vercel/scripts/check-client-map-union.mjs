@@ -27,6 +27,24 @@ ok('other keys untouched', unionClientMap('sc_client_recs', J({ c1: ['p'] }), J(
 const same = J({ c1: nd('A'), c2: nd('B') });
 ok('merge(X,X) is X', unionClientMap('sc_note_drafts', same, same, {}) === same);
 ok('bad JSON passes through', unionClientMap('sc_note_drafts', '{bad', J({ c2: 1 }), {}) === J({ c2: 1 }));
+// 2026-12-27: a stale device sends its OLD draft for the same client: the newer stamp wins.
+r = P(unionClientMap('sc_note_drafts', J({ c1: nd('newer', { ts: 9000 }) }), J({ c1: nd('stale', { ts: 1000 }) }), {}));
+ok('note drafts: an older copy of the same client\'s draft does not replace the newer one', r.c1.ts === 9000);
+r = P(unionClientMap('sc_note_drafts', J({ c1: nd('old', { ts: 1000 }) }), J({ c1: nd('edit', { ts: 9000 }) }), {}));
+ok('note drafts: a newer edit still wins', r.c1.ts === 9000);
+const sd = (note, ts) => ({ note, obs: {}, src: {}, _ts: { note: ts, obs: {}, src: {} } });
+r = P(unionClientMap('sc_summary_drafts', J(sd({ c1: 'phone text', c2: 'x' }, { c1: 9000, c2: 5 })), J(sd({ c2: 'x' }, { c2: 5 })), {}));
+ok('summary drafts: another device\'s draft for a client this one lacks is kept', r.note.c1 === 'phone text' && r._ts.note.c1 === 9000);
+r = P(unionClientMap('sc_summary_drafts', J(sd({ c1: 'new' }, { c1: 9000 })), J(sd({ c1: 'stale' }, { c1: 1000 })), {}));
+ok('summary drafts: the newer stamp wins for the same client', r.note.c1 === 'new');
+r = P(unionClientMap('sc_summary_drafts', J(sd({ c1: 'text' }, { c1: 1000 })), J(sd({ c1: '' }, { c1: 9000 })), {}));
+ok('summary drafts: a draft cleared later stays cleared', r.note.c1 === '');
+r = P(unionClientMap('sc_summary_drafts', J(sd({ c1: 'text' }, { c1: 1000 })), J(sd({}, {})), { deleted: { c1: 5 } }));
+ok('summary drafts: a deleted client\'s draft may leave', !('c1' in r.note));
+const sdx = J(sd({ c1: 'a', c2: 'b' }, { c1: 1, c2: 2 }));
+ok('summary drafts: merge(X,X) is X', unionClientMap('sc_summary_drafts', sdx, sdx, {}) === sdx);
+const ndx = J({ c1: nd('A', { ts: 5 }) });
+ok('note drafts with stamps: merge(X,X) is X', unionClientMap('sc_note_drafts', ndx, ndx, {}) === ndx);
 const store = fs.readFileSync(new URL('../api/store.js', import.meta.url), 'utf8');
 ok('api/store.js applies it before the write', /unionClientMap\(/.test(store) && store.indexOf('unionClientMap(') < store.indexOf('snapshotBeforeWrite(owner'));
 const hist = fs.readFileSync(new URL('../lib/kv-history.js', import.meta.url), 'utf8');

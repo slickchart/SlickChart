@@ -20,7 +20,7 @@
 // Nothing is kept for a write that grows or leaves a library the same size, which is almost all of
 // them. A quiet day costs one row per key.
 import { sql } from './db.js';
-import { CLIENT_UNION_KEYS, unionClientMap } from './client-map-union.js';
+import { CLIENT_UNION_KEYS, unionClientMap, unionEntryCount } from './client-map-union.js';
 
 let _ready = false;
 export async function ensureHistoryTable() {
@@ -262,7 +262,7 @@ export async function restoreVersion(owner, id) {
     const nowV = String(cur[0].v);
     v = unionClientMap(k, String(rows[0].v), nowV, { deleted: got.sc_deleted_clients, undeleted: got.sc_undeleted_clients,
       merged: got.sc_merged_ids, noteTomb: got.sc_deleted_note_drafts });
-    added = Math.max(0, itemCount(v) - itemCount(nowV));
+    added = Math.max(0, unionEntryCount(k, v) - unionEntryCount(k, nowV));
     if (v === nowV) return { ok: true, key: k, items: itemCount(nowV), added: 0, nothingMissing: true };
   }
   if (cur.length) {
