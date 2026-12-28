@@ -50,6 +50,8 @@ The camera roll is a poor place for this. Photos get mixed in with family pictur
 
 PMU healing has stages, and clients panic at the predictable ones: the darkening, the flaking, the patchy look before color settles. A printed card gets lost. Aftercare a client can open again on day five, when the flaking starts, saves you a lot of worried texts.
 
+If you also do event makeup, the record looks different again; see [makeup artist client records](/blog/makeup-artist-client-records) for bridal trials and parties.
+
 ## Why three subscriptions is the real cost
 
 Each subscription might look reasonable on its own. Added together, the cost is not only the monthly total. It is entering the same client in three places, checking two apps to see whether a form was signed, and searching the camera roll for the right photo when a client asks about their healed result.
