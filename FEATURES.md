@@ -1105,6 +1105,7 @@ saved anywhere", not "does this always call that".
 | `_stopAftercareDrip` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_storeSummary` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_svcAdd` | `/api/ai` | via `_aiComplete` |
+| `_svcAddStarter` | `/api/ai` | via `_aiComplete` |
 | `_svcDel` | `/api/ai` | via `_aiComplete` |
 | `_svcDelDo` | `/api/ai` | via `_aiComplete` |
 | `_svcFormsSoon` | `/api/clients` | via `_syncSpecificClientsToServer` |

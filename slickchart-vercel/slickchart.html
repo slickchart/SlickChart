@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-28j';
+const APP_BUILD='2026-12-28k';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -35647,6 +35647,22 @@ function _svcPhotoAdd(){
   renderServiceMenu();
   proToast('Added '+n+' service'+(n===1?'':'s')+' ✨');
 }
+// New providers stopped at "Add your services and prices" more than any other step (2026-12-28 brief: 3 of 10).
+// An empty list now offers the usual services for her profession as tap-to-add chips: names only, price left
+// at 0 for her to fill in, so nothing is decided for her (§1f). Tapping one adds a normal row (same as + Add).
+const _SVC_STARTERS={esty:['Signature facial','Express facial','Chemical peel','Dermaplaning','Microneedling','Brow wax','Lip wax','Back facial'],
+  lash:['Classic full set','Hybrid full set','Volume full set','Lash fill','Lash lift','Lash removal'],brow:['Brow shaping','Brow lamination','Brow tint','Brow wax','Lash lift'],
+  hair:['Women\u2019s cut','Men\u2019s cut','Blowout','Single process color','Highlights','Balayage','Gloss'],barber:['Haircut','Fade','Beard trim','Haircut and beard','Hot towel shave','Kids cut'],
+  nail:['Gel manicure','Classic manicure','Pedicure','Gel pedicure','Acrylic full set','Fill','Nail art'],wax:['Brazilian','Bikini','Full leg','Half leg','Underarm','Brow wax','Lip wax'],
+  massage:['Swedish massage 60 min','Deep tissue 60 min','Swedish massage 90 min','Prenatal massage','Hot stone massage'],makeup:['Bridal makeup','Event makeup','Makeup lesson','Bridal trial'],
+  pmu:['Microblading','Touch up','Lip blush','Powder brows','Eyeliner'],tattoo:['Consultation','Small tattoo','Hourly session','Touch up'],spraytan:['Full body spray tan','Rapid tan','Partial tan'],
+  headspa:['Signature head spa','Express head spa','Scalp treatment']};
+function _svcStarterList(){try{const p=(selectedProfessions&&selectedProfessions[0])||'esty';const have=new Set(_svcMenu.map(function(x){return String(x.name||'').toLowerCase();}));return (_SVC_STARTERS[p]||[]).filter(function(n){return !have.has(n.toLowerCase());});}catch(e){return [];}}
+function _svcStarterHTML(){const l=_svcStarterList();if(!l.length)return '';
+  return `<div data-svc-starters="1" style="margin:0 16px 12px;background:var(--accent-tint);border:1px solid var(--accent);border-radius:12px;padding:12px 14px;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:4px;">Quick start: tap the ones you offer</div><div style="font-size:14px;color:var(--p-mut);line-height:1.45;margin-bottom:10px;">Each one goes on your list. Then add your price, and rename it if you like.</div><div style="display:flex;flex-wrap:wrap;gap:8px;">${l.map(function(n){return '<button data-svc-starter="'+_fileEsc(n)+'" onclick="_svcAddStarter(this.dataset.svcStarter)" style="background:var(--surf1);border:1px solid var(--p-line-ctl);border-radius:20px;padding:8px 12px;font-size:15px;color:var(--p-ink);cursor:pointer;font-family:inherit;"><i class="ti ti-plus" aria-hidden="true"></i> '+_fileEsc(n)+'</button>';}).join('')}</div></div>`;}
+function _svcAddStarter(name){name=String(name||'').slice(0,80);if(!name)return;if(_svcMenu.some(function(x){return String(x.name||'').toLowerCase()===name.toLowerCase();}))return;
+  _svcMenu.push({id:'svc_'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name:name,price:0,_ts:Date.now()});_markSvcMenuCustom();_saveSvcMenu();renderServiceMenu();
+  try{if(typeof proToast==='function')proToast('Added. Now type your price.');}catch(e){}}
 function _svcAdd(){_svcMenu.push({id:'svc_'+Date.now().toString(36),name:'',price:0,_ts:Date.now()});_markSvcMenuCustom();_saveSvcMenu();renderServiceMenu();}
 
 
@@ -36215,7 +36231,8 @@ function renderServiceMenu(){
   const rows=_svcMenu.map((sv,i)=>`<div style="display:flex;align-items:center;gap:8px;background:var(--surf1);border:1px solid var(--p-line3);border-radius:12px;padding:10px 12px;margin:0 16px 8px;"><input value="${String(sv.name||'').replace(/"/g,'&quot;')}" oninput="_svcSet(${i},'name',this.value)" placeholder="Service name" style="flex:1;min-width:0;background:none;border:none;border-bottom:1px solid var(--p-line-ctl);color:var(--p-ink);font-size:16px;font-family:inherit;outline:none;padding-bottom:3px;"><span style="color:var(--p-mut);font-size:16px;">$</span><input value="${sv.price||''}" inputmode="decimal" oninput="_svcSet(${i},'price',_price(this.value))" placeholder="0" style="width:60px;background:var(--p-surf);border:1px solid var(--p-line-ctl);border-radius:8px;padding:6px;color:var(--p-ink);font-size:16px;font-family:inherit;text-align:right;"><button onclick="_svcTaxToggle(${i})" style="background:${sv.taxable===false?'var(--p-amber-bg)':'var(--p-surf2)'};border:1px solid ${sv.taxable===false?'var(--p-amber)':'var(--p-line-ctl)'};color:${sv.taxable===false?'var(--p-amber)':'var(--p-green)'};border-radius:8px;padding:6px 9px;min-height:36px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;flex-shrink:0;">${sv.taxable===false?'No tax':'Taxable'}</button><button onclick="_svcDel(${i})" aria-label="Delete service" style="background:none;border:none;color:var(--p-red);cursor:pointer;font-size:18px;padding:0;min-width:44px;min-height:44px;margin:-8px -8px -8px 0;flex-shrink:0;"><i class="ti ti-trash"></i></button></div>`).join('');
   S.innerHTML=`
   ${_sectionTabBar('service-menu')}
-  <div style="padding:14px 16px 8px;"><div style="font-size:16px;color:var(--p-mut);line-height:1.5;">Your services and prices. These appear in the <b>Add from menu</b> picker when you build an invoice \u2014 no Square required.</div></div>
+  <div style="padding:14px 16px 8px;"><div style="font-size:16px;color:var(--p-mut);line-height:1.5;">Your services and prices. Clients pick from these when they book, and you use them on invoices. No Square needed.</div></div>
+  ${_svcMenu.length<5?_svcStarterHTML():''}
   <button onclick="nav('protocols')" style="width:calc(100% - 32px);margin:0 16px 12px;background:var(--p-surf3);border:1px solid var(--p-line-ctl);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;font-family:inherit;text-align:left;">
     <div style="width:38px;height:38px;border-radius:8px;background:var(--p-surf2);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-clipboard-list" aria-hidden="true" style="font-size:18px;color:var(--p-green);"></i></div>
     <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Treatment protocols</div><div style="font-size:16px;color:var(--p-mut2);">Your step-by-step treatment library \u00b7 ${protocols.length} saved</div></div>
