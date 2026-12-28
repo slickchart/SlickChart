@@ -67,7 +67,7 @@ The 2026-12-17 questions are answered (above). The 2026-12-18 questions, answere
 1. **On /esthetician-app, move the $97 Build banner below the page too, like the blog posts?**
    Recommend **Yes**: that page sells the $17 app, and on a phone the banner fills the whole first
    screen, so the new "Try it free" button is out of sight. The banner stays, lower down.
-2. **Take "Why it pays for itself" and "Income that can help you plan for retirement" off the
+2. **[ANSWERED 2026-12-28: YES ("ok make the homepage recommendations"). Done and live the same day by the marketing council thread: homepage retirement bullet, retirement paragraph, FAQ retirement line (visible + schema) and both "Why it pays for itself" eyebrows replaced; "$17 tool built to help you earn more" now "One flat $17 a month". "Earn outside the treatment room" positioning kept. /esthetician-app got a deposits sentence and an id="website" anchor. /pricing not touched.]** Take "Why it pays for itself" and "Income that can help you plan for retirement" off the
    homepage?** Recommend **Yes**: the marketing council reads your Dec 17 "always go with the safer
    options" as covering these, but the retirement section was your own Nov 11 idea, so we won't
    remove it without your word. "Income reports" (a feature name) stays.
