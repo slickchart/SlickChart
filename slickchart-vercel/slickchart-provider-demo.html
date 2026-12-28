@@ -725,7 +725,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-28g';
+const APP_BUILD='2026-12-28h';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -37350,6 +37350,7 @@ function _tpSectionHTML(cid){
       +'<i class="ti ti-calendar-heart" aria-hidden="true" style="font-size:22px;color:var(--accent-strong);flex-shrink:0;margin-top:1px;"></i>'
       +'<div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">'+_fileEsc(r.name)+'</div>'
       +(line?'<div style="font-size:14px;color:var(--p-mut);margin-top:2px;">'+_fileEsc(line)+'</div>':'')
+      +(_tpCleanBook(r.book).length?'<div style="font-size:14px;color:var(--accent-strong);margin-top:4px;"><i class="ti ti-calendar-plus" aria-hidden="true"></i> Bookable: '+_fileEsc(_tpCleanBook(r.book).map(function(x){return x.svc+(x.adds.length?' + '+x.adds.join(', '):'');}).join(' and '))+'</div>':'')
       +(r.benefits?'<div style="font-size:14px;color:var(--p-ink);line-height:1.5;margin-top:6px;white-space:pre-wrap;">'+_fileEsc(r.benefits)+'</div>':'')+'</div></div>'
       +'<div style="display:flex;gap:8px;margin-top:10px;"><button class="btng" onclick="_tpEdit(\''+q+'\',\''+rq+'\')" style="flex:1;justify-content:center;border-radius:8px;"><i class="ti ti-pencil" aria-hidden="true"></i> Edit</button>'
       +'<button class="btng" onclick="_tpRemove(\''+q+'\',\''+rq+'\')" aria-label="Remove '+_fileEsc(r.name)+'" style="border-radius:8px;"><i class="ti ti-x" aria-hidden="true"></i> Remove</button></div></div>';}).join('');
@@ -37373,6 +37374,7 @@ function _tpEdit(cid,rid){
     +lbl('How many treatments','(optional)')+'<input id="tp-sessions" maxlength="3" inputmode="numeric" style="'+_SITE_INP+'max-width:140px;" value="'+(_pkInt(r.sessions,0)>0?_pkInt(r.sessions,0):'')+'" placeholder="e.g. 6">'
     +lbl('How often','(optional)')+'<input id="tp-every" maxlength="40" style="'+_SITE_INP+'" value="'+_fileEsc(r.every||'')+'" placeholder="e.g. Every 4 weeks">'
     +lbl('What it includes and why','(optional)')+'<textarea id="tp-benefits" maxlength="600" rows="5" style="'+_SITE_INP+'resize:vertical;line-height:1.5;" placeholder="e.g. Clears congestion and evens tone. Includes a take-home kit.">'+_fileEsc(r.benefits||'')+'</textarea>'
+    +lbl('Services to book','(so they can book it straight from their app)')+'<div id="tp-book"></div>'
     +'<div style="font-size:14px;color:var(--p-mut);margin-top:10px;line-height:1.5;">'+_fileEsc(String(c.name||'').split(' ')[0]||'Your client')+' sees this in their shop. You can recommend more than one so they can choose.</div>',
     'Save',function(o){
       const name=o.querySelector('#tp-name').value.replace(/\s+/g,' ').trim().slice(0,80);
@@ -37382,16 +37384,19 @@ function _tpEdit(cid,rid){
         sessions:Math.max(0,Math.min(999,_pkInt(o.querySelector('#tp-sessions').value,0)))||'',
         every:o.querySelector('#tp-every').value.replace(/\s+/g,' ').trim().slice(0,40),
         benefits:o.querySelector('#tp-benefits').value.trim().slice(0,600),ts:Date.now()};
+      const bk=_tpCleanBook(o._tpBook);if(bk.length)row.book=bk;
       if(cur&&cur.planId)row.planId=cur.planId;if(o._tpPlan)row.planId=o._tpPlan;
       if(!Array.isArray(c.pkgRecs))c.pkgRecs=[];
       const k=c.pkgRecs.findIndex(function(x){return x&&x.id===row.id;});
       if(k>=0)c.pkgRecs[k]=row;else c.pkgRecs.push(row);
       _tpSave(cid);proToast(cur?'Saved ✓':'Added. '+(String(c.name||'').split(' ')[0]||'They')+' can see it in their shop.');
     });
+  ov._tpBook=_tpCleanBook(r.book);_tpBookDraw(ov);
   ov.querySelectorAll('[data-tp-pk]').forEach(function(b){b.onclick=function(){const p=pk[+b.dataset.tpPk];if(!p)return;
     ov.querySelector('#tp-name').value=p.name||'';ov.querySelector('#tp-price').value=_pkNum(p.price,0)?_fmtMoney(_pkNum(p.price,0)):'';
     ov.querySelector('#tp-sessions').value=_pkInt(p.sessions,0)||'';
     ov.querySelector('#tp-benefits').value=String(p.desc||p.about||'').slice(0,600);ov._tpPlan=p.id;
+    if(!ov._tpBook.length&&p.service){const m=_svcNamesForPicker().find(function(n){return _svcNorm(n)===_svcNorm(p.service);});if(m){ov._tpBook=[{svc:m,adds:[]}];_tpBookDraw(ov);}}
     ov.querySelectorAll('[data-tp-pk]').forEach(function(x){x.style.borderColor='var(--p-line)';});b.style.borderColor='var(--accent)';};});
 }
 let _tpUndo=null;
@@ -37404,10 +37409,47 @@ function _tpRemove(cid,rid){
 }
 function _tpUndoRemove(){const u=_tpUndo;_tpUndo=null;if(!u)return;const c=CL[u.cid];if(!c)return;if(!Array.isArray(c.pkgRecs))c.pkgRecs=[];
   if(!c.pkgRecs.some(function(x){return x&&x.id===u.row.id;}))c.pkgRecs.splice(Math.min(u.at,c.pkgRecs.length),0,u.row);_tpSave(u.cid);}
+// "Services to book" (2026-12-27, Ashley: "the client sees the recommendation and can automatically book.
+// Make sure this works for more than one treatment and bundles and add ons"). Each entry is one of HER
+// service names (her Square catalog, menu or booking link: _svcNamesForPicker) with the add-ons her
+// booking link offers for it ticked in advance. Up to 6 services, 12 add-ons each.
+function _tpAddOnsFor(svc){try{const k=_svcNorm(svc);const b=(_bookServices()||[]).find(function(x){return x&&_svcNorm(x.name)===k;});return (b&&Array.isArray(b.adds))?b.adds.filter(function(a){return a&&a.name;}):[];}catch(e){return [];}}
+function _tpCleanBook(b){
+  const out=[],seen={};
+  (Array.isArray(b)?b:[]).forEach(function(x){const n=String((x&&x.svc)||'').replace(/\s+/g,' ').trim().slice(0,120);const k=n.toLowerCase();if(!n||seen[k]||out.length>=6)return;seen[k]=1;
+    const ad=[],sa={};(Array.isArray(x.adds)?x.adds:[]).forEach(function(a){const an=String(a||'').trim().slice(0,80);if(an&&!sa[an.toLowerCase()]&&ad.length<12){sa[an.toLowerCase()]=1;ad.push(an);}});
+    out.push({svc:n,adds:ad});});
+  return out;
+}
+function _tpBookOut(b){
+  const list=_tpCleanBook(b);if(!list.length)return undefined;
+  return list.map(function(x){const offer=_tpAddOnsFor(x.svc);
+    return {svc:x.svc,adds:x.adds.map(function(n){const a=offer.find(function(o){return String(o.name).toLowerCase()===n.toLowerCase();});const o={name:n};if(a&&a.price!=null&&a.price!==''&&isFinite(+a.price))o.price=+a.price;return o;})};});
+}
+function _tpBookDraw(ov){
+  const box=ov.querySelector('#tp-book');if(!box)return;
+  const names=_svcNamesForPicker().slice(0,60);const sel=ov._tpBook||[];
+  const chip=function(label,on,attr){return '<button type="button" '+attr+' aria-pressed="'+(!!on)+'" style="border:1.5px solid '+(on?'var(--accent)':'var(--p-line)')+';background:'+(on?'var(--accent)':'var(--surf2)')+';color:'+(on?'var(--accent-ink)':'var(--p-ink)')+';border-radius:999px;padding:8px 13px;margin:0 6px 8px 0;font-size:15px;font-family:inherit;cursor:pointer;">'+(on?'<i class="ti ti-check" aria-hidden="true"></i> ':'')+_fileEsc(label)+'</button>';};
+  let h='';
+  if(!names.length){h='<div style="font-size:14px;color:var(--p-mut);line-height:1.5;">Add your services first (More, then Services), then you can pick them here.</div>';}
+  else{
+    h+='<div style="font-size:14px;color:var(--p-mut);margin-bottom:8px;line-height:1.5;">Tap every service that is part of this. Leave them all off if they should just message you.</div>';
+    h+='<div style="max-height:220px;overflow:auto;">'+names.map(function(n,i){return chip(n,sel.some(function(x){return _svcNorm(x.svc)===_svcNorm(n);}),'data-tp-svc="'+i+'"');}).join('')+'</div>';
+    sel.forEach(function(x,si){const offer=_tpAddOnsFor(x.svc);if(!offer.length)return;
+      h+='<div style="font-size:14px;font-weight:600;color:var(--p-ink);margin:10px 0 6px;">Add-ons with '+_fileEsc(x.svc)+'</div>'
+        +offer.map(function(a,ai){return chip(a.name+((a.price!=null&&a.price!==''&&isFinite(+a.price))?(' $'+_fmtMoney(+a.price)):''),x.adds.some(function(n){return n.toLowerCase()===String(a.name).toLowerCase();}),'data-tp-add="'+si+':'+ai+'"');}).join('');});
+    if(sel.length>1)h+='<div style="font-size:13px;color:var(--p-mut);margin-top:4px;">They book these together in one visit.</div>';
+  }
+  box.innerHTML=h;
+  box.querySelectorAll('[data-tp-svc]').forEach(function(b){b.onclick=function(){const n=names[+b.dataset.tpSvc];const k=sel.findIndex(function(x){return _svcNorm(x.svc)===_svcNorm(n);});
+    if(k>=0)sel.splice(k,1);else if(sel.length<6)sel.push({svc:n,adds:[]});else{proToast('Up to 6 services');return;}ov._tpBook=sel;_tpBookDraw(ov);};});
+  box.querySelectorAll('[data-tp-add]').forEach(function(b){b.onclick=function(){const pr=b.dataset.tpAdd.split(':');const x=sel[+pr[0]];const a=_tpAddOnsFor(x.svc)[+pr[1]];if(!x||!a)return;
+    const k=x.adds.findIndex(function(n){return n.toLowerCase()===String(a.name).toLowerCase();});if(k>=0)x.adds.splice(k,1);else x.adds.push(String(a.name));_tpBookDraw(ov);};});
+}
 // What the client's page gets: her wording only, capped, nothing else from her records.
 function _tpClientOut(cid){
   try{const c=CL[cid];if(!c||c.isAnimal)return undefined;
-    const out=_tpList(cid).slice(0,12).map(function(r){return {id:String(r.id),name:String(r.name||'').slice(0,80),price:_tpPrice(r.price),sessions:_pkInt(r.sessions,0)||0,every:String(r.every||'').slice(0,40),benefits:String(r.benefits||'').slice(0,600)};});
+    const out=_tpList(cid).slice(0,12).map(function(r){return {id:String(r.id),name:String(r.name||'').slice(0,80),price:_tpPrice(r.price),sessions:_pkInt(r.sessions,0)||0,every:String(r.every||'').slice(0,40),benefits:String(r.benefits||'').slice(0,600),book:_tpBookOut(r.book)};});
     return out.length?out:undefined;}catch(e){return undefined;}
 }
 

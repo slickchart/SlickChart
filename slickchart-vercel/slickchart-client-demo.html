@@ -2448,6 +2448,8 @@ function _downloadCourseFile(fileId,fileName,fileType,btn){
 }
 function nav(screen){
   if(screen!=='rebook'){try{_rbUseRequest=false;}catch(e){}}
+  // A booking started from a recommended treatment belongs to that one trip to the booking screen.
+  if(screen!=='rebook'){try{if(rebookState&&rebookState._tp){delete rebookState._tp;rebookState.also=[];rebookState.note='';}}catch(e){}}
   // Safari does not fire blur/change on a focused field that is simply removed from the page, so a
   // note typed less than a debounce ago was lost when the screen changed without a tap (a timer, a
   // notification). Blurring it first runs its own save, the same as tapping away does.
@@ -4100,10 +4102,14 @@ function _tpRecsHTML(){
         +'<div style="font-size:15px;font-weight:700;color:var(--c-ink);">'+_txt(r.name)+'</div>'
         +(line?'<div style="font-size:13px;color:var(--c-mut);margin-top:2px;">'+_txt(line)+'</div>':'')+'</div></div>'
         +(r.benefits?'<div style="font-size:13px;color:var(--c-ink);line-height:1.55;margin-top:8px;white-space:pre-wrap;">'+_txt(r.benefits)+'</div>':'')
-        +(sent?'<div style="margin-top:10px;background:var(--accent-lt);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;color:var(--accent-ink-lt);"><i class="ti ti-check" aria-hidden="true"></i> Sent to '+who+'. They will be in touch.</div>'
-          :'<button type="button" onclick="_tpPick(\''+_txt(String(r.id).replace(/[^A-Za-z0-9_\-]/g,''))+'\')" style="margin-top:10px;width:100%;min-height:44px;background:var(--accent);color:var(--accent-ink,#fff);border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">I\u2019d like this one</button>')
+        +(_tpBookList(r).length?'<div style="margin-top:8px;font-size:12px;color:var(--c-mut);line-height:1.5;"><i class="ti ti-calendar-plus" aria-hidden="true"></i> '+_txt(_tpBookText(r))+'</div>'
+          +'<button type="button" onclick="_tpBook(\''+_txt(String(r.id).replace(/[^A-Za-z0-9_\-]/g,''))+'\')" style="margin-top:10px;width:100%;min-height:44px;background:var(--accent);color:var(--accent-ink,#fff);border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;"><i class="ti ti-calendar-plus" aria-hidden="true"></i> Book this</button>'
+          +(sent?'<div style="margin-top:8px;font-size:12px;color:var(--accent-ink-lt);text-align:center;"><i class="ti ti-check" aria-hidden="true"></i> You told '+who+' you\u2019d like this one.</div>'
+            :'<button type="button" onclick="_tpPick(\''+_txt(String(r.id).replace(/[^A-Za-z0-9_\-]/g,''))+'\')" style="margin-top:6px;width:100%;min-height:44px;background:none;border:none;color:var(--accent-ink-lt);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;text-decoration:underline;">Or just tell '+who+' you\u2019d like it</button>')
+        :(sent?'<div style="margin-top:10px;background:var(--accent-lt);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;color:var(--accent-ink-lt);"><i class="ti ti-check" aria-hidden="true"></i> Sent to '+who+'. They will be in touch.</div>'
+          :'<button type="button" onclick="_tpPick(\''+_txt(String(r.id).replace(/[^A-Za-z0-9_\-]/g,''))+'\')" style="margin-top:10px;width:100%;min-height:44px;background:var(--accent);color:var(--accent-ink,#fff);border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">I\u2019d like this one</button>'))
         +'</div>';}).join('')
-    +'<div style="margin:-2px 16px 16px;font-size:11px;color:var(--c-mut);text-align:center;line-height:1.5;">Tapping a button sends '+who+' a message. Nothing is charged.</div>';
+    +'<div style="margin:-2px 16px 16px;font-size:11px;color:var(--c-mut);text-align:center;line-height:1.5;">'+(list.some(function(r){return _tpBookList(r).length;})?'Book this opens booking with everything filled in. You pick the day and time.':'Tapping a button sends '+who+' a message. Nothing is charged.')+'</div>';
 }
 function _tpHomeHTML(){
   const list=_tpRecs();if(!list.length)return '';
@@ -4111,6 +4117,42 @@ function _tpHomeHTML(){
   return '<button type="button" onclick="shopView=\'recommended\';nav(\'shop\')" style="display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:0 16px 12px;text-align:left;background:var(--c-card);border:1px solid var(--accent-lt);border-radius:14px;padding:13px 15px;cursor:pointer;font-family:inherit;">'
     +'<i class="ti ti-calendar-heart" aria-hidden="true" style="font-size:20px;color:var(--accent-ink-lt);"></i><span style="flex:1;min-width:0;"><span style="display:block;font-size:14px;font-weight:700;color:var(--c-ink);">'+(list.length===1?who+' recommended a treatment':who+' recommended '+list.length+' treatment options')+'</span>'
     +'<span style="display:block;font-size:12px;color:var(--c-mut);margin-top:2px;">See them with your products</span></span><i class="ti ti-chevron-right" aria-hidden="true" style="color:var(--c-mut);"></i></button>';
+}
+function _tpBookList(r){return (r&&Array.isArray(r.book))?r.book.filter(function(x){return x&&x.svc;}).slice(0,6):[];}
+function _tpAddTxt(a){return a.name+(a.price!=null&&isFinite(+a.price)?(' $'+(Math.round(+a.price)===+a.price?String(+a.price):(+a.price).toFixed(2))):'');}
+function _tpBookText(r){return _tpBookList(r).map(function(x){return x.svc+((x.adds||[]).length?(' + '+x.adds.map(_tpAddTxt).join(', ')):'');}).join(' and ');}
+// "Book this": the booking screen opens with the recommendation already in it. Her services are
+// matched to the client's own catalog (the same names her booking takes); the first one is the
+// visit's service, the rest and every add-on ride along so she sees exactly what was chosen, and a
+// deposit is taken for each service that has one (the server adds them up from HER catalog).
+function _tpBook(id){
+  const r=_tpRecs().find(function(x){return String(x.id).replace(/[^A-Za-z0-9_\-]/g,'')===id;});if(!r)return;
+  const cat=(activeProvider().services||[]).filter(Boolean);
+  const find=function(n){const k=String(n||'').trim().toLowerCase();return cat.find(function(c){return String(c).trim().toLowerCase()===k;})||'';};
+  const items=_tpBookList(r).map(function(x){return {svc:x.svc,match:find(x.svc),adds:(x.adds||[]).filter(function(a){return a&&a.name;})};});
+  const inCat=items.filter(function(x){return x.match;});
+  const n=parseInt(r.sessions,10)||0;
+  const plan=[n>1?(n+' treatments'):'',r.every||''].filter(Boolean).join(', ');
+  const lines=['Booking from your recommendation: '+r.name,
+    'Services: '+items.map(function(x){return x.svc;}).join(', ')];
+  const adds=[];items.forEach(function(x){x.adds.forEach(function(a){adds.push(_tpAddTxt(a)+(items.length>1?(' (with '+x.svc+')'):''));});});
+  if(adds.length)lines.push('Add-ons: '+adds.join(', '));
+  if(plan)lines.push('Plan: '+plan+(n>1?'. This is the first one; please book the rest with me.':''));
+  rebookState._tp={id:String(r.id),name:String(r.name||''),items:items,plan:plan,sessions:n};
+  rebookState.treatment=(inCat[0]&&inCat[0].match)||rebookState.treatment;
+  rebookState.also=inCat.slice(1).map(function(x){return x.match;});
+  rebookState.note=lines.join('\n');
+  nav('rebook');
+}
+function _tpRebookBanner(){
+  const t=rebookState&&rebookState._tp;if(!t)return '';
+  return '<div id="tp-rebook" style="margin:12px 16px 0;background:var(--c-card);border:1.5px solid var(--accent);border-radius:14px;padding:12px 14px;">'
+    +'<div style="font-size:12px;font-weight:700;color:var(--accent-ink-lt);text-transform:uppercase;letter-spacing:.05em;">'+_txt(client.providerFirst||'Your provider')+' recommended</div>'
+    +'<div style="font-size:15px;font-weight:700;color:var(--c-ink);margin-top:2px;">'+_txt(t.name)+'</div>'
+    +t.items.map(function(x){return '<div style="font-size:13px;color:var(--c-ink);margin-top:6px;"><i class="ti ti-check" aria-hidden="true" style="color:var(--accent-ink-lt);"></i> '+_txt(x.svc)+'</div>'
+      +x.adds.map(function(a){return '<div style="font-size:12px;color:var(--c-mut);margin:2px 0 0 20px;">+ '+_txt(_tpAddTxt(a))+'</div>';}).join('');}).join('')
+    +(t.plan?'<div style="font-size:12px;color:var(--c-mut);margin-top:6px;">'+_txt(t.plan)+(t.sessions>1?'. Pick the day for your first one.':'')+'</div>':'')
+    +'</div>';
 }
 function _tpPick(id){
   const r=_tpRecs().find(function(x){return String(x.id).replace(/[^A-Za-z0-9_\-]/g,'')===id;});if(!r)return;
@@ -5737,8 +5779,11 @@ function _rbMoney(v){return '$'+(Math.round(v)===v?String(v):v.toFixed(2));}
 // number is typed into Square's frame and only a one-time token reaches us. Only for a real client
 // whose provider's Square can take a card here; otherwise the pay link after, as before.
 function _rbPayCfg(){try{var p=activeProvider()||{};return (client&&client._real&&p.bookingPay)?p.bookingPay:null;}catch(e){return null;}}
-function _rbPayDep(name){return _rbPayCfg()?_rbDeposit(name):0;}
-function _rbPayNeed(name){var c=_rbPayCfg();return !!(c&&(c.card||_rbDeposit(name)>0));}
+// With a recommended treatment of several services, each one that takes a deposit adds its own
+// (the server adds them up the same way, from HER catalog, never from what the page says).
+function _rbDepAll(name){var d=_rbDeposit(name);try{var al=(rebookState&&rebookState._tp&&Array.isArray(rebookState.also))?rebookState.also:[];var seen={};seen[name]=1;al.forEach(function(x){if(x&&!seen[x]){seen[x]=1;d+=_rbDeposit(x);}});}catch(e){}return Math.round(d*100)/100;}
+function _rbPayDep(name){return _rbPayCfg()?_rbDepAll(name):0;}
+function _rbPayNeed(name){var c=_rbPayCfg();return !!(c&&(c.card||_rbDepAll(name)>0));}
 function _rbPayHTML(name){
   if(!_rbPayNeed(name))return '';
   var c=_rbPayCfg();setTimeout(_rbPayInit,0);
@@ -5766,7 +5811,7 @@ function _rbPayInit(){
 }
 function _rbPayRefresh(){try{var w=document.getElementById('rebook-pay');if(w)w.innerHTML=_rbPayHTML(rebookState.treatment);var b=document.getElementById('rebook-go');if(b)b.innerHTML=_rbGoLabel();}catch(e){}}
 function _rbGoLabel(){var d=_rbPayDep(rebookState.treatment);return d?('<i class="ti ti-credit-card" aria-hidden="true"></i> Pay '+_rbMoney(d)+' deposit and send request'):('<i class="ti ti-send" aria-hidden="true"></i> Send request to '+_txt(client.providerFirst));}
-function _rbDepositLineHTML(name){var d=_rbDeposit(name);if(d&&_rbPayCfg())return `<div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;color:var(--c-mut);line-height:1.5;"><i class="ti ti-credit-card" aria-hidden="true" style="font-size:15px;margin-top:1px;color:var(--accent-ink-lt);"></i><span>A <strong style="color:var(--c-ink);">${_rbMoney(d)} deposit</strong> is paid with your card when you send this, and goes toward your treatment. If ${_txt(client.providerFirst||'your provider')} can't fit you in, it is refunded.</span></div>`;return d?`<div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;color:var(--c-mut);line-height:1.5;"><i class="ti ti-credit-card" aria-hidden="true" style="font-size:15px;margin-top:1px;color:var(--accent-ink-lt);"></i><span>A <strong style="color:var(--c-ink);">${_rbMoney(d)} deposit</strong> holds this appointment and goes toward your treatment. You can pay it right after you send this.</span></div>`:'';}
+function _rbDepositLineHTML(name){var d=_rbDepAll(name);if(d&&_rbPayCfg())return `<div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;color:var(--c-mut);line-height:1.5;"><i class="ti ti-credit-card" aria-hidden="true" style="font-size:15px;margin-top:1px;color:var(--accent-ink-lt);"></i><span>A <strong style="color:var(--c-ink);">${_rbMoney(d)} deposit</strong> is paid with your card when you send this, and goes toward your treatment. If ${_txt(client.providerFirst||'your provider')} can't fit you in, it is refunded.</span></div>`;return d?`<div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;color:var(--c-mut);line-height:1.5;"><i class="ti ti-credit-card" aria-hidden="true" style="font-size:15px;margin-top:1px;color:var(--accent-ink-lt);"></i><span>A <strong style="color:var(--c-ink);">${_rbMoney(d)} deposit</strong> holds this appointment and goes toward your treatment. You can pay it right after you send this.</span></div>`:'';}
 function selectRebookService(v){
   rebookState.treatment=v;
   try{var _dl=document.getElementById('rebook-dep');if(_dl)_dl.innerHTML=_rbDepositLineHTML(v);}catch(e){}
@@ -5810,6 +5855,7 @@ function renderRebook(){
     S.innerHTML=`<div style="padding:22px 16px 10px;">
       <div id="page-heading" tabindex="-1" style="font-size:18px;font-weight:600;color:var(--c-ink);margin-bottom:6px;">Book with ${_txt(client.providerFirst)}</div>
       <div style="font-size:14px;color:var(--c-mut);line-height:1.6;margin-bottom:18px;">${_txt(client.providerFirst)} takes bookings on Square. Pick your services and a time there. Any payment is made there too.</div>
+      ${rebookState._tp?_tpRebookBanner().replace('margin:12px 16px 0;','margin:0 0 16px;')+`<div style="font-size:13px;color:var(--c-mut);line-height:1.5;margin:-6px 0 16px;">Choose ${rebookState._tp.items.length>1?'these':'this'} on the next page.</div>`:''}
       <a id="rb-square" href="${_urlAttr(_sqUrl)}" target="_blank" rel="noopener" class="btnp" style="display:flex;width:100%;box-sizing:border-box;border-radius:12px;padding:14px;text-decoration:none;justify-content:center;align-items:center;gap:8px;"><i class="ti ti-calendar-plus"></i> Book on Square</a>
       <button onclick="_rbUseRequest=true;renderRebook();" style="width:100%;margin-top:12px;background:none;border:none;color:var(--c-mut);font-size:14px;cursor:pointer;font-family:inherit;padding:8px;text-decoration:underline;">Or send ${_txt(client.providerFirst)} a request instead</button>
     </div>`;
@@ -5862,6 +5908,7 @@ function renderRebook(){
   <div style="padding:12px 16px 0;">
     
   </div>
+  ${_tpRebookBanner()}
   <div style="padding:10px 16px 6px;">
     <div id="page-heading" tabindex="-1" style="font-size:18px;font-weight:600;color:var(--c-ink);margin-bottom:2px;">Request an appointment</div>
     <div style="font-size:13px;color:var(--c-mut);">Pick your preferences and ${_txt(client.providerFirst)} will review and confirm your request.</div>
@@ -5994,6 +6041,10 @@ function submitRebook(){
       // Confirm the request actually reached the server before telling them it's sent.
       S.innerHTML=_sendingHTML(card&&_rbPayDep(booking.treatment)?'Paying your deposit…':'Sending your request…');
       const _pl={treatment:booking.treatment,date:booking.date,dateLabel:booking.dateLabel,time:booking.time,note:booking.note,client:client.name,_idem:_bkStableIdem(booking)};
+      // From a recommended treatment: the other services and the add-ons, so her request shows all of it.
+      try{const _t=rebookState._tp;if(_t){_pl.also=(rebookState.also||[]).filter(function(x){return x&&x!==booking.treatment;}).slice(0,5);
+        _pl.addOns=[];_t.items.forEach(function(x){x.adds.forEach(function(a){_pl.addOns.push({name:String(a.name).slice(0,80),svc:x.svc,price:(a.price!=null&&isFinite(+a.price))?+a.price:undefined});});});
+        _pl.addOns=_pl.addOns.slice(0,24);_pl.rec={id:_t.id,name:_t.name.slice(0,80),plan:_t.plan.slice(0,80)};if(!_pl.addOns.length)delete _pl.addOns;if(!_pl.also.length)delete _pl.also;}}catch(e){}
       if(card){_pl.cardToken=card.token;_pl.cardInfo=card.info;_pl.cardConsent=!!card.consent;}
       _clientSubmit('booking',_pl)
         .then(function(res){

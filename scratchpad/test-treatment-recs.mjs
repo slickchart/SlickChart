@@ -26,7 +26,8 @@ async function provider(vp) {
   const now = Date.now();
   const clients = { c1: { id: 'c1', name: 'Krys Test', email: 'k@ex.com', created: now, _ts: now, notes: [] }, c2: { id: 'c2', name: 'Bea Moss', created: now, _ts: now, notes: [] } };
   const plans = [{ id: 'pk1', kind: 'package', name: 'Clear skin series', sessions: 6, price: 540, service: 'facial', expiresDays: 365, desc: 'Six facials to clear congestion.', active: true }];
-  const seed = { sc_clients: JSON.stringify(clients), sc_onboarded: '1', sc_professions: JSON.stringify(['esthetician']), sc_hide_sample: '1', sc_perk_plans: JSON.stringify(plans) };
+  const bookPage = { on: true, mode: 'request', services: [{ name: 'Signature Facial', adds: [{ name: 'LED', price: 25, mins: 10 }, { name: 'Lip mask', mins: 0 }] }, { name: 'Chemical Peel' }] };
+  const seed = { sc_clients: JSON.stringify(clients), sc_onboarded: '1', sc_professions: JSON.stringify(['esthetician']), sc_hide_sample: '1', sc_perk_plans: JSON.stringify(plans), sc_booking_page: JSON.stringify(bookPage) };
   await page.addInitScript(s => { try { localStorage.setItem('sc_onboarded', '1'); localStorage.setItem('sc_token', 'TESTTOKEN'); localStorage.setItem('sc_login_email', 'p@ex.com'); localStorage.setItem('sc_hide_sample', '1');
     Object.keys(s).forEach(k => localStorage.setItem(k, s[k])); } catch (e) {} }, seed);
   const posts = [];
@@ -60,6 +61,18 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
   await page.locator('#tp-edit [data-ok]').click(); await wait(200);
   ok(await E(() => !document.getElementById('tp-edit') && CL.c1.pkgRecs.length === 1 && CL.c1.pkgRecs[0].price === '499' && CL.c1.pkgRecs[0].planId === 'pk1'), W + 'saved one recommendation with her edits');
   ok(await E(() => document.getElementById('tp-sec').innerText.includes('$499 · 6 treatments · Every 4 weeks')), W + 'card shows price, treatments and how often');
+  // 1b. services to book: two services and an add-on
+  await page.locator('#tp-sec button', { hasText: 'Edit' }).first().click(); await wait(150);
+  ok(await page.locator('#tp-edit [data-tp-svc]').count() >= 2, W + 'her services are offered to book');
+  await page.locator('#tp-edit [data-tp-svc]', { hasText: 'Signature Facial' }).click(); await wait(80);
+  ok(await page.locator('#tp-edit [data-tp-add]').count() === 2, W + 'picking a service shows its add-ons');
+  await page.locator('#tp-edit [data-tp-add]', { hasText: 'LED' }).click(); await wait(80);
+  await page.locator('#tp-edit [data-tp-svc]', { hasText: 'Chemical Peel' }).click(); await wait(80);
+  ok(await E(() => /in one visit/.test(document.getElementById('tp-book').innerText)), W + 'two services say they are booked together');
+  await page.locator('#tp-edit [data-ok]').click(); await wait(200);
+  ok(await E(() => JSON.stringify(CL.c1.pkgRecs[0].book) === JSON.stringify([{ svc: 'Signature Facial', adds: ['LED'] }, { svc: 'Chemical Peel', adds: [] }])), W + 'saved the services and the add-on');
+  ok(await E(() => /Bookable: Signature Facial \+ LED and Chemical Peel/.test(document.getElementById('tp-sec').innerText)), W + 'card says what is bookable');
+  ok(await E(() => { const b = _tpClientOut('c1')[0].book; return b && b[0].adds[0].price === 25 && b[1].svc === 'Chemical Peel'; }), W + 'client gets the services with the add-on price');
   // 2. empty name is refused, then a typed one with a hostile name
   await page.locator('#tp-sec button', { hasText: 'Recommend a treatment' }).click(); await wait(150);
   await page.locator('#tp-edit [data-ok]').click(); await wait(150);
@@ -130,6 +143,35 @@ async function clientPage(data) {
   await cp.evaluate(() => { shopView = 'recommended'; nav('shop'); }); await cp.waitForTimeout(300);
   ok(await cp.evaluate(() => /Sent to Glow/.test(document.body.innerText)), 'still shows sent after reopening');
   ok(cerrs.length === 0, 'client app: no page errors' + (cerrs.length ? ': ' + cerrs.join(' | ') : ''));
+  await ctx.close();
+}
+{
+  const { ctx, cp, cerrs, subs } = await clientPage({ pkgRecs: clientOut, services: ['Signature Facial', 'Chemical Peel', 'Brow tint'], serviceDeposits: { 'Signature Facial': 50, 'Chemical Peel': 25 } });
+  await cp.evaluate(() => { shopView = 'recommended'; nav('shop'); }); await cp.waitForTimeout(300);
+  ok(await cp.locator('button', { hasText: 'Book this' }).count() === 1, 'client: the bookable option has Book this');
+  ok(await cp.evaluate(() => /Signature Facial \+ LED \$25 and Chemical Peel/.test(document.body.innerText)), 'client: card lists the services and add-on');
+  await cp.locator('button', { hasText: 'Book this' }).click(); await cp.waitForTimeout(300);
+  const st = await cp.evaluate(() => ({ t: rebookState.treatment, also: rebookState.also, note: rebookState.note, banner: !!document.getElementById('tp-rebook'), sel: (document.getElementById('rebook-svc') || {}).value, dep: _rbDepAll(rebookState.treatment) }));
+  ok(st.banner && st.t === 'Signature Facial' && st.sel === 'Signature Facial' && JSON.stringify(st.also) === '["Chemical Peel"]', 'client: booking opens with the recommendation in it ' + JSON.stringify({ t: st.t, also: st.also }));
+  ok(/Add-ons: LED \$25 \(with Signature Facial\)/.test(st.note) && /Plan: 6 treatments, Every 4 weeks/.test(st.note), 'client: the note carries the add-on and the plan');
+  ok(st.dep === 75, 'client: deposit adds up both services (' + st.dep + ')');
+  if (process.env.SHOT) await cp.screenshot({ path: process.env.SHOT + '/client-book.png' });
+  await cp.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 10); rebookState.date = d.toISOString().slice(0, 10); rebookState.time = '10:00 AM'; submitRebook(); }); await cp.waitForTimeout(1500);
+  const b = subs.find(x => x.kind === 'booking');
+  ok(!!b && b.payload.treatment === 'Signature Facial' && JSON.stringify(b.payload.also) === '["Chemical Peel"]' && b.payload.addOns && b.payload.addOns[0].name === 'LED' && b.payload.rec && /Clear skin series/.test(b.payload.rec.name), 'client: the request carries both services, the add-on and the recommendation');
+  await cp.evaluate(() => nav('home')); await cp.waitForTimeout(200);
+  ok(await cp.evaluate(() => !rebookState._tp && rebookState.note === ''), 'client: leaving clears it, so a normal booking starts clean');
+  await cp.evaluate(() => nav('rebook')); await cp.waitForTimeout(200);
+  ok(await cp.evaluate(() => !document.getElementById('tp-rebook') && _rbDepAll('Signature Facial') === 50), 'client: a normal booking has no banner and its own deposit');
+  ok(cerrs.length === 0, 'client app (book): no page errors' + (cerrs.length ? ': ' + cerrs.join(' | ') : ''));
+  await ctx.close();
+}
+{
+  const { ctx, cp, cerrs } = await clientPage({ pkgRecs: clientOut, services: ['Signature Facial', 'Chemical Peel'], squareBookingUrl: 'https://book.squareup.com/appointments/abc' });
+  await cp.evaluate(() => { shopView = 'recommended'; nav('shop'); }); await cp.waitForTimeout(300);
+  await cp.locator('button', { hasText: 'Book this' }).click(); await cp.waitForTimeout(300);
+  ok(await cp.evaluate(() => !!document.getElementById('rb-square') && /Choose these on the next page/.test(document.body.innerText) && /Signature Facial/.test(document.body.innerText)), 'client (Square booking page): shows what to choose, then opens her Square page');
+  ok(cerrs.length === 0, 'client app (Square): no page errors' + (cerrs.length ? ': ' + cerrs.join(' | ') : ''));
   await ctx.close();
 }
 {

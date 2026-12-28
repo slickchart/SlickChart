@@ -83,6 +83,12 @@ export default async function handler(req, res) {
     const ci = (payload && payload.cardInfo && typeof payload.cardInfo === 'object') ? payload.cardInfo : {};
     const cardInfo = { last4: String(ci.last4 || '').replace(/\D/g, '').slice(0, 4), expMonth: parseInt(ci.expMonth, 10) || 0, expYear: parseInt(ci.expYear, 10) || 0 };
     if (payload && typeof payload === 'object') { delete payload.cardToken; delete payload.cardConsent; delete payload.cardInfo; }
+    // The recommended-treatment fields on a booking are short lists of text: keep them that way.
+    if (kind === 'booking' && payload && typeof payload === 'object') {
+      if (payload.also !== undefined) payload.also = Array.isArray(payload.also) ? payload.also.slice(0, 5).map(x => String(x || '').slice(0, 120)).filter(Boolean) : undefined;
+      if (payload.addOns !== undefined) payload.addOns = Array.isArray(payload.addOns) ? payload.addOns.slice(0, 24).map(a => ({ name: String((a && a.name) || '').slice(0, 80), svc: String((a && a.svc) || '').slice(0, 120), price: (a && isFinite(+a.price) && a.price !== null && a.price !== '') ? Math.max(0, Math.min(10000, +a.price)) : undefined })).filter(a => a.name) : undefined;
+      if (payload.rec !== undefined) payload.rec = (payload.rec && typeof payload.rec === 'object') ? { id: String(payload.rec.id || '').slice(0, 40), name: String(payload.rec.name || '').slice(0, 80), plan: String(payload.rec.plan || '').slice(0, 80) } : undefined;
+    }
     let stored = kind === 'my_products' ? cleanMyProducts(payload) : payload;
     // A booking from the client's own app takes the same deposit her Square takes online (Ashley,
     // 2026-12-07: "any appointment booked ... is charging the $50 booking deposit"). The provider and
@@ -92,6 +98,17 @@ export default async function handler(req, res) {
       try {
         const { depositForService, depositLinkFor } = await import('../lib/booking.js');
         dep = await depositForService(c.provider_id, payload && payload.treatment);
+        // A recommended treatment can be several services in one visit (2026-12-27). Each one that takes a
+        // deposit in HER catalog adds its own; a name she does not offer adds nothing (depositForService
+        // only finds her own services), so the page cannot invent or lower an amount.
+        if (payload && Array.isArray(payload.also) && dep) {
+          const seen = new Set([String(payload.treatment || '').trim()]);
+          for (const n of payload.also.slice(0, 5)) {
+            const nm = String(n || '').trim().slice(0, 120);
+            if (!nm || seen.has(nm)) continue; seen.add(nm);
+            try { const d2 = await depositForService(c.provider_id, nm); if (d2 && d2.amount > 0) { dep.amount = Math.round(((dep.amount || 0) + d2.amount) * 100) / 100; if (!dep.cfg) dep.cfg = d2.cfg; } } catch (e) {}
+          }
+        }
         // PAID BEFORE IT IS SENT (Ashley, 2026-12-16: "they cannot book until the deposit is paid, not
         // after"), and the card saved when she asks for that, exactly like her booking link. Only when
         // her Square can take a card here; otherwise the pay link after, as before.
