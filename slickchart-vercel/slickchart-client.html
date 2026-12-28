@@ -5364,7 +5364,10 @@ function refreshRebookTimes(){
   c.innerHTML=_rbMsg('Checking open times\u2026');
   const q='/api/client-availability?t='+encodeURIComponent(tok)
     +'&date='+encodeURIComponent(rebookState.date)
-    +'&service='+encodeURIComponent(rebookState.treatment||'');
+    +'&service='+encodeURIComponent(rebookState.treatment||'')
+    // A recommended treatment's other services and add-ons make the visit longer: ask for times it fits.
+    +(function(){try{const t=rebookState._tp;if(!t)return '';const al=(rebookState.also||[]).filter(Boolean);const ad=[];t.items.forEach(function(x){x.adds.forEach(function(a){ad.push((x.svc||'')+'::'+a.name);});});
+      return (al.length?'&also='+encodeURIComponent(al.join('|')):'')+(ad.length?'&adds='+encodeURIComponent(ad.join('|')):'');}catch(e){return '';}})();
   fetch(q,{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
     if(my!==_rbReq)return;                              // a newer date was tapped while this was in flight
     if(j&&j.ok&&!j.unknown&&Array.isArray(j.slots)){ _rbPaint(j.slots); return; }
@@ -5524,7 +5527,7 @@ function _rbPayInit(){
   return _rbPayInit._p;
 }
 function _rbPayRefresh(){try{var w=document.getElementById('rebook-pay');if(w)w.innerHTML=_rbPayHTML(rebookState.treatment);var b=document.getElementById('rebook-go');if(b)b.innerHTML=_rbGoLabel();}catch(e){}}
-function _rbGoLabel(){var d=_rbPayDep(rebookState.treatment);return d?('<i class="ti ti-credit-card" aria-hidden="true"></i> Pay '+_rbMoney(d)+' deposit and send request'):('<i class="ti ti-send" aria-hidden="true"></i> Send request to '+_txt(client.providerFirst));}
+function _rbGoLabel(){var d=_rbPayDep(rebookState.treatment);var _in=false;try{_in=!!activeProvider().bookInstant;}catch(e){}if(_in)return d?('<i class="ti ti-credit-card" aria-hidden="true"></i> Pay '+_rbMoney(d)+' deposit and book'):'<i class="ti ti-calendar-check" aria-hidden="true"></i> Book it';return d?('<i class="ti ti-credit-card" aria-hidden="true"></i> Pay '+_rbMoney(d)+' deposit and send request'):('<i class="ti ti-send" aria-hidden="true"></i> Send request to '+_txt(client.providerFirst));}
 function _rbDepositLineHTML(name){var d=_rbDepAll(name);if(d&&_rbPayCfg())return `<div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;color:var(--c-mut);line-height:1.5;"><i class="ti ti-credit-card" aria-hidden="true" style="font-size:15px;margin-top:1px;color:var(--accent-ink-lt);"></i><span>A <strong style="color:var(--c-ink);">${_rbMoney(d)} deposit</strong> is paid with your card when you send this, and goes toward your treatment. If ${_txt(client.providerFirst||'your provider')} can't fit you in, it is refunded.</span></div>`;return d?`<div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;color:var(--c-mut);line-height:1.5;"><i class="ti ti-credit-card" aria-hidden="true" style="font-size:15px;margin-top:1px;color:var(--accent-ink-lt);"></i><span>A <strong style="color:var(--c-ink);">${_rbMoney(d)} deposit</strong> holds this appointment and goes toward your treatment. You can pay it right after you send this.</span></div>`:'';}
 function selectRebookService(v){
   rebookState.treatment=v;
@@ -5560,7 +5563,7 @@ function _nextRecCardHTML(r){
 }
 function renderRebook(){
   setNav('home');
-  document.getElementById('tt').textContent='Request Appointment';
+  document.getElementById('tt').textContent=(activeProvider()&&activeProvider().bookInstant)?'Book an Appointment':'Request Appointment';
   // She books on her own Square page (prepayment, several services at once): send them there.
   // A request is still one tap away for anyone who would rather ask.
   const _sqUrl=(typeof activeProvider==='function'&&activeProvider().squareBookingUrl)||'';
@@ -5624,8 +5627,8 @@ function renderRebook(){
   </div>
   ${_tpRebookBanner()}
   <div style="padding:10px 16px 6px;">
-    <div id="page-heading" tabindex="-1" style="font-size:18px;font-weight:600;color:var(--c-ink);margin-bottom:2px;">Request an appointment</div>
-    <div style="font-size:13px;color:var(--c-mut);">Pick your preferences and ${_txt(client.providerFirst)} will review and confirm your request.</div>
+    <div id="page-heading" tabindex="-1" style="font-size:18px;font-weight:600;color:var(--c-ink);margin-bottom:2px;">${activeProvider().bookInstant?'Book an appointment':'Request an appointment'}</div>
+    <div style="font-size:13px;color:var(--c-mut);">${activeProvider().bookInstant?'Pick a service and an open time, and you\u2019re booked.':`Pick your preferences and ${_txt(client.providerFirst)} will review and confirm your request.`}</div>
     ${hasAvail?`<div style="margin-top:8px;display:inline-flex;align-items:center;gap:6px;background:var(--accent-lt);border-radius:8px;padding:5px 10px;font-size:11px;color:var(--c-mut);"><i class="ti ti-clock" style="font-size:12px;"></i> Showing ${_txt(client.providerFirst)}'s available days & hours</div>`:''}
   </div>
 
@@ -5732,10 +5735,10 @@ function submitRebook(){
       <div style="width:80px;height:80px;background:var(--accent-lt);border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:18px;">
         <i class="ti ti-calendar-check" aria-hidden="true" style="font-size:40px;color:var(--accent-ink-lt);"></i>
       </div>
-      <div style="font-size:20px;font-weight:600;color:var(--c-ink);margin-bottom:8px;">Request sent!</div>
-      <div style="font-size:14px;color:var(--c-mut);line-height:1.7;margin-bottom:8px;">You've requested ${rebookState.treatment?`a <strong style="color:var(--c-ink);">${_txt(_svcShort(rebookState.treatment))}</strong>`:'a visit'} on<br><strong style="color:var(--c-ink);">${_dt(dateLabel)} at ${_txt(rebookState.time)}</strong>.</div>
+      <div style="font-size:20px;font-weight:600;color:var(--c-ink);margin-bottom:8px;">${(res&&res.confirmed)?"You\u2019re booked!":"Request sent!"}</div>
+      <div style="font-size:14px;color:var(--c-mut);line-height:1.7;margin-bottom:8px;">${(res&&res.confirmed)?'You\u2019re booked for ':'You\'ve requested '}${rebookState.treatment?`a <strong style="color:var(--c-ink);">${_txt(_svcShort(rebookState.treatment))}</strong>`:'a visit'} on<br><strong style="color:var(--c-ink);">${_dt(dateLabel)} at ${_txt(rebookState.time)}</strong>.</div>
       <div id="rebook-status" style="background:var(--c-surf3);border:1.5px solid #f0e2c8;border-radius:10px;padding:10px 14px;margin:12px 0;font-size:13px;color:var(--c-mut);line-height:1.5;display:flex;align-items:center;gap:8px;">
-        <i class="ti ti-clock" style="font-size:15px;"></i> Waiting for ${_txt(client.providerFirst)} to confirm… you'll get a notification when it's booked.
+        ${(res&&res.confirmed)?`<i class="ti ti-circle-check" style="font-size:15px;"></i> It\u2019s on ${_txt(client.providerFirst)}\u2019s calendar. See you then!`:`<i class="ti ti-clock" style="font-size:15px;"></i> Waiting for ${_txt(client.providerFirst)} to confirm… you'll get a notification when it's booked.`}
       </div>
       ${_depHTML}
       <div style="display:flex;flex-direction:column;gap:8px;width:100%;max-width:260px;margin-top:12px;">
@@ -5766,6 +5769,7 @@ function submitRebook(){
           if(res&&res.ok!==false){try{_bkClearIdem(booking);}catch(e){}_showRebookSent(res);}
           // Square said no: back to the form with the reason. Nothing was sent to her.
           else if(res&&res.error==='card'){renderRebook();_rbCardErr(res.message||'Your card could not be used. Please try again.');}
+          else if(res&&res.error==='taken'){rebookState.time=null;renderRebook();showToast(res.message||'Sorry, that time was just taken. Please pick another.',false);}
           else S.innerHTML=_submitFailedHTML('submitRebook()',"Couldn't send your request");
         });
     };
@@ -7340,6 +7344,8 @@ function _clientSubmit(kind,payload,_retried){
         if(!r.ok){
           if(r.status===413)return _clear({ok:false,error:'too-large'});
           // The card was refused (or too many tries): never retried, the reason goes back to the screen.
+          // Instant booking (2026-12-27): the time was taken a moment ago. Not retried; nothing was charged.
+          if(r.status===409&&kind==='booking')return r.json().then(function(j){return _clear({ok:false,error:'taken',message:(j&&typeof j.error==='string')?j.error.slice(0,200):''});},function(){return _clear({ok:false,error:'taken',message:''});});
           if(r.status===402||(r.status===429&&kind==='booking'))return r.json().then(function(j){return _clear({ok:false,error:'card',message:(j&&typeof j.error==='string')?j.error.slice(0,200):''});},function(){return _clear({ok:false,error:'card'});});
           if(!_retried)return new Promise(function(res){setTimeout(res,1200);}).then(function(){return _clientSubmit(kind,payload,true);}).then(_clear);
           return {ok:false,error:'server'};
@@ -7428,6 +7434,8 @@ function _applyRealClientData(j){
   // only: counts, dates and her wording, never her raw records. Explicitly reset when absent.
   p.perks=(d.perks&&typeof d.perks==='object')?d.perks:null;
   // Treatment or package options the provider recommends for THIS client (2026-12-27). Her wording only.
+  // She books her clients' app requests straight in (cfg.appMode 'instant', 2026-12-27). Reset when absent.
+  p.bookInstant=d.bookInstant===true;
   p.pkgRecs=Array.isArray(d.pkgRecs)?d.pkgRecs.filter(function(r){return r&&r.id&&r.name;}).slice(0,12):[];
   // Full shop catalog (every active product the provider offers), for the "Shop all" tab.
   p.catalog=Array.isArray(d.catalog)?d.catalog:[];

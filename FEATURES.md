@@ -108,6 +108,8 @@ saved anywhere", not "does this always call that".
 | `_billingHTML` | `/api/billing-status` | via `_loadBillingStatus` |
 | `_billingHTML` | `/api/create-portal-session` | via `_openBillingPortal` |
 | `_billingHTML` | `/api/feedback` | via `_cancelAskSend` |
+| `_bookAppModeHTML` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_bookAppModeHTML` | `/api/square/connection` | via `_bookCheckSquare` |
 | `_bookCardPolicy` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_bookCardPolicy` | `/api/site` | via `draw` |
 | `_bookCardPolicy` | `/api/square/connection` | via `_bookCheckSquare` |

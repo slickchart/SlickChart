@@ -27,6 +27,10 @@ const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 export const DEFAULT_CONFIG = {
   on: false,
   mode: 'request',
+  // Bookings made from her CLIENTS' own app (2026-12-27, Ashley: "this should be something providers can
+  // customize. They can accept instant bookings or need to approve"). Separate from the public link's mode,
+  // and 'request' to start, so nothing changes for anyone until she picks it.
+  appMode: 'request',
   slotMins: 60,         // default appointment length, when a service doesn't set its own
   bufferMins: 0,        // breathing room she keeps between appointments
   leadHours: 12,        // no same-hour surprises; she needs notice
@@ -103,6 +107,7 @@ export async function getBookingConfig(providerId) {
     if (o && typeof o === 'object') {
       cfg.on = !!o.on;
       cfg.mode = (o.mode === 'instant') ? 'instant' : 'request';
+      cfg.appMode = (o.appMode === 'instant') ? 'instant' : 'request';
       cfg.slotMins = clampInt(o.slotMins, 15, 480, DEFAULT_CONFIG.slotMins);
       cfg.bufferMins = clampInt(o.bufferMins, 0, 240, DEFAULT_CONFIG.bufferMins);
       cfg.leadHours = clampInt(o.leadHours, 0, 720, DEFAULT_CONFIG.leadHours);
@@ -239,7 +244,7 @@ export function applySquareRules(cfg, rules) {
   cfg.square = rules;
   if (rules.leadHours != null) cfg.leadHours = rules.leadHours;
   if (rules.horizonDays != null) cfg.horizonDays = rules.horizonDays;
-  if (rules.requiresAcceptance) cfg.mode = 'request';
+  if (rules.requiresAcceptance) { cfg.mode = 'request'; cfg.appMode = 'request'; }
   if (rules.allowCancel === false) cfg.clientChanges = false;
   if (rules.cancelHours != null) cfg.changeHours = rules.cancelHours;
   return cfg;

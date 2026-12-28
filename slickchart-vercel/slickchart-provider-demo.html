@@ -725,7 +725,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-28h';
+const APP_BUILD='2026-12-28i';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -20849,6 +20849,25 @@ function _bookQrSheet(){
 }
 function _bookFull(){return _consultSlug?('https://'+_consultHost()+'/book/'+_consultSlug):'';}
 function _bookSet(k,v){bookCfg[k]=v;saveBookCfg();renderBookingLink();}
+// Bookings from her CLIENTS' own app (2026-12-27, Ashley: "this should be something providers can customize.
+// They can accept instant bookings or need to approve"). Hers to pick, separate from the public link, and
+// 'Ask me first' to start so nothing changes until she chooses. The server (api/client-submit) books it
+// straight in only when the time is genuinely free; her Square's "I approve each one" rule still wins.
+function _bookAppModeHTML(){
+  if(bookCfg.squareUrl)return '';
+  const sqAcc=!!(_bookSqRules&&_bookSqRules.requiresAcceptance);
+  const cur=sqAcc?'request':(bookCfg.appMode==='instant'?'instant':'request');
+  const card=function(id,title,desc){const on=cur===id;
+    return '<button onclick="_bookSet(\'appMode\',\''+id+'\')" aria-pressed="'+on+'" style="display:block;width:100%;text-align:left;background:var(--surf2);border:1.5px solid '+(on?'var(--accent)':'var(--p-line-ctl)')+';border-radius:12px;padding:13px 14px;margin-bottom:9px;cursor:pointer;font-family:inherit;">'
+      +'<div style="display:flex;align-items:center;gap:10px;"><div style="width:20px;height:20px;border-radius:50%;border:1.5px solid '+(on?'var(--btn-edge)':'var(--p-chip2)')+';background:'+(on?'var(--accent)':'transparent')+';display:flex;align-items:center;justify-content:center;flex-shrink:0;">'+(on?'<i class="ti ti-check" style="font-size:14px;color:var(--accent-ink);"></i>':'')+'</div>'
+      +'<div style="font-size:16px;font-weight:600;color:var(--p-ink);">'+title+'</div></div>'
+      +'<div style="font-size:14px;color:var(--p-mut);line-height:1.5;margin-top:6px;padding-left:30px;">'+desc+'</div></button>';};
+  return '<div id="book-appmode" style="margin-bottom:16px;"><div style="font-size:14px;font-weight:500;color:var(--p-mut);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">When a client books in their app</div>'
+    +(sqAcc?'<div style="font-size:14px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">You approve each booking, the same as in your Square. New ones land in Booking Requests.</div>'
+      :card('request','Ask me first','They pick a time and it waits in Booking Requests until you confirm it.')
+      +card('instant','Book it instantly','They see only your free times, and the appointment is made straight away. You get a "New booking" alert.'))
+    +'<div style="font-size:13px;color:var(--p-mut);line-height:1.5;">This is for clients using their SlickChart link. Your booking link has its own setting'+(bookCfg.on?' below':'')+'.</div></div>';
+}
 // A link straight to ONE service on her booking page, to post on social (Christa, 2026-12-16: "hyper
 // links to each service for posting on socials"). The page already opens on ?svc= (api/book-page).
 function _bookSvcUrl(name){const u=_bookFull();return u?(u+'?book=1&svc='+encodeURIComponent(String(name||''))):'';}
@@ -22402,6 +22421,7 @@ function renderBookingLink(){
     </div>
     ${_bookSquareCardHTML()}
     ${_bookSqRulesHTML()}
+    ${(function(){try{return _bookAppModeHTML();}catch(e){return '';}})()}
     ${(bookCfg.on&&!bookCfg.squareUrl)?`
     <div style="font-size:14px;font-weight:500;color:var(--p-mut);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">When someone picks a time</div>
     ${(_bookSqRules&&_bookSqRules.requiresAcceptance)?`<div style="font-size:14px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">You approve each booking, the same as in your Square. New ones land in Booking Requests.</div>`:`${modeCard('request','Ask me first','They ask for a day and time inside your hours. It lands in Booking Requests and you confirm, suggest another time, or decline — the same as when a client books from their app.','')}

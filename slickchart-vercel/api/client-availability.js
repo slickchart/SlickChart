@@ -23,7 +23,7 @@
 //     showing times that may already be gone.
 import { dbEnabled } from '../lib/db.js';
 import { ensureClientTables, getClientByToken } from '../lib/clients.js';
-import { getBookingConfig, getHours, openSlots, openDayKeys, isoDay } from '../lib/booking.js';
+import { getBookingConfig, getHours, openSlots, openDayKeys, isoDay, getServices, pickAddOns, addOnMins, serviceMins } from '../lib/booking.js';
 
 const _hits = new Map();
 function burstOk(key, limit, windowMs) {
@@ -66,7 +66,22 @@ export default async function handler(req, res) {
     // honours cfg.on / cfg.mode, which decide whether strangers may see live times at all. This is
     // her own client, already invited, in her own app. The config is still used for its timing —
     // slot length, buffer, notice window — but it does not gate whether they may look.
-    const slots = await openSlots(providerId, date, cfg, hours, service || undefined);
+    // A recommended treatment (2026-12-27) can add more of HER services and add-ons to the visit: the
+    // times offered must fit all of it, the same sum api/client-submit checks before booking it in.
+    // Names only from the query, minutes only from her own settings and catalog.
+    let extraMins = 0;
+    const alsoQ = String((req.query && req.query.also) || '').split('|').map(x => x.trim()).filter(Boolean).slice(0, 5);
+    const addsQ = String((req.query && req.query.adds) || '').split('|').map(x => x.trim()).filter(Boolean).slice(0, 24);
+    if (service && (alsoQ.length || addsQ.length)) {
+      try {
+        const services = await getServices(providerId, cfg);
+        const addsFor = n => addsQ.filter(a => a.indexOf(n + '::') === 0).map(a => a.slice(n.length + 2)).slice(0, 12);
+        extraMins += addOnMins(pickAddOns(cfg, service, addsFor(service)));
+        const seen = new Set([service]);
+        alsoQ.forEach(n => { const o = (services || []).find(x => x && x.name === n); if (o && !seen.has(o.name)) { seen.add(o.name); extraMins += serviceMins(o, cfg) + addOnMins(pickAddOns(cfg, o.name, addsFor(o.name))); } });
+      } catch (e) { extraMins = 0; }
+    }
+    const slots = await openSlots(providerId, date, cfg, hours, service || undefined, extraMins || undefined);
     res.setHeader('Cache-Control', 'no-store');
     if (slots === null) { res.status(200).json({ ok: true, unknown: true, slots: [], openDays: openDayKeys(hours) }); return; }
     res.status(200).json({ ok: true, slots, openDays: openDayKeys(hours) });

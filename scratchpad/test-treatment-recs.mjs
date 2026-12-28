@@ -107,6 +107,14 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
   await E(() => { _clientTab = 'homecare'; _clientTabFor = 'c2'; nav('client', 'c2'); }); await wait(250);
   ok(await E(() => document.getElementById('tp-sec').querySelectorAll('[data-sort-item]').length === 0), W + 'another client shows none');
   ok(await E(() => document.documentElement.scrollWidth <= window.innerWidth + 1), W + 'no sideways scroll');
+  // instant or approve, for bookings from the client's app
+  await E(() => nav('booking-link')); await wait(300);
+  ok(await E(() => !!document.getElementById('book-appmode') && /When a client books in their app/.test(document.getElementById('book-appmode').textContent)), W + 'booking screen has the client-app booking setting');
+  ok(await E(() => (bookCfg.appMode || 'request') === 'request' && document.querySelector('#book-appmode [aria-pressed="true"]').innerText.includes('Ask me first')), W + 'it starts on Ask me first');
+  await page.locator('#book-appmode button', { hasText: 'Book it instantly' }).click(); await wait(200);
+  ok(await E(() => bookCfg.appMode === 'instant' && JSON.parse(localStorage.getItem('sc_booking_page')).appMode === 'instant' && document.querySelector('#book-appmode [aria-pressed="true"]').innerText.includes('Book it instantly')), W + 'picking Book it instantly saves it');
+  await page.locator('#book-appmode button', { hasText: 'Ask me first' }).click(); await wait(200);
+  ok(await E(() => bookCfg.appMode === 'request'), W + 'and back to Ask me first');
   if (process.env.SHOT) { await E(() => { _clientTab = 'homecare'; _clientTabFor = 'c1'; nav('client', 'c1'); setTimeout(() => document.getElementById('tp-sec').scrollIntoView(), 50); }); await wait(400); await page.screenshot({ path: process.env.SHOT + '/prov-' + vp.width + '.png' }); }
   ok(errs.length === 0, W + 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await ctx.close();
@@ -164,6 +172,27 @@ async function clientPage(data) {
   await cp.evaluate(() => nav('rebook')); await cp.waitForTimeout(200);
   ok(await cp.evaluate(() => !document.getElementById('tp-rebook') && _rbDepAll('Signature Facial') === 50), 'client: a normal booking has no banner and its own deposit');
   ok(cerrs.length === 0, 'client app (book): no page errors' + (cerrs.length ? ': ' + cerrs.join(' | ') : ''));
+  await ctx.close();
+}
+for (const outcome of ['booked', 'taken']) {
+  const { ctx, cp, cerrs, subs } = await clientPage({ pkgRecs: clientOut, services: ['Signature Facial', 'Chemical Peel'], bookInstant: true });
+  const avail = [];
+  await cp.route('**/api/client-availability*', r => { avail.push(r.request().url()); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, slots: ['10:00 AM', '11:00 AM'], openDays: ['mon','tue','wed','thu','fri','sat','sun'] }) }); });
+  await cp.route('**/api/client-submit', r => { const b = JSON.parse(r.request().postData() || '{}'); subs.push(b);
+    if (b.kind === 'booking' && outcome === 'taken') return r.fulfill({ status: 409, contentType: 'application/json', body: '{"error":"Sorry, that time was just taken. Please pick another.","code":"taken"}' });
+    r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b.kind === 'booking' ? { ok: true, id: 'e1', confirmed: true } : { ok: true }) }); });
+  await cp.evaluate(() => { shopView = 'recommended'; nav('shop'); }); await cp.waitForTimeout(300);
+  await cp.locator('button', { hasText: 'Book this' }).click(); await cp.waitForTimeout(300);
+  if (outcome === 'booked') ok(await cp.evaluate(() => /Book an appointment/.test(document.body.innerText) && /Book it/.test(document.getElementById('rebook-go').innerText)), 'client (instant): screen says Book, not request');
+  await cp.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 10); rebookState.date = d.toISOString().slice(0, 10); _rbLoadTimes && _rbLoadTimes(); }).catch(() => {});
+  await cp.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 10); selectRebookDate ? selectRebookDate(d.toISOString().slice(0, 10)) : 0; }).catch(() => {});
+  await cp.waitForTimeout(400);
+  if (outcome === 'booked') ok(avail.some(u => /also=Chemical%20Peel/.test(u) && /adds=Signature%20Facial%3A%3ALED/.test(u)), 'client (instant): asks for times the whole visit fits ' + (avail[0] || 'none').replace(/t=[^&]*/, 't=…').slice(-120));
+  await cp.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 10); rebookState.date = d.toISOString().slice(0, 10); rebookState.time = '10:00 AM'; submitRebook(); }); await cp.waitForTimeout(1500);
+  const txt = await cp.evaluate(() => document.body.innerText);
+  if (outcome === 'booked') ok(/You’re booked!/.test(txt) && /on Glow’s calendar/.test(txt), 'client (instant): says You’re booked');
+  else ok(!/booked!|Request sent/.test(txt) && await cp.evaluate(() => rebookState.time === null && !!document.getElementById('rebook-go')), 'client (instant): a just-taken time goes back to the times, nothing sent');
+  ok(cerrs.length === 0, 'client app (instant ' + outcome + '): no page errors' + (cerrs.length ? ': ' + cerrs.join(' | ') : ''));
   await ctx.close();
 }
 {

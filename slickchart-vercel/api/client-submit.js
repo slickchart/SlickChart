@@ -94,6 +94,39 @@ export default async function handler(req, res) {
     // 2026-12-07: "any appointment booked ... is charging the $50 booking deposit"). The provider and
     // the catalog come from the TOKEN's row, never from the request (CLAUDE.md 0.1, 0.3). Never fatal.
     let dep = null, depositUrl = '', depositAmount = 0, depositLabel = '', paidNow = false, cardLine = '';
+    // INSTANT from the client's own app, when she chose it (cfg.appMode, 2026-12-27). The same engine as her
+    // booking link: the time is re-checked against what is genuinely free at submit time, BEFORE any card
+    // is charged, so a taken time charges nothing. If her calendar cannot be read for certain, it stays a
+    // request instead of risking a double booking. Provider from the token's row only (CLAUDE.md 0.1).
+    let inst = null;   // { svc, mins, extraMins, addsLine } when this booking is to be confirmed now
+    if (kind === 'booking' && c.provider_id && payload && typeof payload === 'object') {
+      try {
+        const B = await import('../lib/booking.js');
+        const bcfg = await B.getBookingConfig(c.provider_id);
+        if (bcfg.appMode === 'instant' && !bcfg.squareUrl) {
+          const date = B.isoDay(payload.date), time = String(payload.time || '').trim();
+          const hours = await B.getHours(c.provider_id);
+          const services = hours && date ? await B.getServices(c.provider_id, bcfg) : null;
+          const svc = (services || []).find(x => x && x.name === String(payload.treatment || '').trim());
+          if (svc && time) {
+            const addNames = (Array.isArray(payload.addOns) ? payload.addOns : []).filter(a => a && (!a.svc || a.svc === svc.name)).map(a => a.name);
+            const adds = B.pickAddOns(bcfg, svc.name, addNames.slice(0, 12));
+            let extraMins = B.addOnMins(adds);
+            const seen = new Set([svc.name]);
+            (Array.isArray(payload.also) ? payload.also : []).slice(0, 5).forEach(n => {
+              const o = (services || []).find(x => x && x.name === n);
+              if (o && !seen.has(o.name)) { seen.add(o.name); extraMins += B.serviceMins(o, bcfg);
+                const ao = B.pickAddOns(bcfg, o.name, (Array.isArray(payload.addOns) ? payload.addOns : []).filter(a => a && a.svc === o.name).map(a => a.name).slice(0, 12)); extraMins += B.addOnMins(ao); adds.push(...ao); }
+            });
+            const slots = await B.openSlots(c.provider_id, date, bcfg, hours, svc.name, extraMins);
+            if (Array.isArray(slots)) {
+              if (slots.indexOf(time) < 0) { res.status(409).json({ error: 'Sorry, that time was just taken. Please pick another.', code: 'taken' }); return; }
+              inst = { svc, date, time, mins: B.serviceMins(svc, bcfg) + extraMins, extraMins, addsLine: B.addOnsText(adds) };
+            }
+          }
+        }
+      } catch (e) { inst = null; }
+    }
     if (kind === 'booking' && c.provider_id) {
       try {
         const { depositForService, depositLinkFor } = await import('../lib/booking.js');
@@ -162,6 +195,19 @@ export default async function handler(req, res) {
         }
       } catch (e) { dep = null; }
     }
+    if (inst) {
+      let sqId = '';
+      try {
+        const B = await import('../lib/booking.js');
+        const key = 'ca' + String(c.id).replace(/[^A-Za-z0-9]/g, '').slice(-12) + String(idem || inst.date + inst.time).replace(/[^A-Za-z0-9]/g, '').slice(0, 24);
+        const sq = await B.squareBookInstant(c.provider_id, { date: inst.date, time: inst.time, serviceName: inst.svc.name, name: c.name || '', email: c.email || '', phone: c.phone || '', key,
+          extraMins: inst.extraMins, sellerNote: [inst.addsLine, (payload && Array.isArray(payload.also) && payload.also.length) ? ('Also: ' + payload.also.join(', ')) : ''].filter(Boolean).join('\n'),
+          customerId: (stored && stored.squareCustomerId) || '' });
+        if (sq && sq.ok && sq.id) sqId = sq.id;
+        else if (sq && sq.why && sq.why !== 'no square') console.error('[client-submit] not added to Square:', sq.why);
+      } catch (e) { console.error('[client-submit] Square booking failed:', e && e.message); }
+      stored = Object.assign({}, stored, { autoConfirmed: true, via: 'client-app', dur: inst.mins, squareBookingId: sqId || undefined });
+    }
     const id = await logEvent(c.provider_id, c.id, kind, stored, idem);
     // Best-effort: tell the provider's devices that a client did something worth a look.
     // Never let a push failure affect the client's submit result.
@@ -175,7 +221,7 @@ export default async function handler(req, res) {
         const whenTxt = [String(p.dateLabel || p.date || '').slice(0, 60), String(p.time || '').slice(0, 20)].filter(Boolean).join(' at ');
         const { alertProvider } = await import('../lib/booking-alerts.js');
         await alertProvider(c.provider_id, {
-          event: 'request', who,
+          event: inst ? 'new' : 'request', who,
           detail: [String(p.treatment || '').slice(0, 80), whenTxt].filter(Boolean).join(', '),
           url: '/slickchart?n=booking&c=' + encodeURIComponent(String(c.id)) + '&i=' + encodeURIComponent(String(id)),
           tag: 'client-' + c.id, kind: 'booking', clientId: String(c.id), itemId: String(id),
@@ -202,6 +248,7 @@ export default async function handler(req, res) {
       console.error('[client-submit] push failed for kind=' + kind + ':', (e && e.stack) || e);
     }
     const out = { ok: true, id };
+    if (inst) out.confirmed = true;
     if (depositAmount > 0) { out.depositAmount = depositAmount; out.depositUrl = depositUrl; out.depositLabel = depositLabel; }
     if (paidNow) out.depositPaid = depositAmount;
     if (cardLine) out.cardLine = cardLine;
