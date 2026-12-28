@@ -6,7 +6,7 @@ break quietly if nobody touches it.
 
 ---
 
-### 2026-12-28: Buy now on provider websites (build 2026-12-28a)
+### 2026-12-28: Buy now on provider websites (build 2026-12-28a, ships as 2026-12-28c)
 
 Ashley: "for providers who only use slickchart does the "buy" option actually work? ... make sure that
 clients can purchase from their site. if they need to set up a square account for payments it needs to be
