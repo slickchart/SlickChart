@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-27b';
+const APP_BUILD='2026-12-27d';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -20727,10 +20727,20 @@ function _bookOpenPreview(){
 // what she already keeps in the app, so there is one place to change each.
 let _site=null,_siteLoading=null,_siteTok='',_siteSaveT=null,_siteBusy=false;
 function _siteTokNow(){return (typeof Cloud!=='undefined'&&Cloud&&Cloud.token)||'';}
+// The public demo (2026-12-27, Ashley: "make sure all the demos are updated too"): Your website used to say
+// "Sign in to set up your website." there. The demo build (scripts/build-demo.cjs) puts a sample site in
+// window.__SC_DEMO_SEED__.site; the editor works on it in memory, nothing is sent anywhere, and Preview opens
+// the sample page drawn by the real website code (site-demo/<design>-demo.html). Never true in the real app.
+function _siteDemo(){try{return !!(window.__SC_DEMO__&&window.__SC_DEMO_SEED__&&window.__SC_DEMO_SEED__.site&&window.__SC_DEMO_SEED__.site.templates);}catch(e){return false;}}
+function _siteDemoNo(){proToast('This is the demo, so nothing is saved or connected. Start your free trial to make it yours.',5000);}
 function _siteLoad(force){
   const tok=_siteTokNow();
   if(tok!==_siteTok){_siteTok=tok;_site=null;}           // another account signed in: never show the last one's page
   if(_site&&!force)return Promise.resolve(_site);
+  if(!tok&&_siteDemo()){const d=window.__SC_DEMO_SEED__.site;
+    _site={ok:true,cfg:JSON.parse(JSON.stringify(d.cfg)),photos:[],slug:d.slug,previewKey:'',instagram:{connected:false,available:false},google:{connected:false,available:false},
+      templates:d.templates,sectionLabels:d.sectionLabels||{},menu:{from:'app',items:(d.menu||[]).map(m=>({name:m.name,mins:m.mins||0}))},book:{how:'form',bookingOn:true,squareUrl:false},_demo:true};
+    return Promise.resolve(_site);}
   if(_siteLoading)return _siteLoading;
   if(!tok)return Promise.resolve(null);
   _siteLoading=fetch('/api/site',{headers:{'Authorization':'Bearer '+tok}}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{
@@ -20744,6 +20754,7 @@ function _siteLoad(force){
 }
 function _siteSave(now){
   if(!_site)return;
+  if(_site._demo)return Promise.resolve();
   clearTimeout(_siteSaveT);
   const go=()=>{const tok=_siteTokNow();if(!tok)return Promise.resolve();
     return fetch('/api/site',{method:'PUT',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({cfg:_site.cfg})})
@@ -20755,7 +20766,7 @@ function _siteSave(now){
 function _siteSetLook(id){if(_site){_site.cfg.template=id;_siteSave();renderSitePage();}}
 function _siteSet(k,v,redraw){if(!_site)return;_site.cfg[k]=v;_siteSave();if(redraw!==false)renderSitePage();}
 function _sitePhotoUrl(id){return _site&&_site.slug?('/api/site-photo?s='+encodeURIComponent(_site.slug)+'&id='+encodeURIComponent(id)):'';}
-function _siteUrl(){return _site&&_site.slug?('https://'+_consultHost()+'/book/'+_site.slug):'';}
+function _siteUrl(){if(_site&&_site._demo)return 'https://'+_consultHost()+'/site-demo/'+encodeURIComponent(_site.cfg.template||'linen')+'-demo';return _site&&_site.slug?('https://'+_consultHost()+'/book/'+_site.slug):'';}
 function _siteTrade(){
   try{const own=_site&&_site.cfg&&String(_site.cfg.title||'').trim();if(own)return own;}catch(e){}
   try{const names=(selectedProfessions||[]).map(id=>{const p=(typeof allProfessions!=='undefined'&&allProfessions.find(x=>x.id===id));return p&&p.name;}).filter(Boolean);return names[0]||'';}catch(e){return '';}
@@ -20774,6 +20785,7 @@ function _siteTplTile(t,on){
 function renderSitePage(){
   setNav('more');
   document.getElementById('tt').textContent='Your website';
+  if(!_site&&!_siteTokNow()&&_siteDemo())_siteLoad();   // the demo's sample site is ready at once
   if(!_site){_siteLoad();S.innerHTML=`<div style="padding:40px 16px;text-align:center;color:var(--p-mut);font-size:16px;">${_siteTokNow()?'Loading your website…':'Sign in to set up your website.'}</div>`;return;}
   if(_consultSlug===null){try{_loadBookingSlug();}catch(e){}}
   // Back from turning booking on: look again (at most every 15s) so the "can't book" warning goes away.
@@ -20936,6 +20948,7 @@ async function _siteToggle(){
   proToast(turnOn?'Your website is live at your link ✓':'Page turned off. Your link shows only the booking form.');
 }
 function _sitePreview(){
+  if(_site&&_site._demo){try{window.open(_siteUrl(),'_blank','noopener');}catch(e){}return;}
   if(!_site||!_site.slug){_setConsultSlug();return;}
   _siteSave(true).then(()=>{
     const u=_siteUrl()+(_site.cfg.on?'':'?preview='+encodeURIComponent(_site.previewKey||''));
@@ -20966,6 +20979,7 @@ function _siteShrinkUrl(src){
     const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(im,0,0,w,h);ok({data:cv.toDataURL('image/jpeg',0.82),w,h});};im.src=src;});
 }
 async function _siteUpload(img,caption){
+  if(_site&&_site._demo){_siteDemoNo();throw new Error('demo');}
   const tok=_siteTokNow();
   const r=await fetch('/api/site',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({photo:img.data,w:img.w,h:img.h,caption:caption||''})});
   const j=await r.json().catch(()=>({}));
@@ -21030,7 +21044,7 @@ async function _sitePfRemove(id){
   _site.cfg.portfolio=(_site.cfg.portfolio||[]).filter(x=>x!==id);
   const usedElsewhere=_site.cfg.coverId===id||_site.cfg.aboutPhotoId===id;
   renderSitePage();await _siteSave(true);
-  if(!usedElsewhere){try{await fetch('/api/site?id='+encodeURIComponent(id),{method:'DELETE',headers:{'Authorization':'Bearer '+_siteTokNow()}});_site.photos=(_site.photos||[]).filter(p=>p.id!==id);}catch(e){}}
+  if(!usedElsewhere&&!_site._demo){try{await fetch('/api/site?id='+encodeURIComponent(id),{method:'DELETE',headers:{'Authorization':'Bearer '+_siteTokNow()}});_site.photos=(_site.photos||[]).filter(p=>p.id!==id);}catch(e){}}
 }
 function _sitePfMove(id,d){const a=_site.cfg.portfolio||[],i=a.indexOf(id),j=i+d;if(i<0||j<0||j>=a.length)return;a.splice(i,1);a.splice(j,0,id);_siteSet('portfolio',a);}
 function _siteSecMove(i,d){const a=_site.cfg.sections,j=i+d;if(j<0||j>=a.length)return;const t=a[i];a[i]=a[j];a[j]=t;_siteSet('sections',a);}
@@ -21285,6 +21299,7 @@ async function _siteSetup(){
 // she has one, so Book goes straight to the page she already books on; otherwise her SlickChart booking
 // link. Saved through the normal synced booking settings (saveBookCfg), exactly as the Booking link screen does.
 async function _siteBookOn(){
+  if(_site&&_site._demo){_siteDemoNo();return;}
   if(!_consultSlug){window._bookOnAfterSlug=true;_setConsultSlug();return;}
   if(typeof proToast==='function')proToast('Turning on online booking…',1500);
   let url='';
@@ -21457,7 +21472,7 @@ function _siteEditRR(){
       if(!_siteRRIsGoogle(st.link)){proToast('Paste your Google review link first',4000,'error');return;}
       if(_SITE_RR_BANNED.test(st.msg||'')){proToast('Google does not allow offering anything for a review. Please change your message.',6000,'error');return;}
       _site.cfg.rr=Object.assign({},_site.cfg.rr||{},{link:st.link,msg:st.msg,delayH:st.delayH,repeatDays:st.repeatDays,email:st.email,app:st.app,on:!!cur.on});
-      try{await _siteSave(true);const r=await fetch('/api/site',{method:'POST',headers:{'Authorization':'Bearer '+_siteTokNow(),'Content-Type':'application/json'},body:JSON.stringify({rrTest:true})});const j=await r.json().catch(()=>({}));
+      if(_site._demo){_siteDemoNo();return;}try{await _siteSave(true);const r=await fetch('/api/site',{method:'POST',headers:{'Authorization':'Bearer '+_siteTokNow(),'Content-Type':'application/json'},body:JSON.stringify({rrTest:true})});const j=await r.json().catch(()=>({}));
         proToast(r.ok?'Test sent to your email ✓':((j&&j.error)||'Could not send the test'),5000,r.ok?undefined:'error');}catch(e){proToast('Could not send the test',4000,'error');}};
     const off=b.querySelector('[data-off]');if(off)off.onclick=()=>{_site.cfg.rr=Object.assign({},_site.cfg.rr||{},{on:false});_siteSave(true);ov.remove();renderSitePage();proToast('Review requests off');};
   }
@@ -21496,6 +21511,7 @@ function _siteGbpCard(){
 }
 function _siteGbpWire(root){(root||document).querySelectorAll('[data-gbp-loc]').forEach(b=>b.onclick=()=>_siteGbpPick(b.dataset.gbpLoc));}
 async function _siteGbpConnect(){
+  if(_site&&_site._demo){_siteDemoNo();return;}
   const tok=_siteTokNow();if(!tok){proToast('Please log in first');return;}
   try{const B=_nativeBrowser();
     const r=await fetch('/api/gbp'+(B?'?app=1':''),{method:'POST',headers:{'Authorization':'Bearer '+tok}});
@@ -21518,6 +21534,7 @@ async function _siteGbpDisconnect(){
   if(_site)_site.google={connected:false,available:true};renderSitePage();proToast('Google reviews disconnected');
 }
 async function _siteIgConnect(){
+  if(_site&&_site._demo){_siteDemoNo();return;}
   const tok=_siteTokNow();if(!tok){proToast('Please log in first');return;}
   try{const B=_nativeBrowser();
     const r=await fetch('/api/instagram'+(B?'?app=1':''),{method:'POST',headers:{'Authorization':'Bearer '+tok}});
@@ -21545,6 +21562,9 @@ function _refLoad(){
   _refOwnerCheck();
   if(_refLoading)return _refLoading;
   const tok=(typeof Cloud!=='undefined'&&Cloud&&Cloud.token)||'';
+  // The public demo (2026-12-27): show how Refer a friend works instead of "Couldn't load your code".
+  // The same rewards the homepage states; the link is the plain homepage, so a shared demo link credits no one.
+  if(!tok&&window.__SC_DEMO__){_refTried=true;_refInfo={enabled:true,code:'YOURCODE',link:'https://slickchart.app/',friendReward:{pct:100,months:1},sharerMonths:1,rewardOnPayment:true,maxPerYear:12,friends:[],earnedCents:0,hasBilling:true,joined:0,paying:0};return Promise.resolve(_refInfo);}
   if(!tok){_refTried=true;return Promise.resolve(null);}
   _refTried=true;
   _refLoading=fetch('/api/referral',{headers:{'Authorization':'Bearer '+tok}})

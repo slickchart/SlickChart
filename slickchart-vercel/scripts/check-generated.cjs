@@ -15,7 +15,10 @@ const steps=['build-demo.cjs','build-client-page.cjs','build-switch.cjs','build-
 // Checking "is the tree dirty" afterwards would flag the author's own edits too — writing a blog
 // post and then running this would blame TOPICS.md, which the build never touched.
 const diffNames=()=>{
-  try{return execFileSync('git',['diff','--name-only'],{cwd:root,encoding:'utf8'}).split('\n').filter(Boolean);}
+  // Untracked files count too (2026-12-27): a build that ADDS a page (a new website design's sample in
+  // site-demo/) left nothing in `git diff`, so a missing generated file passed.
+  try{return execFileSync('git',['diff','--name-only'],{cwd:root,encoding:'utf8'}).split('\n').concat(
+    execFileSync('git',['ls-files','--others','--exclude-standard'],{cwd:root,encoding:'utf8'}).split('\n')).filter(Boolean);}
   catch(e){console.error('check-generated: could not read git diff');process.exit(2);}
 };
 const before=new Set(diffNames());

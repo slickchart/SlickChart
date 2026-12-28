@@ -58,7 +58,13 @@ const ISOLATION = `<script>
 // window.__SC_DEMO_SEED__, which nothing but this build ever sets — so a real provider, and their
 // clients, can never be shown an invented person. That used to happen, and it is why this is split.
 // Injected before the app script so the seed exists by the time the app initialises.
-const DEMO_SEED = '<scr' + 'ipt>\n' + fs.readFileSync(path.join(__dirname, 'demo-seed.js'), 'utf8') + '\n</scr' + 'ipt>';
+// The sample website (2026-12-27): scripts/build-demo-site.mjs draws site-demo/<design>-demo.html with the
+// REAL website code and returns the designs + section names the demo's Your website editor needs, so the
+// demo editor and its Preview always match today's lib/ (check-generated.cjs fails if they fall behind).
+const SITE_META = require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'build-demo-site.mjs')], { encoding: 'utf8', maxBuffer: 8 << 20 });
+JSON.parse(SITE_META);   // throws (and stops the build) if the generator printed anything but its JSON
+const DEMO_SEED = '<scr' + 'ipt>\n' + fs.readFileSync(path.join(__dirname, 'demo-seed.js'), 'utf8') +
+  '\ntry{Object.assign(window.__SC_DEMO_SEED__.site,' + SITE_META.replace(/</g, '\\u003c') + ');}catch(e){}\n</scr' + 'ipt>';
 // The client app's sample space. In the real client app this is fetched from /demo-seed-client.js only
 // when there is no token; inlining it here keeps the public demo self-contained.
 const CLIENT_SEED = '<scr' + 'ipt>\n' + fs.readFileSync(path.join(dir, 'demo-seed-client.js'), 'utf8') + '\n</scr' + 'ipt>';

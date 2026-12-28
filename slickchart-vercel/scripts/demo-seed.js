@@ -101,6 +101,45 @@ window.__SC_DEMO_SEED__ = {
   ],
   }
   ,
+  /* Your website (2026-12-27): the sample page the demo's Settings > Your website edits, and the
+     sample site scripts/build-demo-site.mjs renders through the REAL lib/site-page.js into
+     site-demo/<design>-demo.html (one per design), so the demo's Preview always shows today's
+     website code. build-demo.cjs adds templates + sectionLabels from lib/ at build time. No phone,
+     email, address or photo of a real person: name, town and words only. */
+  site: {
+    slug: 'glowing-skin-studio',
+    biz: {name:'Glowing Skin Studio', ownerName:'Jessica Lee', city:'Oakland', state:'CA'},
+    profs: ['esty'],
+    cfg: {
+      on: true, template: 'linen', useBrand: false, headline: '', title: '',
+      about: "Hi, I'm Jessica. I have been a licensed esthetician for 8 years, and my studio is a calm, quiet room where we work on your skin goals together.\n\nEvery visit starts with a skin check and ends with a simple homecare plan you can actually follow.",
+      policies: 'Please give 24 hours notice to cancel or move your visit, so someone else can have the spot.',
+      offer: '$15 off your first facial',
+      // Written as one string: scripts/check-icon-subset.cjs reads quoted words in this file as icon names.
+      sections: 'menu portfolio reviews about shop policies hours faq contact instagram'.split(' ').map(id => ({id, on: id !== 'instagram'})),
+      coverId: '', aboutPhotoId: '', portfolio: [],
+      reviews: [
+        {id:'rv1aa', name:'Maya R.', svc:'Hydrafacial', text:'My skin has never looked this clear. Jessica explains everything and never pushes products.', stars:5},
+        {id:'rv2aa', name:'Sophie T.', svc:'Chemical Peel', text:'Calm, kind and so knowledgeable. My peel results were amazing.', stars:5},
+        {id:'rv3aa', name:'Priya P.', svc:'LED Therapy', text:'The easiest booking and the most relaxing hour of my week.', stars:5}
+      ],
+      faq: [
+        {q:'How long is a Hydrafacial?', a:'About 60 minutes, including a skin check at the start.'},
+        {q:'Can I book a consult first?', a:'Yes. Book a free 30 minute consult and we will make a plan together.'}
+      ],
+      popular: ['Hydrafacial'], pol: null, svc: {}, rr: {on:false},
+      showPrices: true, showPhone: false, showEmail: false, showAddress: false
+    },
+    menu: [
+      {name:'Hydrafacial', price:165, mins:60, desc:'Deep cleanse, exfoliation, extractions and hydration in one visit.'},
+      {name:'Chemical Peel', price:140, mins:75, desc:'A peel chosen for your skin, for tone, texture and breakouts.'},
+      {name:'Microneedling', price:225, mins:75},
+      {name:'LED Therapy', price:65, mins:45},
+      {name:'Consult', price:0, mins:30, desc:'Free. We look at your skin and make a plan together.'}
+    ],
+    hours: {mon:{open:true,start:'10:00',end:'18:00'}, tue:{open:true,start:'10:00',end:'18:00'}, wed:{open:false}, thu:{open:true,start:'11:00',end:'19:00'}, fri:{open:true,start:'10:00',end:'16:00'}, sat:{open:true,start:'09:00',end:'14:00'}, sun:{open:false}}
+  },
+
   _apptsData: [
     {day:24,time:'10:00 AM',client:'Maya Rodriguez',tx:'Hydrafacial',dur:60,col:'var(--accent-tint)',ic:'var(--accent-strong)'},
     {day:24,time:'12:30 PM',client:'Sophie Turner',tx:'Chemical Peel',dur:75,col:'var(--p-blue-bg)',ic:'var(--p-blue)'},
