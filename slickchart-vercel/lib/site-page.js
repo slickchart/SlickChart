@@ -26,8 +26,22 @@ const DAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 // Every way a visitor can buy one product (2026-12-18, Ashley: "multiple ways to buy", like her clients'
 // Shop). Shared with api/admin/site-audit.js so the real-account check counts exactly what the page shows.
 // ctx: { name, bookHow, bookHref, bookExt, amzStore, phone, email } (phone/email only if she shows them).
+// A product price she typed ("$48", "48.00") as cents, or 0 when it is not a plain amount. Same rule
+// as the server's checkout (lib/site-buy.js), so the page never offers Buy now that would then fail.
+export function priceCents(p) {
+  const s = String(p == null ? '' : p).trim().replace(/^\$\s*/, '').replace(/,/g, '');
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(s)) return 0;
+  const c = Math.round(parseFloat(s) * 100);
+  return c >= 100 && c <= 500000 ? c : 0;
+}
 export function buyWays(x, ctx) {
   const c = ctx || {}, ways = [];
+  // Buy now (2026-12-28): a real checkout through HER Square, first, when she has Square connected, has
+  // it switched on, and the product has a plain price. The form posts to /api/site-buy, which reads the
+  // price from her saved catalog again; nothing here sets what is charged.
+  if (c.pay && c.pay.slug && priceCents(x.price)) ways.push({ form: 1, slug: c.pay.slug, pv: c.pay.pv || '', p: x.name,
+    t: 'Buy now' + (money(priceCents(x.price) / 100) ? ' · ' + money(priceCents(x.price) / 100) : ''),
+    s: c.pay.ship ? 'Pay securely online. Have it shipped or pick it up' : 'Pay securely online, pick it up at your visit' });
   const brandOk = x.brand && !/\$\s?\d/.test(x.brand) && String(x.brand).toLowerCase() !== 'retail';
   if (x.site) ways.push({ h: x.site, t: 'Buy from ' + (c.name || 'me') + ' online', s: 'Opens my online store', ext: 1 });
   let host = ''; try { host = new URL(x.url).hostname.replace(/^www\./, ''); } catch (e) {}
@@ -268,7 +282,7 @@ export function renderSite(o) {
     let amz = false, ext = false;
     const tpls = [];
     const cards = shop.map((x, i) => {
-      const ways = buyWays(x, { name, bookHow: o.bookHow, bookHref: book, bookExt, amzStore, phone: phoneRaw, email: shopEmail });
+      const ways = buyWays(x, { name, bookHow: o.bookHow, bookHref: book, bookExt, amzStore, phone: phoneRaw, email: shopEmail, pay: o.pay || null });
       if (x.site || x.url || x.amazon || amzStore) ext = true;
       if (x.amazon || amzStore) amz = true;
       const pr = /^\d+(\.\d+)?$/.test(String(x.price)) ? money(parseFloat(x.price)) : (/^\$/.test(x.price) ? x.price : '');
@@ -277,15 +291,17 @@ export function renderSite(o) {
       let act;
       if (!ways.length) act = `<span class="small">Ask about it at your visit</span>`;
       else {
-        tpls.push(`<template id="bw${i}">${ways.map(w => `<a class="way" href="${esc(w.h)}"${w.ext && /^https:/.test(w.h) ? ` target="_blank" rel="${/amazon\.|amzn\./i.test(w.h) || w.h === x.site || w.h === x.url ? 'sponsored noopener' : 'noopener'}"` : ''}><span><b>${esc(w.t)}</b>${w.s ? `<small>${esc(w.s)}</small>` : ''}</span><span aria-hidden="true">›</span></a>`).join('')}</template>`);
-        act = `<button type="button" class="mini" data-buy="${i}" data-name="${esc(x.name)}" data-price="${esc(pr)}">${ways.length > 1 ? 'Ways to buy' : 'Buy'}<span class="sr"> ${esc(x.name)}</span></button>`;
+        tpls.push(`<template id="bw${i}">${ways.map(w => w.form ? `<form class="wayf" method="post" action="/api/site-buy"><input type="hidden" name="s" value="${esc(w.slug)}"><input type="hidden" name="p" value="${esc(w.p)}">${w.pv ? `<input type="hidden" name="pv" value="${esc(w.pv)}">` : ''}<button type="submit" class="way buynow"><span><b>${esc(w.t)}</b><small>${esc(w.s)}</small></span><span aria-hidden="true">›</span></button></form>` : `<a class="way" href="${esc(w.h)}"${w.ext && /^https:/.test(w.h) ? ` target="_blank" rel="${/amazon\.|amzn\./i.test(w.h) || w.h === x.site || w.h === x.url ? 'sponsored noopener' : 'noopener'}"` : ''}><span><b>${esc(w.t)}</b>${w.s ? `<small>${esc(w.s)}</small>` : ''}</span><span aria-hidden="true">›</span></a>`).join('')}</template>`);
+        act = `<button type="button" class="mini${ways[0].form ? ' bn' : ''}" data-buy="${i}" data-name="${esc(x.name)}" data-price="${esc(pr)}">${ways[0].form ? 'Buy now' : ways.length > 1 ? 'Ways to buy' : 'Buy'}<span class="sr"> ${esc(x.name)}</span></button>`;
       }
       return `<div class="prod"${ways.length ? ` data-card="${i}"` : ''}><div class="pimg">${pic}</div><div class="pin">${sub ? `<div class="small">${esc(sub)}</div>` : ''}<h3>${esc(x.name)}</h3>${pr ? `<div class="price">${esc(pr)}</div>` : ''}<div class="pact">${act}</div></div></div>`;
     }).join('');
     // Disclosures sit next to the links (FTC endorsement guides; Amazon's Associates agreement asks
     // for this exact sentence wherever its links appear). Affiliate links are rel="sponsored" (Google).
     const disc = (ext ? 'Products I use and recommend. Some links may earn me a small commission, at no extra cost to you.' : 'Products I use and recommend. Tap one to buy it.') + (amz ? ' As an Amazon Associate I earn from qualifying purchases.' : '');
-    secs.shop = `<section id="shop" class="sec"><h2>Shop</h2><p class="h2s">${esc(disc)}</p><div class="shop rail">${cards}</div>${tpls.join('')}</section>`;
+    const note = o.buyNote === 'bought' ? `<p class="bnote ok" role="status">Thank you! Your order went through. ${esc(name)} will have it ready for you.</p>`
+      : o.buyNote ? `<p class="bnote" role="status">${o.buyNote === 'busy' ? 'Lots of orders right now. Please try again in a few minutes.' : 'Online checkout is not available for that one right now. Please ask about it at your visit.'}</p>` : '';
+    secs.shop = `<section id="shop" class="sec"><h2>Shop</h2><p class="h2s">${esc(disc)}</p>${note}<div class="shop rail">${cards}</div>${tpls.join('')}</section>`;
   }
   const hours = o.hours || null;
   const openDays = hours ? DAY_ORDER.filter(d => hours[d] && hours[d].open) : [];
@@ -526,12 +542,13 @@ footer a{color:var(--mut)}
 .pin h3{font-size:16px;margin:2px 0 4px;text-transform:none;letter-spacing:0}
 .pin .price{font-size:15px}
 .pact{margin-top:auto;padding-top:10px}.pact .mini{width:100%;justify-content:center}
-.prod[data-card]{cursor:pointer}.pact button.mini{font:inherit;border:0;cursor:pointer}
+.prod[data-card]{cursor:pointer}.pact button.mini{font:inherit;border:0;cursor:pointer}.pact .mini.bn{background:var(--acc);color:var(--acc-ink)}
 .buy{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;padding:0}
 .buy .bin{background:var(--surf);color:var(--ink);width:100%;max-width:460px;border-radius:var(--r) var(--r) 0 0;padding:20px 18px 22px;position:relative;max-height:85vh;overflow:auto}
 .buy h3{font-family:var(--hf);font-size:20px;margin:0 36px 2px 0}.buy .bpr{font-weight:600;color:var(--ink);margin-bottom:12px}
 .buy .x{position:absolute;top:10px;right:10px;width:36px;height:36px;border:0;background:none;font-size:26px;color:var(--mut);cursor:pointer}
 .way{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border:1px solid var(--line);border-radius:var(--r);margin-top:8px;text-decoration:none;color:var(--ink);min-height:48px}
+.wayf{margin:0}.wayf .way{width:100%;background:none;font:inherit;text-align:left;cursor:pointer}.way.buynow{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}.way.buynow small{color:inherit;opacity:.85}.bnote{padding:12px 14px;border-radius:var(--r);border:1px solid var(--line);margin:0 0 14px}.bnote.ok{border-color:var(--acc)}
 .way b{display:block;font-weight:600}.way small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.way:first-child{border-color:var(--acc)}
 @media(min-width:700px){.buy{align-items:center}.buy .bin{border-radius:var(--r)}}
 .rail{position:relative;display:flex;grid-template-columns:none;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;gap:10px;padding:2px 2px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}

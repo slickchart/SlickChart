@@ -6,7 +6,28 @@ break quietly if nobody touches it.
 
 ---
 
-### 2026-12-22 — "Hard to use" deep dive, round 2 (build 2026-12-22a, thread "Make SlickChart easier to learn")
+### 2026-12-28: Buy now on provider websites (build 2026-12-28a)
+
+Ashley: "for providers who only use slickchart does the "buy" option actually work? ... make sure that
+clients can purchase from their site. if they need to set up a square account for payments it needs to be
+very clear to prompt them to do that". Before this, a product with no store link only offered "pick it up
+at your visit" / text / email: nothing could actually be paid for.
+
+- `lib/site-buy.js` + `api/site-buy.js` (PUBLIC, POST form only, never GET): makes a Square-hosted checkout
+  (Checkout API CreatePaymentLink, quick_pay) with the provider's OWN Square (getConnection, no shared
+  token). Provider from the slug; product + PRICE re-read from HER sc_shop_catalog (request can only name a
+  product). Site must be on, or her signed preview key. Rate limited per IP and per slug; idempotency
+  per visitor+product+10 min. Redirect back `/book/<slug>?bought=1#shop` shows a thank-you note.
+- Settings `cfg.pay` {on (default true), ship (default false), fee ('' = free)}; an old build that saves
+  without `pay` keeps hers (saveSiteConfig). Shipping uses ask_for_shipping_address + shipping_fee.
+- Price rule `priceCents` (site-page.js, shared): plain amounts $1-$5,000 only; "from $40" etc. never Buy now.
+- Editor: top alert "Clients can't pay for your products online yet" + Connect my Square / New to Square
+  (SQ_REFERRAL) when the shop is on and Square is not connected; Shop card has Buy now / Offer shipping /
+  Shipping charge, and names products with no price. `/api/site` GET returns `pay` (payStatus).
+- Tests: scratchpad/site-buy/test-site-buy.mjs (40, fake DB + Square), test-site-buy-ui.mjs (18, 390+1280,
+  Chromium + WebKit). Existing site tests all pass.
+
+## 2026-12-22 — "Hard to use" deep dive, round 2 (build 2026-12-22a, thread "Make SlickChart easier to learn")
 Data read (new-providers?days=21, Feedback Inbox 30 days, launch logs): of 12 new providers, 5 had **payments** as their next
 setup step (the one step that sends them off to open a Square account); only 2 of 12 saved a visit summary or had a booking.
 Inbox asks were "where is X" questions ("Where can I add service descriptions?", "different time for services", "add ons"),

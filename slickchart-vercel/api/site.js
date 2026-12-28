@@ -19,6 +19,7 @@ import { SECTION_LABELS } from '../lib/site.js';
 import { siteMenu, bookPath } from '../lib/site-render.js';
 import { getBookingConfig, getHours, squareBookingSite } from '../lib/booking.js';
 import { readBizInfo } from '../lib/biz-info.js';
+import { payStatus } from '../lib/site-buy.js';
 
 export const config = { api: { bodyParser: { sizeLimit: '3mb' } } };
 
@@ -45,7 +46,9 @@ export default async function handler(req, res) {
       // at the top when there is no way at all (Ashley 2026-12-18: her page had no Book button).
       let book = null;
       try { const [bc, hrs, biz] = await Promise.all([getBookingConfig(provider), getHours(provider).catch(() => null), readBizInfo(provider, getKVValue).catch(() => ({}))]); book = { how: bookPath(slug || 'x', bc, hrs, cfg, biz).how, bookingOn: !!bc.on, squareUrl: !!bc.squareUrl }; } catch (e) { book = null; }
-      res.status(200).json({ ok: true, cfg, photos, slug, previewKey: previewKey(provider, 6 * 3600), instagram: ig, google: gbp, templates: TEMPLATES, sectionLabels: SECTION_LABELS, menu: svcMenu, book });
+      // Can her products be bought on her website (her own Square, priced products)? For the editor's prompt.
+      const pay = await payStatus(provider).catch(() => null);
+      res.status(200).json({ ok: true, pay, cfg, photos, slug, previewKey: previewKey(provider, 6 * 3600), instagram: ig, google: gbp, templates: TEMPLATES, sectionLabels: SECTION_LABELS, menu: svcMenu, book });
       return;
     }
     if (req.method === 'PUT') {

@@ -111,13 +111,25 @@ export function isThin(cfg) {
 }
 const photoId = v => (/^[a-z0-9]{6,32}$/i.test(String(v || '')) ? String(v) : '');
 
+// "Buy now" on her website (2026-12-28, Ashley: "make sure that clients can purchase from their site").
+// on: show Buy now (needs her own Square). ship: also let clients have it shipped. fee: her shipping
+// charge in dollars ('' = free). Starting values she can change on Your website > Shop.
+export const PAY_DEFAULTS = { on: true, ship: false, fee: '' };
+export function cleanPay(p) {
+  p = (p && typeof p === 'object') ? p : {};
+  const f = String(p.fee == null ? '' : p.fee).replace(/[^0-9.]/g, '');
+  const n = parseFloat(f);
+  return { on: p.on !== false, ship: !!p.ship, fee: (isFinite(n) && n > 0 && n <= 500) ? String(Math.round(n * 100) / 100) : '' };
+}
 export function defaultConfig() {
   return {
     on: false, template: DEFAULT_TEMPLATE, useBrand: false,
     headline: '', title: '', about: '', policies: '', offer: '',
     sections: DEFAULT_ORDER.map(id => ({ id, on: true })),   // an empty section never shows
     coverId: '', aboutPhotoId: '', portfolio: [], reviews: [], faq: [], popular: [], pol: null, svc: {}, rr: { ...RR_DEFAULTS },
-    showPrices: true, showPhone: false, showEmail: false, showAddress: true
+    showPrices: true, showPhone: false, showEmail: false, showAddress: true,
+    // Paying for a product on her website (2026-12-28): her choices, never ours (CLAUDE.md §1f).
+    pay: { ...PAY_DEFAULTS }
   };
 }
 
@@ -187,6 +199,7 @@ export function cleanConfig(c) {
   }
   out.svc = sv;
   out.rr = cleanRR(c.rr);
+  out.pay = cleanPay(c.pay);
   return out;
 }
 
@@ -212,8 +225,10 @@ export async function saveSiteConfig(providerId, cfg) {
   const q = sql();
   // When she turned review requests on is the SERVER's to stamp: only visits that end after that are
   // asked, so switching it on never sends to everyone she has ever seen.
-  let prevRR = null;
-  try { const pr = await q`SELECT config FROM provider_sites WHERE provider_id = ${providerId}`; prevRR = pr[0] && pr[0].config ? cleanRR((JSON.parse(pr[0].config) || {}).rr) : null; } catch (e) { prevRR = null; }
+  let prevRR = null, prevPay = null;
+  try { const pr = await q`SELECT config FROM provider_sites WHERE provider_id = ${providerId}`; const pc = pr[0] && pr[0].config ? (JSON.parse(pr[0].config) || {}) : null; prevRR = pc ? cleanRR(pc.rr) : null; prevPay = pc && pc.pay ? cleanPay(pc.pay) : null; } catch (e) { prevRR = null; }
+  // A build from before "Buy now" sends no pay settings: keep hers rather than resetting them.
+  if (!(cfg && typeof cfg === 'object' && cfg.pay) && prevPay) clean.pay = prevPay;
   clean.rr.onAt = clean.rr.on ? ((prevRR && prevRR.on && prevRR.onAt) ? prevRR.onAt : Date.now()) : 0;
   const photos = await listPhotos(providerId);
   const svcPages = Object.keys(clean.svc).filter(k => svcIndexable(clean, k, photos));
