@@ -43,7 +43,7 @@ for (const width of [390,1280]) {
   const r0 = await readSetup(page);
   const ids=r0.steps.map(s=>s.id).join(',');
   // 2026-12-22: payments moved to the END of the must-haves (5 of 12 new providers stopped there), practice visit added.
-  ok(ids==='account,clients,services,hours,booking,pay,practice,site,forms,logo,invite,app', `${width}: checklist in order (${ids})`);
+  ok(ids==='account,clients,services,hours,booking,site,pay,practice,forms,logo,invite,app', `${width}: checklist in order (${ids})`);
   ok(r0.next==='clients', `${width}: first next step is Bring your clients over (${r0.next})`);
   const r = await readSetup(page,'pay');
   ok(r.next==='pay' && /first \$1,000 in card sales, processed free/.test(r.nextText) && /run through your own Square account/.test(r.nextText) && /first \$1,000/.test(r.nextText), `${width}: next step is payments, says Square is needed, names $1,000`);
@@ -149,7 +149,7 @@ for (const width of [390,1280]) {
     const ready0=!!document.querySelector('[data-setup-ready]');
     // finish the core group from real data
     _setupMark('cash'); CL['c1']={id:'c1',name:'Real Client'};
-    _svcMenuIsCustom=()=>true; _bookHasOpenHours=()=>true; bookCfg.on=true; bookCfg.squareUrl='https://example.com/b';
+    _svcMenuIsCustom=()=>true; _bookHasOpenHours=()=>true; bookCfg.on=true; bookCfg.squareUrl='https://example.com/b'; _setupSiteOn=()=>true;
     nav('data-setup'); await w(300);
     const ready1=!!document.querySelector('[data-setup-ready]'), title=document.getElementById('S').textContent;
     const next1=(document.querySelector('[data-setup-nextcard]')||{dataset:{}}).dataset.setupNextcard;
@@ -157,12 +157,40 @@ for (const width of [390,1280]) {
     const ready2=!!document.querySelector('[data-setup-ready]');
     return {groups,acct,learn,ready0,ready1,ready2,heading:/You’re ready to see clients/.test(title),next1,ov:document.getElementById('S').scrollWidth>document.getElementById('S').clientWidth+1};
   });
-  ok(r.groups[0]==='core:account/clients/services/hours/booking/pay' && r.groups[1]==='extra:practice/site/forms/logo/invite/app', 'two groups: Ready to see clients, Make it yours ('+r.groups.join(' | ')+')');
+  ok(r.groups[0]==='core:account/clients/services/hours/booking/site/pay' && r.groups[1]==='extra:practice/forms/logo/invite/app', 'two groups: Ready to see clients, Make it yours ('+r.groups.join(' | ')+')');
   ok(r.acct==='1', '"Your account is ready" is already ticked');
   ok(r.learn, 'Learn the app section: walkthrough card');
   ok(!r.ready0 && r.ready1 && !r.ready2, 'ready moment shows once, when the first group is done, never again');
   ok(r.heading && r.next1==='practice', 'after the first group: heading says ready, next step moves to Make it yours');
   ok(!r.ov, 'groups: no overflow');
+  await ctx.close(); }
+// Ashley 2026-12-27: booking link and website setup "very clear": both say ON or OFF and what to do
+{ const {ctx,page} = await open(NOSQ);
+  const r = await page.evaluate(async()=>{
+    const w=ms=>new Promise(r=>setTimeout(r,ms));
+    const txt=id=>{const e=document.querySelector('[data-setup-step="'+id+'"]');return e?e.textContent.replace(/\s+/g,' '):'';};
+    bookCfg.on=false; bookCfg.squareUrl=''; _setupSiteOn=()=>false;
+    nav('data-setup'); await w(300);
+    const offB=txt('booking'), offS=txt('site');
+    nav('booking-link'); await w(400);
+    const btn=document.querySelector('[data-book-turnon]')||[...document.querySelectorAll('#S button')].find(b=>/Choose my link name/.test(b.textContent));
+    const btnTxt=btn?btn.textContent.trim():'';
+    _consultSlug='glowtest'; nav('booking-link'); await w(300);
+    const b2=document.querySelector('[data-book-turnon]'); if(b2)b2.click(); await w(300);
+    const onAfter=bookCfg.on, btnGone=!document.querySelector('[data-book-turnon]');
+    _bookHasOpenHours=()=>false; nav('data-setup'); await w(300); const almost=txt('booking');
+    _bookHasOpenHours=()=>true; _setupSiteOn=()=>true; nav('data-setup'); await w(300);
+    const onB=txt('booking'), onS=txt('site');
+    const help=(helpArticles||[]).find(a=>a.id==='cal-link');
+    return {offB,offS,btnTxt,onAfter,btnGone,almost,onB,onS,help:help?help.body:''};
+  });
+  ok(/Turn on online booking/.test(r.offB)&&/Off right now/.test(r.offB), 'setup: booking step says it is off ('+r.offB.slice(0,90)+')');
+  ok(/Make your website and turn it on/.test(r.offS)&&/Off right now/.test(r.offS), 'setup: website step says it is off');
+  ok(/turn it on|Turn on my booking link/.test(r.btnTxt), 'booking screen: a clear turn-it-on button when it is off ('+r.btnTxt+')');
+  ok(r.onAfter&&r.btnGone, 'booking screen: the button turns it on and goes away');
+  ok(/Almost on/.test(r.almost), 'setup: on with no hours says to set hours, not done');
+  ok(/^.*On\. Clients can book you online at .*\/book\/glowtest/.test(r.onB)&&/On\. Your website is live/.test(r.onS), 'setup: both say On, with the link');
+  ok(/You do not need Square/.test(r.help), 'help: booking link article says you do not need Square');
   await ctx.close(); }
 // first-time tips: only for providers who set up from this build, once per screen, Got it ends it
 { const {ctx,page} = await open(NOSQ);
@@ -200,7 +228,7 @@ for (const width of [390,1280]) {
   await page.evaluate(async()=>{CL['c9']={id:'c9',name:'R'};try{Cloud.token=Cloud.token||'TESTTOKEN';}catch(e){} _devRepAt=0; await _sendDeviceReport();});
   await page.waitForTimeout(300);
   const rep=body&&body.report||{};
-  ok(rep.setupDone==='account,clients' && rep.setupNext==='services' && rep.setupCore===2 && rep.setupCoreOf===6, 'device report: setupDone '+rep.setupDone+', next '+rep.setupNext+', core '+rep.setupCore+'/'+rep.setupCoreOf);
+  ok(rep.setupDone==='account,clients' && rep.setupNext==='services' && rep.setupCore===2 && rep.setupCoreOf===7, 'device report: setupDone '+rep.setupDone+', next '+rep.setupNext+', core '+rep.setupCore+'/'+rep.setupCoreOf);
   const fs=await import('fs');const src=fs.readFileSync(new URL('../slickchart-vercel/lib/device-report.js',import.meta.url),'utf8').replace(/^import .*$/mg,'');
   const {cleanReport}=await import('data:text/javascript,'+encodeURIComponent(src));
   const c=cleanReport({setupDone:'account,<b>Jane</b> Doe,pay',setupNext:'Booking!',setupCore:3,setupCoreOf:6});

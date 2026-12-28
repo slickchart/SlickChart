@@ -17,7 +17,7 @@ const r=await p.evaluate(async()=>{
   out.first=q('[data-setup-nextcard]')&&q('[data-setup-nextcard]').dataset.setupNextcard;
   out.hasSkip=!!q('[data-setup-skip="clients"]');
   // payments now comes after clients, services, hours and booking (2026-12-22): skip those four to reach it
-  ['clients','services','hours','booking'].forEach(id=>{const b=q('[data-setup-skip="'+id+'"]');if(b)b.click();});
+  ['clients','services','hours','booking','site'].forEach(id=>{const b=q('[data-setup-skip="'+id+'"]');if(b)b.click();});
   out.reached=q('[data-setup-nextcard]')&&q('[data-setup-nextcard]').dataset.setupNextcard;
   const total=_setupSteps().filter(s=>!s.done).length;
   q('[data-setup-skip="pay"]').click();await new Promise(r=>setTimeout(r,200));

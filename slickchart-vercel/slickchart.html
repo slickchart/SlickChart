@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-28i';
+const APP_BUILD='2026-12-28j';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -22093,13 +22093,14 @@ function renderBookingLink(){
       <i class="ti ti-chevron-right" style="color:var(--p-mut);"></i></button>
     ${!_consultSlug?`<div style="background:var(--surf2);border:1px solid var(--accent);border-radius:12px;padding:14px;margin-bottom:14px;">
       <div style="font-size:16px;color:var(--p-mut);line-height:1.55;margin-bottom:11px;">First, pick your link name. It’s the same handle as your consult link, so you only have one to share.</div>
-      <button class="btnp" style="width:100%;border-radius:8px;justify-content:center;" onclick="_setConsultSlug()"><i class="ti ti-link"></i> Choose my link name</button>
+      <button class="btnp" style="width:100%;border-radius:8px;justify-content:center;" onclick="window._bookOnAfterSlug=true;_setConsultSlug()"><i class="ti ti-link"></i> Choose my link name and turn it on</button>
     </div>`:`
     <div style="background:var(--surf2);border:1px solid ${live?'var(--accent)':'var(--p-line)'};border-radius:12px;padding:14px;margin-bottom:14px;">
       <div style="font-size:14px;font-weight:500;color:var(--p-mut);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px;">Your booking link</div>
       <div style="font-size:16px;color:${live?'var(--accent-strong)':'var(--p-mut)'};font-weight:500;margin-bottom:4px;word-break:break-all;">${disp}</div>
       <div style="font-size:14px;color:${live?'var(--p-green)':'var(--p-mut)'};margin-bottom:10px;">${live?'Live — anyone with this link can book you.':(bookCfg.on&&_noHours)?'Not taking bookings yet — set the hours you work first.':'Turned off — the link shows a "not active" page.'}</div>
       ${(bookCfg.on&&_noHours)?`<button class="btnp" style="width:100%;border-radius:8px;justify-content:center;margin-bottom:10px;" onclick="nav('biz-info')"><i class="ti ti-clock"></i> Set my hours</button>`:''}
+      ${!bookCfg.on?`<button class="btnp" data-book-turnon="1" style="width:100%;border-radius:8px;justify-content:center;margin-bottom:10px;" onclick="_bookToggle()"><i class="ti ti-player-play"></i> Turn on my booking link</button>`:''}
       <div style="display:flex;gap:8px;">
         <button class="btng" style="flex:1;" onclick="_copyToClipboard('${full}','Booking link copied')"><i class="ti ti-copy"></i> Copy</button>
         <button class="btng" style="flex:1;" onclick="_shareOrCopy('${full}','Book an appointment')"><i class="ti ti-share"></i> Share</button>
@@ -37824,6 +37825,7 @@ function _setupSteps(){
   const sq=_setupSq(),sqOn=!!(sq&&sq.oauth);
   let svc=false;try{svc=_svcMenuIsCustom()||!!((squareCatalog&&squareCatalog.services)||[]).length;}catch(e){}
   let book=false;try{book=!!(bookCfg&&bookCfg.on&&(_consultSlug||bookCfg.squareUrl));}catch(e){}
+  let bookLive=false;try{bookLive=book&&(!!bookCfg.squareUrl||_bookHasOpenHours());}catch(e){bookLive=book;}
   let logo=false;try{logo=!!(brandColors&&brandColors.logoDataUrl);}catch(e){}
   let app=false;try{app=(typeof _isNativeApp==='function'&&_isNativeApp())||!!window.slickchartDesktop||!!localStorage.getItem('sc_getapp_dismissed');}catch(e){}
   // Two groups (2026-12-09): "Ready to see clients" is what a first real visit needs, "Make it yours" is the
@@ -37836,7 +37838,12 @@ function _setupSteps(){
       s:gs.realCount>0?(gs.realCount+' client'+(gs.realCount===1?'':'s')+' in SlickChart'):'A short walkthrough for moving your list from your old app',act:"nav('setup-clients')",guide:'add-client'},
     {id:'services',grp:'core',icon:'ti-list-details',done:svc,t:'Add your services and prices',s:'What clients can book and what you charge. Or snap a photo of your price list',act:"nav('service-menu')"},
     {id:'hours',grp:'core',icon:'ti-clock',done:gs.hours,t:'Set your working hours',s:'Clients can only request times you are open',act:"nav('biz-info')"},
-    {id:'booking',grp:'core',icon:'ti-calendar-share',done:book,t:'Turn on your booking link',s:'One link for Instagram and texts, clients book or request a time',act:"nav('booking-link')",guide:'booking-link'},
+    // Ashley 2026-12-27: "make sure the setup flow has setting up and turning on their booking link/website very
+    // clear". So both steps sit together in the must-haves, say plainly whether they are ON or OFF right now, and
+    // say the one thing to do next. The booking step counts as done only once clients really can book (link name,
+    // switched on, and open hours, the same test the Booking link screen uses for "Live").
+    {id:'booking',grp:'core',icon:'ti-calendar-share',done:bookLive,t:'Turn on online booking',s:_setupBookLine(book,bookLive),act:"nav('booking-link')",guide:'booking-link'},
+    {id:'site',grp:'core',icon:'ti-world',done:_setupSiteOn(),t:'Make your website and turn it on',s:_setupSiteOn()?'On. Your website is live for clients and Google. Tap to change it or share it.':'Off right now. A few taps and it fills in from your app: your services, prices, work and reviews, with a Book button. Then switch it on.',act:"nav('site-page','setup')"},
     // Payments go LAST of the must-haves (2026-12-22, "hard to use" deep dive): 5 of 12 new providers in the
     // last 3 weeks stopped with payments as their next step, the one step that sends them out to open a Square
     // account. Quick steps inside the app come first, so the first minutes end with something done.
@@ -37851,12 +37858,19 @@ function _setupSteps(){
     // A practice visit is how she first SEES what SlickChart does (2026-12-22): only 2 of 12 new providers saved a
     // visit summary or had a booking in their first weeks. Done once any visit summary is saved, practice or real.
     {id:'practice',grp:'extra',icon:'ti-player-play',done:_setupAnyVisit(),t:'Try a practice visit on yourself',s:'Two minutes. Start a session, write a note, and send yourself the visit summary to see what your clients get',act:'startPracticeSelf()'},
-    {id:'site',grp:'extra',icon:'ti-world',done:_setupSiteOn(),t:'Make your website',s:'Your services, prices, work and reviews on one page Google can find. A few taps and it fills in from your app',act:"nav('site-page','setup')"},
     {id:'forms',grp:'extra',icon:'ti-clipboard-check',done:gs.anyForms||_setupFlag('forms'),t:'Check your intake and consent forms',s:'Ready made for your profession, edit anything you like',act:"_setupMark('forms');nav('forms')"},
     {id:'logo',grp:'extra',icon:'ti-photo',done:logo,t:'Add your logo',s:'Goes on your forms and your clients’ app',act:"nav('business-branding')"},
     {id:'invite',grp:'extra',icon:'ti-send',done:gs.anyInvited,t:'Invite your clients to their app',s:'A private link to summaries, aftercare, forms and rebooking',act:"nav('invite-clients')"},
     {id:'app',grp:'extra',icon:'ti-device-mobile',done:app,t:'Get the SlickChart phone app',s:'Alerts for new bookings and messages',act:'_setupGetApp()'}
   ].filter(s=>!s.hidden);
+}
+function _setupBookLine(on,live){
+  try{
+    if(live){const u=bookCfg.squareUrl?'':(_consultSlug?(_consultHost()+'/book/'+_consultSlug):'');
+      return 'On. Clients can book you online'+(u?' at '+u:' through your Square booking page')+'. Tap to copy or share it.';}
+    if(on)return 'Almost on. Set the hours you work so clients can see open times.';
+    return 'Off right now. Tap, pick your link name, and switch it on. Then clients can book from Instagram, texts and your website.';
+  }catch(e){return 'Off right now. Tap to switch it on so clients can book you online.';}
 }
 function _setupAnyVisit(){
   try{if(typeof sessionSummaries==='undefined'||!sessionSummaries)return false;
@@ -38744,9 +38758,9 @@ Thank you so much for your time and support. SlickChart is a brand new app, and 
   {id:'cal-remind',cat:'Calendar & booking',title:'Appointment reminders',kw:'booking reminders appointment reminders reminder remind my clients no show no-show notify notification before visit text email 72 24 hours',body:`SlickChart sends your clients appointment reminders for you. You start with two: <b>72 hours before</b> and <b>24 hours before</b>, by email and in the client app.<br><br>To change them, go to <b>More → Appointment reminders</b>. You can have up to 8, any time from 15 minutes to 4 weeks before the visit, or on a set day at a set time (like the day before at 6 PM). Each one can go by email, the client app, or both. You can add your own note to every reminder, or turn them all off.<br><br>Email goes to clients with an email on file. The client app reminder goes to clients who have your client app with notifications on. Replies to a reminder email come to you.<br><br>Reminders go out for appointments you add in SlickChart, bookings from your booking link, and bookings in your Square. If Square already sends your reminders, turn off <b>Remind for bookings in Square too</b> so clients don't get two.`},
   {id:'cal-requests',cat:'Calendar & booking',title:'Booking requests from clients',kw:'booking request requests confirm approve pending client asked time',body:`When a client asks for a time from their app or your booking link, it waits on the <b>Calendar</b> tab under <b>Booking requests</b>. Tap it to see who asked, for what, and any note they left, then tap <b>Confirm</b>.`},
   {id:'site-page',cat:'Calendar & booking',title:'Your website',kw:'website landing page portfolio template design seo google instagram reviews about',body:`On <b>Settings</b>, tap <b>Your website</b>. Pick a look, add your cover photo and your best work, write a few lines about you, and turn on <b>Show my website</b>. It uses the same link as your booking link. The <b>Get found on Google</b> list shows what to add next.`},
-  {id:'cal-link',cat:'Calendar & booking',title:'Your booking link',kw:'booking link instagram bio website online booking book me handle',body:`On the <b>Calendar</b> tab, tap <b>Your booking link</b>. Choose your link name, then turn on <b>Take bookings from this link</b>. Put the link in your Instagram bio, on your website, or in a text. Tap the <b>link</b> button next to a service to copy a link that opens straight to that service, for a post about it.<br><br>Anyone can use it. They do not need the app, and whoever books lands on your client list. You can turn it off any time. Nothing is deleted.<br><br>Prefer your Square booking page? Tap <b>Add my Square link</b> on the same screen.`},
+  {id:'cal-link',cat:'Calendar & booking',title:'Your booking link',kw:'booking link instagram bio website online booking book me handle turn on without square no square stopped using square instead of square which calendar what calendar',body:`You do not need Square. SlickChart has its own calendar, and online bookings go straight onto it.<br><br>On the <b>Calendar</b> tab, tap <b>Your booking link</b>. Choose your link name, then tap <b>Turn on my booking link</b>. Put the link in your Instagram bio, on your website, or in a text. Tap the <b>link</b> button next to a service to copy a link that opens straight to that service, for a post about it.<br><br>Anyone can use it. They do not need the app, and whoever books lands on your client list. You can turn it off any time. Nothing is deleted.<br><br>Prefer your Square booking page? Tap <b>Add my Square link</b> on the same screen.`},
   {id:'cal-card',cat:'Calendar & booking',title:'Deposits and card on file when they book',kw:'deposit card on file no show noshow fee save card prepay booking link cancellation policy refund',body:`Your booking link can take a deposit and save their card, through your own Square. Square keeps the card. SlickChart never sees the number.<br><br><b>Deposit:</b> on the <b>Calendar</b> tab, tap <b>Your booking link</b> and turn on <b>Ask for a deposit</b>. They pay it with their card before the booking goes through. If the card is declined, nothing is booked. If you decline a request, the deposit is refunded for you.<br><br><b>Card on file:</b> on the same screen, turn on <b>Save their card when they book</b> and type your no-show policy. They tick a box to agree before they can book.<br><br><b>Charge a no-show fee:</b> open the client, tap <b>Take payment</b>, type the amount, then tap <b>Charge card on file</b>.`},
-  {id:'cal-sync',cat:'Calendar & booking',title:'Seeing appointments in Google or Apple Calendar',kw:'google calendar apple calendar iphone calendar sync subscribe ical outlook',body:`On the <b>Calendar</b> tab, tap <b>Sync to Google/Apple</b>.<br><br><b>Google:</b> connect once and it works both ways. Your SlickChart appointments show in Google, and busy times in Google stop clients booking over them.<br><br><b>Apple:</b> copy your private calendar link and follow the steps on that screen. This one is one way, and Apple refreshes it on its own schedule, often every few hours.`},
+  {id:'cal-sync',cat:'Calendar & booking',title:'Seeing appointments in Google or Apple Calendar',kw:'google calendar apple calendar iphone calendar sync subscribe ical outlook without square no square which calendar what calendar',body:`SlickChart has its own calendar, so you do not need Square. To also see your appointments in Google or Apple: on the <b>Calendar</b> tab, tap <b>Sync to Google/Apple</b>.<br><br><b>Google:</b> connect once and it works both ways. Your SlickChart appointments show in Google, and busy times in Google stop clients booking over them.<br><br><b>Apple:</b> copy your private calendar link and follow the steps on that screen. This one is one way, and Apple refreshes it on its own schedule, often every few hours.`},
   {id:'cal-hours',cat:'Calendar & booking',title:'Setting your working hours',kw:'hours open closed working days schedule availability time off',body:`Tap the <b>gear</b> at the top, then <b>Business & Branding</b>, and scroll to <b>Business hours</b>. Set each day, or set Monday and tap <b>Copy Mon to all</b>. Then tap <b>Save</b>.<br><br>Clients can only ask for times inside these hours.`},
   {id:'svc-add',cat:'Services & forms',title:'Adding your services and prices',kw:'services menu prices price list treatments add service tax products',body:`On <b>More</b>, tap <b>Services & products</b>. Tap <b>Add a service</b> and type its name and price.<br><br>Have a price list already? Tap <b>Snap your price list</b> and take a photo of it. Your services and prices fill in, and you check them before anything is saved.`},
   {id:'fm-edit',cat:'Services & forms',title:'Changing or sending a form',kw:'form forms intake consent edit change customize send waiver',body:`On <b>More</b>, tap <b>Resources</b>. Intake and consent forms for your profession are already there. Each one has <b>Edit</b> to change any question, <b>Preview</b> to see it as your client will, and <b>Send</b>.<br><br>To write your own, tap <b>New form</b>. You can also send a form from a client's file.`},
@@ -38946,7 +38960,7 @@ function renderWalkthrough(){
 const _FIND_INDEX=[
   ['Business info and hours','business name phone address hours open working days schedule licence license website owner','biz-info'],
   ['Logo and brand colors','logo brand branding colors colours look style theme','business-branding'],
-  ['Booking link','booking link online booking book instagram bio website schedule page deposit','booking-link'],
+  ['Booking link','booking link online booking book instagram bio website schedule page deposit turn on calendar without square no square which calendar','booking-link'],
   ['Your page','website landing page my page portfolio template design seo google instagram feed reviews about me','site-page'],
   ['Booking requests','booking requests pending approve confirm','requests'],
   ['Services and prices','services menu prices price list tax sales tax treatments add service','service-menu'],
