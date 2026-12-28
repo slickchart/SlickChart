@@ -64,6 +64,13 @@ three from more related posts before adding new links elsewhere.
 
 ### High-intent — people comparing or shopping right now
 
+**Your website, built and hosted for you (Ashley, 2026-12-27: "lets make sure some of these posts are focusing on that slickchart app will make them + host their website. they dont need to know how to build a website and it is optimized for google SEO").** Take these FIRST on app days. Facts, checked in lib/site-page.js 2026-12-27: Settings > Your website; "Set it up for me" fills it from her business info; 15 looks; menu with prices and a Book button on every service, photos, hours, a Shop, Google review requests (off until she turns it on), her own title; hosted by SlickChart at slickchart.app/book/<her link> (no custom domain), included in the plan. For Google: real text, a title and description naming her trade and town, LocalBusiness structured data with services and hours, a page per service, share previews, canonical address, alt text on every photo, a sitemap of published pages, thin pages kept out of Google. Never promise rankings; say what the page does, not where it will rank. Real picture: the demo's Your website editor or a demo website page.
+
+- [ ] Website for estheticians, included with SlickChart: built and hosted for you, no web skills needed (board 2026-12-27: never "free website"; it comes with the $17 plan) (keyword "website for estheticians" / "esthetician website"; link /esthetician-app, /pricing)
+- [ ] Do you need a website for your esthetician business, or is Instagram enough? (problem-aware; the honest answer, then how SlickChart's page covers it)
+- [ ] Showing up on Google for "facial near me": what your website has to have (local SEO basics a solo pro can check, and which ones SlickChart's page does for her)
+- [ ] A booking website for lash artists, nail techs and massage therapists, without building one (one post for the other trades, not one per trade)
+
 Gaps found in the 2026-12-02 SEO sweep (Ashley: "do anything you can to increase our SEO for everything"). Every trade has a forms page and form guides, but only esthetics, PMU and waxing have a "software for my trade" post, and only esthetics, massage, head spa and tattoo have an intake-form post. Write these first, one trade at a time, each linking its forms page once and the app once. Never state a competitor's price from memory (README).
 
 - [x] Esthetician booking app: what to look for when clients book themselves (2026-12-07, `esthetician-booking-app.md`, draft) (keyword "esthetician booking app"; link /esthetician-app)

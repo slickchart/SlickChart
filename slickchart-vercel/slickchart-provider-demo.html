@@ -21053,6 +21053,7 @@ function _siteLoad(force){
     _siteLoading=null;
     if(j&&j.ok&&tok===_siteTokNow()){_site=j;}
     try{if(_navCur&&_navCur.screen==='site-page')renderSitePage();}catch(e){}
+    try{_siteGbpAuto();}catch(e){}
     try{if(typeof _setupSiteOn==='function')_setupSiteOn();}catch(e){}
     return _site;
   });
@@ -21800,7 +21801,7 @@ function _siteGbpCard(){
   const g=(_site&&_site.google)||{};
   const title='<div style="font-size:16px;font-weight:600;color:var(--p-ink);">Google reviews</div>';
   if(g.connected&&!g.location&&(g.locations||[]).length){
-    return `${title}<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin:3px 0 10px;">Your Google account has more than one business. Which one is this website for?</div>
+    return `<div id="site-gbp-pick"></div>${title}<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin:3px 0 10px;">Your Google account has more than one business. Which one is this website for?</div>
       ${(g.locations||[]).slice(0,20).map(l=>`<button class="btng" data-gbp-loc="${_fileEsc(l.name)}" style="display:block;width:100%;text-align:left;border-radius:8px;padding:10px 12px;margin-bottom:6px;min-height:46px;"><b>${_fileEsc(l.title||'Business')}</b>${l.addr?`<div style="font-size:13px;color:var(--p-mut);">${_fileEsc(l.addr)}</div>`:''}</button>`).join('')}
       <button class="btng" style="padding:7px 12px;font-size:14px;margin-top:4px;" onclick="_siteGbpDisconnect()">Disconnect</button>`;
   }
@@ -21814,6 +21815,19 @@ function _siteGbpCard(){
   if(g.expired)return `${title}<div style="font-size:15px;color:var(--p-red);line-height:1.5;margin:3px 0 10px;">Google stopped sharing your reviews. Connect again to show them.</div><button class="btnp" style="width:100%;border-radius:8px;justify-content:center;" onclick="_siteGbpConnect()"><i class="ti ti-brand-google"></i> Connect Google again</button>`;
   if(g.available)return `${title}<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin:3px 0 10px;">Show your real Google rating and newest reviews on your website. They update on their own. Sign in with the Google account that manages your business on Google.</div><button class="btnp" style="width:100%;border-radius:8px;justify-content:center;" onclick="_siteGbpConnect()"><i class="ti ti-brand-google"></i> Connect Google reviews</button>`;
   return `${title}<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-top:3px;">Showing your live Google reviews is coming soon.</div>`;
+}
+// Connected but no business picked yet (her Google account manages more than one). Ashley 2026-12-27:
+// "i connected my google reviews and it isnt showing": the question sat lower on the screen, unseen.
+// The one named like her business (Business info) is picked for her; otherwise the screen goes to the question.
+let _siteGbpAsked=false;
+function _siteGbpAuto(){
+  const g=_site&&_site.google;if(!g||!g.connected||g.location||!(g.locations||[]).length)return;
+  const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+  const mine=norm(bizInfo&&bizInfo.name);
+  const hit=mine?(g.locations||[]).filter(l=>norm(l.title)===mine):[];
+  if(hit.length===1){_siteGbpPick(hit[0].name);return;}
+  if(_siteGbpAsked)return;_siteGbpAsked=true;
+  setTimeout(()=>{try{if(!_navCur||_navCur.screen!=='site-page')nav('site-page');setTimeout(()=>{const el=document.getElementById('site-gbp-pick');if(el)el.scrollIntoView({block:'start',behavior:'smooth'});proToast('One more step: pick which business your website is for',6000);},400);}catch(e){}},900);
 }
 function _siteGbpWire(root){(root||document).querySelectorAll('[data-gbp-loc]').forEach(b=>b.onclick=()=>_siteGbpPick(b.dataset.gbpLoc));}
 async function _siteGbpConnect(){

@@ -929,6 +929,10 @@ saved anywhere", not "does this always call that".
 | `_siteEditTitle` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteEditTitle` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteEditTitle` | `/api/site` | via `_siteSave` |
+| `_siteGbpAuto` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_siteGbpAuto` | `/api/gbp` | via `_siteGbpPick` |
+| `_siteGbpAuto` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_siteGbpAuto` | `/api/site` | via `renderSitePage` |
 | `_siteGbpCard` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteGbpCard` | `/api/gbp` | via `_siteGbpDisconnect` |
 | `_siteGbpCard` | `/api/instagram` | via `_siteIgDisconnect` |
@@ -963,7 +967,7 @@ saved anywhere", not "does this always call that".
 | `_siteIgDisconnect` | `/api/instagram` | direct |
 | `_siteIgDisconnect` | `/api/site` | via `renderSitePage` |
 | `_siteLoad` | `/api/consult-slug` | via `_setConsultSlug` |
-| `_siteLoad` | `/api/gbp` | via `_siteGbpDisconnect` |
+| `_siteLoad` | `/api/gbp` | via `_siteGbpPick` |
 | `_siteLoad` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteLoad` | `/api/site` | direct |
 | `_sitePfMove` | `/api/consult-slug` | via `_setConsultSlug` |
