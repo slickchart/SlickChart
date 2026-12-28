@@ -725,7 +725,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-28f';
+const APP_BUILD='2026-12-28g';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -1665,6 +1665,7 @@ const _SORT={
   homecare:function(f,t,ds){const tags=getClientHomecare(ds.sortA);if(!_sortMoveTo(tags,f,t))return;try{persistWorkspace();}catch(e){}try{if(typeof persistClientHomecare==='function')persistClientHomecare();}catch(e){}_pushRoutine(ds.sortA);_rerenderHomecare(ds.sortA,ds.sortB||undefined);},
   recs:function(f,t,ds){if(!_sortMoveTo(clientRecs[ds.sortA],f,t))return;try{if(typeof persistClientRecs==='function')persistClientRecs();}catch(e){}_rerenderRecs(ds.sortA);},
   prodrecs:function(f,t,ds){const id=ds.sortA;if(!_sortMoveTo(clientRecs[id],f,t))return;try{if(typeof persistClientRecs==='function')persistClientRecs();}catch(e){}try{if(typeof persistWorkspace==='function')persistWorkspace();}catch(e){}try{if(id!=='maya'&&typeof _scheduleSpecificClientSync==='function')_scheduleSpecificClientSync(id);}catch(e){}renderProductRecs(id);},
+  tprecs:function(f,t,ds){const c=CL[ds.sortA];if(!c)return;c.pkgRecs=_tpList(ds.sortA);if(!_sortMoveTo(c.pkgRecs,f,t))return;_tpSave(ds.sortA);},
   booksvc:function(f,t){const list=(bookCfg.services||[]).slice();if(!_sortMoveTo(list,f,t))return;bookCfg.services=list;saveBookCfg();renderBookingLink();},
   sitesec:function(f,t){const a=(_site.cfg.sections||[]).slice();if(!_sortMoveTo(a,f,t))return;_siteSet('sections',a);},
   sitepf:function(f,t){const a=(_site.cfg.portfolio||[]).slice();if(!_sortMoveTo(a,f,t))return;_siteSet('portfolio',a);},
@@ -13456,6 +13457,7 @@ function renderClient(id){
     </div>
   </div>`;}).join('')}</div>
   ${(clientRecs[id]||[]).length>1?`<div style="padding:0 16px 6px;font-size:14px;color:var(--p-mut);">Drag the dots to set the order ${_fileEsc(c.name.split(' ')[0])} sees.</div>`:''}
+  ${(function(){try{return _tpSectionHTML(id);}catch(e){return '';}})()}
   </div>
   <div class="ctab" data-tab="file"${_clientTab==='file'?'':' hidden'}>
   <div class="sh" style="display:flex;align-items:center;justify-content:space-between;"><h2>Client details</h2><button onclick="editVitals('${id}')" style="border:1px solid var(--accent-a30,var(--p-line-ctl));background:var(--accent-tint);color:var(--accent-strong);cursor:pointer;padding:4px 11px;border-radius:24px;font-size:14px;font-weight:600;font-family:inherit;display:inline-flex;align-items:center;gap:4px;margin-right:16px;"><i class="ti ti-pencil" style="font-size:14px;"></i> Edit</button></div>
@@ -27830,7 +27832,7 @@ function _assembleClientData(id){
   // photosShared travels with the list so the server lets an emptied list through (sharing turned off)
   // instead of protecting the old photos, which kept them visible to the client.
   const nextRec=(c.nextRec&&typeof c.nextRec==='object'&&c.nextRec.svc)?{svc:String(c.nextRec.svc),weeks:Number(c.nextRec.weeks)||0,at:Number(c.nextRec.at)||0}:null;
-  return {_uAt:(Number(c._uAt)||0),photosShared:_photosShared(c),nextRec,animals,studio,studioAddress,studioPhone,website,formStyle:_scfStyle(),providerName,profile:{skin:c.skin||'',concerns:c.concerns||'',allergies:c.allergies||'',fitz:c.fitz||'',treatment:(typeof _nextVisitSvc==='function'?_nextVisitSvc(id):(c.treatment||'')),lastVisit:c.lastVisit||'',nextVisit:c.nextVisit||'',email:c.email||'',phone:c.phone||''},summaries,aftercare,products,routine,forms,pendingForms,pendingGuides,pendingCourses,progressPhotos,booking:{canRequest:true},suggestedBooking,availability,vcInvite,routineReview,myProducts:(typeof _myProductsOut==='function'?_myProductsOut(id):null),withdrawn:_withdrawnOut(c),checkinCfg:checkinCfgOut,checkinHide:(Array.isArray(c.checkinHide)&&c.checkinHide.length)?c.checkinHide.slice():undefined,checkinReqAt:c.checkinReqAt||0,loyalty:loyaltyOut,perks:_pkClientOut(id)};
+  return {_uAt:(Number(c._uAt)||0),photosShared:_photosShared(c),nextRec,animals,studio,studioAddress,studioPhone,website,formStyle:_scfStyle(),providerName,profile:{skin:c.skin||'',concerns:c.concerns||'',allergies:c.allergies||'',fitz:c.fitz||'',treatment:(typeof _nextVisitSvc==='function'?_nextVisitSvc(id):(c.treatment||'')),lastVisit:c.lastVisit||'',nextVisit:c.nextVisit||'',email:c.email||'',phone:c.phone||''},summaries,aftercare,products,routine,forms,pendingForms,pendingGuides,pendingCourses,progressPhotos,booking:{canRequest:true},suggestedBooking,availability,vcInvite,routineReview,myProducts:(typeof _myProductsOut==='function'?_myProductsOut(id):null),withdrawn:_withdrawnOut(c),checkinCfg:checkinCfgOut,checkinHide:(Array.isArray(c.checkinHide)&&c.checkinHide.length)?c.checkinHide.slice():undefined,checkinReqAt:c.checkinReqAt||0,loyalty:loyaltyOut,perks:_pkClientOut(id),pkgRecs:_tpClientOut(id)};
 }
 let _syncingClients=false,_clientSyncTimer=null;
 // Sync bookkeeping: have we pushed the whole roster at least once this session, is the next flush
@@ -37319,6 +37321,94 @@ function _pkClientOut(cid){
     if(!cards.length&&!members.length&&!packages.length&&!offers.length)return undefined;
     return {cards:cards,members:members,packages:packages,offers:offers};
   }catch(e){return undefined;}
+}
+
+// ── Recommended treatments (2026-12-27, Jaimie: "add recommended treatment packages to a client's
+// recommendations, just like we can currently recommend skincare products") ──
+// A short list of treatment or package OPTIONS she suggests for one client: name, price, how many
+// treatments, how often, and what it includes. It lives on the client record as c.pkgRecs, so it
+// rides the client record's own sync (newest edit wins, like her notes) and reaches the client's
+// Shop beside their recommended products. Nothing is sold or invoiced here: the client taps
+// "I'd like this one" and that arrives as an ordinary message from them. Every row has an id made
+// when it is created, so an edit never leaves two copies.
+function _tpList(cid){const c=CL[cid];return (c&&Array.isArray(c.pkgRecs))?c.pkgRecs.filter(function(r){return r&&r.id&&r.name;}):[];}
+function _tpPrice(v){const t=String(v==null?'':v).trim();if(!t)return '';return /^[0-9]+(\.[0-9]{1,2})?$/.test(t.replace(/,/g,''))?('$'+t):t;}
+function _tpLine(r){return [_tpPrice(r.price),_pkInt(r.sessions,0)>0?(_pkInt(r.sessions,0)+' treatment'+(_pkInt(r.sessions,0)===1?'':'s')):'',String(r.every||'').trim()].filter(Boolean).join(' · ');}
+function _tpSave(cid){
+  const c=CL[cid];if(!c)return;
+  try{saveClients();}catch(e){}
+  try{if(cid!=='maya'&&typeof _scheduleSpecificClientSync==='function')_scheduleSpecificClientSync(cid);}catch(e){}
+  _tpRerender(cid);
+}
+function _tpRerender(cid){const el=document.getElementById('tp-sec');if(el&&el.getAttribute('data-cid')===cid)el.outerHTML=_tpSectionHTML(cid);}
+function _tpSectionHTML(cid){
+  const c=CL[cid];if(!c||c.isAnimal)return '';
+  const first=_fileEsc(String(c.name||'').split(' ')[0]||'they');const list=_tpList(cid);const q=_pkA(cid);
+  const rows=list.map(function(r,i){const rq=_pkA(r.id);const line=_tpLine(r);
+    return '<div data-sort-item data-sort-i="'+i+'" style="background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 10px;padding:12px 14px;">'
+      +'<div style="display:flex;align-items:flex-start;gap:10px;">'+(list.length>1?_sortGrip('Reorder '+(r.name||'treatment')):'')
+      +'<i class="ti ti-calendar-heart" aria-hidden="true" style="font-size:22px;color:var(--accent-strong);flex-shrink:0;margin-top:1px;"></i>'
+      +'<div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">'+_fileEsc(r.name)+'</div>'
+      +(line?'<div style="font-size:14px;color:var(--p-mut);margin-top:2px;">'+_fileEsc(line)+'</div>':'')
+      +(r.benefits?'<div style="font-size:14px;color:var(--p-ink);line-height:1.5;margin-top:6px;white-space:pre-wrap;">'+_fileEsc(r.benefits)+'</div>':'')+'</div></div>'
+      +'<div style="display:flex;gap:8px;margin-top:10px;"><button class="btng" onclick="_tpEdit(\''+q+'\',\''+rq+'\')" style="flex:1;justify-content:center;border-radius:8px;"><i class="ti ti-pencil" aria-hidden="true"></i> Edit</button>'
+      +'<button class="btng" onclick="_tpRemove(\''+q+'\',\''+rq+'\')" aria-label="Remove '+_fileEsc(r.name)+'" style="border-radius:8px;"><i class="ti ti-x" aria-hidden="true"></i> Remove</button></div></div>';}).join('');
+  return '<div id="tp-sec" data-cid="'+_fileEsc(cid)+'"><div class="sh"><h2>Recommended treatments</h2></div>'
+    +'<div style="padding:0 16px 8px;font-size:16px;color:var(--p-mut);line-height:1.5;">Treatment or package options '+first+' sees in their shop, next to their products. They can tap the one they want and it comes to you as a message. Nothing is charged.</div>'
+    +(list.length?'<div data-sort="tprecs" data-sort-a="'+_fileEsc(cid)+'">'+rows+'</div>':'')
+    +(list.length>1?'<div style="padding:0 16px 6px;font-size:14px;color:var(--p-mut);">Drag the dots to set the order '+first+' sees.</div>':'')
+    +'<div style="padding:0 16px 14px;"><button onclick="_tpEdit(\''+q+'\',\'\')" style="width:100%;background:var(--surf1);border:1px dashed var(--p-line-ctl);color:var(--accent-strong);border-radius:12px;padding:12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-plus" aria-hidden="true"></i> Recommend a treatment</button></div></div>';
+}
+function _tpEdit(cid,rid){
+  const c=CL[cid];if(!c)return;
+  const cur=rid?_tpList(cid).find(function(r){return r.id===rid;}):null;const r=cur||{};
+  const pk=_pkPlansOf('package');
+  const ideas=(!cur&&pk.length)?('<div style="font-size:15px;font-weight:600;color:var(--p-ink);margin:2px 0 6px;">Start from one of your packages</div>'
+    +pk.map(function(p,i){return '<button type="button" data-tp-pk="'+i+'" style="display:block;width:100%;text-align:left;background:var(--surf2);border:1px solid var(--p-line);border-radius:10px;padding:11px 12px;margin-bottom:8px;font-size:16px;color:var(--p-ink);font-family:inherit;cursor:pointer;">'+_fileEsc(p.name||'Package')+'<span style="display:block;font-size:14px;color:var(--p-mut);">'+_fileEsc(_pkSummary(p))+'</span></button>';}).join('')
+    +'<div style="font-size:14px;color:var(--p-mut);margin:4px 0 12px;">Or fill it in yourself below. You can change anything.</div>'):'';
+  const lbl=function(t,sub){return '<div style="font-size:15px;font-weight:600;color:var(--p-ink);margin:14px 0 6px;">'+t+(sub?'<span style="font-weight:400;color:var(--p-mut);"> '+sub+'</span>':'')+'</div>';};
+  const ov=_siteOv('tp-edit',cur?'Edit treatment':'Recommend a treatment',ideas
+    +lbl('Name','')+'<input id="tp-name" maxlength="80" style="'+_SITE_INP+'" value="'+_fileEsc(r.name||'')+'" placeholder="e.g. Clear skin series">'
+    +lbl('Price','(optional)')+'<input id="tp-price" maxlength="24" inputmode="decimal" style="'+_SITE_INP+'" value="'+_fileEsc(r.price||'')+'" placeholder="e.g. 450">'
+    +lbl('How many treatments','(optional)')+'<input id="tp-sessions" maxlength="3" inputmode="numeric" style="'+_SITE_INP+'max-width:140px;" value="'+(_pkInt(r.sessions,0)>0?_pkInt(r.sessions,0):'')+'" placeholder="e.g. 6">'
+    +lbl('How often','(optional)')+'<input id="tp-every" maxlength="40" style="'+_SITE_INP+'" value="'+_fileEsc(r.every||'')+'" placeholder="e.g. Every 4 weeks">'
+    +lbl('What it includes and why','(optional)')+'<textarea id="tp-benefits" maxlength="600" rows="5" style="'+_SITE_INP+'resize:vertical;line-height:1.5;" placeholder="e.g. Clears congestion and evens tone. Includes a take-home kit.">'+_fileEsc(r.benefits||'')+'</textarea>'
+    +'<div style="font-size:14px;color:var(--p-mut);margin-top:10px;line-height:1.5;">'+_fileEsc(String(c.name||'').split(' ')[0]||'Your client')+' sees this in their shop. You can recommend more than one so they can choose.</div>',
+    'Save',function(o){
+      const name=o.querySelector('#tp-name').value.replace(/\s+/g,' ').trim().slice(0,80);
+      if(!name){proToast('Give it a name first');try{o.querySelector('#tp-name').focus();}catch(e){}return false;}
+      const row={id:cur?cur.id:('tp_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),name:name,
+        price:o.querySelector('#tp-price').value.trim().slice(0,24),
+        sessions:Math.max(0,Math.min(999,_pkInt(o.querySelector('#tp-sessions').value,0)))||'',
+        every:o.querySelector('#tp-every').value.replace(/\s+/g,' ').trim().slice(0,40),
+        benefits:o.querySelector('#tp-benefits').value.trim().slice(0,600),ts:Date.now()};
+      if(cur&&cur.planId)row.planId=cur.planId;if(o._tpPlan)row.planId=o._tpPlan;
+      if(!Array.isArray(c.pkgRecs))c.pkgRecs=[];
+      const k=c.pkgRecs.findIndex(function(x){return x&&x.id===row.id;});
+      if(k>=0)c.pkgRecs[k]=row;else c.pkgRecs.push(row);
+      _tpSave(cid);proToast(cur?'Saved ✓':'Added. '+(String(c.name||'').split(' ')[0]||'They')+' can see it in their shop.');
+    });
+  ov.querySelectorAll('[data-tp-pk]').forEach(function(b){b.onclick=function(){const p=pk[+b.dataset.tpPk];if(!p)return;
+    ov.querySelector('#tp-name').value=p.name||'';ov.querySelector('#tp-price').value=_pkNum(p.price,0)?_fmtMoney(_pkNum(p.price,0)):'';
+    ov.querySelector('#tp-sessions').value=_pkInt(p.sessions,0)||'';
+    ov.querySelector('#tp-benefits').value=String(p.desc||p.about||'').slice(0,600);ov._tpPlan=p.id;
+    ov.querySelectorAll('[data-tp-pk]').forEach(function(x){x.style.borderColor='var(--p-line)';});b.style.borderColor='var(--accent)';};});
+}
+let _tpUndo=null;
+function _tpRemove(cid,rid){
+  const c=CL[cid];if(!c||!Array.isArray(c.pkgRecs))return;
+  const k=c.pkgRecs.findIndex(function(x){return x&&x.id===rid;});if(k<0)return;
+  const gone=c.pkgRecs.splice(k,1)[0];_tpUndo={cid:cid,row:gone,at:k};_tpSave(cid);
+  try{if(typeof _undoBar==='function'){_undoBar('Removed '+(gone.name||'treatment'),function(){_tpUndoRemove();});return;}}catch(e){}
+  proToast('Removed '+(gone.name||'treatment'));
+}
+function _tpUndoRemove(){const u=_tpUndo;_tpUndo=null;if(!u)return;const c=CL[u.cid];if(!c)return;if(!Array.isArray(c.pkgRecs))c.pkgRecs=[];
+  if(!c.pkgRecs.some(function(x){return x&&x.id===u.row.id;}))c.pkgRecs.splice(Math.min(u.at,c.pkgRecs.length),0,u.row);_tpSave(u.cid);}
+// What the client's page gets: her wording only, capped, nothing else from her records.
+function _tpClientOut(cid){
+  try{const c=CL[cid];if(!c||c.isAnimal)return undefined;
+    const out=_tpList(cid).slice(0,12).map(function(r){return {id:String(r.id),name:String(r.name||'').slice(0,80),price:_tpPrice(r.price),sessions:_pkInt(r.sessions,0)||0,every:String(r.every||'').slice(0,40),benefits:String(r.benefits||'').slice(0,600)};});
+    return out.length?out:undefined;}catch(e){return undefined;}
 }
 
 // Build an invoice from scratch (Payments hub → Build an invoice)

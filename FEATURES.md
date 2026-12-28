@@ -1136,6 +1136,10 @@ saved anywhere", not "does this always call that".
 | `_toggleSquareImport` | `/api/square/connection` | via `_sqCheckStatus` |
 | `_toggleSquareImport` | `/api/square/customers` | via `_autoSyncCustomers` |
 | `_topOverlay` | `/api/provider-message` | via `_sendProviderMessageToClient` |
+| `_tpEdit` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_tpRemove` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_tpSave` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_tpUndoRemove` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_transcribeAndPreview` | `/api/ai` | via `_aiComplete` |
 | `_transcribeAndPreview` | `/api/transcribe` | direct |
 | `_ttpEnable` | `/api/square/mobile-auth` | via `_ttpWarm` |
@@ -1556,6 +1560,7 @@ saved anywhere", not "does this always call that".
 | `toggleSummaryGuidePicker` | `/api/square/orders` | via `_autoHomecareFromPurchases` |
 | `toggleSummaryGuidePicker` | `/api/square/pay-config` | via `_addCardOnFile` |
 | `toggleSummaryGuidePicker` | `/api/square/save-card` | via `_addCardOnFile` |
+| `tprecs` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `undoLastCheckinDismiss` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `vcAskForRetake` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `vcAskForRetake` | `/api/provider-message` | via `_sendProviderMessageToClient` |

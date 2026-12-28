@@ -2403,6 +2403,7 @@ function renderHome(){
 
   ${_suggestedTimeBannerHTML()}
   ${(function(){try{return _perksHTML('home');}catch(e){return '';}})()}
+  ${(function(){try{return _tpHomeHTML();}catch(e){return '';}})()}
 
   ${vcInvite?`
   <div onclick="nav('virtual-submit')" role="button" style="margin:0 16px 14px;background:linear-gradient(135deg,var(--c-ai-bg),var(--c-card));border:1.5px solid #d8c8f0;border-radius:16px;padding:14px;cursor:pointer;display:flex;align-items:center;gap:11px;">
@@ -3794,6 +3795,49 @@ function _perksHTML(where){
   }
   return h;
 }
+// ── Recommended treatments (2026-12-27) ──
+// Options the provider suggests for this client (a series, a package, a plan of visits). Shown on the
+// Shop's Recommended tab above the products. "I'd like this one" sends an ordinary message to the
+// provider through the same path as a typed message, so it is delivered, retried and shown in Messages.
+// Nothing is charged or booked from here.
+function _tpRecs(){try{const r=activeProvider().pkgRecs;return Array.isArray(r)?r:[];}catch(e){return [];}}
+function _tpAsked(){try{return JSON.parse(localStorage.getItem('sc_tp_asked')||'{}')||{};}catch(e){return {};}}
+function _tpLineC(r){const n=parseInt(r.sessions,10)||0;return [r.price||'',n>0?(n+' treatment'+(n===1?'':'s')):'',r.every||''].filter(Boolean).join(' · ');}
+function _tpRecsHTML(){
+  const list=_tpRecs();if(!list.length)return '';
+  const asked=_tpAsked();const who=_txt(client.providerFirst||'your provider');
+  return '<div style="margin:0 16px 8px;font-size:13px;font-weight:700;color:var(--c-ink);">Recommended treatments</div>'
+    +(list.length>1?'<div style="margin:-4px 16px 10px;font-size:12px;color:var(--c-mut);line-height:1.5;">'+who+' suggested '+list.length+' options for you. Pick the one that fits you best.</div>':'')
+    +list.map(function(r){const line=_tpLineC(r);const sent=asked[r.id];
+      return '<div style="margin:0 16px 12px;background:var(--c-card);border:1px solid var(--accent-lt);border-radius:14px;padding:13px 15px;">'
+        +'<div style="display:flex;align-items:flex-start;gap:9px;"><i class="ti ti-calendar-heart" aria-hidden="true" style="font-size:20px;color:var(--accent-ink-lt);margin-top:1px;"></i><div style="flex:1;min-width:0;">'
+        +'<div style="font-size:15px;font-weight:700;color:var(--c-ink);">'+_txt(r.name)+'</div>'
+        +(line?'<div style="font-size:13px;color:var(--c-mut);margin-top:2px;">'+_txt(line)+'</div>':'')+'</div></div>'
+        +(r.benefits?'<div style="font-size:13px;color:var(--c-ink);line-height:1.55;margin-top:8px;white-space:pre-wrap;">'+_txt(r.benefits)+'</div>':'')
+        +(sent?'<div style="margin-top:10px;background:var(--accent-lt);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;color:var(--accent-ink-lt);"><i class="ti ti-check" aria-hidden="true"></i> Sent to '+who+'. They will be in touch.</div>'
+          :'<button type="button" onclick="_tpPick(\''+_txt(String(r.id).replace(/[^A-Za-z0-9_\-]/g,''))+'\')" style="margin-top:10px;width:100%;min-height:44px;background:var(--accent);color:var(--accent-ink,#fff);border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">I\u2019d like this one</button>')
+        +'</div>';}).join('')
+    +'<div style="margin:-2px 16px 16px;font-size:11px;color:var(--c-mut);text-align:center;line-height:1.5;">Tapping a button sends '+who+' a message. Nothing is charged.</div>';
+}
+function _tpHomeHTML(){
+  const list=_tpRecs();if(!list.length)return '';
+  const who=_txt(client.providerFirst||'Your provider');
+  return '<button type="button" onclick="shopView=\'recommended\';nav(\'shop\')" style="display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:0 16px 12px;text-align:left;background:var(--c-card);border:1px solid var(--accent-lt);border-radius:14px;padding:13px 15px;cursor:pointer;font-family:inherit;">'
+    +'<i class="ti ti-calendar-heart" aria-hidden="true" style="font-size:20px;color:var(--accent-ink-lt);"></i><span style="flex:1;min-width:0;"><span style="display:block;font-size:14px;font-weight:700;color:var(--c-ink);">'+(list.length===1?who+' recommended a treatment':who+' recommended '+list.length+' treatment options')+'</span>'
+    +'<span style="display:block;font-size:12px;color:var(--c-mut);margin-top:2px;">See them with your products</span></span><i class="ti ti-chevron-right" aria-hidden="true" style="color:var(--c-mut);"></i></button>';
+}
+function _tpPick(id){
+  const r=_tpRecs().find(function(x){return String(x.id).replace(/[^A-Za-z0-9_\-]/g,'')===id;});if(!r)return;
+  const text='I\u2019d like to go ahead with this treatment option: '+r.name+(r.price?(' ('+r.price+')'):'')+'.';
+  if(client._real){
+    const msg={_id:'cm'+Date.now().toString(36)+'_'+(++_clientMsgSeq),from:'me',text:text,imgs:[],time:'Just now',status:'sending'};
+    messages.push(msg);try{_saveClientMessages();}catch(e){}
+    _deliverClientMsg(msg);
+  }
+  const a=_tpAsked();a[r.id]=Date.now();try{localStorage.setItem('sc_tp_asked',JSON.stringify(a));}catch(e){}
+  try{showToast('Sent to '+(client.providerFirst||'your provider')+' \u2713',true);}catch(e){}
+  renderShop();
+}
 function renderShop(){
   setNav('shop');
   document.getElementById('tt').textContent='Shop';
@@ -3813,7 +3857,9 @@ function renderShop(){
     _buyProducts=products;
     body=`<div style="margin:0 16px 12px;background:var(--accent-lt);border-radius:10px;padding:10px 13px;text-align:center;"><span style="font-size:12px;color:var(--c-mut);line-height:1.5;">Products specifically recommended for you${prov.shopGoals?(', '+_txt(prov.shopGoals)):''}.</span></div>`;
     if(prov.routine){body+=`<div style="margin:0 16px 12px;background:var(--c-card);border:1px solid var(--accent-lt);border-left:3px solid var(--accent);border-radius:12px;padding:12px 14px;"><div style="display:flex;align-items:center;gap:7px;margin-bottom:${prov.routine.note?'7px':'0'};"><i class="ti ti-list-check" style="font-size:15px;color:var(--accent-ink-lt);"></i><span style="font-size:13px;font-weight:700;color:var(--c-ink);">${_txt(prov.routine.name)}</span></div>${prov.routine.note?`<div style="font-size:12px;color:var(--c-mut);line-height:1.6;">${_txt(prov.routine.note)}</div><div style="font-size:11px;color:var(--c-mut);margin-top:6px;">${_txt(client.providerFirst)}</div>`:''}</div>`;}
-    body+=products.length?products.map((p,i)=>_shopProdCard(p,i)).join(''):empty('ti-shopping-bag',`No recommendations yet, products ${_txt(client.providerFirst)} suggests will show up here.`);
+    // Treatment options she recommended lead the tab; with those and no products, no "nothing yet" card.
+    const _tpH=_tpRecsHTML();if(_tpH)body=_tpH+(products.length||prov.routine?body:'');
+    body+=products.length?products.map((p,i)=>_shopProdCard(p,i)).join(''):_tpH?'':empty('ti-shopping-bag',`No recommendations yet, products ${_txt(client.providerFirst)} suggests will show up here.`);
     if(products.length)body+=`<div style="padding:8px 20px 20px;font-size:11px;color:var(--c-mut);text-align:center;line-height:1.6;">Buy in office, from ${_txt(client.providerFirst)}'s store, or online, your choice.</div>`;
   }else if(shopView==='all'){
     const cat=prov.catalog||[];
@@ -7330,6 +7376,8 @@ function _applyRealClientData(j){
   // Loyalty card, membership and package summary the provider's app sends (2026-11-20). A summary
   // only: counts, dates and her wording, never her raw records. Explicitly reset when absent.
   p.perks=(d.perks&&typeof d.perks==='object')?d.perks:null;
+  // Treatment or package options the provider recommends for THIS client (2026-12-27). Her wording only.
+  p.pkgRecs=Array.isArray(d.pkgRecs)?d.pkgRecs.filter(function(r){return r&&r.id&&r.name;}).slice(0,12):[];
   // Full shop catalog (every active product the provider offers), for the "Shop all" tab.
   p.catalog=Array.isArray(d.catalog)?d.catalog:[];
   // Before/after progress photos the provider chose to share with this client (refs only; bytes are
