@@ -970,6 +970,21 @@ saved anywhere", not "does this always call that".
 | `_siteLoad` | `/api/gbp` | via `_siteGbpPick` |
 | `_siteLoad` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteLoad` | `/api/site` | direct |
+| `_sitePayAlert` | `/api/square/connect` | via `_sqConnect` |
+| `_sitePayBlock` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_sitePayBlock` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_sitePayBlock` | `/api/site` | via `_siteSave` |
+| `_sitePayBlock` | `/api/square/connect` | via `_sqConnect` |
+| `_sitePayFee` | `/api/site` | via `_siteSave` |
+| `_sitePaySet` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_sitePaySet` | `/api/gbp` | via `_siteGbpDisconnect` |
+| `_sitePaySet` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_sitePaySet` | `/api/site` | via `_siteSave` |
+| `_sitePayShip` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_sitePayShip` | `/api/gbp` | via `_siteGbpDisconnect` |
+| `_sitePayShip` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_sitePayShip` | `/api/site` | via `_siteSave` |
+| `_sitePaySqBtns` | `/api/square/connect` | via `_sqConnect` |
 | `_sitePfMove` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_sitePfMove` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_sitePfMove` | `/api/site` | via `_siteSave` |
@@ -1010,6 +1025,7 @@ saved anywhere", not "does this always call that".
 | `_siteSetLook` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteSetLook` | `/api/site` | via `_siteSave` |
 | `_siteShopCard` | `/api/site` | via `_siteSave` |
+| `_siteShopCard` | `/api/square/connect` | via `_sqConnect` |
 | `_siteStarterAbout` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_siteStarterAbout` | `/api/instagram` | via `_siteIgDisconnect` |
 | `_siteStarterAbout` | `/api/site` | via `draw` |
@@ -1666,6 +1682,7 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 | `/api/sessions` | GET, POST | provider session | GET  /api/sessions          — provider-authed: list this provider's real sessions |
 | `/api/signup-source` | GET, POST | founder, provider session | GET  /api/signup-source  -> { ask: true\|false }   should the app ask "How did you find SlickChart?" |
 | `/api/signup` | POST | founder | POST /api/signup  { email, password, name } |
+| `/api/site-buy` | POST | **public** | PUBLIC (no auth): "Buy now" on a provider's website, /book/<slug> (2026-12-28). |
 | `/api/site-photo` | — | **public** | GET /api/site-photo?s=<slug>&id=<photoId> — PUBLIC. One photo she put on her public page. |
 | `/api/site` | GET, PUT, POST, DELETE | provider session | her public page settings (2026-12-15). Provider-authed. |
 | `/api/sites-sitemap` | — | **public** | GET /sites-sitemap.xml — PUBLIC. The provider pages that are switched on (and their service pages |
