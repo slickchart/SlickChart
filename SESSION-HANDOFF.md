@@ -24,6 +24,12 @@ at your visit" / text / email: nothing could actually be paid for.
 - Editor: top alert "Clients can't pay for your products online yet" + Connect my Square / New to Square
   (SQ_REFERRAL) when the shop is on and Square is not connected; Shop card has Buy now / Offer shipping /
   Shipping charge, and names products with no price. `/api/site` GET returns `pay` (payStatus).
+- Build 2026-12-28d (Ashley: "make sure this works for bookings/booking deposits also"): deposits through
+  the website's booking form already worked (depositLinkFor / book-pay; test-deposit-ui 27, square-deposit-
+  mirror 34, booking-card-on-file 54 all pass). Added: the top alert now also covers deposits when she books
+  by form without Square ("Your website can't take payments yet"), and with Square a card "Take a deposit
+  when clients book?" / "Deposits are on" -> Booking link settings. `/api/site` book.deposit {on, amount,
+  fromSquare, card}. A Square booking page takes Square's own deposit, so no card there.
 - Tests: scratchpad/site-buy/test-site-buy.mjs (40, fake DB + Square), test-site-buy-ui.mjs (18, 390+1280,
   Chromium + WebKit). Existing site tests all pass.
 

@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-28c';
+const APP_BUILD='2026-12-28d';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -21498,13 +21498,32 @@ function _siteShopCard(secs){
 function _sitePayCfg(){const p=(_site&&_site.cfg&&_site.cfg.pay)||{};return {on:p.on!==false,ship:!!p.ship,fee:String(p.fee||'')};}
 function _sitePayNeedsSquare(){const p=_site&&_site.pay,c=_site&&_site.cfg;if(!p||p.square||!p.products)return false;const sh=((c&&c.sections)||[]).find(x=>x.id==='shop');return !!(sh&&sh.on);}
 function _sitePaySqBtns(){return `<div style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap;"><button class="btnp" style="flex:1;min-width:150px;border-radius:8px;justify-content:center;min-height:46px;" onclick="_sqConnect()"><i class="ti ti-square"></i> Connect my Square</button><button class="btng" style="flex:1;min-width:150px;border-radius:8px;justify-content:center;min-height:46px;" onclick="window.open(SQ_REFERRAL,'_blank','noopener')">New to Square? Set it up</button></div>`;}
+// Ashley 2026-12-28: "make sure this works for bookings/booking deposits also. this site should generate
+// them income every way possible". Deposits are taken by the booking form through her own Square
+// (lib/booking.js depositLinkFor / book-pay); a Square booking page takes Square's own deposit.
+function _siteBooksByForm(){return !!(_site&&_site.book&&_site.book.how==='form');}
 function _sitePayAlert(){
-  if(!_sitePayNeedsSquare())return '';
+  const p=_site&&_site.pay;
+  const shopNeeds=_sitePayNeedsSquare(),bookNeeds=!!(p&&!p.square&&_siteBooksByForm());
+  if(!shopNeeds&&!bookNeeds)return _siteDepCard();
+  const what=shopNeeds&&bookNeeds?'deposits when clients book, and payment for your products':bookNeeds?'deposits when clients book':'payment for your products';
   return `<div role="alert" style="background:var(--p-amber-bg,#fff7e6);border:1.5px solid var(--p-amber,#c98a00);border-radius:12px;padding:14px;margin-bottom:14px;">
     <div style="display:flex;gap:11px;align-items:flex-start;"><i class="ti ti-shopping-bag" aria-hidden="true" style="font-size:22px;color:var(--p-amber,#c98a00);"></i><div style="flex:1;min-width:0;">
-      <div style="font-size:16px;font-weight:600;color:var(--p-ink);">Clients can't pay for your products online yet</div>
-      <div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-top:3px;">Connect Square to add a Buy now button to your shop. Clients pay by card on Square's secure page, and the money goes to your Square account.</div></div></div>
+      <div style="font-size:16px;font-weight:600;color:var(--p-ink);">Your website can't take payments yet</div>
+      <div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-top:3px;">Connect Square so your website can take ${what}. Clients pay by card on Square's secure page, and the money goes to your Square account.</div></div></div>
     ${_sitePaySqBtns()}</div>`;
+}
+// Square connected and clients book with her form: is she asking for a deposit? Her setting, in Booking link.
+function _siteDepCard(){
+  const p=_site&&_site.pay,bk=_site&&_site.book;if(!p||!p.square||!_siteBooksByForm()||!bk)return '';
+  const d=bk.deposit||{};
+  const box='background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;padding:13px 14px;margin-bottom:14px;';
+  if(d.on)return `<div style="${box}display:flex;align-items:center;gap:11px;"><i class="ti ti-circle-check-filled" aria-hidden="true" style="font-size:22px;color:var(--p-green);"></i><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Deposits are on</div>
+    <div style="font-size:14px;color:var(--p-mut);line-height:1.4;margin-top:2px;">${d.fromSquare?'Clients pay the deposit your Square asks for when they book.':(d.amount?'Clients pay a $'+_fileEsc(String(d.amount))+' deposit when they book from your website.':'Clients pay a deposit when they book from your website.')}</div></div>
+    <button class="btng" style="padding:7px 12px;font-size:14px;" onclick="nav('booking-link')">Change</button></div>`;
+  return `<div style="${box}"><div style="display:flex;gap:11px;align-items:flex-start;"><i class="ti ti-calendar-check" aria-hidden="true" style="font-size:22px;color:var(--accent-strong);"></i><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Take a deposit when clients book?</div>
+    <div style="font-size:14px;color:var(--p-mut);line-height:1.45;margin-top:2px;">Clients pay it on Square's secure page as they book, so fewer appointments are missed. You choose the amount${d.card?'':', and you can also keep their card on file'}.</div></div></div>
+    <button class="btnp" style="width:100%;border-radius:8px;justify-content:center;min-height:46px;margin-top:11px;" onclick="nav('booking-link')">Set up deposits</button></div>`;
 }
 function _sitePayBlock(n){
   const p=(_site&&_site.pay)||null;if(!p||!n)return '';

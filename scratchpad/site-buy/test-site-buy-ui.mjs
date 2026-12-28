@@ -33,10 +33,10 @@ const b = await eng.launch(); const res = [];
 const ctx = await b.newContext({ viewport: { width: W, height: 860 }, serviceWorkers: 'block' });
 const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
 await p.addInitScript(() => { localStorage.setItem('sc_token', 'T'); localStorage.setItem('sc_onboarded', '1'); localStorage.setItem('sc_hide_sample', '1'); });
-const S = { pay: { square: false, products: 2, priced: 1, unpriced: 1, unpricedNames: ['Ask Me'] }, puts: [] };
+const S = { book: { how: 'form', bookingOn: true }, pay: { square: false, products: 2, priced: 1, unpriced: 1, unpricedNames: ['Ask Me'] }, puts: [] };
 await p.route('http://sc.test/**', async r => {
   const req = r.request(); const u = new URL(req.url());
-  if (u.pathname === '/api/site' && req.method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, pay: S.pay, cfg: defaultConfig(), photos: [], slug: 'glow', previewKey: '1.a', instagram: { connected: false, available: false }, google: { connected: false, available: false }, templates: [], sectionLabels: {}, menu: null, book: { how: 'form', bookingOn: true } }) });
+  if (u.pathname === '/api/site' && req.method() === 'GET') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, pay: S.pay, cfg: defaultConfig(), photos: [], slug: 'glow', previewKey: '1.a', instagram: { connected: false, available: false }, google: { connected: false, available: false }, templates: [], sectionLabels: {}, menu: null, book: S.book }) });
   if (u.pathname === '/api/site' && req.method() === 'PUT') { S.puts.push(JSON.parse(req.postData() || '{}')); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, cfg: (S.puts.at(-1) || {}).cfg }) }); }
   if (u.pathname.startsWith('/api/')) return r.fulfill({ status: 200, contentType: 'application/json', body: u.pathname.includes('cloud-status') ? '{"enabled":true}' : '{}' });
   const f = ROOT + u.pathname.slice(1);
@@ -48,14 +48,15 @@ await p.evaluate(() => { Cloud.token = Cloud.token || 'T'; affiliateLinks.length
 await p.waitForTimeout(1800);
 const txt = () => p.evaluate(() => S.innerText);
 let t = await txt();
-res.push(['editor, no Square: alert at the top says clients cannot pay yet', /Clients can't pay for your products online yet/.test(t)]);
+res.push(['editor, no Square: alert at the top says clients cannot pay yet', /Your website can't take payments yet/.test(t) && /deposits when clients book, and payment for your products/.test(t)]);
 res.push(['editor, no Square: Connect my Square + New to Square buttons', (t.match(/Connect my Square/g) || []).length >= 1 && /New to Square\? Set it up/.test(t)]);
 res.push(['editor, no Square: shop card explains fee honestly', /SlickChart adds no fee/.test(t)]);
 const sqFn = await p.evaluate(() => { let called = 0; const o = window._sqConnect; window._sqConnect = () => { called++; }; document.querySelector('[role=alert] .btnp').click(); window._sqConnect = o; return called; });
 res.push(['Connect my Square starts her own Square connect', sqFn === 1]);
 S.pay = { square: true, products: 2, priced: 1, unpriced: 1, unpricedNames: ['Ask Me'] };
 await p.evaluate(() => _siteLoad(true)); await p.waitForTimeout(1500); t = await txt();
-res.push(['editor, Square: alert gone', !/Clients can't pay for your products online yet/.test(t)]);
+res.push(['editor, Square: alert gone', !/Your website can't take payments yet/.test(t)]);
+res.push(['editor, Square, deposit off: offers deposits', /Take a deposit when clients book\?/.test(t) && /Set up deposits/.test(t)]);
 res.push(['editor, Square: Buy now on with count', /Buy now \(pay online\)/.test(t) && /1 product can be bought online/.test(t)]);
 res.push(['editor, Square: names the product with no price', /no price, so it can't be bought online yet: Ask Me/.test(t)]);
 await p.evaluate(() => _sitePayShip()); await p.waitForTimeout(800); t = await txt();
@@ -64,6 +65,14 @@ await p.fill('#site-pay-fee', '6.50'); await p.dispatchEvent('#site-pay-fee', 'c
 res.push(['shipping fee saved', S.puts.at(-1).cfg.pay.fee === '6.5']);
 await p.evaluate(() => _sitePaySet('on')); await p.waitForTimeout(800); t = await txt();
 res.push(['Buy now off: saved, says off', S.puts.at(-1).cfg.pay.on === false && /Off\. Clients use your store links/.test(t)]);
+S.book = { how: 'form', bookingOn: true, deposit: { on: true, amount: 40 } }; await p.evaluate(() => _siteLoad(true)); await p.waitForTimeout(1500); t = await txt();
+res.push(['deposit on: says the amount', /Deposits are on/.test(t) && /\$40 deposit when they book/.test(t)]);
+await p.evaluate(() => { document.querySelectorAll('button').forEach(x => { if (x.textContent.trim() === 'Change' && /nav\('booking-link'\)/.test(x.getAttribute('onclick') || '')) x.setAttribute('data-dep', '1'); }); });
+res.push(['deposit Change opens Booking link settings', await p.evaluate(() => !!document.querySelector('[data-dep]'))]);
+S.book = { how: 'square', bookingOn: false }; S.pay = { square: false, products: 0, priced: 0, unpriced: 0 }; await p.evaluate(() => _siteLoad(true)); await p.waitForTimeout(1500); t = await txt();
+res.push(['books on her Square page, no products: no payment alert (Square takes its own deposit)', !/Your website can't take payments yet/.test(t) && !/Take a deposit/.test(t)]);
+S.book = { how: 'form', bookingOn: true }; await p.evaluate(() => _siteLoad(true)); await p.waitForTimeout(1500); t = await txt();
+res.push(['form booking, no Square, no products: alert is about deposits only', /Your website can't take payments yet/.test(t) && /take deposits when clients book\./.test(t)]);
 res.push(['editor: no sideways scroll at ' + W, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)]);
 res.push(['editor: no page errors', errs.length === 0, errs.join(' | ')]);
 let f = 0; for (const [n, ok, x] of res) { if (!ok) f++; console.log((ok ? 'PASS ' : 'FAIL ') + n + (ok || !x ? '' : ' :: ' + x)); }

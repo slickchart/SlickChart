@@ -45,7 +45,9 @@ export default async function handler(req, res) {
       // How a visitor books from her website (the same answer the page uses), so the editor can say so
       // at the top when there is no way at all (Ashley 2026-12-18: her page had no Book button).
       let book = null;
-      try { const [bc, hrs, biz] = await Promise.all([getBookingConfig(provider), getHours(provider).catch(() => null), readBizInfo(provider, getKVValue).catch(() => ({}))]); book = { how: bookPath(slug || 'x', bc, hrs, cfg, biz).how, bookingOn: !!bc.on, squareUrl: !!bc.squareUrl }; } catch (e) { book = null; }
+      try { const [bc, hrs, biz] = await Promise.all([getBookingConfig(provider), getHours(provider).catch(() => null), readBizInfo(provider, getKVValue).catch(() => ({}))]); book = { how: bookPath(slug || 'x', bc, hrs, cfg, biz).how, bookingOn: !!bc.on, squareUrl: !!bc.squareUrl,
+        // Deposits when clients book from her website (2026-12-28): her own settings, read here for the editor's card.
+        deposit: { on: !!(bc.depositOn || (bc.square && bc.square.depositMode && bc.square.depositMode !== 'none')), amount: +bc.depositAmount || 0, fromSquare: !!(bc.square && bc.square.depositMode && bc.square.depositMode !== 'none'), card: !!bc.cardOnFile } }; } catch (e) { book = null; }
       // Can her products be bought on her website (her own Square, priced products)? For the editor's prompt.
       const pay = await payStatus(provider).catch(() => null);
       res.status(200).json({ ok: true, pay, cfg, photos, slug, previewKey: previewKey(provider, 6 * 3600), instagram: ig, google: gbp, templates: TEMPLATES, sectionLabels: SECTION_LABELS, menu: svcMenu, book });
