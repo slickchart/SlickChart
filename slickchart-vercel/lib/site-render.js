@@ -11,6 +11,8 @@ import { renderSite } from './site-page.js';
 export { buyWays } from './site-page.js';
 import { recentPosts } from './instagram.js';
 import { googleReviews } from './gbp.js';
+import { getConnection } from './square.js';
+async function squareReady(pid) { try { const c = await getConnection(pid); return !!(c && c.token); } catch (e) { return false; } }
 import { squareServices, getHours, providerTz, openDayKeys } from './booking.js';
 import { appOrigin } from './email.js';
 
@@ -89,18 +91,18 @@ export async function sitePageFor(req, prov, brand, bookCfg, slug, previewParam,
   const site = await getSiteConfig(prov.id);
   const preview = !!(!site.on && previewParam && previewOk(prov.id, previewParam));
   if (!site.on && !preview) return null;
-  const html = await sitePage(req, prov, brand, bookCfg, site, slug, preview, svc || '');
+  const html = await sitePage(req, prov, brand, bookCfg, site, slug, preview, svc || '', preview ? String(previewParam) : '');
   if (html == null) return { missing: true, preview };
   return { html, preview };
 }
 
-async function sitePage(req, prov, brand, bookCfg, site, slug, preview, svc) {
+async function sitePage(req, prov, brand, bookCfg, site, slug, preview, svc, pvKey) {
   const origin = process.env.VERCEL_ENV === 'production' ? 'https://slickchart.app' : appOrigin(req);
   let biz = {}, profs = [];
   try { biz = await readBizInfo(prov.id, getKVValue); } catch (e) { biz = {}; }
   try { const raw = await getKVValue(prov.id, 'sc_professions'); profs = raw ? (JSON.parse(raw) || []) : []; } catch (e) { profs = []; }
   const wantShop = !svc && (site.sections || []).some(s => s.id === 'shop' && s.on);
-  const [photos, menu, hours, tz, ig, shopRaw, gr] = await Promise.all([
+  const [photos, menu, hours, tz, ig, shopRaw, gr, sqOk] = await Promise.all([
     listPhotos(prov.id).catch(() => []),
     siteMenu(prov.id, bookCfg),
     getHours(prov.id).catch(() => null),
@@ -108,7 +110,9 @@ async function sitePage(req, prov, brand, bookCfg, site, slug, preview, svc) {
     !svc && (site.sections || []).some(s => s.id === 'instagram' && s.on) ? recentPosts(prov.id).catch(() => null) : Promise.resolve(null),
     wantShop ? getKVValue(prov.id, 'sc_shop_catalog').catch(() => null) : Promise.resolve(null),
     // Her live Google reviews (lib/gbp.js), on the home page only, when her Reviews section is on.
-    !svc && (site.sections || []).some(s => s.id === 'reviews' && s.on) ? googleReviews(prov.id).catch(() => null) : Promise.resolve(null)
+    !svc && (site.sections || []).some(s => s.id === 'reviews' && s.on) ? googleReviews(prov.id).catch(() => null) : Promise.resolve(null),
+    // Buy now needs HER own Square (lib/site-buy.js); no Square = no Buy now, never anyone else's.
+    wantShop && site.pay && site.pay.on !== false ? squareReady(prov.id).catch(() => false) : Promise.resolve(false)
   ]);
   // One service's page: it must be on HER menu right now, matched by its address part.
   let svcItem = null;
@@ -121,5 +125,7 @@ async function sitePage(req, prov, brand, bookCfg, site, slug, preview, svc) {
   if (wantShop) { try { const a = JSON.parse(await getKVValue(prov.id, 'sc_amazon_assoc') || 'null'); amzStore = a && /^https:\/\/(www\.)?(amazon\.com|amzn\.to)\//i.test(String(a.store || '')) ? String(a.store) : ''; } catch (e) { amzStore = ''; } }
   return renderSite({ slug, origin, brand, biz, cfg: site, photos, menu, hours, tz, profs,
     bookHref: bp.href, bookExt: bp.ext, bookHow: bp.how, ig, gr, preview,
-    shop: wantShop ? shopItems(shopRaw) : [], amzStore, svcItem, svcKey: svc || '' });
+    shop: wantShop ? shopItems(shopRaw) : [], amzStore, svcItem, svcKey: svc || '',
+    pay: sqOk ? { slug, pv: pvKey || '', ship: !!(site.pay && site.pay.ship) } : null,
+    buyNote: (() => { const q = (req && req.query) || {}; if (String(q.bought || '') === '1') return 'bought'; const w = String(q.buy || ''); return /^(busy|off|gone|noprice|nosquare|square|down)$/.test(w) ? w : ''; })() });
 }

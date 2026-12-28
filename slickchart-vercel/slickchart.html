@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-27d';
+const APP_BUILD='2026-12-28b';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -20820,6 +20820,7 @@ function renderSitePage(){
       </div>${onNoTimes?'':togBtn(false,'_siteBookOn()','Online booking')}</div>
       ${onNoTimes?`<div style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap;"><button class="btnp" style="flex:1;min-width:140px;border-radius:8px;justify-content:center;min-height:46px;" onclick="nav('booking-link')"><i class="ti ti-clock"></i> Set my hours</button><button class="btng" style="flex:1;min-width:140px;border-radius:8px;justify-content:center;min-height:46px;" onclick="_siteBookSquare()"><i class="ti ti-square"></i> Use my Square page</button></div>`:''}
     </div>`;})():''}
+    ${_sitePayAlert()}
     <div style="background:var(--surf2);border:1px solid ${c.on?'var(--accent)':'var(--p-line)'};border-radius:12px;margin-bottom:14px;">
       <div style="display:flex;align-items:center;gap:11px;padding:13px 14px;border-bottom:1px solid var(--p-line2);">
         <div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Show my website</div>
@@ -21486,8 +21487,45 @@ function _siteShopCard(secs){
     <div style="font-size:14px;color:var(--p-mut);line-height:1.4;margin-top:2px;">${items.length?items.length+' product'+(items.length===1?'':'s')+' with a way to buy'+(on?'':'. Off right now.'):'No products with a buy link yet.'}</div></div>${i>=0?togBtn(on,`_siteSecToggle(${i})`,'Show my shop'):''}</div>
     ${items.length?`<div style="display:flex;gap:6px;overflow:hidden;margin-bottom:10px;">${items.slice(0,6).map(p=>`<div style="flex:0 0 52px;height:52px;border-radius:8px;background:#fff;border:1px solid var(--p-line);display:flex;align-items:center;justify-content:center;overflow:hidden;">${p.image?`<img src="${_fileEsc(p.image)}" alt="" style="width:100%;height:100%;object-fit:contain;">`:`<span style="font-size:24px;">${_fileEsc(p.icon||'🛍️')}</span>`}</div>`).join('')}</div>`:''}
     <div style="font-size:13px;color:var(--p-mut);line-height:1.45;margin-bottom:10px;">Only products you have switched on, with your store, brand or Amazon link, or marked "in office". Your client discount codes stay in the client app.</div>
-    <button class="btng" style="padding:7px 12px;font-size:14px;" onclick="nav('shop')">${items.length?'Edit my products':'Add products'}</button>`;
+    <button class="btng" style="padding:7px 12px;font-size:14px;" onclick="nav('shop')">${items.length?'Edit my products':'Add products'}</button>
+    ${_sitePayBlock(items.length)}`;
 }
+// ── Buy now on her website (2026-12-28, lib/site-buy.js, api/site-buy.js) ─────────────────────────
+// Ashley: "make sure that clients can purchase from their site. if they need to set up a square account
+// for payments it needs to be very clear to prompt them to do that". A real checkout needs HER Square:
+// without it the page can only offer store links and "pick it up at your visit", and this says so plainly.
+// _site.pay comes from /api/site (her own Square connection and catalog only); the settings are cfg.pay.
+function _sitePayCfg(){const p=(_site&&_site.cfg&&_site.cfg.pay)||{};return {on:p.on!==false,ship:!!p.ship,fee:String(p.fee||'')};}
+function _sitePayNeedsSquare(){const p=_site&&_site.pay,c=_site&&_site.cfg;if(!p||p.square||!p.products)return false;const sh=((c&&c.sections)||[]).find(x=>x.id==='shop');return !!(sh&&sh.on);}
+function _sitePaySqBtns(){return `<div style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap;"><button class="btnp" style="flex:1;min-width:150px;border-radius:8px;justify-content:center;min-height:46px;" onclick="_sqConnect()"><i class="ti ti-square"></i> Connect my Square</button><button class="btng" style="flex:1;min-width:150px;border-radius:8px;justify-content:center;min-height:46px;" onclick="window.open(SQ_REFERRAL,'_blank','noopener')">New to Square? Set it up</button></div>`;}
+function _sitePayAlert(){
+  if(!_sitePayNeedsSquare())return '';
+  return `<div role="alert" style="background:var(--p-amber-bg,#fff7e6);border:1.5px solid var(--p-amber,#c98a00);border-radius:12px;padding:14px;margin-bottom:14px;">
+    <div style="display:flex;gap:11px;align-items:flex-start;"><i class="ti ti-shopping-bag" aria-hidden="true" style="font-size:22px;color:var(--p-amber,#c98a00);"></i><div style="flex:1;min-width:0;">
+      <div style="font-size:16px;font-weight:600;color:var(--p-ink);">Clients can't pay for your products online yet</div>
+      <div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-top:3px;">Connect Square to add a Buy now button to your shop. Clients pay by card on Square's secure page, and the money goes to your Square account.</div></div></div>
+    ${_sitePaySqBtns()}</div>`;
+}
+function _sitePayBlock(n){
+  const p=(_site&&_site.pay)||null;if(!p||!n)return '';
+  const line='border-top:1px solid var(--p-line2);margin-top:12px;padding-top:12px;';
+  if(!p.square)return `<div style="${line}"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Take payment online</div>
+    <div style="font-size:14px;color:var(--p-mut);line-height:1.5;margin-top:3px;">Right now clients can only use your store links or pick products up at a visit. Connect Square and each product with a price gets a <b>Buy now</b> button. Square is free to set up and charges its usual card fee on each sale. SlickChart adds no fee.</div>
+    ${_sitePaySqBtns()}</div>`;
+  const c=_sitePayCfg();
+  return `<div style="${line}">
+    <div style="display:flex;align-items:center;gap:11px;"><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">Buy now (pay online)</div>
+      <div style="font-size:14px;color:var(--p-mut);line-height:1.4;margin-top:2px;">${c.on?(p.priced+' product'+(p.priced===1?'':'s')+' can be bought online with your Square.'):'Off. Clients use your store links or pick up at a visit.'}</div></div>${togBtn(c.on,"_sitePaySet('on')",'Buy now')}</div>
+    ${c.on?`<div style="display:flex;align-items:center;gap:11px;margin-top:12px;"><div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:600;color:var(--p-ink);">Offer shipping</div>
+      <div style="font-size:14px;color:var(--p-mut);line-height:1.4;margin-top:2px;">${c.ship?'Clients can enter an address or pick it up at a visit.':'Off. Clients pick it up at their next visit.'}</div></div>${togBtn(c.ship,"_sitePayShip()",'Offer shipping')}</div>
+    ${c.ship?`<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px;color:var(--p-ink);">Shipping charge $<input id="site-pay-fee" inputmode="decimal" value="${_fileEsc(c.fee)}" placeholder="0" style="width:90px;padding:9px 10px;border:1px solid var(--p-line);border-radius:8px;font-size:16px;background:var(--surf);color:var(--p-ink);" onchange="_sitePayFee(this.value)"><span style="font-size:13px;color:var(--p-mut);">Leave empty for free shipping</span></label>`:''}
+    ${p.unpriced?`<div style="font-size:14px;color:var(--p-amber,#c98a00);line-height:1.45;margin-top:10px;">${p.unpriced} product${p.unpriced===1?' has':'s have'} no price, so ${p.unpriced===1?'it':'they'} can't be bought online yet${(p.unpricedNames||[]).length?': '+(p.unpricedNames||[]).map(_fileEsc).join(', ')+(p.unpriced>p.unpricedNames.length?' and more':''):''}. Add a price in your products.</div>`:''}
+    <div style="font-size:13px;color:var(--p-mut);line-height:1.45;margin-top:10px;">Each sale shows in your Square orders with the product's name.</div>`:''}
+  </div>`;
+}
+function _sitePayShip(){if(!_site||!_site.cfg)return;const c=_sitePayCfg();c.ship=!c.ship;_site.cfg.pay=c;_siteSave(true);renderSitePage();}
+function _sitePaySet(k){if(!_site||!_site.cfg)return;const c=_sitePayCfg();c[k]=!c[k];_site.cfg.pay=c;_siteSave(true);renderSitePage();}
+function _sitePayFee(v){if(!_site||!_site.cfg)return;const c=_sitePayCfg();const n=parseFloat(String(v||'').replace(/[^0-9.]/g,''));c.fee=isFinite(n)&&n>0?String(Math.round(Math.min(n,500)*100)/100):'';_site.cfg.pay=c;_siteSave(true);}
 // ── Live Google reviews (2026-12-19, lib/gbp.js, api/gbp.js) ─────────────────────────────────────
 // She signs in to Google once; her website then shows Google's own rating, count and newest reviews,
 // refreshed by the server. Nothing here is a synced sc_* key: the connection lives on the server.
