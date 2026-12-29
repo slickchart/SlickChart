@@ -23,6 +23,7 @@ import { APP_BUILD } from '../../lib/app-build.js';
 import { ensureCronRunsTable } from '../../lib/cron-runs.js';
 import { syncTrialsFromStripe, trialReport } from '../../lib/trial-outcomes.js';
 import { cancellationReport } from '../../lib/cancellations.js';
+import { billingReconcileReport } from '../../lib/billing-reconcile.js';
 import { residueLikePatterns, isResidueLogKey } from '../../lib/outbound-guard.js';
 
 async function founderSession(req, q) {
@@ -759,6 +760,22 @@ export async function runSweep(q) {
     return { level: 'ok', items: c.last24h, note: c.summary + (c.error ? ' (Stripe read failed: ' + c.error + ')' : '') };
   });
 
+  // 17a. Our membership records match Stripe (2026-12-29, Ashley: "can you look into why the numbers dont
+  // match please"). Live in Stripe but not active here = a paying provider could be shut out; two live
+  // memberships with one charged = paying twice; active here with nothing live in Stripe = free access
+  // or a stale row in the sign-up count. Read-only, masked.
+  let billing = null;
+  await check('billing-match', 'Our membership records match Stripe', async () => {
+    const b = await billingReconcileReport(q, maskEmail);
+    if (b.error) return { level: 'warn', items: ['could not read Stripe: ' + b.error] };
+    billing = { stripeLive: b.stripeLive, stripeEmails: b.stripeEmails, oursActive: b.oursActive,
+      shutOut: b.shutOut, payingTwice: b.twice, activeWithoutStripe: b.noStripe };
+    const items = [...b.shutOut.map(x => 'could be shut out: ' + x), ...b.twice.map(x => 'paying twice: ' + x),
+      ...b.noStripe.map(x => 'not in Stripe: ' + x)];
+    return { level: (b.shutOut.length || b.twice.length) ? 'alert' : (b.noStripe.length ? 'warn' : 'ok'), items,
+      note: b.stripeLive + ' live memberships in Stripe for ' + b.stripeEmails + ' emails; ' + b.oursActive + ' active in our records' };
+  });
+
   // 17b. Every bulk email to providers in the last 24 hours, and whether Ashley approved it (2026-12-21,
   // her rule: never email providers without her yes to that exact email). Unapproved = alert, so the
   // hourly watch tells her within the hour instead of her finding out from a provider.
@@ -818,7 +835,7 @@ export async function runSweep(q) {
   checks.sort((a, b) => rank[a.level] - rank[b.level]);
   const problems = [];
   checks.filter(c => c.level !== 'ok').forEach(c => c.items.forEach(i => problems.push((c.level === 'alert' ? 'ALERT ' : '') + c.title + ': ' + i)));
-  return { at: new Date().toISOString(), build: APP_BUILD, checks, problems, trials, cancellations };
+  return { at: new Date().toISOString(), build: APP_BUILD, checks, problems, trials, cancellations, billing };
 }
 
 // Bulk emails to providers in the last day, each matched to Ashley's own Send it (2026-12-21: two
