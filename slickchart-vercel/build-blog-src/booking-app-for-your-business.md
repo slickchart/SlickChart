@@ -4,7 +4,6 @@ h1: A booking app for your business: what bookings and payments need on day one
 description: What your own booking app needs on day one: real open times, a deposit or saved card, reminders and a cancellation rule, with three examples.
 date: 2026-12-29
 keywords: booking app for my business, build a booking app, deposits in my own app, take payments in my app, appointment app for small business, build an app for my business
-draft: true
 ---
 
 A booking app for your business needs four things on day one: times that are really open, a way to hold the slot with money (a deposit or a saved card), a reminder before the visit, and a cancellation rule the customer agreed to before they booked. Everything else can come later. Get those four right and a dog groomer, a tutor or a contractor can let customers book without a single back-and-forth text.
@@ -21,7 +20,7 @@ A **tutor** has a weekly rhythm. Most students want the same slot every week, so
 
 A **contractor** books an estimate visit, not the job. The app needs the address first, because a visit across town needs travel time around it.
 
-None of this is code you have to write. It is rules you have to describe. Before any building, write down how long each service takes, what changes that length, and what has to sit between two bookings. That page becomes the brief Claude builds from. Our post on [the interview that decides your app's features](/build/blog/app-features-for-your-business) walks through those questions.
+None of this is code you have to write. It is rules you have to describe. Before any building, write down how long each service takes, what changes that length, and what has to sit between two bookings. That page becomes the brief Claude builds from. When I built my own app, real open and bookable hours were the first thing I set up, and once the rules were written down, none of them were hard to explain. Our post on [the interview that decides your app's features](/build/blog/app-features-for-your-business) walks through those questions.
 
 ## 2. A deposit or a saved card, with terms they agree to
 
