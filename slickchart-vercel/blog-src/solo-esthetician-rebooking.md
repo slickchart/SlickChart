@@ -64,6 +64,8 @@ A client who came every six weeks and hasn't been in for eleven hasn't decided t
 
 Once a month, look for anyone past about twice their usual interval and send a genuine, specific note. Not a blast. "It's been a while since your last peel. Your barrier's had plenty of time to recover, want to pick the series back up?"
 
+Rebooking is easier when clients can book themselves between visits. Here is [what to look for in an esthetician booking app](/blog/esthetician-booking-app).
+
 ## Make the numbers visible
 
 You don't need analytics. You need three numbers you can name off the top of your head:

@@ -59,6 +59,8 @@ Aftercare is where a peel succeeds or fails, so it belongs in writing. I lay it 
 
 Close with a "call me right away if" list (blisters, oozing, worsening pain, a cold sore, dark patches, any sign of allergic reaction), and that trouble breathing or swelling of the face or throat means calling 911.
 
+Offer other resurfacing services too? See the [microneedling consent form](/blog/microneedling-consent-form) and the [dermaplaning consent form](/blog/dermaplaning-consent-form) guides.
+
 ## Questions to decide for your own practice
 
 - Which acids and strengths will this form cover, and when does a client need a fresh form?

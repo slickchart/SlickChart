@@ -35,10 +35,10 @@ the app stores, launch.
 - [x] **Why a prompt library beats a blank chat box.** (2026-12-21, `ai-prompts-to-build-an-app.md`, published 2026-12-21 with her answers) Keyword: "AI prompts to build an app". The
       order and wording are the product; no prompt-pack framing (Etsy rule does not apply here, but
       keep it about the roadmap, not a list of prompts).
-- [ ] **Getting your business app onto the App Store and Google Play.** Keyword: "put my app on the
+- [ ] **Getting your business app onto the App Store and Google Play.** (2026-12-29 thin check: mostly repeats app-store-rejection, do-you-need-the-app-stores, google-play-testing-rule and privacy-policy-before-app-store; skip unless a new angle appears) Keyword: "put my app on the
       app store". What to plan early, checked against Apple's and Google's current pages.
 - [x] **Branding your app: name, icon and the home screen.** (2026-12-25, `brand-your-business-app.md`, draft; USPTO, MDN and Apple pages checked that day) Keyword: "brand my business app".
-- [ ] **Bookings and payments in your own business app: what day one needs.** Keyword: "booking app
+- [x] **Bookings and payments in your own business app: what day one needs.** (2026-12-29, `booking-app-for-your-business.md`, draft; Stripe docs checked that day) Keyword: "booking app
       for my business". (SEO sweep 2026-12-24 gap: the booking posts so far are beauty only.) Examples
       from a dog groomer, a tutor and a contractor; deposits, reminders, cancellations; checked against
       the payment provider's own docs. Link `/build-an-app` and `/free`.

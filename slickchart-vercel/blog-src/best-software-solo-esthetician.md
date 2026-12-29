@@ -58,6 +58,8 @@ SlickChart has its own booking link, and card payments, deposits and invoices ru
 
 The limits, plainly: it's built for one-person businesses, not a salon with a front desk and a team schedule. And if you're on Vagaro and happy, you already have SOAP notes. Stay where you are.
 
+If booking is the part you are shopping for, read [what an esthetician booking app should do](/blog/esthetician-booking-app) first.
+
 ## How to actually decide
 
 One question, and it isn't about features.

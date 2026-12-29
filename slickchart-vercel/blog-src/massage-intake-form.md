@@ -57,6 +57,8 @@ For clients with pain or a goal, a second form picks up where intake ends. The b
 
 Goals are checkboxes: relaxation, less pain, mobility, stress relief, recovery, better sleep or prenatal comfort. You write the plan for sessions 1, 2 and 3, then check home care such as stretching, heat, ice or posture breaks. Your client signs that they reviewed the plan and understand results vary.
 
+Weighing paper against a form clients fill in on their phone? See [paper vs digital intake forms](/blog/paper-vs-digital-intake-forms).
+
 ## Questions to decide for your own practice
 
 - Will every new client fill in the full intake, or only the body chart for pain-focused bookings?

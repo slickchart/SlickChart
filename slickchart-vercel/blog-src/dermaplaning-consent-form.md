@@ -56,6 +56,8 @@ Freshly dermaplaned skin is extra open to products and sun for about a week. The
 
 Finish with the "call me if" list: a nick that turns red, warm, swollen or oozing, stinging past day 2, bumps that look infected, a cold sore, new dark patches, or any sign of allergic reaction. Trouble breathing or swelling of the face or throat is a 911 call.
 
+Pairing dermaplaning with deeper work? The [microneedling consent form](/blog/microneedling-consent-form) guide covers its own timelines and aftercare.
+
 ## Questions to decide for your own practice
 
 - Will you dermaplane alone, or also before a peel or facial, and does the consent cover both?

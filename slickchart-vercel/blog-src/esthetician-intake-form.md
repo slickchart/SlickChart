@@ -77,6 +77,8 @@ End with short statements the client confirms, each one on its own line so it is
 
 Add a parent or guardian name for clients under 18 and a signature to finish. Specialized treatments like peels, microneedling or waxing need their own consent form on top of this. The [chemical peel consent form](/blog/chemical-peel-consent-form) is a good example of what that adds.
 
+Still deciding between clipboard and phone? Here is [paper vs digital intake forms](/blog/paper-vs-digital-intake-forms), side by side.
+
 ## Questions to decide for your own practice
 
 Before you copy any form, check it against your own work:
