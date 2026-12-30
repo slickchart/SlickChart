@@ -46,13 +46,21 @@ function personKeys(sub) {
   const fp = pm.card && pm.card.fingerprint; if (fp) keys.push('card:' + fp);
   return keys;
 }
+// Pairs Ashley has looked at and chose to leave as they are (2026-12-30, "leave those alone"). Keyed by
+// Stripe subscription id, never an email; a group is raised again as soon as a membership NOT listed here
+// joins it.
+const REVIEWED_SAME_PERSON = new Set([
+  'sub_1UE9b5CHH3zgAIZeqJZQYxs3', 'sub_1UE9TXCHH3zgAIZeSapGCv5l',
+  'sub_1UkCxjCHH3zgAIZeDWrx6KyL', 'sub_1UYAwiCHH3zgAIZeacF6dLSa',
+]);
+
 function day(t) { return t ? new Date(t * 1000).toISOString().slice(0, 10) : ''; }
 
 function subEmail(sub) { return String((sub.customer && sub.customer.email) || '').trim().toLowerCase(); }
 function subCustomer(sub) { return typeof sub.customer === 'string' ? sub.customer : (sub.customer && sub.customer.id) || ''; }
 
 /** Pure: compare Stripe subscriptions with our rows. rows = [{email, status, stripe_customer_id, stripe_subscription_id}]. */
-export function reconcileBilling(subs, rows, mask = (e) => e, own = new Set()) {
+export function reconcileBilling(subs, rows, mask = (e) => e, own = new Set(), reviewed = REVIEWED_SAME_PERSON) {
   const live = (subs || []).filter(s => LIVE.has(s.status));
   const byEmail = new Map();
   const liveCustomers = new Set();
@@ -107,6 +115,7 @@ export function reconcileBilling(subs, rows, mask = (e) => e, own = new Set()) {
     if (emails.length < 2) continue;
     const billing = list.filter(willBill);
     if (billing.length < 2) continue;
+    if (billing.every(s => reviewed.has(s.id))) continue;
     const ending = list.filter(s => s.cancel_at || s.cancel_at_period_end);
     const basis = new Set(); for (const [k, v] of why) if (find(k) === r) for (const x of v) basis.add(x);
     samePerson.push(emails.map(mask).join(' + ') + ': same ' + ([...basis].join('/') || 'person') + ', ' + list.length + ' live memberships, '
