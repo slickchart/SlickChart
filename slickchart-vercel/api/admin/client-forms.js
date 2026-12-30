@@ -54,6 +54,32 @@ export default async function handler(req, res) {
   const K = {}; kv.forEach(r => { K[r.k] = r.v; });
   const match = (id, r) => r && String(r.name || '').toLowerCase().includes(name);
   out.accountList = recs(K.sc_clients).filter(([id, r]) => match(id, r)).map(([id, r]) => ({ id, name: r.name, forms: formsOf(r), signedForms: Array.isArray(r.signedForms) ? r.signedForms : [], pending: (Array.isArray(r.pendingForms) ? r.pendingForms : []).map(x => x && x.formId), hasLink: !!r._token, squareId: r.squareId ? tail(r.squareId) : null, appInvited: !!r.appInvited, fvpForms: r.fvpForms || null, uAt: iso(r._uAt) }));
+  // Does the link her app hands out for this client OPEN? (Sandra, 2026-12-29: "her links haven't
+  // been working".) The app builds every form / summary link from the record's own _token, so compare
+  // it with the server rows: which row holds it, and is that row live. Never the token itself.
+  try {
+    const listed = recs(K.sc_clients).filter(([id, r]) => match(id, r) && r && r._token);
+    for (const [id, r] of listed) {
+      const hit = await q`SELECT id, deleted_at FROM clients WHERE token = ${String(r._token)} AND provider_id = ${p} LIMIT 1`;
+      const own = await q`SELECT deleted_at, (token = ${String(r._token)}) AS same FROM clients WHERE id = ${String(id)} AND provider_id = ${p} LIMIT 1`;
+      const a = out.accountList.find(x => String(x.id) === String(id));
+      if (a) a.link = {
+        opens: !!(hit[0] && !hit[0].deleted_at),
+        heldBy: hit[0] ? (String(hit[0].id) === String(id) ? 'this client' : hit[0].id) : 'no row',
+        heldByRemoved: hit[0] && hit[0].deleted_at ? iso(hit[0].deleted_at) : null,
+        ownRowMatches: own[0] ? !!own[0].same : null,
+        ownRowRemoved: own[0] && own[0].deleted_at ? iso(own[0].deleted_at) : null,
+      };
+    }
+    // The whole account: how many of her clients' saved links open, and how many do not (counts and
+    // ids only), so one client's report tells us whether others have the same dead link.
+    const all = recs(K.sc_clients).filter(([id, r]) => r && r._token && !r._deleted);
+    const toks = all.map(([, r]) => String(r._token));
+    const live = toks.length ? await q`SELECT token FROM clients WHERE provider_id = ${p} AND deleted_at IS NULL AND token = ANY(${toks}::text[])` : [];
+    const ok = new Set(live.map(x => x.token));
+    const bad = all.filter(([, r]) => !ok.has(String(r._token)));
+    out.accountLinks = { withLink: all.length, open: all.length - bad.length, dead: bad.length, deadIds: bad.slice(0, 50).map(([id]) => id) };
+  } catch (e) { out.linkCheckError = String(e && e.message || e).slice(0, 200); }
   const listIds = out.accountList.map(x => String(x.id)).concat(ids);
   const mi = parse(K.sc_merged_into) || {};
   out.mergedInto = Object.entries(mi).filter(([a, b]) => listIds.includes(String(a)) || listIds.includes(String(b)));
