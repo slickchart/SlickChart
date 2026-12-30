@@ -41,10 +41,14 @@ saved anywhere", not "does this always call that".
 | `_aiSuggestRecs` | `/api/ai` | via `_aiComplete` |
 | `_aiSuggestReplies` | `/api/ai` | via `_aiComplete` |
 | `_aiVisionAnalyze` | `/api/ai` | via `_aiComplete` |
+| `_aiVisitFacts` | `/api/site` | via `draw` |
 | `_alSend` | `/api/app-launch` | direct |
 | `_apptCancelSquare` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_apptCancelSquare` | `/api/square/cancel-booking` | via `_doCancelSquare` |
 | `_apptClientIdOf` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_apptIsClients` | `/api/consult-slug` | via `_setConsultSlug` |
+| `_apptIsClients` | `/api/instagram` | via `_siteIgDisconnect` |
+| `_apptIsClients` | `/api/site` | via `draw` |
 | `_apptRescheduleSquare` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_apptRescheduleSquare` | `/api/square/reschedule-booking` | direct |
 | `_apptRowHTML` | `/api/square/appointments` | via `_loadSquareAppts` |
@@ -75,6 +79,7 @@ saved anywhere", not "does this always call that".
 | `_attSettingsSave` | `/api/square/save-card` | via `_addCardOnFile` |
 | `_attnGateCheck` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_attnTilesHTML` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_attnTilesHTML` | `/api/site` | via `draw` |
 | `_autoHomecareFromPurchases` | `/api/square/orders` | direct |
 | `_autoMergeSquareDuplicates` | `/api/clients` | via `_serverMergeClients` |
 | `_autoRecipHTML` | `/api/square/charge-card` | via `_loadClientCards` |
@@ -235,14 +240,15 @@ saved anywhere", not "does this always call that".
 | `_checkinDone` | `/api/square/save-card` | via `_addCardOnFile` |
 | `_ciSendClientRows` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_clearAllAttn` | `/api/square/appointments` | via `_loadSquareAppts` |
-| `_clientIdByName` | `/api/square/charge-card` | via `_loadClientCards` |
-| `_clientIdByName` | `/api/square/loyalty` | via `_loadClientLoyalty` |
-| `_clientIdByName` | `/api/square/orders` | via `_autoHomecareFromPurchases` |
-| `_clientIdByName` | `/api/square/pay-config` | via `_addCardOnFile` |
-| `_clientIdByName` | `/api/square/save-card` | via `_addCardOnFile` |
+| `_clientIdByNameScan` | `/api/square/charge-card` | via `_loadClientCards` |
+| `_clientIdByNameScan` | `/api/square/loyalty` | via `_loadClientLoyalty` |
+| `_clientIdByNameScan` | `/api/square/orders` | via `_autoHomecareFromPurchases` |
+| `_clientIdByNameScan` | `/api/square/pay-config` | via `_addCardOnFile` |
+| `_clientIdByNameScan` | `/api/square/save-card` | via `_addCardOnFile` |
 | `_clientSendCode` | `/api/account-setup` | via `doSetupAccount` |
 | `_clientSendCode` | `/api/app-launch` | via `_alSend` |
 | `_clientSendCode` | `/api/client-code` | direct |
+| `_clientServiceFor` | `/api/site` | via `draw` |
 | `_clientVerifyCode` | `/api/account-setup` | via `doSetupAccount` |
 | `_clientVerifyCode` | `/api/app-launch` | via `_alSend` |
 | `_clientVerifyCode` | `/api/client-code` | direct |
@@ -262,6 +268,7 @@ saved anywhere", not "does this always call that".
 | `_coMarkPaid` | `/api/square/connect` | via `_sqConnect` |
 | `_coMenuOpen` | `/api/square/booking-options` | via `_coEnsureMenu` |
 | `_coMenuOpen` | `/api/square/catalog` | via `_coEnsureMenu` |
+| `_coPrefill` | `/api/site` | via `draw` |
 | `_coPrefill` | `/api/square/booking-options` | via `_coEnsureMenu` |
 | `_coPrefill` | `/api/square/catalog` | via `_coEnsureMenu` |
 | `_coQr` | `/api/square/connect` | via `_sqConnect` |
@@ -364,6 +371,7 @@ saved anywhere", not "does this always call that".
 | `_findBoxHTML` | `/api/feedback` | via `_sendBetaFeedback` |
 | `_findRender` | `/api/feedback` | via `_sendBetaFeedback` |
 | `_firstVisitNudgeHTML` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_firstVisitNudgeHTML` | `/api/site` | via `draw` |
 | `_flagAckHome` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_flushAllPendingProviderMsgs` | `/api/provider-message` | via `_sendProviderMessageToClient` |
 | `_flushBeforeSignOut` | `/api/store` | direct |
@@ -384,6 +392,7 @@ saved anywhere", not "does this always call that".
 | `_founderTestPush` | `/api/admin/test-push` | direct |
 | `_founderTestPush` | `/api/announcements` | via `_checkNews` |
 | `_founderTestPush` | `/api/native-push` | via `_flushNativePushTok` |
+| `_fvpCandidates` | `/api/site` | via `draw` |
 | `_fvpChooseSend` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_fvpChooser` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_fvpClientRows` | `/api/clients` | via `_syncSpecificClientsToServer` |
@@ -478,6 +487,7 @@ saved anywhere", not "does this always call that".
 | `_inviteToTemplate` | `/api/square/orders` | via `_autoHomecareFromPurchases` |
 | `_inviteToTemplate` | `/api/square/pay-config` | via `_addCardOnFile` |
 | `_inviteToTemplate` | `/api/square/save-card` | via `_addCardOnFile` |
+| `_isReturningClient` | `/api/site` | via `draw` |
 | `_leaveTyped` | `/api/provider-message` | via `_sendProviderMessageToClient` |
 | `_libSafeToPersist` | `/api/square/charge-card` | via `_loadClientCards` |
 | `_libSafeToPersist` | `/api/square/loyalty` | via `_loadClientLoyalty` |
@@ -512,6 +522,7 @@ saved anywhere", not "does this always call that".
 | `_loadSquareHistory` | `/api/square/appointments` | direct |
 | `_loadTotpState` | `/api/totp-setup` | via `_beginTotpEnroll` |
 | `_loadTotpState` | `/api/totp-verify` | via `_confirmDisableTotp` |
+| `_localBrief` | `/api/site` | via `draw` |
 | `_logInPersonForm` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_logInPersonForm` | `/api/provider-form` | via `_flushInPersonForms` |
 | `_lsSetItem` | `/api/store` | via `_verifyFormSave` |
@@ -562,6 +573,7 @@ saved anywhere", not "does this always call that".
 | `_ncNextContinue` | `/api/logout` | via `_doLogout` |
 | `_ncNextContinue` | `/api/native-push` | via `_doLogout` |
 | `_ncNextContinue` | `/api/provider-push` | via `_doLogout` |
+| `_nextApptForClient` | `/api/site` | via `draw` |
 | `_noteEditCancel` | `/api/ai` | via `_aiComplete` |
 | `_noteEditCancel` | `/api/provider-message` | via `_sendProviderMessageToClient` |
 | `_noteEditCancel` | `/api/site` | via `draw` |
@@ -811,6 +823,8 @@ saved anywhere", not "does this always call that".
 | `_sendVisitForms` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_serverDeleteClients` | `/api/clients` | direct |
 | `_serverMergeClients` | `/api/clients` | direct |
+| `_serviceBookedOn` | `/api/site` | via `draw` |
+| `_sessionDefaultName` | `/api/site` | via `draw` |
 | `_setClientFilter` | `/api/square/appointments` | via `_syncSquareClientsNow` |
 | `_setClientFilter` | `/api/square/connect` | via `_sqConnect` |
 | `_setClientFilter` | `/api/square/connection` | via `_sqConnState` |
@@ -1090,6 +1104,7 @@ saved anywhere", not "does this always call that".
 | `_ssSend` | `/api/provider-message` | via `_sendProviderMessageToClient` |
 | `_stSave` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_stampClientNextVisit` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_stampNextVisitSoon` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_startAftercareDrip` | `/api/aftercare-drip` | via `_postAftercareDrip` |
 | `_startAftercareDrip` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_startVoiceNoteRecorded` | `/api/transcribe` | via `_transcribeAndPreview` |
@@ -1131,6 +1146,7 @@ saved anywhere", not "does this always call that".
 | `_tidySaveToAccount` | `/api/clients` | direct |
 | `_tidySaveToAccount` | `/api/store` | via `_pushFlushNow` |
 | `_todayCheckinSendHTML` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_todayVisitFor` | `/api/site` | via `draw` |
 | `_toggleAuto` | `/api/clients` | via `_wholeSlimEvents` |
 | `_toggleAuto` | `/api/provider-form` | via `_flushInPersonForms` |
 | `_toggleSquareImport` | `/api/square/appointments` | via `_sqLoadAppointments` |
