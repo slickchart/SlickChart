@@ -182,7 +182,7 @@ button[aria-label="Clear this card"]::after{content:"";position:absolute;inset:-
 .card[onclick],.card[role="button"]{border-color:var(--p-line-ctl);}
 .card{background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 10px;padding:14px;cursor:pointer;}
 /* A long client list only lays out and paints the rows on screen (Chrome 85+, Safari 18+; older browsers ignore it). 2026-12-30 */
-.client-card{content-visibility:auto;contain-intrinsic-size:auto 76px;}
+.client-card{content-visibility:auto;contain-intrinsic-size:auto 76px;}.picker-list>*:not(.picker-nores),#newmsg-list>div{content-visibility:auto;contain-intrinsic-size:auto 58px;}
 .card:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 .sh{padding:14px 16px 7px;}
 .sh h2{font-size:16px;font-weight:500;color:var(--p-mut);text-transform:capitalize;letter-spacing:.05em;}
@@ -4610,7 +4610,20 @@ function _unDeletedClientIds(){
   }catch(e){}
   return out;
 }
+let _goneMemo=null;
+// Same answer, but only rebuilt when one of the values it reads changed (every per-client map merge
+// called it, re-parsing the delete and merge records each time: ~150 ms of a busy account's open).
 function _goneClientIds(){
+  try{
+    const inc=(typeof Cloud!=='undefined'&&Cloud&&Cloud._incoming)||null;
+    const g=function(k){return (typeof _lsGet==='function')?_lsGet(k):localStorage.getItem(k);};
+    const del=(typeof _deletedClientIds==='object'&&_deletedClientIds)||null;
+    const sig=[inc?inc.sc_deleted_clients:null,inc?inc.sc_merged_ids:null,g('sc_deleted_clients'),g('sc_merged_ids'),g('sc_undeleted_clients'),del?JSON.stringify(del):''];
+    if(_goneMemo&&_goneMemo.sig.every(function(v,i){return v===sig[i];}))return Object.assign({},_goneMemo.out);
+    const out=_goneClientIdsBuild();_goneMemo={sig:sig,out:out};return Object.assign({},out);
+  }catch(e){return _goneClientIdsBuild();}
+}
+function _goneClientIdsBuild(){
   const out={};
   try{if(typeof _deletedClientIds==='object'&&_deletedClientIds)Object.keys(_deletedClientIds).forEach(function(x){out[x]=1;});}catch(e){}
   ['sc_deleted_clients','sc_merged_ids'].forEach(function(tk){
@@ -5202,7 +5215,9 @@ const Cloud={
   // argument, it just makes sure the evidence survives it. See rescueDeviceCopy.
   try{this._rescueRicherLocal(data);}catch(e){}
 
-  keys.forEach(k=>{try{
+  // The first pull of a launch times each key's merge for the launch log ("merge sc_clients 310, ...").
+  const _mkOn=!!(window.__scT&&!window.__scT.mk),_mkT={};
+  keys.forEach(k=>{const _mk0=_mkOn?performance.now():0;try{
     // Never overwrite a key that still has a pending local write queued, that local value
     // is newer than whatever the server returned (e.g. a note saved moments before a reload,
     // whose debounced push hadn't flushed yet). Overwriting it here is silent data loss.
@@ -5386,7 +5401,7 @@ const Cloud={
     // exactly what must not happen on top of an edit that has not been pushed yet.
     if(_pendingLocal)return;
     setFromServer(k,data[k]);
-  }catch(e){}});this._incoming=null;this._lastPullAt=Date.now();if(_staleDeviceLocalKeys.length)this._dropStaleDeviceLocal(_staleDeviceLocalKeys);this._pulledOnce=true;this._pullFailed=false;return keys.length;},
+  }catch(e){}finally{if(_mkOn){const d=performance.now()-_mk0;if(d>=10)_mkT[k]=d;}}});if(_mkOn){try{window.__scT.mk=Object.keys(_mkT).sort(function(a,b){return _mkT[b]-_mkT[a];}).slice(0,4).map(function(x){return String(x).replace(/^sc_/,'')+' '+Math.round(_mkT[x]);}).join(', ')||'-';}catch(e){}}this._incoming=null;this._lastPullAt=Date.now();if(_staleDeviceLocalKeys.length)this._dropStaleDeviceLocal(_staleDeviceLocalKeys);this._pulledOnce=true;this._pullFailed=false;return keys.length;},
   // Keys worth rescuing: the libraries she BUILDS. Mirrors TRACKED in lib/kv-history.js — if you
   // add one there, add it here, or a device can hold the only copy of it and never offer it up.
   _RESCUE_KEYS:['sc_clients','sc_session_summaries','sc_client_recs','sc_client_homecare',
@@ -8904,7 +8919,8 @@ function persistCapturedPhotos(){
     try{if(typeof saveProviderNoteDrafts==='function')saveProviderNoteDrafts();}catch(e){}
     try{if(typeof _savePersistenceSweep==='function')_savePersistenceSweep();}catch(e){}
     // The private note on an open client file saves 800ms after typing stops; save it now.
-    try{document.querySelectorAll('textarea[id^="gpnote-"]').forEach(function(t){_gpNoteSave(t.id.slice(7));});}catch(e){}
+    try{document.querySelectorAll('textarea[id^="gpnote-"]').forEach(function(t){_gpNoteSave(t.id.slice(7),true);});}catch(e){}
+    try{_gpSaveFlush();}catch(e){}
   }
   try{window.addEventListener('pagehide',_flushSession);}catch(e){}
   try{window.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')_flushSession();});}catch(e){}
@@ -10130,10 +10146,20 @@ function _ciClearedRaw(){try{return JSON.parse(localStorage.getItem('sc_ci_clear
 // read the list alone, exactly as before.
 function _ciClearAt(){try{const o=JSON.parse(localStorage.getItem('sc_ci_clear_at')||'{}');return (o&&typeof o==='object'&&!Array.isArray(o))?o:{};}catch(e){return {};}}
 function _ciSetClearAt(id,v){try{const o=_ciClearAt();o[id]=v;const s=JSON.stringify(o);localStorage.setItem('sc_ci_clear_at',s);if(typeof _pushKeyNow==='function')_pushKeyNow('sc_ci_clear_at',s);}catch(e){}}
-function _clearedCheckinsLog(){try{const at=_ciClearAt();const out=_ciClearedRaw().filter(function(id){return !(typeof at[id]==='number'&&at[id]<0);});Object.keys(at).forEach(function(id){if(at[id]>0&&out.indexOf(id)<0)out.push(id);});return out;}catch(e){return _ciClearedRaw();}}
+// Same answer as before, built once per change of the two keys it reads (it was rebuilt, with an
+// indexOf inside a loop, for EVERY check-in event on every 15 s poll: ~0.9 s of each open on a busy account).
+let _ciClrMemo={a:null,b:null,list:null,set:null};
+function _clearedCheckinsMemo(){const a=localStorage.getItem('sc_ci_cleared')||'[]',b=localStorage.getItem('sc_ci_clear_at')||'{}';
+  if(_ciClrMemo.set&&_ciClrMemo.a===a&&_ciClrMemo.b===b)return _ciClrMemo;
+  let at={};try{const o=JSON.parse(b);if(o&&typeof o==='object'&&!Array.isArray(o))at=o;}catch(e){}
+  let raw=[];try{const r=JSON.parse(a);if(Array.isArray(r))raw=r;}catch(e){}
+  const out=raw.filter(function(id){return !(typeof at[id]==='number'&&at[id]<0);});const seen=new Set(out);
+  Object.keys(at).forEach(function(id){if(at[id]>0&&!seen.has(id)){out.push(id);seen.add(id);}});
+  _ciClrMemo={a:a,b:b,list:out,set:seen};return _ciClrMemo;}
+function _clearedCheckinsLog(){try{return _clearedCheckinsMemo().list.slice();}catch(e){return _ciClearedRaw();}}
 function _markCheckinClearedLog(id){if(!id)return;try{_ciSetClearAt(id,Date.now());var a=_ciClearedRaw();if(a.indexOf(id)<0){a.push(id);if(a.length>5000)a.splice(0,a.length-5000);var v=JSON.stringify(a);localStorage.setItem('sc_ci_cleared',v);if(typeof _pushKeyNow==='function')_pushKeyNow('sc_ci_cleared',v);}}catch(e){}}
 function _unmarkCheckinClearedLog(id){if(!id)return;try{_ciSetClearAt(id,-Date.now());var a=_ciClearedRaw();var i=a.indexOf(id);if(i>=0){a.splice(i,1);var v=JSON.stringify(a);localStorage.setItem('sc_ci_cleared',v);if(typeof _pushKeyNow==='function')_pushKeyNow('sc_ci_cleared',v);}}catch(e){}}
-function _isCheckinClearedLog(id){return !!id&&_clearedCheckinsLog().indexOf(id)>=0;}
+function _isCheckinClearedLog(id){if(!id)return false;try{return _clearedCheckinsMemo().set.has(id);}catch(e){return _clearedCheckinsLog().indexOf(id)>=0;}}
 // Which check-ins the provider has READ, tracked in a tiny id-only key that always syncs reliably
 // (the full sc_checkins blob can be large — photos — and a failed/oversized push would lose the
 // read flag; this small set is the durable source of truth so "reviewed" sticks across refresh).
@@ -12474,6 +12500,14 @@ function _clientApptSoonMs(id){
   }catch(e){return null;}
 }
 function _setClientFilter(f){_clientFilter=f;if(typeof renderClients==='function')renderClients();}
+var _baseCollatorC=null;
+function _baseCollator(){if(!_baseCollatorC){try{_baseCollatorC=new Intl.Collator(undefined,{sensitivity:'base'});}catch(e){_baseCollatorC={compare:function(a,b){return String(a).localeCompare(String(b),undefined,{sensitivity:'base'});}};}}return _baseCollatorC;}
+// The same text as d.toLocaleDateString / toLocaleTimeString('en-US', opts), from a formatter made
+// once per set of options (each toLocale* call builds a new one: ~0.35 ms each on a phone).
+var _dtfC=Object.create(null);
+function _fmtEnUS(d,opts,time){try{if(!(d instanceof Date)||isNaN(d.getTime()))return time?d.toLocaleTimeString('en-US',opts):d.toLocaleDateString('en-US',opts);
+  const k=(time?'t':'d')+JSON.stringify(opts);let f=_dtfC[k];if(!f)f=_dtfC[k]=new Intl.DateTimeFormat('en-US',opts);return f.format(d);}
+  catch(e){return time?d.toLocaleTimeString('en-US',opts):d.toLocaleDateString('en-US',opts);}}
 function renderClients(){
   setNav('clients');
   // Enforce the block sets (merged / deleted / hidden samples) before we draw, so removed
@@ -12557,7 +12591,11 @@ function renderClients(){
         const own=oid?String((CL[oid]&&CL[oid].name)||''):String(c.name||'');
         return own.toLowerCase()+(oid?('\u0001'+String(c.name||'').toLowerCase()):'\u0000');
       };
-      _ent.sort((a,b)=>_key(a[0],a[1]).localeCompare(_key(b[0],b[1]),undefined,{sensitivity:'base'}));
+      // One collator and each row's key worked out once (speed, 2026-12-30): localeCompare with options
+      // builds a new collator on every comparison, ~90 ms to sort 700 names on a phone. Same order.
+      const _kc=Object.create(null);_ent.forEach(([id,c])=>{_kc[id]=_key(id,c);});
+      const _col=_baseCollator();
+      _ent.sort((a,b)=>_col.compare(_kc[a[0]],_kc[b[0]]));
     }
     if(!_ent.length)return `<div style="margin:0 16px;background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;padding:22px 16px;text-align:center;color:var(--p-mut);font-size:16px;">${f==='attention'?'Nothing needs your attention right now 🎉':'No clients with an upcoming appointment.'}</div>`;
     // A long list draws its first rows now and the rest just after the screen shows (2026-12-30): building
@@ -13210,7 +13248,14 @@ function _setClientTab(id,tab){
 // side only — _assembleClientData never includes gpNote, so it is never delivered to the client.
 let _gpNoteTimer=null;
 function _gpNoteType(id){clearTimeout(_gpNoteTimer);_gpNoteTimer=setTimeout(function(){_gpNoteSave(id);},800);}
-function _gpNoteSave(id){var el=document.getElementById('gpnote-'+id);var c=CL[id];if(!c||!el)return;var v=el.value;if((c.gpNote||'')===(v||''))return;c.gpNote=v;try{saveClients();}catch(e){}}
+// The note goes into her client record at once; the write of the whole client list follows right after
+// the next frame (speed, 2026-12-30), because it runs on blur, i.e. INSIDE the tap that leaves the field,
+// and on a 700-client account that write held Start session for 0.3-0.5 s. Leaving the page writes it at once.
+var _gpSavePend=0;
+function _gpSaveFlush(){if(!_gpSavePend)return;_gpSavePend=0;try{saveClients();}catch(e){}}
+function _gpNoteSave(id,now){var el=document.getElementById('gpnote-'+id);var c=CL[id];if(!c||!el){if(now)_gpSaveFlush();return;}var v=el.value;if((c.gpNote||'')===(v||'')){if(now)_gpSaveFlush();return;}c.gpNote=v;
+  if(now){_gpSavePend=1;_gpSaveFlush();return;}
+  if(!_gpSavePend){_gpSavePend=1;requestAnimationFrame(function(){setTimeout(_gpSaveFlush,0);});}}
 function renderClient(id){
   setNav('clients');
   // The saved-summaries count on this screen is what a provider reads as "my notes are gone".
@@ -18725,6 +18770,7 @@ function _logBootTimes(){
     // "slow clients 410, forms 120", and the biggest keys the account sent in full (2026-12-30).
     const why=[];
     try{if(T.steps){const sl=Object.keys(T.steps).map(function(k){return [k,T.steps[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,4).map(function(x){return x[0]+' '+Math.round(x[1]);});if(sl.length)why.push('slow '+sl.join(', '));}}catch(e){}
+    if(T.mk&&T.mk!=='-')why.push('merge '+T.mk);
     if(T.keys)why.push('keys '+T.keys);
     if(why.length)_alAdd('boot-why',why.join(' | '));
   }catch(e){}
@@ -28861,10 +28907,11 @@ function _copyText(t,btn){
 function _newMessageSheet(){
   const old=document.getElementById('newmsg-sheet');if(old)old.remove();
   const ids=Object.keys(CL);
-  const rowsHTML=(q)=>{
+  const rowsHTML=(q,lim)=>{
     // _matchClients: "obrien" finds O'Brien, and a phone number or email finds them too.
     const _hit=new Set(_matchClients(q||''));
-    const list=ids.filter(id=>_hit.has(id));
+    let list=ids.filter(id=>_hit.has(id));
+    if(lim&&list.length>lim)list=list.slice(0,lim);
     if(!list.length)return '<div style="padding:16px;text-align:center;color:var(--p-mut);font-size:16px;">No clients match.</div>';
     return list.map(id=>{const c=CL[id];return `<div onclick="document.getElementById('newmsg-sheet').remove();nav('chat','${id}')" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--p-line-ctl);cursor:pointer;">${av(c,34)}<div style="flex:1;min-width:0;"><div style="font-size:16px;color:var(--p-ink);">${_fileEsc(c.name)}</div><div style="font-size:14px;color:var(--p-mut);">${_fileEsc(c.treatment||'')}</div></div><i class="ti ti-message-2" style="font-size:16px;color:var(--accent-strong);"></i></div>`;}).join('');
   };
@@ -28874,10 +28921,11 @@ function _newMessageSheet(){
   ov.innerHTML=`<div style="background:var(--surf1);border:1px solid var(--p-line);width:100%;border-radius:16px;overflow:hidden;max-height:80%;display:flex;flex-direction:column;">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">New message</div><button onclick="this.closest('#newmsg-sheet').remove()" aria-label="Close" style="border:none;background:none;font-size:22px;color:var(--p-mut);cursor:pointer;line-height:1;">✕</button></div>
     <div style="padding:0 12px 8px;"><div style="position:relative;"><i class="ti ti-search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--p-mut);"></i><input id="newmsg-q" oninput="document.getElementById('newmsg-list').innerHTML=window.__newmsgRows(this.value)" placeholder="Search clients…" style="width:100%;background:var(--p-bg);border:1px solid var(--p-line-ctl);border-radius:8px;padding:9px 10px 9px 32px;font-size:16px;color:var(--p-ink);font-family:inherit;box-sizing:border-box;outline:none;"></div></div>
-    <div id="newmsg-list" style="overflow-y:auto;">${rowsHTML('')}</div>
+    <div id="newmsg-list" style="overflow-y:auto;">${rowsHTML('',30)}</div>
   </div>`;
   window.__newmsgRows=rowsHTML;
   (document.querySelector('.shell')||document.body).appendChild(ov);
+  if(ids.length>30)requestAnimationFrame(function(){setTimeout(function(){try{const l=document.getElementById('newmsg-list'),q=document.getElementById('newmsg-q');if(l&&q&&!q.value&&document.getElementById('newmsg-sheet')===ov)l.innerHTML=rowsHTML('');}catch(e){}},0);});
   setTimeout(()=>{const i=document.getElementById('newmsg-q');if(i)try{i.focus();}catch(e){}},30);
 }
 // Quick actions from a conversation (Ashley 2026-12-12: "messages should have quick actions like being
@@ -32946,6 +32994,7 @@ function _clientPickerBody(rowsHTML,closeFn){
 // input pinned while only the list scrolls. Rows are the direct children of .picker-list.
 function _pickerSearch(inp){
   const wrap=inp.closest('[data-picker]');if(!wrap)return;
+  try{if(typeof wrap.__flushRest==='function')wrap.__flushRest();}catch(e){}
   const list=wrap.querySelector('.picker-list');if(!list)return;
   const q=(typeof _normSearch==='function')?_normSearch(inp.value||''):String(inp.value||'').toLowerCase().trim();
   let total=0;
@@ -37705,10 +37754,12 @@ function _payTakeOpen(){
   ov.onclick=e=>{if(e.target===ov)_payTakeClose();};
   ov.innerHTML=`<div style="background:var(--surf1);border:1px solid var(--p-line);width:100%;border-radius:16px;padding:16px;max-height:86%;overflow:auto;">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;"><div style="flex:1;min-width:0;"><div style="font-size:18px;font-weight:700;color:var(--p-ink);">Who is paying?</div><div style="font-size:16px;color:var(--p-mut);margin-top:2px;">Then pick a QR code, a payment link, an invoice, a card on file or cash.</div></div><button onclick="_payTakeClose()" aria-label="Close" style="width:44px;height:44px;border:none;background:none;color:var(--p-mut);font-size:22px;cursor:pointer;flex-shrink:0;"><i class="ti ti-x"></i></button></div>
-    ${_clientPickerBody((today.length?`<div style="font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--p-mut2);margin:2px 2px 8px;">Today</div>`+today.map(id=>row(id,'Today')).join('')+`<div style="font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--p-mut2);margin:10px 2px 8px;">Everyone</div>`:'')+rest.map(id=>row(id,'')).join(''),'_payTakeClose()')}
+    ${_clientPickerBody((today.length?`<div style="font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--p-mut2);margin:2px 2px 8px;">Today</div>`+today.map(id=>row(id,'Today')).join('')+`<div style="font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--p-mut2);margin:10px 2px 8px;">Everyone</div>`:'')+rest.slice(0,30).map(id=>row(id,'')).join(''),'_payTakeClose()')}
     ${Object.keys(CL).length?`<button onclick="_payTakeClose();nav('new-client')" data-pay-take-new="1" style="width:100%;margin-top:6px;background:none;border:1px solid var(--accent);color:var(--accent-strong);border-radius:12px;padding:12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-user-plus" aria-hidden="true"></i> New client</button>`:''}
   </div>`;
   (document.querySelector('.shell')||document.body).appendChild(ov);
+  if(rest.length>30){const pk=ov.querySelector('[data-picker]');if(pk){let done=false;pk.__flushRest=function(){if(done)return;done=true;try{const l=pk.querySelector('.picker-list'),nr=l&&l.querySelector('.picker-nores');if(l)(nr?nr:l).insertAdjacentHTML(nr?'beforebegin':'beforeend',rest.slice(30).map(id=>row(id,'')).join(''));}catch(e){}};
+    requestAnimationFrame(function(){setTimeout(function(){try{pk.__flushRest();}catch(e){}},0);});}}
 }
 function _payTakeClose(){const e=document.getElementById('pay-take-sheet');if(e)e.remove();}
 function renderPayments(){
@@ -39973,6 +40024,45 @@ function _apptIsClients(a,id){
   }catch(e){return false;}
 }
 var _apptNameIds={k:-1,m:Object.create(null)};
+// WHOSE APPOINTMENT, FOR EVERY APPOINTMENT AT ONCE (speed, 2026-12-30). The client list and Home ask
+// _nextApptForClient for every client, and each call walked every appointment through _apptIsClients:
+// 700 clients x 60 bookings = 42,000 checks per draw (170 ms of the 300 ms Clients tab on a phone).
+// This answers the same question once per appointment, using exactly _apptIsClients' rule, and lives
+// only until the current task ends, so nothing can read a stale answer after an edit.
+var _apptOwnersMemo=null;
+function _apptOwnersOf(a,bySq,byNm){
+  const out=[];if(!a)return out;
+  if(a.clientId){if(CL[a.clientId])out.push(a.clientId);return out;}
+  const unesc=t=>String(t||'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').trim().toLowerCase();
+  const an=unesc(a.client);
+  const byName=function(noSq){
+    if(!an)return;
+    (byNm[an]||[]).forEach(function(id){if(!noSq||!CL[id].squareId)out.push(id);});
+    let lid='';try{const k=Math.floor(Date.now()/5000);if(_apptNameIds.k!==k){_apptNameIds.k=k;_apptNameIds.m=Object.create(null);}
+      if(!(an in _apptNameIds.m))_apptNameIds.m[an]=(typeof _clientIdByName==='function'&&_clientIdByName(an))||'';lid=_apptNameIds.m[an];}catch(e){lid='';}
+    if(lid&&CL[lid]&&unesc(CL[lid].name)&&(!noSq||!CL[lid].squareId)&&out.indexOf(lid)<0)out.push(lid);
+  };
+  if(a.sqcid){
+    (bySq[String(a.sqcid)]||[]).forEach(function(id){out.push(id);});
+    const o=_sqBookingOwner(a);
+    if(o){if(out.indexOf(o)<0)out.push(o);}
+    else byName(true);
+  }else byName(false);
+  return out;
+}
+function _apptOwnersIdx(){
+  if(_apptOwnersMemo)return _apptOwnersMemo;
+  const unesc=t=>String(t||'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').trim().toLowerCase();
+  const bySq=Object.create(null),byNm=Object.create(null);
+  Object.keys(CL).forEach(function(id){const c=CL[id];if(!c)return;if(c.squareId)(bySq[String(c.squareId)]=bySq[String(c.squareId)]||[]).push(id);const n=unesc(c.name);if(n)(byNm[n]=byNm[n]||[]).push(id);});
+  const idx={sq:Object.create(null),more:Object.create(null)};
+  const add=function(map,a){_apptOwnersOf(a,bySq,byNm).forEach(function(id){(map[id]=map[id]||[]).push(a);});};
+  try{if(typeof squareAppts!=='undefined'&&Array.isArray(squareAppts))squareAppts.forEach(function(a){if(a)add(idx.sq,a);});}catch(e){}
+  try{(typeof confirmedAppts!=='undefined'?confirmedAppts:[]).concat(typeof manualAppts!=='undefined'?manualAppts:[]).forEach(function(b){if(b)add(idx.more,b);});}catch(e){}
+  _apptOwnersMemo=idx;
+  try{Promise.resolve().then(function(){_apptOwnersMemo=null;});}catch(e){_apptOwnersMemo=null;}
+  return idx;
+}
 // The service booked for this client on a day (an ISO date), else the service of their stored next
 // visit, else a service she typed on the chart herself. Never the "New client" placeholder.
 function _clientServiceFor(id,iso){
@@ -40045,16 +40135,15 @@ function _nextApptForClient(id){
   // Live Square appointments (have real Date objects in .at)
   try{
     if(typeof squareAppts!=='undefined'&&Array.isArray(squareAppts)){
-      squareAppts.forEach(a=>{if(a.at&&a.at>=tomorrow&&_apptIsClients(a,id)){
-        cands.push({at:a.at,dateLabel:a.at.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),time:a.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),treatment:_realSvc(a.tx)||_realSvc(c.treatment)});
+      (_apptOwnersIdx().sq[id]||[]).forEach(a=>{if(a.at&&a.at>=tomorrow){
+        cands.push({at:a.at,dateLabel:_fmtEnUS(a.at,{month:'short',day:'numeric',year:'numeric'}),time:_fmtEnUS(a.at,{hour:'numeric',minute:'2-digit'},true),treatment:_realSvc(a.tx)||_realSvc(c.treatment)});
       }});
     }
   }catch(e){}
   // Confirmed + manual bookings (have date strings + dateLabel/time)
   try{
-    const more=(typeof confirmedAppts!=='undefined'?confirmedAppts:[]).concat(typeof manualAppts!=='undefined'?manualAppts:[]);
+    const more=_apptOwnersIdx().more[id]||[];
     more.forEach(b=>{
-      if(!_apptIsClients(b,id))return;
       let at=null;try{at=b.date?new Date(b.date+'T12:00:00'):null;}catch(e){}
       if(at&&!isNaN(at)&&at>=tomorrow){cands.push({at,dateLabel:b.dateLabel||at.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),time:b.time||'',treatment:_realSvc(b.tx)||_realSvc(b.treatment)||_realSvc(c.treatment)});}
     });
@@ -40080,7 +40169,36 @@ function _nextApptForClient(id){
   }
   return null;
 }
+// Same answer as the scan below, from an index built once per task (Home looked every visit up by
+// scanning every client three times; ~0.6 s of each Home draw on a busy day). Dropped at the end of the
+// task, so a rename or a new client is always seen by the next draw.
+let _cinMemo=null;
 function _clientIdByName(name){
+  if(!name)return null;
+  try{
+    // Rebuilt whenever the roster grows or shrinks within the same task (a Square import adds a client and then
+    // looks the next booker up by name: a stale "not found" there would make a duplicate).
+    const _cinN=Object.keys(CL).length;
+    if(!_cinMemo||_cinMemo.cl!==CL||_cinMemo.n!==_cinN){
+      const norm=s=>String(s||'').trim().toLowerCase().replace(/[.,'’`’\-]/g,'').replace(/\s+/g,' ');
+      const fl=s=>{const t=norm(s).split(' ').filter(Boolean);return t.length?(t[0]+(t.length>1?(' '+t[t.length-1]):'')):'';};
+      const keys=Object.keys(CL),ex=new Map(),fm=new Map(),nn=[];
+      keys.forEach(k=>{const n=norm(CL[k]&&CL[k].name);nn.push([k,n]);if(!ex.has(n))ex.set(n,k);const f=fl(CL[k]&&CL[k].name);fm.set(f,(fm.get(f)||0)+1);if(!fm.has('#'+f))fm.set('#'+f,k);});
+      _cinMemo={cl:CL,n:keys.length,norm:norm,fl:fl,ex:ex,fm:fm,nn:nn,nm:new Map(nn),res:new Map()};
+      setTimeout(function(){_cinMemo=null;},0);
+    }
+    const M=_cinMemo;if(M.res.has(name)){const hit=M.res.get(name);if(hit==null||(CL[hit]&&M.norm(CL[hit].name)===M.nm.get(hit)))return hit;return _clientIdByNameScan(name);}
+    const target=M.norm(name);let out=null;
+    if(target){
+      if(M.ex.has(target))out=M.ex.get(target);
+      else{const tfl=M.fl(name);
+        if(tfl&&M.fm.get(tfl)===1)out=M.fm.get('#'+tfl);
+        else{const cand=M.nn.filter(x=>x[1]&&(x[1].startsWith(target+' ')||target.startsWith(x[1]+' ')));if(cand.length===1)out=cand[0][0];}}
+    }
+    M.res.set(name,out);return out;
+  }catch(e){return _clientIdByNameScan(name);}
+}
+function _clientIdByNameScan(name){
   if(!name)return null;
   // Link an appointment's booking name to a client record. An EXACT-only match silently fails when the
   // Square booking name differs from the saved client even slightly (a middle name, punctuation, extra
@@ -44007,14 +44125,36 @@ function _stampClientNextVisit(reconcile){
     var doClear=!!reconcile&&sqSettled;
     if(!appts.length&&!doClear)return;
     var changed=[];
+    // Who each visit belongs to, worked out once per visit instead of once per client per visit (same
+    // rule as _sqBookingIs + the name fallback; ~0.4 s of every open on a busy account).
+    var _byCid=null;
+    try{
+      var _bySq=Object.create(null),_byNm=Object.create(null);
+      Object.keys(CL).forEach(function(cid){var c=CL[cid];if(!c)return;var nm=(c.name||'').trim().toLowerCase();if(!nm)return;
+        if(c.squareId){var s=String(c.squareId);(_bySq[s]||(_bySq[s]=[])).push(cid);}
+        (_byNm[nm]||(_byNm[nm]=[])).push(cid);});
+      _byCid=Object.create(null);
+      var _add=function(cid,a){(_byCid[cid]||(_byCid[cid]=[])).push(a);};
+      appts.forEach(function(a){
+        if(a.clientId){_add(a.clientId,a);return;}
+        var an=String(a.name||'').trim().toLowerCase();
+        if(!a.sqcid){(_byNm[an]||[]).forEach(function(cid){_add(cid,a);});return;}
+        var sq=String(a.sqcid),hit=Object.create(null);
+        (_bySq[sq]||[]).forEach(function(cid){hit[cid]=1;});
+        var o=_sqBookingOwner(a);
+        if(o){if(CL[o])hit[o]=1;}
+        else (_byNm[an]||[]).forEach(function(cid){if(!CL[cid].squareId)hit[cid]=1;});
+        Object.keys(hit).forEach(function(cid){_add(cid,a);});
+      });
+    }catch(e){_byCid=null;}
     Object.keys(CL).forEach(function(cid){
       var c=CL[cid];if(!c)return;var nm=(c.name||'').trim().toLowerCase();if(!nm)return;
       // Square bookings match by the Square customer first: by name alone, a same-name stranger got the
       // visit and a "Jen" whose Square name is "Jennifer" got none. Name only when the chart has no Square id.
-      var mine=appts.filter(function(a){if(a.clientId)return a.clientId===cid;var _s=_sqBookingIs(a,cid);if(_s!==null)return _s;return String(a.name||'').trim().toLowerCase()===nm;}).sort(function(x,y){return x.when-y.when;});
+      var mine=(_byCid?(_byCid[cid]||[]).slice():appts.filter(function(a){if(a.clientId)return a.clientId===cid;var _s=_sqBookingIs(a,cid);if(_s!==null)return _s;return String(a.name||'').trim().toLowerCase()===nm;})).sort(function(x,y){return x.when-y.when;});
       if(mine.length){
         var w=mine[0].when;
-        var label=w.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+' · '+w.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+        var label=_fmtEnUS(w,{weekday:'long',month:'long',day:'numeric'})+' · '+_fmtEnUS(w,{hour:'numeric',minute:'2-digit'},true);
         // The service booked for it travels with the date, so a card drawn before the appointment
         // lists load (or from a copy on another device) still names it instead of "New client".
         var tx=(typeof _realSvc==='function')?_realSvc(mine[0].tx):'';
@@ -44110,10 +44250,14 @@ function _svcFormsSweep(){
   if(did.length){try{updateBadge();}catch(e){}}
   return did;
 }
+// The calendar draws first and stamps each client's next visit right after the frame (speed, 2026-12-30):
+// the stamp walks every client and does not change anything this screen shows. Several redraws in a
+// row (Square answering, the booking link, a month's history) share one stamp.
+function _stampNextVisitSoon(){if(_stampNextVisitSoon._t)return;_stampNextVisitSoon._t=1;requestAnimationFrame(function(){setTimeout(function(){_stampNextVisitSoon._t=0;try{_stampClientNextVisit();}catch(e){}},0);});}
 function renderCalendar(){
   setNav('calendar');
   document.getElementById('tt').textContent='Calendar';
-  _stampClientNextVisit();
+  _stampNextVisitSoon();
   _loadSquareAppts();
   if(_consultSlug===null){try{_loadBookingSlug();}catch(e){}}
   var live=_apptsLive();

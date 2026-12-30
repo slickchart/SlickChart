@@ -41,7 +41,7 @@ check('A search "Bonnie" finds Bonnie Vale', A2.length === 1 && /Bonnie/.test(A2
 
 // B: Social media mode is gone (Ashley, 2026-10-22). A stored "on" value is ignored and cleared.
 await p.evaluate(() => { localStorage.setItem('sc_shot_mode', 'on:' + Date.now()); nav('clients'); });
-const B = await p.evaluate(() => ({ shot: _shotMode(), stored: localStorage.getItem('sc_shot_mode'), cards: document.querySelectorAll('.client-card').length, txt: S.innerText }));
+const B = await p.evaluate(() => ({ shot: _shotMode(), stored: localStorage.getItem('sc_shot_mode'), cards: (typeof _clFlushRest === 'function' && _clFlushRest(), document.querySelectorAll('.client-card').length), txt: S.innerText }));
 check('B a stored Social media mode never hides clients', !B.shot && B.cards === 302 && !/Social media/.test(B.txt), JSON.stringify({ ...B, txt: '' }));
 await p.evaluate(() => nav('account'));
 check('B the Settings switch is gone', !(await p.evaluate(() => /Social media/i.test(S.innerText))), '');
