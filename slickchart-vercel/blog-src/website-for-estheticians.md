@@ -4,7 +4,6 @@ h1: A website for estheticians, built and hosted for you, with no web skills nee
 description: SlickChart builds your esthetician website from your app: services, prices, photos, hours and a Book button, made for Google and included in the plan.
 date: 2026-12-30
 keywords: website for estheticians, esthetician website, esthetician website builder, website for my esthetician business, esthetician booking website, skin care website
-draft: true
 ---
 
 You do not need to learn a website builder to have a real website for your esthetician business. In SlickChart, you open Settings, tap Your website, and tap "Set it up for me." It builds the page from what the app already knows: your services and prices, hours, photos and reviews, with a Book button on every service. SlickChart hosts it, it is made for Google, and it comes with the plan you already pay for. No web designer and no separate monthly bill.
@@ -13,9 +12,9 @@ You do not need to learn a website builder to have a real website for your esthe
 
 ## Why a website still matters when you have Instagram
 
-Instagram is where people see your work. A website is where they decide to book. A new client searching "facial near me" or "esthetician in" their town is usually on Google, not scrolling your feed, and Google needs a page with words on it to show them. Your website is also the one link that holds everything at once: what you offer, what it costs, where you are, and how to book.
+Instagram is where people see your work. A website is where they decide to book. A new client searching "facial near me" or "esthetician in" their town is usually on Google, not scrolling your feed, and Google needs a page with words on it to show them. Your website is also the one link that holds everything at once: what you offer, what it costs, where you are, and how to book. In my own practice, most new clients come from word of mouth and from Google, and a referral usually looks you up before they book.
 
-The trouble is that most solo estheticians never get one made. A website builder means choosing a template, writing every page, keeping prices in two places, and paying another monthly bill. A designer costs more. So the link in bio stays a booking page, or nothing.
+The trouble is that most solo estheticians never get one made. A website builder means choosing a template, writing every page, keeping prices in two places, and paying another monthly bill. A designer costs more. So the link in bio stays a booking page, or nothing. I paid about $15 a month for mine through Square before SlickChart's website was built.
 
 ## What SlickChart builds for you
 
