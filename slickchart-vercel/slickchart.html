@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-30b';
+const APP_BUILD='2026-12-30c';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -15001,11 +15001,16 @@ async function _voiceSmartSave(){
   const sectionList=secs.map(s=>'- '+s.id+': '+s.label).join('\n');
   const prompt=`You are an expert clinical scribe for a ${prof}. Below is a raw, error-prone phone voice transcription of treatment notes dictated during or after a session. Do two things and return ONLY JSON.\n\n1) CLEAN IT UP: fix speech-to-text errors and correct professional / medical terminology to what the ${prof} most likely meant (product and ingredient names, techniques, anatomy, units, dosages). Keep it concise and clinical, in the provider's voice. Preserve meaning. Do NOT invent findings, measurements, or products that are not in the transcript.\n\n2) FILE IT: sort the cleaned content into the note's sections below. The provider usually says a section's name right before its content (e.g. "skin observations, mild erythema on the cheeks..."). Use that spoken cue and the meaning to assign each part to the best section. Omit sections that have no content; if a part fits no section well, put it in the most relevant one.\n\nNOTE SECTIONS (id: label):\n${sectionList}\n\nRAW TRANSCRIPTION:\n"""\n${raw}\n"""\n\nOutput ONLY a JSON object mapping section id to its cleaned text (string) — include only sections that have content. No markdown, no code fences, no commentary.`;
   let mapping=null;
-  try{const out=await _aiComplete([{role:'user',content:prompt}],2000);mapping=_parseJSONObject(out);}catch(e){mapping=null;}
+  // Why a dictation could not be filed goes in the launch log (2026-12-29: one provider saw the
+  // fallback twice in 12 days and nothing said whether the AI failed, the reply didn't parse, or it
+  // named no section of her note format). Reason and lengths only, never the words.
+  let _why='';
+  try{const out=await _aiComplete([{role:'user',content:prompt}],2000);mapping=_parseJSONObject(out);if(!mapping)_why='reply not JSON ('+String(out||'').length+' chars)';}catch(e){mapping=null;_why='ai error: '+String((e&&(e.message||e))||'?').slice(0,60);}
   const ids=new Set(secs.map(s=>s.id));
   const filled=(mapping&&typeof mapping==='object')?Object.keys(mapping).filter(k=>ids.has(k)&&String(mapping[k]||'').trim()):[];
   if(!filled.length){
     // AI off / unparseable / nothing matched — never lose the dictation.
+    try{if(!_why)_why='no section matched (format '+String(activeNoteTemplate||'?').slice(0,20)+', '+secs.length+' sections)';if(typeof _alAdd==='function')_alAdd('autofile-miss',_why+' · '+raw.length+' chars');}catch(e){}
     _voiceSave(raw,'Saved your note (couldn’t auto-file it this time)');
     return;
   }
