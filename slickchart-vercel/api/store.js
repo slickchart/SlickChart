@@ -134,7 +134,9 @@ const NEWEST_WINS_KEYS = { sc_deleted_clients: 1, sc_undeleted_clients: 1, sc_me
   sc_deleted_vc_types: 1, sc_deleted_products: 1, sc_deleted_docs: 1, sc_deleted_protocols: 1, sc_deleted_note_tmpls: 1,
   sc_deleted_note_drafts: 1, sc_deleted_summaries: 1, sc_deleted_needle_presets: 1, sc_deleted_autos: 1, sc_deleted_inv: 1, sc_deleted_vendors: 1, sc_deleted_shop_bundles: 1,
   sc_deleted_bundles: 1, sc_deleted_partners: 1, sc_deleted_payments: 1, sc_deleted_routines: 1,
-  sc_deleted_svc: 1, sc_deleted_msg_tmpls: 1, sc_deleted_starters: 1, sc_deleted_reminders: 1 };
+  sc_deleted_svc: 1, sc_deleted_msg_tmpls: 1, sc_deleted_starters: 1, sc_deleted_reminders: 1,
+  // Client pairs she said are NOT the same person (pair -> when; negative = Show again), 2026-12-30.
+  sc_not_dupes: 1 };
 const UNION_OBJ_KEYS = { sc_merged_into: 1 };      // dropped id -> surviving id; the incoming write wins a collision
 function isJsonArray(v) { try { return Array.isArray(JSON.parse(v)); } catch (e) { return false; } }
 function isJsonObject(v) { try { const o = JSON.parse(v); return !!o && typeof o === 'object' && !Array.isArray(o); } catch (e) { return false; } }
