@@ -70,12 +70,16 @@ export async function takePart(q, owner, part) {
   return { k, value };
 }
 
-async function requireLogin(req, res, q) {
+async function requireLogin(req, res, q, startEarly) {
   const secret = process.env.SESSION_SECRET || '';
   const h = req.headers['authorization'] || '';
   const token = h.startsWith('Bearer ') ? h.slice(7) : '';
   const payload = secret ? verifyToken(token, secret) : null;
   if (!payload) { res.status(401).json({ error: 'Not logged in.', reason: 'expired' }); return null; }
+  // The account read may START while the sign-out check runs (one database round trip less on every
+  // open, 2026-12-30). It is keyed only by the verified token's own owner, and nothing it reads is sent
+  // unless the check below passes: on a signed-out session its answer is simply dropped.
+  if (startEarly && payload.u) { try { startEarly(payload.u); } catch (e) { /* the normal path still runs */ } }
   try {
     if (!(await isSessionValid(q, payload.sid))) {
       res.status(401).json({ error: 'This session has been signed out. Please log in again.', reason: 'revoked' });
@@ -141,11 +145,30 @@ const UNION_OBJ_KEYS = { sc_merged_into: 1 };      // dropped id -> surviving id
 function isJsonArray(v) { try { return Array.isArray(JSON.parse(v)); } catch (e) { return false; } }
 function isJsonObject(v) { try { const o = JSON.parse(v); return !!o && typeof o === 'object' && !Array.isArray(o); } catch (e) { return false; } }
 
+// The account read (GET without ?key). Owner is always the verified token's own.
+function readAccountRows(q, owner, since) {
+  return q`SELECT k, md5(v) AS h, (extract(epoch from now()) * 1000)::bigint AS now_ms,
+          (${since}::bigint <= 0 OR updated_at IS NULL
+            OR ${since}::bigint > (extract(epoch from now()) * 1000)::bigint
+            OR updated_at > to_timestamp(${since}::bigint / 1000.0) - interval '10 minutes') AS fresh,
+          CASE WHEN (${since}::bigint <= 0 OR updated_at IS NULL
+            OR ${since}::bigint > (extract(epoch from now()) * 1000)::bigint
+            OR updated_at > to_timestamp(${since}::bigint / 1000.0) - interval '10 minutes') THEN v END AS v
+        FROM kv WHERE owner = ${owner}`;
+}
+
 export default async function handler(req, res) {
   if (!dbEnabled()) { res.status(500).json({ error: 'No database is configured.' }); return; }
   await ensureProvidersTable(); // makes sure the sessions table exists before we check it
   const q0 = sql();
-  const owner = await requireLogin(req, res, q0);
+  const _fullGet = req.method === 'GET' && !String((req.query && req.query.key) || '');
+  let _sinceQ = Math.floor(Number((req.query && req.query.since) || 0));
+  if (!Number.isFinite(_sinceQ) || _sinceQ < 0) _sinceQ = 0;
+  let _early = null;
+  const owner = await requireLogin(req, res, q0, _fullGet ? (u) => {
+    _early = (async () => { await ensureTable(); return readAccountRows(sql(), u, _sinceQ); })();
+    _early.catch(() => {});
+  } : null);
   if (!owner) return;
 
   try {
@@ -173,21 +196,27 @@ export default async function handler(req, res) {
       // writer that forgets to stamp updated_at costs a full read, never a stale value.
       // Same owner scoping as always: the owner is from the verified token, never the request.
       // Additive: a build that never sends `since` gets `data` exactly as before, plus `h`/`asOf` it ignores.
-      let since = Math.floor(Number((req.query && req.query.since) || 0));
-      if (!Number.isFinite(since) || since < 0) since = 0;
-      const rows = await q`SELECT k, md5(v) AS h, (extract(epoch from now()) * 1000)::bigint AS now_ms,
-          (${since}::bigint <= 0 OR updated_at IS NULL
-            OR ${since}::bigint > (extract(epoch from now()) * 1000)::bigint
-            OR updated_at > to_timestamp(${since}::bigint / 1000.0) - interval '10 minutes') AS fresh,
-          CASE WHEN (${since}::bigint <= 0 OR updated_at IS NULL
-            OR ${since}::bigint > (extract(epoch from now()) * 1000)::bigint
-            OR updated_at > to_timestamp(${since}::bigint / 1000.0) - interval '10 minutes') THEN v END AS v
-        FROM kv WHERE owner = ${owner}`;
+      const since = _sinceQ;
+      let rows = null;
+      if (_early) { try { rows = await _early; } catch (e) { rows = null; } }
+      if (!rows) rows = await readAccountRows(q, owner, since);
+      // X-SC-Have (2026-12-30, additive): "key=first 16 characters of its md5,..." for what this device
+      // already holds. A recently written row whose fingerprint still matches goes into `keep` instead of
+      // being sent again; the app reuses its copy only after checking the WHOLE md5, and reads the whole
+      // account on any mismatch, so this can only ever make the answer smaller, never different.
+      const have = {};
+      if (since) {
+        try {
+          const raw = String(req.headers['x-sc-have'] || '');
+          if (raw && raw.length <= 12000) raw.split(',').forEach(p => { const i = p.lastIndexOf('='); if (i <= 0) return; const hv = p.slice(i + 1); if (!/^[0-9a-f]{16}$/.test(hv)) return; let k = ''; try { k = decodeURIComponent(p.slice(0, i)); } catch (e) { return; } if (k) have[k] = hv; });
+        } catch (e) { /* no header, or unreadable: the answer is exactly as before */ }
+      }
       const data = {}, h = {}, keep = {};
       let asOf = 0;
       rows.forEach(r => {
         if (!asOf && r.now_ms != null) asOf = Number(r.now_ms) || 0;
-        if (r.fresh || !since) { data[r.k] = r.v; h[r.k] = r.h; }
+        if (since && r.fresh && r.h && have[r.k] && String(r.h).startsWith(have[r.k])) keep[r.k] = r.h;
+        else if (r.fresh || !since) { data[r.k] = r.v; h[r.k] = r.h; }
         else keep[r.k] = r.h;
       });
       const out = { data, count: rows.length, h };

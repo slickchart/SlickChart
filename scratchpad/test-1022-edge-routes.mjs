@@ -230,7 +230,7 @@ async function boot(opts) {
   const screens = ['home', 'clients', 'messages', 'payments', 'calendar', 'account', 'more', 'vc-inbox'];
   const bad = [];
   for (const s of screens) { const t = await p.evaluate((s) => { try { nav(s); } catch (e) { return 'ERR ' + e.message; } return S.innerText; }, s); if (/Social media|sample clients only|ERR /i.test(t)) bad.push(s); }
-  check('social: no screen mentions it or hides clients, even with the old setting synced in', !bad.length && await p.evaluate(() => { nav('clients'); return document.querySelectorAll('.client-card').length >= 120; }), JSON.stringify(bad));
+  check('social: no screen mentions it or hides clients, even with the old setting synced in', !bad.length && await p.evaluate(() => { nav('clients'); if (typeof _clFlushRest === 'function') _clFlushRest(); return document.querySelectorAll('.client-card').length >= 120; }), JSON.stringify(bad));
   await p.waitForTimeout(1500);
   check('social: the old synced setting is cleared on the account too', st.kv.sc_shot_mode === '0', String(st.kv.sc_shot_mode));
   await ctx.close();

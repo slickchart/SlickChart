@@ -18,7 +18,7 @@ const TOK = b64({ u: 'prov_ash' }) + '.sig';
 const md5 = v => v == null ? null : crypto.createHash('md5').update(v).digest('hex');
 const CL = {}; for (let i = 0; i < 30; i++) CL['c' + i] = { name: 'Client' + i + ' Person', _uAt: 1000, treatment: 'Facial' };
 const srv = { sc_clients: { v: JSON.stringify(CL), u: 1 }, sc_hide_sample: { v: '1', u: 1 }, sc_bizinfo: { v: JSON.stringify({ name: 'Glow', ownerName: 'Ashley Test', _ts: 5 }), u: 1 } };
-let clock = 1e12; const reqs = [];
+let clock = 1e12; const reqs = [], haves = [], sentKeys = [];
 const b = ENGINE === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
 const p = await ctx.newPage();
@@ -29,8 +29,14 @@ await p.route('**/api/**', async r => { const req = r.request(); const url = new
   if (u.includes('cloud-status')) return ok({ enabled: true });
   if (u === '/api/store' && req.method() === 'GET') {
     const since = +(url.searchParams.get('since') || 0); reqs.push(since); clock += 1000;
+    // X-SC-Have (2026-12-30): a fresh key whose fingerprint the device already holds comes as keep.
+    const have = {}; String(req.headers()['x-sc-have'] || '').split(',').forEach(x => { const i = x.lastIndexOf('='); if (i > 0) have[decodeURIComponent(x.slice(0, i))] = x.slice(i + 1); });
+    haves.push(Object.keys(have).length);
     const data = {}, h = {}, keep = {};
-    for (const k of Object.keys(srv)) { const fresh = !since || srv[k].u > since; if (fresh) { data[k] = srv[k].v; h[k] = md5(srv[k].v); } else keep[k] = md5(srv[k].v); }
+    for (const k of Object.keys(srv)) { const fresh = !since || srv[k].u > since; const hh = md5(srv[k].v);
+      if (since && fresh && have[k] && hh.startsWith(have[k])) keep[k] = hh;
+      else if (fresh) { data[k] = srv[k].v; h[k] = hh; } else keep[k] = hh; }
+    sentKeys.push(Object.keys(data).sort().join(','));
     const out = { data, h, count: Object.keys(srv).length, asOf: clock }; if (since) out.keep = keep; return ok(out); }
   return ok({ ok: true, data: {}, clients: [], events: [] }); });
 await p.route(/^(?!http:\/\/localhost:\d+).*/, r => r.abort());
@@ -45,6 +51,17 @@ srv.sc_bizinfo = { v: JSON.stringify({ name: 'Glow Studio', ownerName: 'Ashley T
 reqs.length = 0; await openApp(); const s2 = await state();
 check('2. next open asks only for what changed since the last answer', reqs.length === 1 && reqs[0] === s1.note.t, JSON.stringify(reqs) + ' vs ' + s1.note.t);
 check('2. the change arrives and nothing else is lost', s2.biz === 'Glow Studio' && s2.ids === 30 && s2.pulled === 'sc_bizinfo,sc_clients,sc_hide_sample', JSON.stringify(s2));
+// 2b. A key re-saved with the same value (fresh by its timestamp): the device's fingerprint keeps it from being sent again.
+srv.sc_hide_sample = { v: '1', u: clock + 10 };
+reqs.length = 0; haves.length = 0; sentKeys.length = 0; await openApp(); const s2b = await state();
+check('2b. the read carries the fingerprints this device holds', haves.length === 1 && haves[0] === 3, JSON.stringify(haves));
+check('2b. an unchanged key is not sent again, and nothing is lost', sentKeys[0] === '' && s2b.biz === 'Glow Studio' && s2b.ids === 30 && s2b.pulled === 'sc_bizinfo,sc_clients,sc_hide_sample', JSON.stringify({ sent: sentKeys, s2b }));
+// 2c. A fresh key whose value DID change is still sent, even with the header.
+srv.sc_bizinfo = { v: JSON.stringify({ name: 'Glow Studio 2', ownerName: 'Ashley Test', _ts: 11 }), u: clock + 10 };
+reqs.length = 0; sentKeys.length = 0; await openApp(); const s2c = await state();
+check('2c. a real change still arrives in full', sentKeys[0] === 'sc_bizinfo' && s2c.biz === 'Glow Studio 2', JSON.stringify({ sent: sentKeys, biz: s2c.biz }));
+srv.sc_bizinfo = { v: JSON.stringify({ name: 'Glow Studio', ownerName: 'Ashley Test', _ts: 12 }), u: clock + 10 };
+reqs.length = 0; await openApp();
 // 3. a client added by a writer that did not move the timestamp
 const CL2 = Object.assign({}, CL, { cNew: { name: 'New Person', _uAt: 2000, treatment: 'Facial' } });
 srv.sc_clients = { v: JSON.stringify(CL2), u: 1 };

@@ -5,6 +5,8 @@
 // an inactive one), then resolves each booking's customer name.
 import { squareFetch as _sqf, sqContext, listBookableServices } from '../../lib/square.js';
 
+const LOC_CACHE = new Map();   // see the location lookup below
+
 export default async function handler(req, res) {
   if (req.method !== 'GET') { res.status(405).json({ error: 'Method not allowed' }); return; }
   const ctx = await sqContext(req, res); if (!ctx) return;
@@ -67,10 +69,19 @@ export default async function handler(req, res) {
     const unfiltered = Promise.all(windows.map(([wMin, wMax]) => pull(new URLSearchParams({ start_at_min: wMin, start_at_max: wMax, limit: '100' }))));
     // Every location on the account.
     let locIds = [];
-    try {
-      const loc = await sf('/v2/locations');
-      locIds = (loc.locations || []).map(l => l.id).filter(Boolean);
-    } catch (e) { /* fall back to unfiltered query below */ }
+    // A provider's Square locations rarely change, so a warm server remembers them for 10 minutes and the
+    // per-location queries start at once instead of after one more Square round trip (2026-12-30). Keyed
+    // by this provider AND this Square token, so it can never answer for another account or connection.
+    const locKey = String(ctx.providerId || '') + '|' + String(ctx.merchantId || '') + '|' + String(ctx.token || '').slice(-12);
+    const hitL = LOC_CACHE.get(locKey);
+    if (ctx.providerId && hitL && Date.now() - hitL.at < 10 * 60000) locIds = hitL.ids.slice();
+    else {
+      try {
+        const loc = await sf('/v2/locations');
+        locIds = (loc.locations || []).map(l => l.id).filter(Boolean);
+        if (ctx.providerId && locIds.length) { LOC_CACHE.set(locKey, { at: Date.now(), ids: locIds.slice() }); if (LOC_CACHE.size > 500) LOC_CACHE.delete(LOC_CACHE.keys().next().value); }
+      } catch (e) { /* fall back to unfiltered query below */ }
+    }
 
     // Every (window, location) query at once, a few at a time, instead of one after another. Each one's
     // own pages still follow in order; the result is sorted by start time below, so arrival order does

@@ -14,9 +14,11 @@ still signed in with that same pass and asks for the same thing (_takeEarly), el
   var su='/api/store';try{var o=JSON.parse(localStorage.getItem('scl_pull_asof')||'null');if(o&&me&&o.o===me&&o.t>0)su='/api/store?since='+encodeURIComponent(o.t);}catch(e){}
   var cu='/api/clients';try{var oc=JSON.parse(localStorage.getItem('scl_ev_asof')||'null');if(oc&&me&&oc.o===me&&oc.t>0)cu='/api/clients?since='+encodeURIComponent(oc.t);}catch(e){}
   var H={'Authorization':'Bearer '+t};
-  var f=function(u){return fetch(u,{headers:H,cache:'no-store'}).catch(function(){return null;});};
+  var f=function(u,h){return fetch(u,{headers:h||H,cache:'no-store'}).catch(function(){return null;});};
   var sq='/api/square/appointments?days=90';
-  window.__scPre={tok:t,at:Date.now(),store:{u:su,p:f(su)},clients:{u:cu,p:f(cu)},sq:{u:sq,p:f(sq)}};
+  // The fingerprints this phone already holds go with a changed-only read (see Cloud._storeHeaders).
+  var SH=H;try{if(su!=='/api/store'&&o&&typeof o.hv==='string'&&o.hv)SH={'Authorization':'Bearer '+t,'X-SC-Have':o.hv};}catch(e){}
+  window.__scPre={tok:t,at:Date.now(),store:{u:su,p:f(su,SH)},clients:{u:cu,p:f(cu)},sq:{u:sq,p:f(sq)}};
 }catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -5110,13 +5112,19 @@ const Cloud={
   // longest wait between Home drawing and her real data arriving. Read-only, same pass, same answer
   // the pull would have fetched a moment later; taken once, only by a pull made with that same pass,
   // and only while fresh. Anything else (a failed early read, a later pull) fetches as before.
-  _prefetchStore(){try{if(!this.token||this._storePre)return;const tok=this.token;const url=this._storeUrl();if(url!=='/api/store'){try{if(typeof _idb!=='undefined'&&_idb.available())this._basePre=_idb.get('pull_base');}catch(e){}}const _ep=_takeEarly('store',url);if(_ep){this._storePre={tok:tok,at:Date.now(),p:_ep};return;}this._storePre={tok:tok,at:Date.now(),p:fetch(url,{headers:{'Authorization':'Bearer '+tok}}).catch(function(){return null;})};}catch(e){}},
+  _prefetchStore(){try{if(!this.token||this._storePre)return;const tok=this.token;const url=this._storeUrl();if(url!=='/api/store'){try{if(typeof _idb!=='undefined'&&_idb.available())this._basePre=_idb.get('pull_base');}catch(e){}}const _ep=_takeEarly('store',url);if(_ep){this._storePre={tok:tok,at:Date.now(),p:_ep};return;}this._storePre={tok:tok,at:Date.now(),p:fetch(url,{headers:this._storeHeaders(tok,url)}).catch(function(){return null;})};}catch(e){}},
   // CHANGED-ONLY ACCOUNT READ (2026-11-13). Opening the app downloaded her whole workspace every time,
   // and on her phone that alone was 3-4 s before anything current could be shown (launch log boot-ms
   // "acct"). This device keeps the last answer the account sent it (IndexedDB 'pull_base', stamped with
   // the account, never synced) and asks only for what changed since then (api/store.js ?since=). A
   // reused value must match the account's own fingerprint of it, or the whole account is read as
   // before, so what the merge below receives is exactly what a full read would have given it.
+  // With a changed-only read, the fingerprints of what this phone already holds (2026-12-30). The account
+  // re-sent every key written in the 10 minutes before the last read, so a key this phone had just
+  // received or saved came back in full on the next open (10-14 keys every time on a busy account). The
+  // server now sends a key whose fingerprint matches as `keep`; _baseFill still checks the whole
+  // fingerprint, so a mismatch reads the whole account exactly as before. Old servers ignore the header.
+  _storeHeaders(tok,url){const h={'Authorization':'Bearer '+tok};try{if(url&&url!=='/api/store'){const o=JSON.parse(localStorage.getItem('scl_pull_asof')||'null');const me=(typeof _tokenOwner==='function')?_tokenOwner():'';if(o&&me&&o.o===me&&typeof o.hv==='string'&&o.hv)h['X-SC-Have']=o.hv;}}catch(e){}return h;},
   _storeUrl(){try{const o=JSON.parse(localStorage.getItem('scl_pull_asof')||'null');const me=(typeof _tokenOwner==='function')?_tokenOwner():'';if(o&&me&&o.o===me&&o.t>0)return '/api/store?since='+encodeURIComponent(o.t);}catch(e){}return '/api/store';},
   async _baseFill(j){
     try{
@@ -5140,7 +5148,10 @@ const Cloud={
       const h=Object.assign({},j.keep||{},j.h);
       // Every key must have a fingerprint, or the next read could not check it.
       if(Object.keys(data).some(function(k){return !Object.prototype.hasOwnProperty.call(h,k);}))return;
-      const note=function(){try{localStorage.setItem('scl_pull_asof',JSON.stringify({o:me,t:j.asOf}));}catch(e){}};
+      // The first 16 characters of each fingerprint, sent with the next changed-only read (_storeHeaders).
+      // Left out when it would make the request header too big; the read then works exactly as before.
+      let hv='';try{hv=Object.keys(h).filter(function(k){return typeof h[k]==='string'&&h[k].length>=16;}).map(function(k){return encodeURIComponent(k)+'='+h[k].slice(0,16);}).join(',');if(hv.length>7000)hv='';}catch(e){hv='';}
+      const note=function(){try{const n={o:me,t:j.asOf};if(hv)n.hv=hv;localStorage.setItem('scl_pull_asof',JSON.stringify(n));}catch(e){}};
       // Nothing changed since the saved answer (the usual case on a reopen): move the note on and keep
       // the saved copy as it is, instead of rewriting megabytes to the phone's storage every time.
       const prev=this._pullBase;
@@ -5158,7 +5169,7 @@ const Cloud={
   async _pullInner(){if(!this.token)return -1;const _pullTok=this.token;const _readT0=(this._storePre&&this._storePre.tok===_pullTok&&this._storePre.at)?this._storePre.at:Date.now();const _sentDuring=function(k){try{return !!(Cloud._sentAt&&Cloud._sentAt[k]>=_readT0);}catch(e){return false;}};let r=await this._takePrefetch(_pullTok);let _full=false;let j=null;
     /* Up to two reads: the changed-only one, and a full one if the saved answer could not be used. */
     for(let _try=0;_try<2;_try++){
-      if(!r){try{r=await fetch(_full?'/api/store':this._storeUrl(),{headers:{'Authorization':'Bearer '+_pullTok}});}catch(e){this._pullFailed=true;return -1;}}
+      if(!r){try{const _u=_full?'/api/store':this._storeUrl();r=await fetch(_u,{headers:this._storeHeaders(_pullTok,_u)});}catch(e){this._pullFailed=true;return -1;}}
       if(r.status===401){this._authFailed=true;try{const _w=await r.clone().json();this._dropWhy=(_w&&_w.reason)||'no reason';}catch(e){this._dropWhy='unreadable';}try{this._prevOwner=(typeof _tokenOwner==='function')?_tokenOwner():'';localStorage.setItem('sc_prev_owner',this._prevOwner||'');}catch(e){}this.logout();return -1;}
       if(!r.ok){this._pullFailed=true;return -1;}
       j=null;try{j=await r.json();}catch(e){}
