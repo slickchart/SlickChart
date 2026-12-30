@@ -725,7 +725,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-30c';
+const APP_BUILD='2026-12-30g';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -5636,7 +5636,7 @@ const Cloud={
         try{localStorage.setItem('sc_cloud_seeded','1');}catch(e){}
         try{_reloadAll();}catch(e){}
         try{if(typeof _afterAccountRead==='function')_afterAccountRead();}catch(e){}
-        try{if(typeof _navCur!=='undefined'&&_navCur&&_navCur.screen)nav(_navCur.screen,_navCur.data);}catch(e){}
+        try{if(typeof _navCur!=='undefined'&&_navCur&&_navCur.screen)_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){}
         try{this._flush(0);}catch(e){}
         return;
       }
@@ -6262,7 +6262,7 @@ function _redrawCurrentScreen(){
     // signature pad is not a focused input, so Josie's intake on Ashley's device (2026-11-05) was
     // wiped again and again before it could be signed: "it kept going missing".
     if(_navCur.screen==='sign-form'&&_inPersonFormStarted())return;
-    nav(_navCur.screen,_navCur.data);
+    _navRedrawKeep(_navCur.screen,_navCur.data);
   }catch(e){}
 }
 function _reloadAfterHydrate(){
@@ -9101,7 +9101,7 @@ function _applyRemovedPhotos(){
 function _loadRemovedPhotos(){
   const n=_applyRemovedPhotos();
   if(n){try{if(_idb.available())_idb.set('captured_photos',capturedPhotos);}catch(e){}
-    try{const ae=document.activeElement;const typing=ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA');if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')nav(_navCur.screen,_navCur.data);}catch(e){}}
+    try{const ae=document.activeElement;const typing=ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA');if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){}}
   try{const m=_photoRemovedMap();if(Object.keys(m).some(function(k){return _tombVal(m[k])<0;}))setTimeout(function(){try{_restorePhotosFromCloud();}catch(e){}},800);}catch(e){}
 }
 let _photoRmUndo=null;
@@ -9141,7 +9141,7 @@ function _photoRmAfter(cid,where){
   try{
     if(where==='room'&&document.getElementById('room-photos'))_rerenderRoomPhotos(cid);
     else if(typeof _navCur!=='undefined'&&_navCur&&_navCur.screen==='photos')_renderPhotosView(cid,CL[cid],photoSessions[cid]||[]);
-    else if(typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')nav(_navCur.screen,_navCur.data);
+    else if(typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')_navRedrawKeep(_navCur.screen,_navCur.data);
   }catch(e){}
 }
 function _photoRmToast(msg){
@@ -9305,7 +9305,7 @@ async function _restorePhotosFromCloud(){
     if(restored){
       try{if(_idb.available())await _idb.set('captured_photos',capturedPhotos);}catch(e){}
       try{const ae=document.activeElement;const typing=ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA');
-        if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')nav(_navCur.screen,_navCur.data);}catch(e){}
+        if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){}
     }
   }catch(e){}
 }
@@ -10216,7 +10216,7 @@ async function _initCapturedPhotos(){
       });}catch(e){}
       try{if(_applyRemovedPhotos())_idb.set('captured_photos',capturedPhotos);}catch(e){}
       try{const ae=document.activeElement;const typing=ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA');
-        if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')nav(_navCur.screen,_navCur.data);}catch(e){}
+        if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){}
     }
   }catch(e){}
   // Restore any photos this device is missing from the cloud (a fresh install / new phone starts
@@ -10720,6 +10720,18 @@ function navBack(){if(_navStack.length){const prev=_navStack.pop();_navBacking=t
 // and what she had typed in its search box, and Back puts both back.
 let _navRestore=null;
 function _navScrollY(){try{return Math.max(S.scrollTop||0,window.scrollY||0);}catch(e){return 0;}}
+// A redraw that nobody asked for (a sync finished, Square answered, a photo came back) went through nav(),
+// which puts every screen at the top. Jaimie, 2026-12-30: pages "jump back to the top while I'm scrolling,
+// entering information, or simply reading without touching the screen". A redraw of the screen she is
+// already on keeps her place; a real move to a screen still starts at the top.
+let _navKeepY=null;
+function _navRedrawKeep(screen,data){
+  // Mid-drag, a redraw throws away the row under her finger, which reads as "the drag handles don't
+  // work" (Jaimie, homecare routine on iPhone, 2026-12-30). Her drop redraws the list anyway.
+  try{if(typeof _sortSt!=='undefined'&&_sortSt&&_sortSt.started)return;}catch(e){}
+  try{_navKeepY=S.scrollTop||0;}catch(e){_navKeepY=null;}
+  try{nav(screen,data);}finally{_navKeepY=null;}
+}
 function _navSearchBox(){try{return S.querySelector('input[oninput^="searchList("]');}catch(e){return null;}}
 function _navApplyRestore(r){
   try{
@@ -11045,20 +11057,23 @@ function nav(screen,data){
     // Only mutate nav history once we know this is a real, renderable screen, an
     // unknown screen must not push the current view or repoint the back button at a
     // route that renders nothing. (skip the push when navigating back)
+    const _redrawSame=!!(_navCur&&_navCur.screen===screen&&_navCur.data===data);
     if(!_navBacking){if(_navCur&&(_navCur.screen!==screen||_navCur.data!==data)){try{_navCur.y=_navScrollY();const _sb=_navSearchBox();_navCur.q=_sb?_sb.value:'';}catch(e){}_navStack.push(_navCur);if(_navStack.length>40)_navStack.shift();}}
     _navCur={screen,data};
     fn();
     try{_firstTip(screen);}catch(e){}
     try{_a11yEnhanceClickables(S);}catch(e){}
     // A conversation opens at the newest message, like every messaging app; every other screen at the top.
-    S.scrollTop=(screen==='chat')?S.scrollHeight:0;
+    const _keepY=(_navKeepY!=null&&_redrawSame)?_navKeepY:null;
+    if(_keepY!=null){S.scrollTop=_keepY;requestAnimationFrame(()=>{try{if(_navCur&&_navCur.screen===screen&&Math.abs(S.scrollTop-_keepY)>2)S.scrollTop=_keepY;}catch(e){}});}
+    else S.scrollTop=(screen==='chat')?S.scrollHeight:0;
     if(_navBacking&&_navRestore&&_navRestore.screen===screen)_navApplyRestore(_navRestore);
     // The 6 bottom-nav destinations are peer roots, not a drill-down — clear history when landing on any
     // of them so the top-bar back arrow only ever appears inside a detail screen, never on a top-level tab.
     if(screen==='home'||screen==='clients'||screen==='payments'||screen==='messages'||screen==='calendar'||screen==='more')_navStack.length=0;
     const bb=document.getElementById('topbar-back');if(bb)bb.style.display=_navStack.length?'flex':'none';
-    // Move focus to page heading
-    requestAnimationFrame(()=>{
+    // Move focus to page heading (not on a redraw of the screen she is reading: that is not a new page)
+    if(_keepY==null)requestAnimationFrame(()=>{
       const heading=S.querySelector('h1,[role="heading"],#page-heading,.page-heading');
       const target=heading||S.querySelector('button,.back,.card');
       if(target){target.setAttribute('tabindex','-1');target.focus({preventScroll:true});}
@@ -38142,7 +38157,7 @@ function closeSetupWalkthrough(){
 // /api/square/connection (_sqPayState, same cache as the "Get paid" card), never another account's.
 // Device-only marks use a non-sc_ prefix on purpose: they are this device's place in a checklist, not
 // account data, so they never ride sync.
-const _SETUP_LS={started:'scsetup_started',cash:'scsetup_cashonly',forms:'scsetup_forms_seen'};
+const _SETUP_LS={started:'scsetup_started',cash:'scsetup_cashonly',forms:'scsetup_forms_seen',noclients:'scsetup_noclients'};
 function _setupFlag(k){try{return localStorage.getItem(_SETUP_LS[k])==='1';}catch(e){return false;}}
 // Skipped steps (Ashley 2026-12-17: "providers should be able to skip any step, but show that part still
 // needs to be finished"). 4 new providers stopped at payments because the Next step card had no way past it.
@@ -38185,8 +38200,10 @@ function _setupSteps(){
   // finished far more often (Nunes & Dreze: 34% vs 19%).
   return [
     {id:'account',grp:'core',icon:'ti-user-check',done:true,t:'Your account is ready',s:'Your profession, practice name and hours are saved',act:"nav('biz-info')"},
-    {id:'clients',grp:'core',icon:'ti-users',done:gs.realCount>0,t:'Bring your clients over',
-      s:gs.realCount>0?(gs.realCount+' client'+(gs.realCount===1?'':'s')+' in SlickChart'):'A short walkthrough for moving your list from your old app',act:"nav('setup-clients')",guide:'add-client'},
+    {id:'clients',grp:'core',icon:'ti-users',done:gs.realCount>0||_setupFlag('noclients'),t:'Bring your clients over',
+      // 2026-12-30 brief: 4 of 12 new providers stopped here. A provider starting fresh (no list anywhere) had no
+      // way to finish it, so it sat first in her checklist forever. "Paper, or nowhere yet" now lets her move on.
+      s:gs.realCount>0?(gs.realCount+' client'+(gs.realCount===1?'':'s')+' in SlickChart'):_setupFlag('noclients')?'You will add clients as they come in. Bring a list over any time.':'A short walkthrough for moving your list from your old app',act:"nav('setup-clients')",guide:'add-client'},
     {id:'services',grp:'core',icon:'ti-list-details',done:svc,t:'Add your services and prices',s:'What clients can book and what you charge. Or snap a photo of your price list',act:"nav('service-menu')"},
     {id:'hours',grp:'core',icon:'ti-clock',done:gs.hours,t:'Set your working hours',s:'Clients can only request times you are open',act:"nav('biz-info')"},
     // Ashley 2026-12-27: "make sure the setup flow has setting up and turning on their booking link/website very
@@ -38349,7 +38366,7 @@ function renderSetupClients(){
     step2=sqOn?`<div style="font-size:16px;color:var(--p-ink);line-height:1.6;"><b>Your Square is connected,</b> so your clients come in on their own. Nothing to export.</div>`
       :`<div style="font-size:16px;color:var(--p-mut2);line-height:1.6;margin-bottom:12px;">No file needed. Connect your Square and your clients, services and appointments come in on their own and stay in step.</div><button onclick="_setupMark('started');_sqConnect()" data-cli-go="square" style="width:100%;background:#1C1C1C;color:#fff;border:none;border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">Connect my Square</button>`;
   }else if(src==='paper'){
-    step2=`<div style="font-size:16px;color:var(--p-mut2);line-height:1.6;margin-bottom:12px;">Add each client as they come in. A name is all you need to start a chart, and their intake form fills in the rest.</div><button onclick="nav('new-client')" data-cli-go="add" style="width:100%;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">Add my first client</button>`;
+    step2=`<div style="font-size:16px;color:var(--p-mut2);line-height:1.6;margin-bottom:12px;">Add each client as they come in. A name is all you need to start a chart, and their intake form fills in the rest.</div><button onclick="nav('new-client')" data-cli-go="add" style="width:100%;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">Add my first client</button><button onclick="_setupMark('noclients');nav('data-setup')" data-cli-go="fresh" style="width:100%;margin-top:9px;background:transparent;border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:12px;padding:12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;">I'm starting fresh. Next step</button>`;
   }else if(src){
     const label=prof?prof.label:'your old app';
     const steps=prof&&prof.verified&&(prof.steps||[]).length
@@ -38844,7 +38861,7 @@ function _toggleSquareImport(){
   var paused=!_squareImportPaused();
   try{ localStorage.setItem('sc_square_import_paused', paused?'1':'0'); }catch(e){}
   if(typeof proToast==='function')proToast(paused?'Auto-import from Square paused — your list won’t change on its own':'Auto-import from Square resumed');
-  try{ if(typeof renderSquareSync==='function')renderSquareSync(); else if(typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')nav(_navCur.screen,_navCur.arg); }catch(e){}
+  try{ if(typeof renderSquareSync==='function')renderSquareSync(); else if(typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')_navRedrawKeep(_navCur.screen,_navCur.data); }catch(e){}
   if(!paused){ try{ _autoSyncCustomers({force:true}); }catch(e){} }
 }
 async function _autoSyncCustomers(opts){
@@ -39044,6 +39061,11 @@ const helpArticles=[
   // Clients
   {id:'cl-add',cat:'Clients',title:'Adding a new client',kw:'add new client create contact',body:`Tap Clients → the + button. You can fill in as much or as little as you know, name and one contact method (email or phone) is enough to get started. You can always fill in the rest later from their profile.`},
   {id:'cl-remove',cat:'Clients',title:'Removing a client',kw:'remove delete client take off list get rid erase duplicate',body:`Open the client and tap <b>Their file</b>. At the very bottom, tap <b>Remove</b>, then confirm. This takes their chart out of SlickChart only. If they are in Square, their Square record stays.<br><br>Two files for the same person? Use <b>Merge duplicate clients</b> instead (search for it on <b>More</b>), so nothing from either file is lost.<br><br>Removed someone by mistake? Tap <b>Ask Ashley</b> and she can help.`},
+  // Angie (2026-12-30, new trial, by email): "Do my clients have to download the app to complete the forms?" and
+  // "only looking to use client notes, all intake forms, and track client pictures ... without offering services?"
+  // The homepage answered both; the app's own help answered neither.
+  {id:'cl-no-download',cat:'Clients',title:'Do my clients have to download an app?',kw:'download app install clients have to need account sign up forms fill out complete link browser web',body:`No. When you send a client a form, aftercare or a visit summary, she gets a private link by text or email. It opens right in her phone's web browser. Nothing to install and no account to make.`},
+  {id:'start-charting-only',cat:'Getting started',title:'Using SlickChart just for notes, forms and photos',kw:'only notes charting forms intake photos pictures without booking no booking no services dont offer services just charting another booking app shopify other scheduler',body:`You can. Booking, payments and the website are all optional. In your setup checklist, tap <b>Skip for now</b> on any step you don't need. For fewer tools on screen, turn on <b>Simple view</b> at the bottom of <b>More</b>. Your notes, intake forms and photos all work on their own.`},
   {id:'cl-invite',cat:'Clients',title:'Inviting a client to their own app',kw:'invite client app link send personal',body:`Open a client's profile and tap "Invite to the app". This creates their own private link where they can see summaries, aftercare, forms, and rebook. You can copy the link, text it, or email it directly from that screen. Nothing shows on their end until you actually send it.`},
   {id:'cl-first-visit',cat:'Clients',title:'The first-visit package',kw:'first visit package bundle intake invite new client',body:`For a brand-new client, tap "Send first-visit package" on their profile. This invites them to the app and sends your intake form in one step. Their pre-visit check-in becomes available automatically once they're in, no separate step needed for that part.`},
   {id:'cl-forms',cat:'Clients',title:'Sending forms and consents',kw:'form intake consent waiver send sign',body:`From a client's profile, open "Forms & documents" or use "Suggested for this visit" if one shows up based on their treatment. You can have them sign right on your device, or send it to their app / by link, either way it lands in their real account and you'll see their answers once submitted.`},
@@ -39718,7 +39740,7 @@ async function _gcalSetPreConnectPrivacy(next){
   try{
     const tt=document.getElementById('tt');
     if(tt&&tt.textContent==='Sync Calendar'&&typeof renderConnectCalendar==='function'){ renderConnectCalendar(); return; }
-    if(typeof nav==='function'&&typeof _navCur!=='undefined'&&_navCur) nav(_navCur.screen,_navCur.data);
+    if(typeof nav==='function'&&typeof _navCur!=='undefined'&&_navCur) _navRedrawKeep(_navCur.screen,_navCur.data);
   }catch(e){}
 }
 function _gcalPrivacyRowHTML(){
@@ -39748,7 +39770,7 @@ async function _gcalSetPrivacy(next){
     try{await _gcalPush();}catch(e){}
     if(typeof proToast==='function')proToast(j.privateTitles?'Client names removed from Google ✓':'Client names will show in Google');
   }catch(e){ if(typeof proToast==='function')proToast('Could not change that — try again'); }
-  finally{ try{if(typeof nav==='function'&&typeof _navCur!=='undefined'&&_navCur)nav(_navCur.screen,_navCur.data);}catch(e){} }
+  finally{ try{if(typeof nav==='function'&&typeof _navCur!=='undefined'&&_navCur)_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){} }
 }
 async function _gcalDisconnect(){
   try{
@@ -45905,7 +45927,7 @@ function _yearlySkip(){
   try{const o=_growOfferNow();localStorage.setItem('slickyearlyskip',JSON.stringify({o:_yearlySkipKey(),m:o?o.monthOfPaying:0}));}catch(e){}
   try{const sl=document.getElementById('grow-home-slot');if(sl)sl.innerHTML='';}catch(e){}
   try{const r=document.getElementById('ref-home-slot');if(r)r.innerHTML=_refHomeCardHTML(true);}catch(e){}
-  try{proToast('Yearly is always under Settings, Subscription & Billing');}catch(e){}
+  try{proToast('Yearly is always under Settings, Security & Billing');}catch(e){}
 }
 // Cancel: a pause (and yearly) first, when she has them; "Cancel anyway" is always one tap away.
 // Before cancelling: ask why (2026-11-19, Ashley: "automatically have people directed to a feedback
