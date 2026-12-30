@@ -371,6 +371,7 @@ html.kb-open .shell{--nav-h:0px!important;}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
 /* Drag to reorder (2026-12-17): the six-dot grip every ordered list uses. See _sortGrip. */
 .sc-grip{flex-shrink:0;width:30px;height:36px;margin:0;padding:0;border:0;border-radius:8px;background:none;color:var(--p-mut);cursor:grab;display:inline-flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
+@media (pointer:coarse){.sc-grip{width:40px;height:44px;}}
 .sc-grip span{display:block;width:10px;height:16px;background-image:radial-gradient(circle,currentColor 1.6px,transparent 1.9px);background-size:5px 5.333px;}
 .sc-grip:hover{background:var(--accent-tint);color:var(--accent-strong);}
 .sc-grip:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
@@ -727,7 +728,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-30c';
+const APP_BUILD='2026-12-30h';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -1146,6 +1147,58 @@ const estyNoteTemplates={
     {id:'esr5',label:'Next visit notes',color:'var(--p-purple)',ph:'Suggested timing, planned next treatment, anything to follow up on...'},
   ]},
 };
+// ── Practitioner records you fill in on the chart (Jaimie, 2026-12-30) ───────────────────────────────
+// "interactive digital practitioner forms similar to the Skin Analysis & Treatment Plan, Treatment
+// Record, Lash & Brow Service Record and Adverse Reaction & Incident Report forms you've created ...
+// structured fields, checkboxes, assessment scales, treatment details and dated visit records within
+// the chart itself". Transcribed from Ashley's own printable pages (assets/ec-*/neutral/skin-analysis,
+// treatment-record, incident; assets/lb-*/neutral/service-record), nothing invented. They are visit
+// note FORMATS, so each one is dated, saved on the visit, synced and exported like every note. A
+// section can carry kind:'pickone' (one of), 'checks' (any of) or 'rating0' (rows rated 0 to max). Its
+// value is still plain text in the same section ("III", "Intake reviewed; Before photos taken",
+// "Dehydration 2; Oil production 1"), so an older build, the export and the summary all read it.
+const _PRAC_NOTE_TEMPLATES={
+  skinAnalysis:{id:'skinAnalysis',name:'Skin analysis & treatment plan',bdg:'bp',col:'var(--p-purple-bg)',ic:'var(--p-purple)',desc:'Fitzpatrick · Skin type · Glogau · Assessment 0 to 3 · Plan',sections:[
+    {id:'sa1',label:'On file',color:'var(--p-mut)',kind:'checks',opts:['Intake reviewed','Contraindications noted','Photo release on file','Before photos taken','Treatment consent signed'],ph:''},
+    {id:'sa2',label:'Fitzpatrick',color:'var(--accent-strong)',kind:'pickone',opts:['I','II','III','IV','V','VI'],ph:'I always burns, never tans · II burns easily, tans a little · III sometimes burns, tans gradually · IV rarely burns, tans easily, PIH risk · V very rarely burns, higher PIH risk · VI never burns, highest PIH & keloid risk'},
+    {id:'sa3',label:'Skin type',color:'var(--p-blue)',kind:'checks',opts:['Normal','Dry','Oily','Combination','Sensitive'],ph:''},
+    {id:'sa4',label:'Glogau',color:'var(--p-purple)',kind:'pickone',opts:['I · no wrinkles','II · lines in motion','III · lines at rest','IV · lines throughout'],ph:''},
+    {id:'sa5',label:'Assessment',color:'var(--p-red)',kind:'rating0',max:3,opts:['Dehydration','Oil production','Congestion · comedones, milia','Active acne','Pigmentation · PIH, melasma, sun','Redness · rosacea, capillaries','Texture · pore size','Fine lines & wrinkles','Loss of firmness','Sensitivity · barrier damage'],ph:''},
+    {id:'sa6',label:'Where · notes',color:'var(--p-red)',ph:'Active acne grade I to IV. C comedone · P papule · Pu pustule · M milia · H pigment · T capillaries · D dehydration · S scar. Refer to a physician: changing mole (ABCDE), grade IV or cystic acne, suspected infection, eye involvement.'},
+    {id:'sa7',label:'Top concerns, in order · client goal',color:'var(--accent-strong)',ph:''},
+    {id:'sa8',label:"Today's treatment",color:'var(--p-green)',ph:'Products, strengths, device settings, extractions'},
+    {id:'sa9',label:'Skin response during & after',color:'var(--p-blue)',ph:''},
+    {id:'sa10',label:'Series · next visit',color:'var(--p-purple)',ph:'___ sessions, every ___ weeks. Next visit: date & service'},
+    {id:'sa11',label:'Given',color:'var(--p-mut)',kind:'checks',opts:['Aftercare given','Homecare plan given'],ph:''}]},
+  treatmentLog:{id:'treatmentLog',name:'Treatment record & progress log',bdg:'bg',col:'var(--p-green-bg)',ic:'var(--p-green)',desc:'Service · Products · Skin response · Homecare · Next visit',sections:[
+    {id:'tl1',label:'Service',color:'var(--p-red)',ph:'At each visit, ask about changes in health, medications and skincare before you start.'},
+    {id:'tl2',label:'Products · strength · settings',color:'var(--p-green)',ph:''},
+    {id:'tl3',label:'Skin response',color:'var(--p-blue)',ph:'Note patch tests, reactions and any referral.'},
+    {id:'tl4',label:'Homecare changes',color:'var(--accent-strong)',ph:''},
+    {id:'tl5',label:'Next visit',color:'var(--p-purple)',ph:''},
+    {id:'tl6',label:'On file',color:'var(--p-mut)',kind:'checks',opts:['Intake','General consent','Service consent','Policies','Photo release'],ph:''}]},
+  incidentReport:{id:'incidentReport',name:'Adverse reaction & incident report',bdg:'br',col:'var(--p-red-bg)',ic:'var(--p-red)',desc:'Confidential · complete the same day · facts, not opinions',sections:[
+    {id:'ir1',label:'Time · service · witness, if any',color:'var(--p-mut)',ph:'Complete the same day. Record facts, not opinions.'},
+    {id:'ir2',label:'Products · strength · lot # · device & settings',color:'var(--p-green)',ph:'Contact time · area'},
+    {id:'ir3',label:'What happened',color:'var(--p-red)',kind:'checks',opts:['Burning, stinging','Redness, hives','Swelling','Frosting, blister','Skin lifting','Cut, nick','Product in eye','Fainting, dizziness','Fall or injury','Blood exposure'],ph:''},
+    {id:'ir4',label:'Describe in order',color:'var(--p-red)',ph:'What you saw, where on the body, size, and when it started'},
+    {id:'ir5',label:'Immediate actions',color:'var(--accent-strong)',kind:'checks',opts:['Stopped the service','Removed, neutralized or rinsed product','Cool compresses','Eye flush with saline or clean water, 15 min','First aid: pressure, clean dressing','Called 911','Kept product, label and lot for review'],ph:''},
+    {id:'ir6',label:'Referral',color:'var(--p-purple)',kind:'pickone',opts:['None needed','Own doctor','Dermatologist','Urgent care, ER'],ph:''},
+    {id:'ir7',label:'Photos',color:'var(--p-blue)',kind:'pickone',opts:['Taken with consent','Declined'],ph:''},
+    {id:'ir8',label:'Photos · how many · stored where',color:'var(--p-blue)',ph:''},
+    {id:'ir9',label:'Aftercare given',color:'var(--p-green)',kind:'checks',opts:['Verbal','Written','Insurer notified'],ph:''},
+    {id:'ir10',label:'Client statement, in their words',color:'var(--p-mut)',ph:''},
+    {id:'ir11',label:'Follow-up checks',color:'var(--p-purple)',ph:'24 hours, 48 hours, 1 week: date, how the skin looks, what the client reports, next step'}]}
+};
+const _LB_RECORD_TEMPLATE={lbServiceRecord:{id:'lbServiceRecord',name:'Lash & brow service record',bdg:'bp',col:'var(--p-purple-bg)',ic:'var(--p-purple)',desc:'Allergies · Forms on file · Settings · Lot numbers · Retention',sections:[
+    {id:'lsr1',label:'Allergic to',color:'var(--p-red)',kind:'checks',opts:['Lash adhesive','Tint / PPD','Henna','Lift solution','Tape','Latex'],ph:''},
+    {id:'lsr2',label:'Meds, eye drops, lash serum, eye conditions, contacts',color:'var(--p-red)',ph:''},
+    {id:'lsr3',label:'Forms on file',color:'var(--p-mut)',kind:'checks',opts:['Intake','Consent','Patch test','Photos','Design map','Dr. clearance'],ph:''},
+    {id:'lsr4',label:'Natural lashes · eye shape · patch test date & result',color:'var(--p-blue)',ph:''},
+    {id:'lsr5',label:'Service',color:'var(--accent-strong)',ph:''},
+    {id:'lsr6',label:'Curl · diam. · lengths or rod · times',color:'var(--p-purple)',ph:'Lashes: curl, diameter, length map, fan size and retention % at fills. Lifts and lamination: shield or rod size and each processing time.'},
+    {id:'lsr7',label:'Adhesive / tint / solution · lot #',color:'var(--p-green)',ph:'Record every adhesive, tint and solution used, with its lot number, at every visit.'},
+    {id:'lsr8',label:'Notes · retention',color:'var(--p-blue)',ph:'Note any reaction or referral.'}]}};
 let customNoteTemplates=[];
 let noteEditSecs=[];
 let clientRecs={maya:['a1','a2'],sophie:[],priya:['a3']};
@@ -1677,8 +1730,58 @@ const _SORT={
   cblessons:function(f,t){_cbSyncFromDOM();const a=window._cbDraft&&window._cbDraft.lessons;if(!_cbMoveWithin(a||[],f,t))return;_cbRenderLessons();_cbTouch();},
   cbfiles:function(f,t,ds){_cbSyncFromDOM();const l=window._cbDraft&&window._cbDraft.lessons[+ds.sortA];if(!l||!Array.isArray(l.files)||!_cbMoveWithin(l.files,f,t))return;_cbRenderLessons();_cbTouch();}
 };
-function _sortGrip(label,cls,style){return '<button type="button" class="sc-grip'+(cls?' '+cls:'')+'"'+(style?' style="'+style+'"':'')+' data-sort-grip aria-label="'+_fileEsc((label||'Reorder')+'. Drag, or use the arrow keys')+'" title="Drag to reorder" onclick="event.stopPropagation()"><span aria-hidden="true"></span></button>';}
+function _sortGrip(label,cls,style){return '<button type="button" class="sc-grip'+(cls?' '+cls:'')+'"'+(style?' style="'+style+'"':'')+' data-sort-grip aria-label="'+_fileEsc((label||'Reorder')+'. Drag, tap to pick a place, or use the arrow keys')+'" title="Drag, or tap to move" onclick="event.stopPropagation();_sortTapGrip(this)"><span aria-hidden="true"></span></button>';}
 function _sortItems(box){return [].filter.call(box.children,function(c){return c.hasAttribute('data-sort-item');});}
+// ── Tap the grip to move a row (2026-12-30) ──────────────────────────────────────────────────────
+// Jaimie: "The homecare routine drag handles on my iPhone have been inconsistent. An alternative way
+// to move steps up or down would be helpful." Dragging stays (Ashley's 2026-12-17 rule: no up/down
+// arrows), and a TAP on the same grip now opens "Move to": every row in order with its own words, so
+// she taps the place it should go. This is how Apple's own lists pair drag with a second way in
+// (VoiceOver "Move" actions, Reminders' Move sheet). One tap to open, one tap to place, works on
+// every ordered list that uses the grip, and needs no fine finger control.
+let _sortJustDragged=0;
+function _sortRowLabel(row){
+  try{
+    const inp=row.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio]),textarea');
+    let t=inp&&String(inp.value||'').trim();
+    if(!t){const c=row.cloneNode(true);c.querySelectorAll('button,[data-sort-grip],script,style,svg').forEach(function(x){x.remove();});t=String(c.textContent||'').replace(/\s+/g,' ').trim();}
+    if(!t){const img=row.querySelector('img[alt]');t=img&&img.alt;}
+    t=String(t||'').trim();return t.length>60?t.slice(0,57)+'\u2026':t;
+  }catch(e){return '';}
+}
+function _sortTapGrip(g){
+  if(Date.now()-_sortJustDragged<500)return;   // the click that follows a real drag is not a tap
+  const item=g&&g.closest('[data-sort-item]'),box=item&&item.parentElement;
+  if(!box||!box.hasAttribute('data-sort'))return;
+  const rows=_sortItems(box);if(rows.length<2)return;
+  const at=rows.indexOf(item);
+  let ov=document.getElementById('sort-move');if(ov)ov.remove();
+  ov=document.createElement('div');ov.id='sort-move';
+  ov.style.cssText='position:fixed;inset:0;margin:0 auto;width:var(--ov-w,390px);max-width:100%;z-index:10001;background:rgba(0,0,0,.5);display:flex;flex-direction:column;justify-content:flex-end;';
+  ov.onclick=function(ev){if(ev.target===ov)ov.remove();};
+  const me=_sortRowLabel(item)||('Item '+(at+1));
+  let h='<div role="dialog" aria-label="Move to" style="background:var(--surf1);border-top:1px solid var(--p-line);border-radius:16px 16px 0 0;padding:16px 16px 22px;max-height:85%;overflow:auto;">'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;"><div style="font-size:19px;font-weight:600;color:var(--p-ink);">Move to</div>'
+    +'<button type="button" onclick="document.getElementById(\'sort-move\').remove()" aria-label="Close" style="border:none;background:var(--p-surf2);width:36px;height:36px;border-radius:50%;color:var(--p-ink);font-size:18px;cursor:pointer;">\u2715</button></div>'
+    +'<div style="font-size:16px;color:var(--p-mut);line-height:1.45;margin-bottom:12px;">Tap where <b style="color:var(--p-ink);">'+_fileEsc(me)+'</b> should go.</div>';
+  rows.forEach(function(r,i){
+    const lab=_sortRowLabel(r)||('Item '+(i+1)),here=i===at;
+    h+='<button type="button" data-sort-to="'+i+'"'+(here?' disabled aria-current="true"':'')+' style="width:100%;display:flex;align-items:center;gap:12px;text-align:left;min-height:48px;padding:10px 12px;margin-bottom:6px;border-radius:12px;font-family:inherit;font-size:16px;cursor:'+(here?'default':'pointer')+';border:1px solid '+(here?'var(--accent)':'var(--p-line-ctl)')+';background:'+(here?'var(--accent-tint)':'var(--p-surf)')+';color:var(--p-ink);">'
+      +'<span style="flex-shrink:0;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;background:'+(here?'var(--accent)':'var(--p-surf2)')+';color:'+(here?'#fff':'var(--p-ink)')+';">'+(i+1)+'</span>'
+      +'<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;">'+_fileEsc(lab)+(here?' <span style="color:var(--p-mut);">(here now)</span>':'')+'</span></button>';
+  });
+  h+='</div>';
+  ov.innerHTML=h;
+  ov.querySelectorAll('[data-sort-to]').forEach(function(b){b.onclick=function(){
+    const q=+b.getAttribute('data-sort-to');ov.remove();
+    if(q===at)return;
+    if(box.getAttribute('data-sort')==='dom'){const tg=rows[q];box.insertBefore(item,q>at?tg.nextSibling:tg);try{box.dispatchEvent(new Event('sc-sorted',{bubbles:true}));}catch(e){}return;}
+    _sortRun(box,+item.getAttribute('data-sort-i'),+rows[q].getAttribute('data-sort-i'),true);
+    try{if(typeof proToast==='function')proToast('Moved to number '+(q+1)+'.',2200);}catch(e){}
+  };});
+  (document.querySelector('.shell')||document.body).appendChild(ov);
+  try{const f=ov.querySelector('[data-sort-to]:not([disabled])');if(f)f.focus();}catch(e){}
+}
 function _sortScroller(el){
   for(let n=el&&el.parentElement;n&&n!==document.body&&n!==document.documentElement;n=n.parentElement){
     const oy=getComputedStyle(n).overflowY;if((oy==='auto'||oy==='scroll')&&n.scrollHeight>n.clientHeight+1)return n;
@@ -1733,6 +1836,7 @@ function _sortEnd(cancel){
   try{cancelAnimationFrame(s.raf);}catch(e){}
   try{s.g.releasePointerCapture(s.pid);}catch(e){}
   if(!s.started)return;
+  _sortJustDragged=Date.now();
   const it=s.item;it.classList.remove('sc-sort-lift');it.style.transform='';it.style.pointerEvents='';if(s.bg!=null)it.style.backgroundColor=s.bg;
   document.documentElement.classList.remove('sc-sorting');
   const q=_sortItems(s.box).indexOf(it),p=s.order.indexOf(it);
@@ -1771,6 +1875,10 @@ document.addEventListener('pointermove',function(e){
   _sortStep();
 },{passive:false});
 document.addEventListener('pointerup',function(e){if(_sortSt&&e.pointerId===_sortSt.pid)_sortEnd(false);});
+// iPhone: a touch that starts on the grip must not scroll the page. touch-action:none is not always
+// honoured once the row has moved under the finger, and a page scroll there cancels the drag
+// (pointercancel), which is the 'inconsistent' drag Jaimie saw. A non-passive touchmove stops it.
+document.addEventListener('touchmove',function(e){if(_sortSt&&e.cancelable)e.preventDefault();},{passive:false});
 document.addEventListener('pointercancel',function(e){if(_sortSt&&e.pointerId===_sortSt.pid)_sortEnd(true);});
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'&&_sortSt){_sortEnd(true);return;}
@@ -3151,6 +3259,36 @@ function _isSquareClient(id){return String(id).indexOf('sq_')===0||!!(CL[id]&&CL
 // Group clients that are probably the same person: identical normalized name, a shared
 // email, or a shared phone. Uses union-find so a chain (A~B by name, B~C by phone) groups
 // A, B and C together. Demo clients are never included.
+// ── "Not the same person" (Jaimie, 2026-12-30) ──────────────────────────────────────────────────
+// "an option to keep intentionally separate family members with shared contact details from appearing
+// as duplicates". sc_not_dupes maps a pair of client ids ("a+b", sorted) to when she said so; "Show
+// again" stores the negative time. It is a dated record in _TOMB_OBJ, so it unions across her devices
+// and the newer decision wins on each pair (_tombPick), and a device that never saw it cannot undo it.
+function _dupPair(a,b){return [String(a),String(b)].sort().join('+');}
+function _notDupes(){try{const v=JSON.parse((typeof _lsGet==='function'?_lsGet('sc_not_dupes'):localStorage.getItem('sc_not_dupes'))||'{}');return (v&&typeof v==='object'&&!Array.isArray(v))?v:{};}catch(e){return {};}}
+function _saveNotDupes(m){try{const v=JSON.stringify(m);localStorage.setItem('sc_not_dupes',v);if(typeof _pushKeyNow==='function')_pushKeyNow('sc_not_dupes',v);}catch(e){}}
+function _markNotDupes(idsCsv){
+  const ids=String(idsCsv||'').split(',').filter(Boolean);if(ids.length<2)return;
+  const m=_notDupes(),t=Date.now();
+  for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++)m[_dupPair(ids[i],ids[j])]=t;
+  _saveNotDupes(m);
+  try{if(typeof proToast==='function')proToast('Kept apart. They won\u2019t show as duplicates again.',3200);}catch(e){}
+  try{nav('merge-clients');}catch(e){}
+}
+function _unmarkNotDupe(pair){
+  const m=_notDupes();if(!(m[pair]>0))return;m[pair]=-Date.now();_saveNotDupes(m);
+  try{nav('merge-clients');}catch(e){}
+}
+function _notDupesListHTML(){
+  const m=_notDupes();
+  const pairs=Object.keys(m).filter(function(k){if(!(m[k]>0))return false;const ab=k.split('+');return ab.length===2&&CL[ab[0]]&&CL[ab[1]];});
+  if(!pairs.length)return '';
+  return '<div class="sh" style="margin-top:14px;"><h2>Kept apart</h2></div>'
+    +'<div style="padding:0 16px 8px;font-size:16px;color:var(--p-mut);line-height:1.5;">You said these are different people, so they are never shown as duplicates.</div>'
+    +pairs.map(function(k){const ab=k.split('+');return '<div style="display:flex;align-items:center;gap:10px;background:var(--surf1);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 8px;padding:10px 12px;">'
+      +'<div style="flex:1;min-width:0;font-size:16px;color:var(--p-ink);">'+_fileEsc(CL[ab[0]].name||'')+' <span style="color:var(--p-mut);">and</span> '+_fileEsc(CL[ab[1]].name||'')+'</div>'
+      +'<button type="button" onclick="_unmarkNotDupe(\''+_jsAttr(k)+'\')" style="flex-shrink:0;border:1px solid var(--p-line-ctl);background:var(--p-surf);color:var(--accent-strong);border-radius:8px;padding:8px 12px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;">Show again</button></div>';}).join('');
+}
 function _findDuplicateGroups(){
   // Animals are excluded outright. Two horses on one owner's file legitimately share that owner's
   // phone and email, so they look like textbook duplicates — and merging them would destroy a chart.
@@ -3164,7 +3302,9 @@ function _findDuplicateGroups(){
     const em=String(c.email||'').toLowerCase().trim();if(em){(byEmail[em]=byEmail[em]||[]).push(id);}
     const ph=_mergeDigits(c.phone);if(ph.length>=7){(byPhone[ph]=byPhone[ph]||[]).push(id);}
   });
-  [byName,byEmail,byPhone].forEach(map=>Object.keys(map).forEach(k=>{const g=map[k];for(let i=1;i<g.length;i++)union(g[0],g[i]);}));
+  // Pairs she marked "Not the same person" (a mom and daughter on one phone) are never joined.
+  const apart=_notDupes();
+  [byName,byEmail,byPhone].forEach(map=>Object.keys(map).forEach(k=>{const g=map[k];for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){if(!((apart[_dupPair(g[i],g[j])]||0)>0))union(g[i],g[j]);}}));
   const groups={};
   ids.forEach(id=>{const r=find(id);(groups[r]=groups[r]||[]).push(id);});
   return Object.keys(groups).map(k=>groups[k]).filter(g=>g.length>1);
@@ -3477,7 +3617,9 @@ function renderMergeClients(){
     <div style="background:var(--surf1);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 10px;padding:12px 14px;">
       ${g.map(id=>{const c=CL[id]||{};return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;">${av(c,32)}<div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">${_fileEsc(c.name)}</div><div style="font-size:14px;color:var(--p-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_fileEsc(_clientSubtitle(c))}</div></div>${_isSquareClient(id)?`<span style="font-size:12px;font-weight:700;color:var(--accent-strong);border:1px solid var(--p-green-line);background:var(--p-surf3);border-radius:4px;padding:1px 5px;letter-spacing:.03em;flex-shrink:0;">SQUARE</span>`:''}</div>`;}).join('')}
       <button onclick="_openMergeSheet('${g.join(',')}')" class="btnp" style="border-radius:8px;padding:9px;margin-top:8px;font-size:16px;"><i class="ti ti-arrows-join" style="font-size:16px;"></i> Merge these</button>
+      <button onclick="_markNotDupes('${g.join(',')}')" style="width:100%;border:1px solid var(--p-line-ctl);background:var(--p-surf);color:var(--p-ink);border-radius:8px;padding:9px;margin-top:8px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-users" aria-hidden="true" style="font-size:16px;"></i> Not the same person</button>
     </div>`).join(''):`<div style="margin:12px 16px;background:var(--p-green-bg);border:1px solid var(--p-line3);border-radius:12px;padding:14px;font-size:16px;color:var(--p-green);display:flex;gap:9px;align-items:flex-start;"><i class="ti ti-check" style="color:var(--p-green);font-size:16px;margin-top:1px;flex-shrink:0;"></i><span>No duplicates found, your client list looks clean.</span></div>`}
+  ${_notDupesListHTML()}
   <div class="sh" style="margin-top:14px;"><h2>Merge manually</h2></div>
   <div style="padding:0 16px 8px;font-size:16px;color:var(--p-mut);line-height:1.5;">Know two records are the same person but they weren’t caught above (like “Bob” and “Robert”)? Pick them yourself.</div>
   <button onclick="_openManualMerge()" style="display:flex;align-items:center;gap:11px;width:calc(100% - 32px);box-sizing:border-box;margin:0 16px 22px;background:var(--surf2);border:1px solid var(--p-line-ctl);border-radius:12px;padding:12px 14px;cursor:pointer;font-family:inherit;text-align:left;color:inherit;"><div style="width:38px;height:38px;border-radius:8px;background:var(--p-purple-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-arrows-join" style="font-size:18px;color:var(--p-purple);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">Merge two clients manually</div><div style="font-size:16px;color:var(--p-mut);">Choose any two records to combine</div></div><i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i></button>`;
@@ -4058,7 +4200,10 @@ const _TOMB_OBJ={sc_photo_removed:1,sc_ci_clear_at:1,sc_deleted_svc:1,sc_deleted
   // on the server, so a device that had not seen her delete would otherwise put it straight back. Ids are
   // "vs:<clientId>|<entry key>" and "vs:<clientId>|ts:<ts>" (the client-facing copy is matched by ts), so a
   // client id here never reads as "this client was deleted". Never capped: it is a delete record.
-  sc_deleted_summaries:1};
+  sc_deleted_summaries:1,
+  // Client pairs she said are NOT the same person (2026-12-30), "a+b" -> when; "Show again" is the
+  // negative time. A dated decision per pair, so it unions and the newer one wins.
+  sc_not_dupes:1};
 const _TOMB_ARR_CAP={sc_flag_dismissed:5000,sc_ci_cleared:5000,sc_ci_read:5000,sc_notif_cleared:5000,sc_notif_read:5000,sc_paper_removed:5000,sc_form_flag_dismissed:5000,sc_photo_backed:60000};
 const _TOMB_ARR={sc_photo_backed:1,
   // Paper forms she removed from a client's file (2026-11-16). Union, so a removal on the iPad holds
@@ -5646,7 +5791,7 @@ const Cloud={
         try{localStorage.setItem('sc_cloud_seeded','1');}catch(e){}
         try{_reloadAll();}catch(e){}
         try{if(typeof _afterAccountRead==='function')_afterAccountRead();}catch(e){}
-        try{if(typeof _navCur!=='undefined'&&_navCur&&_navCur.screen)nav(_navCur.screen,_navCur.data);}catch(e){}
+        try{if(typeof _navCur!=='undefined'&&_navCur&&_navCur.screen)_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){}
         try{this._flush(0);}catch(e){}
         return;
       }
@@ -6272,7 +6417,7 @@ function _redrawCurrentScreen(){
     // signature pad is not a focused input, so Josie's intake on Ashley's device (2026-11-05) was
     // wiped again and again before it could be signed: "it kept going missing".
     if(_navCur.screen==='sign-form'&&_inPersonFormStarted())return;
-    nav(_navCur.screen,_navCur.data);
+    _navRedrawKeep(_navCur.screen,_navCur.data);
   }catch(e){}
 }
 function _reloadAfterHydrate(){
@@ -8055,7 +8200,7 @@ function applyProfessionConfig(){
   if(hasHair){Object.assign(noteTemplates,hairNoteTemplates);activeNoteTemplate='colorRecord';}
   if(hasBarber){Object.assign(noteTemplates,barberNoteTemplates);if(!hasHair)activeNoteTemplate='cutRecord';}
   if(hasBrow){Object.assign(noteTemplates,browNoteTemplates);if(browOnly)activeNoteTemplate='browRecord';}
-  if(hasEsty){Object.assign(noteTemplates,estyNoteTemplates);}
+  if(hasEsty){Object.assign(noteTemplates,estyNoteTemplates,_PRAC_NOTE_TEMPLATES);}
   if(hasEsty||(!hasHair&&!hasBarber&&!hasBrow)){activeNoteTemplate=hasEsty?'serviceRecord':'soap';}
 
   const only=p=>selectedProfessions.length===1&&selectedProfessions[0]===p;
@@ -8065,6 +8210,7 @@ function applyProfessionConfig(){
   if(hasMakeup){Object.assign(noteTemplates,makeupNoteTemplates);if(only('makeup'))activeNoteTemplate='muaRecord';}
   if(hasMassage){Object.assign(noteTemplates,massageNoteTemplates);if(only('massage'))activeNoteTemplate='massageRecord';}
   if(hasLash){Object.assign(noteTemplates,lashNoteTemplates);if(only('lash'))activeNoteTemplate='lashRecord';}
+  if(hasLash||hasBrow)Object.assign(noteTemplates,_LB_RECORD_TEMPLATE);
   if(hasNail){Object.assign(noteTemplates,nailNoteTemplates);if(only('nail'))activeNoteTemplate='nailRecord';}
   if(hasWax&&!hasEsty&&!hasBrow){Object.assign(noteTemplates,waxNoteTemplates);if(only('wax'))activeNoteTemplate='waxRecord';}
   if(hasCoach){Object.assign(noteTemplates,coachNoteTemplates);if(only('coach'))activeNoteTemplate='trainingRecord';}
@@ -9115,7 +9261,7 @@ function _applyRemovedPhotos(){
 function _loadRemovedPhotos(){
   const n=_applyRemovedPhotos();
   if(n){try{if(_idb.available())_idb.set('captured_photos',capturedPhotos);}catch(e){}
-    try{const ae=document.activeElement;const typing=ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA');if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')nav(_navCur.screen,_navCur.data);}catch(e){}}
+    try{const ae=document.activeElement;const typing=ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA');if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){}}
   try{const m=_photoRemovedMap();if(Object.keys(m).some(function(k){return _tombVal(m[k])<0;}))setTimeout(function(){try{_restorePhotosFromCloud();}catch(e){}},800);}catch(e){}
 }
 let _photoRmUndo=null;
@@ -9155,7 +9301,7 @@ function _photoRmAfter(cid,where){
   try{
     if(where==='room'&&document.getElementById('room-photos'))_rerenderRoomPhotos(cid);
     else if(typeof _navCur!=='undefined'&&_navCur&&_navCur.screen==='photos')_renderPhotosView(cid,CL[cid],photoSessions[cid]||[]);
-    else if(typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')nav(_navCur.screen,_navCur.data);
+    else if(typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')_navRedrawKeep(_navCur.screen,_navCur.data);
   }catch(e){}
 }
 function _photoRmToast(msg){
@@ -9319,7 +9465,7 @@ async function _restorePhotosFromCloud(){
     if(restored){
       try{if(_idb.available())await _idb.set('captured_photos',capturedPhotos);}catch(e){}
       try{const ae=document.activeElement;const typing=ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA');
-        if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')nav(_navCur.screen,_navCur.data);}catch(e){}
+        if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){}
     }
   }catch(e){}
 }
@@ -10230,7 +10376,7 @@ async function _initCapturedPhotos(){
       });}catch(e){}
       try{if(_applyRemovedPhotos())_idb.set('captured_photos',capturedPhotos);}catch(e){}
       try{const ae=document.activeElement;const typing=ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA');
-        if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')nav(_navCur.screen,_navCur.data);}catch(e){}
+        if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){}
     }
   }catch(e){}
   // Restore any photos this device is missing from the cloud (a fresh install / new phone starts
@@ -10734,6 +10880,18 @@ function navBack(){if(_navStack.length){const prev=_navStack.pop();_navBacking=t
 // and what she had typed in its search box, and Back puts both back.
 let _navRestore=null;
 function _navScrollY(){try{return Math.max(S.scrollTop||0,window.scrollY||0);}catch(e){return 0;}}
+// A redraw that nobody asked for (a sync finished, Square answered, a photo came back) went through nav(),
+// which puts every screen at the top. Jaimie, 2026-12-30: pages "jump back to the top while I'm scrolling,
+// entering information, or simply reading without touching the screen". A redraw of the screen she is
+// already on keeps her place; a real move to a screen still starts at the top.
+let _navKeepY=null;
+function _navRedrawKeep(screen,data){
+  // Mid-drag, a redraw throws away the row under her finger, which reads as "the drag handles don't
+  // work" (Jaimie, homecare routine on iPhone, 2026-12-30). Her drop redraws the list anyway.
+  try{if(typeof _sortSt!=='undefined'&&_sortSt&&_sortSt.started)return;}catch(e){}
+  try{_navKeepY=S.scrollTop||0;}catch(e){_navKeepY=null;}
+  try{nav(screen,data);}finally{_navKeepY=null;}
+}
 function _navSearchBox(){try{return S.querySelector('input[oninput^="searchList("]');}catch(e){return null;}}
 function _navApplyRestore(r){
   try{
@@ -11072,6 +11230,7 @@ function nav(screen,data){
     // Only mutate nav history once we know this is a real, renderable screen, an
     // unknown screen must not push the current view or repoint the back button at a
     // route that renders nothing. (skip the push when navigating back)
+    const _redrawSame=!!(_navCur&&_navCur.screen===screen&&_navCur.data===data);
     if(!_navBacking){if(_navCur&&(_navCur.screen!==screen||_navCur.data!==data)){try{_navCur.y=_navScrollY();const _sb=_navSearchBox();_navCur.q=_sb?_sb.value:'';}catch(e){}_navStack.push(_navCur);if(_navStack.length>40)_navStack.shift();}}
     _navCur={screen,data};
     fn();
@@ -11079,14 +11238,16 @@ function nav(screen,data){
     try{_firstTip(screen);}catch(e){}
     try{_a11yEnhanceClickables(S);}catch(e){}
     // A conversation opens at the newest message, like every messaging app; every other screen at the top.
-    S.scrollTop=(screen==='chat')?S.scrollHeight:0;
+    const _keepY=(_navKeepY!=null&&_redrawSame)?_navKeepY:null;
+    if(_keepY!=null){S.scrollTop=_keepY;requestAnimationFrame(()=>{try{if(_navCur&&_navCur.screen===screen&&Math.abs(S.scrollTop-_keepY)>2)S.scrollTop=_keepY;}catch(e){}});}
+    else S.scrollTop=(screen==='chat')?S.scrollHeight:0;
     if(_navBacking&&_navRestore&&_navRestore.screen===screen)_navApplyRestore(_navRestore);
     // The 6 bottom-nav destinations are peer roots, not a drill-down — clear history when landing on any
     // of them so the top-bar back arrow only ever appears inside a detail screen, never on a top-level tab.
     if(screen==='home'||screen==='clients'||screen==='payments'||screen==='messages'||screen==='calendar'||screen==='more')_navStack.length=0;
     const bb=document.getElementById('topbar-back');if(bb)bb.style.display=_navStack.length?'flex':'none';
-    // Move focus to page heading
-    requestAnimationFrame(()=>{
+    // Move focus to page heading (not on a redraw of the screen she is reading: that is not a new page)
+    if(_keepY==null)requestAnimationFrame(()=>{
       const heading=S.querySelector('h1,[role="heading"],#page-heading,.page-heading');
       const target=heading||S.querySelector('button,.back,.card');
       if(target){target.setAttribute('tabindex','-1');target.focus({preventScroll:true});}
@@ -16033,6 +16194,63 @@ function _addPastVisit(id){
     setTimeout(function(){try{const el=document.getElementById('wn-date');if(el&&el.focus)el.focus();}catch(e){}},80);
   }catch(e){}
 }
+// The structured sections of a practitioner record (see _PRAC_NOTE_TEMPLATES). The section's value
+// stays in a hidden textarea with the usual id, so every save, autosave, export and older build reads
+// it as text. Tapping writes that text: pick "III"; checks "A; B"; scale "Dehydration 2; Oil 1".
+function _wnStructParse(s,v){
+  v=String(v||'').trim();
+  if(s.kind==='pickone')return v;
+  if(s.kind==='checks')return v?v.split(/\s*;\s*/).filter(Boolean):[];
+  const o={};v.split(/\s*;\s*/).forEach(function(part){const m=/^(.*\S)\s+(\d+)$/.exec(part);if(m)o[m[1]]=+m[2];});return o;
+}
+function _wnStructHTML(id,s,val){
+  const st=_wnStructParse(s,val),sid=_fileEsc(s.id);
+  const chip=function(on,label,attrs){return '<button type="button" '+attrs+' aria-pressed="'+(on?'true':'false')+'" style="border:1.5px solid '+(on?'var(--accent)':'var(--p-line-ctl)')+';background:'+(on?'var(--accent-tint)':'var(--p-surf)')+';color:var(--p-ink);border-radius:999px;padding:8px 12px;font-size:15px;cursor:pointer;font-family:inherit;min-height:40px;">'+(s.kind==='checks'?'<i class="ti '+(on?'ti-checkbox':'ti-square')+'" aria-hidden="true" style="margin-right:4px;"></i>':'')+_fileEsc(label)+'</button>';};
+  let h='<textarea id="wn-sec-'+sid+'" hidden aria-hidden="true">'+_fileEsc(val)+'</textarea>';
+  if(s.kind==='pickone'||s.kind==='checks'){
+    h+='<div data-wn-struct="'+sid+'" style="display:flex;flex-wrap:wrap;gap:6px;">'+s.opts.map(function(o,i){const on=s.kind==='pickone'?st===o:st.indexOf(o)>=0;return chip(on,o,'onclick="_wnStructTap(\''+_jsAttr(id)+'\',\''+_jsAttr(s.id)+'\','+i+')"');}).join('')+'</div>';
+  }else{
+    const max=s.max||3;
+    h+='<div data-wn-struct="'+sid+'" style="border:1px solid var(--p-line);border-radius:12px;overflow:hidden;">'+s.opts.map(function(o,i){
+      return '<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;'+(i?'border-top:1px solid var(--p-line);':'')+'flex-wrap:wrap;"><div style="flex:1;min-width:140px;font-size:16px;color:var(--p-ink);">'+_fileEsc(o)+'</div><div role="group" aria-label="'+_fileEsc(o)+'" style="display:flex;gap:4px;">'
+        +Array.from({length:max+1},function(_,n){const on=st[o]===n;return '<button type="button" onclick="_wnStructTap(\''+_jsAttr(id)+'\',\''+_jsAttr(s.id)+'\','+i+','+n+')" aria-pressed="'+(on?'true':'false')+'" aria-label="'+_fileEsc(o)+' '+n+'" style="width:40px;height:40px;border-radius:10px;border:1.5px solid '+(on?'var(--accent)':'var(--p-line-ctl)')+';background:'+(on?'var(--accent)':'var(--p-surf)')+';color:'+(on?'#fff':'var(--p-ink)')+';font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;">'+n+'</button>';}).join('')+'</div></div>';}).join('')
+      +'<div style="font-size:14px;color:var(--p-mut);padding:6px 10px;border-top:1px solid var(--p-line);">0 none · 1 mild · 2 moderate · 3 marked. Tap again to clear.</div></div>';
+  }
+  return h;
+}
+function _wnStructTap(id,secId,i,n){
+  const t=noteTemplates[activeNoteTemplate];const s=t&&(t.sections||[]).find(function(x){return x.id===secId;});if(!s||!s.kind)return;
+  const el=document.getElementById('wn-sec-'+secId);if(!el)return;
+  const st=_wnStructParse(s,el.value),o=s.opts[i];let v='';
+  if(s.kind==='pickone')v=(st===o)?'':o;
+  else if(s.kind==='checks'){const k=st.indexOf(o);if(k>=0)st.splice(k,1);else st.push(o);v=s.opts.filter(function(x){return st.indexOf(x)>=0;}).concat(st.filter(function(x){return s.opts.indexOf(x)<0;})).join('; ');}
+  else{if(st[o]===n)delete st[o];else st[o]=n;v=s.opts.filter(function(x){return st[x]!=null;}).map(function(x){return x+' '+st[x];}).concat(Object.keys(st).filter(function(x){return s.opts.indexOf(x)<0;}).map(function(x){return x+' '+st[x];})).join('; ');}
+  el.value=v;
+  const box=document.querySelector('[data-wn-struct="'+secId.replace(/["\\]/g,'')+'"]');
+  if(box){const tmp=document.createElement('div');tmp.innerHTML=_wnStructHTML(id,s,v);const nb=tmp.querySelector('[data-wn-struct]');if(nb)box.replaceWith(nb);}
+  try{_snapshotWriteNoteNow(id);}catch(e){}
+}
+// "Start from last visit" (Jaimie: "pull forward relevant details from a previous treatment into a new
+// record, then update what changed without overwriting the original record"). Shown only while this
+// note is still empty and an earlier visit was written in the same format. It COPIES that visit's
+// sections into today's draft, matched by section name; the earlier visit is not touched.
+function _wnLastVisitOf(id,t){
+  try{const fmt=t&&t.name;if(!fmt)return null;return (sessionSummaries[id]||[]).find(function(h){return h&&h.providerNotes&&h.providerNotes.format===fmt&&Array.isArray(h.providerNotes.sections)&&h.providerNotes.sections.length&&h._draftDate!==((providerNoteDrafts[id]||{}).date);})||null;}catch(e){return null;}
+}
+function _wnLastVisitHTML(id,t,sections){
+  const empty=!(t.sections||[]).some(function(s){return String((sections||{})[s.id]||'').trim();});
+  if(!empty)return '';
+  const last=_wnLastVisitOf(id,t);if(!last)return '';
+  return '<div style="padding:0 16px 12px;"><button type="button" onclick="_wnCopyLastVisit(\''+_jsAttr(id)+'\')" class="btng" style="width:100%;"><i class="ti ti-copy" aria-hidden="true"></i> Start from last visit ('+_fileEsc(last.date||'')+')</button><div style="font-size:14px;color:var(--p-mut);margin-top:4px;">Copies that visit\u2019s record here so you only change what is different. The earlier visit stays as it was.</div></div>';
+}
+function _wnCopyLastVisit(id){
+  const t=noteTemplates[activeNoteTemplate];const last=_wnLastVisitOf(id,t);if(!t||!last)return;
+  const byLabel={};last.providerNotes.sections.forEach(function(x){if(x&&x.label)byLabel[x.label]=String(x.text||'');});
+  (t.sections||[]).forEach(function(s){const el=document.getElementById('wn-sec-'+s.id);if(el&&!String(el.value||'').trim()&&byLabel[s.label]!=null)el.value=byLabel[s.label];});
+  try{_snapshotWriteNoteNow(id);}catch(e){}
+  try{nav('write-note',id);}catch(e){}
+  try{if(typeof proToast==='function')proToast('Copied from '+(last.date||'last visit')+'. Change what is different today.',3200);}catch(e){}
+}
 function renderWriteNote(id){
   _expireCommittedDraft(id);
   setNav('clients');
@@ -16060,8 +16278,9 @@ function renderWriteNote(id){
     <span style="font-size:14px;color:${_past?'var(--accent-strong)':'var(--p-mut)'};">${_past?'Pick the day of this past visit. Each date is its own visit in their history.':"(change this if you're catching up on a note from another day)"}</span>
   </div>
   ${_faceChartField(id)}
+  ${_wnLastVisitHTML(id,t,sections)}
   <div style="padding:0 16px;">
-    ${t.sections.map(s=>`<div style="margin-bottom:14px;"><div style="font-size:14px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:${_fileEsc(s.color)};margin-bottom:5px;display:flex;align-items:center;gap:5px;"><div style="width:8px;height:8px;border-radius:50%;background:${_fileEsc(s.color)};"></div>${s.label}</div><textarea id="wn-sec-${s.id}" class="fi" style="height:${t.sections.length<=1?'300':'150'}px;resize:vertical;line-height:1.6;" placeholder="${s.ph}" oninput="_autosaveWriteNote('${id}')" onblur="try{_snapshotWriteNoteNow('${id}')}catch(e){}">${(sections[s.id]||'').replace(/</g,'&lt;')}</textarea>${(activeNoteTemplate==='tattooRecord'&&s.id==='tt1')?_bodyMapField(id):''}${(activeNoteTemplate==='tattooRecord'&&s.id==='tt2')?_inkScanField(id):''}${(activeNoteTemplate==='tattooRecord'&&s.id==='tt3')?_needlePresetField(id):''}</div>`).join('')}
+    ${t.sections.map(s=>`<div style="margin-bottom:14px;"><div style="font-size:14px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:${_fileEsc(s.color)};margin-bottom:5px;display:flex;align-items:center;gap:5px;"><div style="width:8px;height:8px;border-radius:50%;background:${_fileEsc(s.color)};"></div>${s.label}</div>${s.kind?_wnStructHTML(id,s,sections[s.id]||''):`<textarea id="wn-sec-${s.id}" class="fi" style="height:${t.sections.length<=1?'300':(t.sections.length>7?'96':'150')}px;resize:vertical;line-height:1.6;" placeholder="${s.ph}" oninput="_autosaveWriteNote('${id}')" onblur="try{_snapshotWriteNoteNow('${id}')}catch(e){}">${(sections[s.id]||'').replace(/</g,'&lt;')}</textarea>`}${(activeNoteTemplate==='tattooRecord'&&s.id==='tt1')?_bodyMapField(id):''}${(activeNoteTemplate==='tattooRecord'&&s.id==='tt2')?_inkScanField(id):''}${(activeNoteTemplate==='tattooRecord'&&s.id==='tt3')?_needlePresetField(id):''}</div>`).join('')}
   </div>
   <div style="display:flex;gap:8px;margin:0 16px 16px;">
     <button class="btnp" style="flex:1;border-radius:8px;" onclick="_saveAndSendNote('${id}')"><i class="ti ti-send"></i> Save &amp; send summary</button>
@@ -16205,9 +16424,54 @@ const _FC_TYPES=[
   {id:'redness',label:'Redness',col:'#e07a5f'},{id:'dry',label:'Dry / flaky',col:'#c99a2e'},
   {id:'congest',label:'Congestion',col:'#3d9a96'},{id:'lines',label:'Fine lines',col:'#8366c9'},
   {id:'scar',label:'Scarring',col:'#6f7480'},{id:'milia',label:'Milia',col:'#4a86d0'},
-  {id:'treat',label:'Treated area',col:'#3c9457'},{id:'avoid',label:'Avoid',col:'#b03a2e'},
+  {id:'treat',label:'Treated area',col:'#3c9457'},{id:'inject',label:'Injection point',col:'#2f6fb5'},
+  {id:'mneedle',label:'Microneedling',col:'#7a5a2e'},{id:'peel',label:'Peel applied',col:'#c2551f'},
+  {id:'avoid',label:'Avoid',col:'#b03a2e'},
   {id:'other',label:'Other',col:'#b2508f'}];
 const _FC_LINE='Face chart: ';
+// Treatment details on a mark (Jaimie, 2026-12-30: "injection locations and units ... microneedling
+// depths and device settings, or chemical peel formulas, layers and application areas"). Four short
+// free-text boxes so every kind of treatment fits without a form per modality: what went on, how
+// much, the depth or device setting, and passes or layers. Stored on the mark as m.dt; a mark with no
+// details has no dt, so an older build reads the same chart it always did.
+const _FC_DT=[['prod','Product or formula','e.g. Botox, 30% glycolic'],['amt','Units or amount','e.g. 4 units, 0.1 ml'],['set','Depth or setting','e.g. 1.5 mm, level 3'],['pass','Passes or layers','e.g. 2 passes, 3 layers']];
+const _FC_DT_TYPES={treat:1,inject:1,mneedle:1,peel:1};
+function _fcDt(m){const d=m&&m.dt;if(!d||typeof d!=='object')return null;const o={};let any=false;_FC_DT.forEach(function(f){const v=String(d[f[0]]||'').trim().slice(0,80);if(v){o[f[0]]=v;any=true;}});return any?o:null;}
+function _fcDtText(m){const d=_fcDt(m);if(!d)return '';return _FC_DT.map(function(f){return d[f[0]]||'';}).filter(Boolean).join(', ');}
+// "Total: 24 units" when the amounts are plain numbers or "N units" (an injector's sum for the visit).
+function _fcUnitsTotal(marks){let t=0,n=0;(marks||[]).forEach(function(m){const d=_fcDt(m);const a=d&&d.amt;if(!a)return;const mm=/^\s*(\d+(?:\.\d+)?)\s*(u|units?)?\s*$/i.exec(a);if(mm){t+=parseFloat(mm[1]);n++;}});return n>=2?Math.round(t*100)/100:0;}
+function _fcSetDt(i,k,v){const m=_fcDraft.marks[i];if(!m)return;m.dt=Object.assign({},m.dt||{});m.dt[k]=v;}
+// ── Mark up a real photo (Jaimie, 2026-12-30) ── "take or upload an actual client photo, mark specific
+// treatment areas on it and add notes, while keeping the original photo intact". The chart can sit on
+// one of this client's photos instead of the drawing. The marks are only numbers over the picture,
+// saved on the chart as before; the photo itself is never drawn on or changed. The chart stores which
+// photo by its key (pid, else its time), never the picture itself, so a note draft stays small.
+function _fcPhotoKey(p){return p?(p.pid?String(p.pid):('ts:'+(p.ts||0))):'';}
+function _fcPhotos(cid){try{return (capturedPhotos[cid]||[]).filter(function(p){return p&&p.url&&p.phase!=='paperform';}).slice().sort(function(a,b){return (b.ts||0)-(a.ts||0);});}catch(e){return [];}}
+function _fcBgUrl(bg,cid){
+  if(!bg||!bg.k)return '';
+  const find=function(list){const p=(list||[]).find(function(x){return x&&_fcPhotoKey(x)===bg.k;});return p&&p.url;};
+  try{if(cid){const u=find(capturedPhotos[cid]);if(u)return u;}for(const k in capturedPhotos){const u=find(capturedPhotos[k]);if(u)return u;}}catch(e){}
+  return '';
+}
+function _fcUsePhoto(k){
+  if(!k){_fcDraft.bg=null;_fcRender();return;}
+  if(_fcDraft.marks.length&&!(_fcDraft.bg&&_fcDraft.bg.k)){_fcDraft.marks=[];if(typeof proToast==='function')proToast('Marks start fresh on the photo. Tap Use the face drawing to go back.',3600);}
+  _fcDraft.bg={k:k};_fcDraft._pickPhoto=false;_fcRender();
+}
+function _fcAddPhoto(input){
+  const f=input&&input.files&&input.files[0];if(!f)return;
+  const cid=_fcClientId;
+  _downscaleImg(f,function(url){
+    if(!url){if(typeof proToast==='function')proToast('Couldn\u2019t read that photo');return;}
+    if(!capturedPhotos[cid])capturedPhotos[cid]=[];
+    const p={url:url,ts:Date.now(),phase:'reference',angle:'Treatment map'};
+    capturedPhotos[cid].push(p);
+    try{const r=(typeof persistCapturedPhotos==='function')?persistCapturedPhotos():true;Promise.resolve(r).catch(function(){});}catch(e){}
+    _fcUsePhoto(_fcPhotoKey(p));
+  });
+}
+function _fcToggleDt(i){const m=_fcDraft.marks[i];if(!m)return;m._dtOpen=!m._dtOpen;_fcRender();}
 let _fcClientId='';
 let _fcDraft={marks:[],type:'acne'};
 function _fcType(id){return _FC_TYPES.find(t=>t.id===id)||_FC_TYPES[_FC_TYPES.length-1];}
@@ -16235,10 +16499,11 @@ function _faceArea(nx,ny){
 }
 function _faceSVG(marks,opts){
   opts=opts||{};const W=200,H=260;
+  const bgUrl=opts.bgUrl||'';
   const pins=(marks||[]).map((m,i)=>{const t=_fcType(m.type);const cx=(m.x*W).toFixed(1),cy=(m.y*H).toFixed(1);
     return `<circle cx="${cx}" cy="${cy}" r="8.5" fill="${t.col}" stroke="#fff" stroke-width="1.6"/><text x="${cx}" y="${(m.y*H+3.6).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="system-ui,sans-serif" pointer-events="none">${i+1}</text>`;}).join('');
   return `<svg ${opts.interactive?'id="fc-svg" onclick="_faceChartPlace(event)" style="width:100%;height:100%;touch-action:manipulation;display:block;cursor:crosshair;"':'style="width:100%;height:100%;display:block;"'} viewBox="0 0 ${W} ${H}" role="img" aria-label="Face chart">
-    <g style="fill:var(--p-surf);stroke:var(--p-mut);" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+    ${bgUrl?`<image href="${_fileEsc(_imgSrc(bgUrl))}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet"/>`:`<g style="fill:var(--p-surf);stroke:var(--p-mut);" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
       <path d="M78 214 L76 252 M122 214 L124 252" fill="none"/>
       <ellipse cx="27" cy="122" rx="9" ry="20"/><ellipse cx="173" cy="122" rx="9" ry="20"/>
       <ellipse cx="100" cy="118" rx="72" ry="98"/>
@@ -16249,7 +16514,7 @@ function _faceSVG(marks,opts){
       <path d="M57 104 Q71 96 85 104 Q71 111 57 104 Z M115 104 Q129 96 143 104 Q129 111 115 104 Z"/>
       <path d="M100 100 L95 140 Q100 146 105 140"/><path d="M88 142 Q93 147 96 144 M104 144 Q107 147 112 142"/>
       <path d="M80 170 Q90 164 100 167 Q110 164 120 170 Q110 182 100 182 Q90 182 80 170 Z M80 170 Q100 174 120 170"/>
-    </g>
+    </g>`}
     <rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>${pins}
   </svg>`;
 }
@@ -16262,12 +16527,12 @@ function _faceChartPlace(ev){
   const nx=((t.clientX-r.left)-ox)/(W*s),ny=((t.clientY-r.top)-oy)/(H*s);
   if(nx<0||nx>1||ny<0||ny>1)return;
   if(_fcDraft.marks.length>=40){if(typeof proToast==='function')proToast('That is the most marks one chart can hold');return;}
-  _fcDraft.marks.push({x:+nx.toFixed(4),y:+ny.toFixed(4),type:_fcDraft.type,area:_faceArea(nx,ny),note:''});
+  _fcDraft.marks.push({x:+nx.toFixed(4),y:+ny.toFixed(4),type:_fcDraft.type,area:(_fcDraft.bg&&_fcDraft.bg.k)?'':_faceArea(nx,ny),note:''});
   _fcRender();
 }
 // Closing the chart (the X, or a tap outside it) keeps what she marked: a stray tap must never lose marks.
 function _fcClose(){
-  let changed=false;try{changed=JSON.stringify(_fcDraft.marks)!==_fcDraft._orig;}catch(e){}
+  let changed=false;try{changed=(JSON.stringify(_fcDraft.marks)+'|'+((_fcDraft.bg&&_fcDraft.bg.k)||''))!==_fcDraft._orig;}catch(e){}
   if(changed){_faceChartSave();return;}
   const ov=document.getElementById('face-chart-ov');if(ov)ov.remove();
 }
@@ -16278,12 +16543,12 @@ function _fcClearAll(){_fcDraft.marks=[];_fcRender();}
 function _fcLastVisit(id){
   try{const h=(sessionSummaries[id]||[]).find(s=>s&&s.faceChart&&Array.isArray(s.faceChart.marks)&&s.faceChart.marks.length);return h?h.faceChart:null;}catch(e){return null;}
 }
-function _fcCopyLast(){const last=_fcLastVisit(_fcClientId);if(!last)return;_fcDraft.marks=last.marks.map(m=>({x:m.x,y:m.y,type:m.type,area:m.area||'',note:m.note||''}));_fcRender();}
+function _fcCopyLast(){const last=_fcLastVisit(_fcClientId);if(!last)return;_fcDraft.marks=last.marks.map(m=>{const o={x:m.x,y:m.y,type:m.type,area:m.area||'',note:m.note||''};const dt=_fcDt(m);if(dt)o.dt=Object.assign({},dt);return o;});_fcDraft.bg=(last.bg&&last.bg.k)?{k:String(last.bg.k)}:null;_fcRender();}
 function _openFaceChart(id){
   try{_snapshotWriteNoteNow(id);}catch(e){}   // keep what she typed before the chart opens
   const ex=_faceChartOf(id);
-  _fcClientId=id;_fcDraft={marks:ex?ex.marks.map(m=>Object.assign({},m)):[],type:'acne'};
-  _fcDraft._orig=JSON.stringify(_fcDraft.marks);
+  _fcClientId=id;_fcDraft={marks:ex?ex.marks.map(m=>Object.assign({},m)):[],type:'acne',bg:(ex&&ex.bg&&ex.bg.k)?{k:String(ex.bg.k)}:null};
+  _fcDraft._orig=JSON.stringify(_fcDraft.marks)+'|'+((_fcDraft.bg&&_fcDraft.bg.k)||'');
   const ov=document.createElement('div');ov.id='face-chart-ov';
   ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px));';
   ov.onclick=e=>{if(e.target===ov)_fcClose();};
@@ -16300,7 +16565,16 @@ function _fcRender(){
   wrap.innerHTML=`
     <div style="font-size:14px;color:var(--p-mut);margin-bottom:6px;">Pick what you are marking, then tap the face</div>
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">${_FC_TYPES.map(chip).join('')}</div>
-    <div style="background:var(--p-bg2);border:1px solid var(--p-line);border-radius:12px;height:320px;padding:6px;box-sizing:border-box;">${_faceSVG(d.marks,{interactive:true})}</div>
+    ${(function(){const photos=_fcPhotos(_fcClientId);const onPhoto=!!(d.bg&&d.bg.k);
+      const pick=d._pickPhoto?`<div data-fc-photos style="display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;">
+        <label style="flex-shrink:0;width:60px;height:75px;border:1px dashed var(--p-line-ctl);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--accent-strong);font-size:12px;font-weight:600;cursor:pointer;text-align:center;"><i class="ti ti-camera-plus" aria-hidden="true" style="font-size:18px;"></i>New<input type="file" accept="image/*" onchange="_fcAddPhoto(this)" aria-label="Take or add a photo" style="display:none;"></label>
+        ${photos.slice(0,30).map(p=>`<button type="button" data-fc-photo="${_fileEsc(_fcPhotoKey(p))}" onclick="_fcUsePhoto('${_jsAttr(_fcPhotoKey(p))}')" aria-label="Use this photo" style="flex-shrink:0;width:60px;height:75px;padding:0;border:2px solid ${(onPhoto&&d.bg.k===_fcPhotoKey(p))?'var(--accent)':'transparent'};border-radius:8px;overflow:hidden;background:#000;cursor:pointer;"><img src="${_imgSrc(p.url)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;"></button>`).join('')}
+      </div>`:'';
+      return `<div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+        <button type="button" onclick="_fcDraft._pickPhoto=!_fcDraft._pickPhoto;_fcRender()" class="btng" style="flex:1;min-width:140px;"><i class="ti ti-photo" aria-hidden="true"></i> ${onPhoto?'Change photo':'Use a photo'}</button>
+        ${onPhoto?`<button type="button" onclick="_fcUsePhoto('')" class="btng" style="flex:1;min-width:140px;"><i class="ti ti-mood-smile" aria-hidden="true"></i> Use the face drawing</button>`:''}
+      </div>${pick}${onPhoto?`<div style="font-size:14px;color:var(--p-mut);margin-bottom:6px;">Your marks sit on top. The photo itself is never changed.</div>`:''}`;})()}
+    <div style="background:var(--p-bg2);border:1px solid var(--p-line);border-radius:12px;height:320px;padding:6px;box-sizing:border-box;">${_faceSVG(d.marks,{interactive:true,bgUrl:_fcBgUrl(d.bg,_fcClientId)})}</div>
     ${last?`<button type="button" onclick="_fcCopyLast()" class="btng" style="width:100%;margin-top:8px;"><i class="ti ti-copy"></i> Start from last visit's chart</button>`:''}
     <div id="fc-list" style="margin:10px 0;">${d.marks.map((m,i)=>`<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
       <span style="width:22px;height:22px;border-radius:50%;background:${_fcType(m.type).col};color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${i+1}</span>
@@ -16308,9 +16582,11 @@ function _fcRender(){
         <div style="display:flex;gap:4px;"><input class="fi" aria-label="Area" value="${_fileEsc(m.area||'')}" oninput="if(_fcDraft.marks[${i}])_fcDraft.marks[${i}].area=this.value" style="flex:1;min-width:0;font-size:16px;padding:6px 8px;">
         <select aria-label="Type" class="fi" onchange="_fcMarkType(${i},this.value)" style="flex:0 0 auto;width:auto;font-size:14px;padding:6px;">${_FC_TYPES.map(t=>`<option value="${t.id}"${t.id===m.type?' selected':''}>${t.label}</option>`).join('')}</select></div>
         <input class="fi" aria-label="Note" value="${_fileEsc(m.note||'')}" placeholder="Note (optional)" oninput="if(_fcDraft.marks[${i}])_fcDraft.marks[${i}].note=this.value" style="font-size:16px;padding:6px 8px;">
+        ${(m._dtOpen||_fcDt(m)||(_FC_DT_TYPES[m.type]&&m._dtOpen!==false))?`<div data-fc-dt="${i}" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">${_FC_DT.map(f=>`<input class="fi" aria-label="${f[1]} for mark ${i+1}" placeholder="${f[1]}" title="${f[2]}" value="${_fileEsc((m.dt&&m.dt[f[0]])||'')}" oninput="_fcSetDt(${i},'${f[0]}',this.value)" style="min-width:0;font-size:16px;padding:6px 8px;">`).join('')}</div>`:`<button type="button" onclick="_fcToggleDt(${i})" style="align-self:flex-start;border:none;background:none;color:var(--accent-strong);font-size:14px;font-weight:600;cursor:pointer;padding:2px 0;font-family:inherit;">+ Treatment details</button>`}
       </div>
       <button type="button" aria-label="Remove mark ${i+1}" onclick="_fcRemove(${i})" style="border:none;background:none;color:var(--p-mut);font-size:18px;cursor:pointer;flex-shrink:0;">✕</button>
     </div>`).join('')}</div>
+    ${_fcUnitsTotal(d.marks)?`<div style="font-size:16px;color:var(--p-ink);margin:0 0 10px;"><b>Total:</b> ${_fcUnitsTotal(d.marks)} units</div>`:''}
     <div style="display:flex;gap:8px;">
       ${d.marks.length?`<button onclick="_fcClearAll()" class="btng" style="flex:0 0 auto;">Clear all</button>`:''}
       <button class="btnp" style="flex:1;border-radius:8px;" onclick="_faceChartSave()"><i class="ti ti-check"></i> Save chart</button>
@@ -16319,12 +16595,13 @@ function _fcRender(){
 // One line per chart, in words: "Face chart: 1. Left cheek, Breakout (healing); 2. Forehead, Treated area".
 function _faceChartText(marks){
   if(!marks||!marks.length)return '';
-  return _FC_LINE+marks.map((m,i)=>(i+1)+'. '+String(m.area||'').trim()+(m.area?', ':'')+_fcType(m.type).label+(String(m.note||'').trim()?' ('+String(m.note).trim()+')':'')).join('; ');
+  const tot=_fcUnitsTotal(marks);
+  return _FC_LINE+marks.map((m,i)=>(i+1)+'. '+String(m.area||'').trim()+(m.area?', ':'')+_fcType(m.type).label+(_fcDtText(m)?' ['+_fcDtText(m)+']':'')+(String(m.note||'').trim()?' ('+String(m.note).trim()+')':'')).join('; ')+(tot?'. Total '+tot+' units':'');
 }
 function _faceChartSave(){
   const id=_fcClientId;if(!id)return;
   try{_snapshotWriteNoteNow(id);}catch(e){}
-  const marks=_fcDraft.marks.map(m=>({x:m.x,y:m.y,type:m.type,area:String(m.area||'').slice(0,60),note:String(m.note||'').slice(0,200)}));
+  const marks=_fcDraft.marks.map(m=>{const o={x:m.x,y:m.y,type:m.type,area:String(m.area||'').slice(0,60),note:String(m.note||'').slice(0,200)};const dt=_fcDt(m);if(dt)o.dt=dt;return o;});
   const t=noteTemplates[activeNoteTemplate]||noteTemplates.soap;const first=t.sections&&t.sections[0];
   // The chart's line goes at the top of the first section, replacing the one written last time.
   try{const el=first&&document.getElementById('wn-sec-'+first.id);
@@ -16333,7 +16610,8 @@ function _faceChartSave(){
   }catch(e){}
   try{_snapshotWriteNoteNow(id);}catch(e){}
   const d=providerNoteDrafts[id];
-  if(d){d.faceChart={marks:marks,ts:Date.now()};d.ts=Date.now();if(typeof saveProviderNoteDrafts==='function')saveProviderNoteDrafts();}
+  const bg=(_fcDraft.bg&&_fcDraft.bg.k)?{k:String(_fcDraft.bg.k).slice(0,120)}:null;
+  if(d){d.faceChart={marks:marks,ts:Date.now()};if(bg)d.faceChart.bg=bg;d.ts=Date.now();if(typeof saveProviderNoteDrafts==='function')saveProviderNoteDrafts();}
   const fld=document.getElementById('fc-field');if(fld)fld.outerHTML=_faceChartField(id);
   const ov=document.getElementById('face-chart-ov');if(ov)ov.remove();
   if(typeof proToast==='function')proToast(marks.length?'Face chart saved · '+marks.length+' mark'+(marks.length===1?'':'s'):'Face chart cleared');
@@ -16343,7 +16621,7 @@ function _faceChartField(id){
   const fc=_faceChartOf(id);const n=fc?fc.marks.length:0;
   return `<div id="fc-field" style="padding:0 16px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
     <button type="button" onclick="_openFaceChart('${_jsAttr(id)}')" style="background:var(--p-purple-bg);border:1px solid var(--p-purple-line);color:var(--p-purple);border-radius:8px;padding:7px 12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;"><i class="ti ti-mood-smile"></i> ${n?'Edit face chart':'Face chart'}</button>
-    ${n?`<div style="width:34px;height:44px;background:var(--p-bg2);border:1px solid var(--p-line);border-radius:6px;flex-shrink:0;overflow:hidden;">${_faceSVG(fc.marks)}</div><span style="font-size:16px;color:var(--p-mut);">${n} mark${n===1?'':'s'}</span>`:'<span style="font-size:14px;color:var(--p-mut);">Tap to mark areas on a face</span>'}
+    ${n?`<div style="width:34px;height:44px;background:var(--p-bg2);border:1px solid var(--p-line);border-radius:6px;flex-shrink:0;overflow:hidden;">${_faceSVG(fc.marks,{bgUrl:_fcBgUrl(fc.bg,id)})}</div><span style="font-size:16px;color:var(--p-mut);">${n} mark${n===1?'':'s'}</span>`:'<span style="font-size:14px;color:var(--p-mut);">Tap to mark areas on a face</span>'}
   </div>`;
 }
 // The saved visit's chart, on its session record.
@@ -16351,8 +16629,8 @@ function _faceChartBlock(s){
   const fc=s&&s.faceChart;if(!fc||!Array.isArray(fc.marks)||!fc.marks.length)return '';
   return `<div class="sh"><h2>Face chart</h2></div>
   <div style="margin:0 16px 12px;background:var(--surf1);border:1px solid var(--p-line3);border-radius:12px;padding:12px 14px;display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;">
-    <div style="width:130px;height:170px;flex-shrink:0;">${_faceSVG(fc.marks)}</div>
-    <div style="flex:1;min-width:150px;">${fc.marks.map((m,i)=>`<div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;"><span style="width:20px;height:20px;border-radius:50%;background:${_fcType(m.type).col};color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${i+1}</span><span style="font-size:16px;color:var(--p-ink);line-height:1.4;">${_fileEsc(m.area||'')}${m.area?' · ':''}${_fileEsc(_fcType(m.type).label)}${m.note?`<span style="color:var(--p-mut);"> · ${_fileEsc(m.note)}</span>`:''}</span></div>`).join('')}</div>
+    <div style="width:130px;height:170px;flex-shrink:0;">${_faceSVG(fc.marks,{bgUrl:_fcBgUrl(fc.bg)})}</div>
+    <div style="flex:1;min-width:150px;">${fc.marks.map((m,i)=>`<div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;"><span style="width:20px;height:20px;border-radius:50%;background:${_fcType(m.type).col};color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${i+1}</span><span style="font-size:16px;color:var(--p-ink);line-height:1.4;">${_fileEsc(m.area||'')}${m.area?' · ':''}${_fileEsc(_fcType(m.type).label)}${_fcDtText(m)?`<span style="color:var(--p-ink);"> · ${_fileEsc(_fcDtText(m))}</span>`:''}${m.note?`<span style="color:var(--p-mut);"> · ${_fileEsc(m.note)}</span>`:''}</span></div>`).join('')}${_fcUnitsTotal(fc.marks)?`<div style="font-size:16px;color:var(--p-ink);margin-top:4px;"><b>Total:</b> ${_fcUnitsTotal(fc.marks)} units</div>`:''}</div>
   </div>`;
 }
 
@@ -16533,7 +16811,7 @@ function _commitWriteNote(id){
   // card, two tabs) instead of two separate cards. Don't overwrite `note` once a client summary has
   // been saved onto this entry — that field holds the client-facing version.
   const entry={date:_fmtNoteDate(dateVal),treatment:_sessionNameFor(existing,id,dateVal),homecare:existing?existing.homecare:[],products:existing?existing.products:[],ts:(dateVal===(typeof _isoToday==='function'?_isoToday():'')?Date.now():new Date(dateVal+'T12:00:00').getTime()),_ts:Date.now(),_draftDate:dateVal,providerNotes:(typeof _providerNotesSnapshot==='function'?_providerNotesSnapshot(id):(existing&&existing.providerNotes)||{sections:[]})};
-  if(_fc){if(_fc.marks.length)entry.faceChart={marks:_fc.marks,ts:_fc.ts||Date.now()};else if(existing)delete existing.faceChart;}
+  if(_fc){if(_fc.marks.length){entry.faceChart={marks:_fc.marks,ts:_fc.ts||Date.now()};if(_fc.bg&&_fc.bg.k)entry.faceChart.bg={k:String(_fc.bg.k)};}else if(existing)delete existing.faceChart;}
   if(existing){Object.assign(existing,entry);if(!existing._clientSaved)existing.note=primaryText;}else{entry.note=primaryText;hist.unshift(entry);}
   hist.sort((a,b)=>(b.ts||0)-(a.ts||0));
   try{persistSessionSummaries();}catch(e){}  // was missing, treatment-note summaries were kept only in memory and lost on reload
@@ -17774,7 +18052,7 @@ function _storeSummary(id){
   const _name=_sessionNameFor(_exName,id,_dd);
   const _rec={date,treatment:_name,note,obs,homecare,products,productDetail,providerNotes,guides:_guides,ts,_ts:Date.now(),_draftDate:_dd,_clientSaved:true};
   // A summary sent before "Just save" still records the visit's face chart.
-  try{const _fc=_faceChartOf(id);if(_fc&&_fc.marks.length)_rec.faceChart={marks:_fc.marks,ts:_fc.ts||Date.now()};}catch(e){}
+  try{const _fc=_faceChartOf(id);if(_fc&&_fc.marks.length){_rec.faceChart={marks:_fc.marks,ts:_fc.ts||Date.now()};if(_fc.bg&&_fc.bg.k)_rec.faceChart.bg={k:String(_fc.bg.k)};}}catch(e){}
   const _ex=_dd?sessionSummaries[id].find(h=>h._draftDate===_dd):null;
   if(_ex)Object.assign(_ex,_rec);else sessionSummaries[id].unshift(_rec);
   sessionSummaries[id].sort((a,b)=>(b.ts||0)-(a.ts||0));
@@ -37463,6 +37741,18 @@ function _pkClientOut(cid){
 // Shop beside their recommended products. Nothing is sold or invoiced here: the client taps
 // "I'd like this one" and that arrives as an ordinary message from them. Every row has an id made
 // when it is created, so an edit never leaves two copies.
+// "Buy now" on a recommendation (Jaimie, 2026-12-30: "My packages are already set up in Square as service
+// packages ... connect those directly so Square can continue tracking and automatically deducting
+// sessions"). Square sells a package through a payment link and then applies it by itself when the
+// client books an included service (Square help 8440, "Sell and redeem packages"). Square's developer
+// API has no packages, so the honest connection is her OWN Square link for that package: the client
+// pays in her Square, and Square keeps the count. Only Square's own hosts are accepted, https only.
+function _tpBuyUrl(v){
+  try{const t=String(v||'').trim();if(!t)return '';const u=new URL(t);if(u.protocol!=='https:')return null;
+    const h=u.hostname.toLowerCase();
+    if(!(h==='square.link'||h==='squareup.com'||/\.squareup\.com$/.test(h)||/\.square\.site$/.test(h)||h==='checkout.square.site'))return null;
+    return u.href.slice(0,400);}catch(e){return null;}
+}
 function _tpList(cid){const c=CL[cid];return (c&&Array.isArray(c.pkgRecs))?c.pkgRecs.filter(function(r){return r&&r.id&&r.name;}):[];}
 function _tpPrice(v){const t=String(v==null?'':v).trim();if(!t)return '';return /^[0-9]+(\.[0-9]{1,2})?$/.test(t.replace(/,/g,''))?('$'+t):t;}
 function _tpLine(r){return [_tpPrice(r.price),_pkInt(r.sessions,0)>0?(_pkInt(r.sessions,0)+' treatment'+(_pkInt(r.sessions,0)===1?'':'s')):'',String(r.every||'').trim()].filter(Boolean).join(' · ');}
@@ -37483,11 +37773,12 @@ function _tpSectionHTML(cid){
       +'<div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">'+_fileEsc(r.name)+'</div>'
       +(line?'<div style="font-size:14px;color:var(--p-mut);margin-top:2px;">'+_fileEsc(line)+'</div>':'')
       +(_tpCleanBook(r.book).length?'<div style="font-size:14px;color:var(--accent-strong);margin-top:4px;"><i class="ti ti-calendar-plus" aria-hidden="true"></i> Bookable: '+_fileEsc(_tpCleanBook(r.book).map(function(x){return x.svc+(x.adds.length?' + '+x.adds.join(', '):'');}).join(' and '))+'</div>':'')
+      +(_tpBuyUrl(r.buy)?'<div style="font-size:14px;color:var(--accent-strong);margin-top:4px;"><i class="ti ti-shopping-bag" aria-hidden="true"></i> Buy now opens your Square package</div>':'')
       +(r.benefits?'<div style="font-size:14px;color:var(--p-ink);line-height:1.5;margin-top:6px;white-space:pre-wrap;">'+_fileEsc(r.benefits)+'</div>':'')+'</div></div>'
       +'<div style="display:flex;gap:8px;margin-top:10px;"><button class="btng" onclick="_tpEdit(\''+q+'\',\''+rq+'\')" style="flex:1;justify-content:center;border-radius:8px;"><i class="ti ti-pencil" aria-hidden="true"></i> Edit</button>'
       +'<button class="btng" onclick="_tpRemove(\''+q+'\',\''+rq+'\')" aria-label="Remove '+_fileEsc(r.name)+'" style="border-radius:8px;"><i class="ti ti-x" aria-hidden="true"></i> Remove</button></div></div>';}).join('');
   return '<div id="tp-sec" data-cid="'+_fileEsc(cid)+'"><div class="sh"><h2>Recommended treatments</h2></div>'
-    +'<div style="padding:0 16px 8px;font-size:16px;color:var(--p-mut);line-height:1.5;">Treatment or package options '+first+' sees in their shop, next to their products. They can tap the one they want and it comes to you as a message. Nothing is charged.</div>'
+    +'<div style="padding:0 16px 8px;font-size:16px;color:var(--p-mut);line-height:1.5;">Treatment or package options '+first+' sees in their shop, next to their products. They can book it, tell you they want it, or buy it through your Square if you add your package link.</div>'
     +(list.length?'<div data-sort="tprecs" data-sort-a="'+_fileEsc(cid)+'">'+rows+'</div>':'')
     +(list.length>1?'<div style="padding:0 16px 6px;font-size:14px;color:var(--p-mut);">Drag the dots to set the order '+first+' sees.</div>':'')
     +'<div style="padding:0 16px 14px;"><button onclick="_tpEdit(\''+q+'\',\'\')" style="width:100%;background:var(--surf1);border:1px dashed var(--p-line-ctl);color:var(--accent-strong);border-radius:12px;padding:12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;"><i class="ti ti-plus" aria-hidden="true"></i> Recommend a treatment</button></div></div>';
@@ -37507,6 +37798,8 @@ function _tpEdit(cid,rid){
     +lbl('How often','(optional)')+'<input id="tp-every" maxlength="40" style="'+_SITE_INP+'" value="'+_fileEsc(r.every||'')+'" placeholder="e.g. Every 4 weeks">'
     +lbl('What it includes and why','(optional)')+'<textarea id="tp-benefits" maxlength="600" rows="5" style="'+_SITE_INP+'resize:vertical;line-height:1.5;" placeholder="e.g. Clears congestion and evens tone. Includes a take-home kit.">'+_fileEsc(r.benefits||'')+'</textarea>'
     +lbl('Services to book','(so they can book it straight from their app)')+'<div id="tp-book"></div>'
+    +lbl('Sell it with Square','(optional)')+'<input id="tp-buy" maxlength="400" inputmode="url" autocapitalize="off" style="'+_SITE_INP+'" value="'+_fileEsc(r.buy||'')+'" placeholder="Paste your Square package link">'
+    +'<div style="font-size:14px;color:var(--p-mut);margin-top:6px;line-height:1.5;">Already sell this as a package in Square? In your Square Dashboard open the package and copy its payment link, then paste it here. They get a <b>Buy now</b> button, pay in your Square, and Square counts each session when they book.</div>'
     +'<div style="font-size:14px;color:var(--p-mut);margin-top:10px;line-height:1.5;">'+_fileEsc(String(c.name||'').split(' ')[0]||'Your client')+' sees this in their shop. You can recommend more than one so they can choose.</div>',
     'Save',function(o){
       const name=o.querySelector('#tp-name').value.replace(/\s+/g,' ').trim().slice(0,80);
@@ -37517,6 +37810,9 @@ function _tpEdit(cid,rid){
         every:o.querySelector('#tp-every').value.replace(/\s+/g,' ').trim().slice(0,40),
         benefits:o.querySelector('#tp-benefits').value.trim().slice(0,600),ts:Date.now()};
       const bk=_tpCleanBook(o._tpBook);if(bk.length)row.book=bk;
+      const by=_tpBuyUrl(o.querySelector('#tp-buy').value);
+      if(by===null){proToast('That link is not a Square link. Copy the payment link from your Square package.');try{o.querySelector('#tp-buy').focus();}catch(e){}return false;}
+      if(by)row.buy=by;
       if(cur&&cur.planId)row.planId=cur.planId;if(o._tpPlan)row.planId=o._tpPlan;
       if(!Array.isArray(c.pkgRecs))c.pkgRecs=[];
       const k=c.pkgRecs.findIndex(function(x){return x&&x.id===row.id;});
@@ -37581,7 +37877,7 @@ function _tpBookDraw(ov){
 // What the client's page gets: her wording only, capped, nothing else from her records.
 function _tpClientOut(cid){
   try{const c=CL[cid];if(!c||c.isAnimal)return undefined;
-    const out=_tpList(cid).slice(0,12).map(function(r){return {id:String(r.id),name:String(r.name||'').slice(0,80),price:_tpPrice(r.price),sessions:_pkInt(r.sessions,0)||0,every:String(r.every||'').slice(0,40),benefits:String(r.benefits||'').slice(0,600),book:_tpBookOut(r.book)};});
+    const out=_tpList(cid).slice(0,12).map(function(r){return {id:String(r.id),name:String(r.name||'').slice(0,80),price:_tpPrice(r.price),sessions:_pkInt(r.sessions,0)||0,every:String(r.every||'').slice(0,40),benefits:String(r.benefits||'').slice(0,600),book:_tpBookOut(r.book),buy:_tpBuyUrl(r.buy)||undefined};});
     return out.length?out:undefined;}catch(e){return undefined;}
 }
 
@@ -38208,7 +38504,7 @@ function closeSetupWalkthrough(){
 // /api/square/connection (_sqPayState, same cache as the "Get paid" card), never another account's.
 // Device-only marks use a non-sc_ prefix on purpose: they are this device's place in a checklist, not
 // account data, so they never ride sync.
-const _SETUP_LS={started:'scsetup_started',cash:'scsetup_cashonly',forms:'scsetup_forms_seen'};
+const _SETUP_LS={started:'scsetup_started',cash:'scsetup_cashonly',forms:'scsetup_forms_seen',noclients:'scsetup_noclients'};
 function _setupFlag(k){try{return localStorage.getItem(_SETUP_LS[k])==='1';}catch(e){return false;}}
 // Skipped steps (Ashley 2026-12-17: "providers should be able to skip any step, but show that part still
 // needs to be finished"). 4 new providers stopped at payments because the Next step card had no way past it.
@@ -38251,8 +38547,10 @@ function _setupSteps(){
   // finished far more often (Nunes & Dreze: 34% vs 19%).
   return [
     {id:'account',grp:'core',icon:'ti-user-check',done:true,t:'Your account is ready',s:'Your profession, practice name and hours are saved',act:"nav('biz-info')"},
-    {id:'clients',grp:'core',icon:'ti-users',done:gs.realCount>0,t:'Bring your clients over',
-      s:gs.realCount>0?(gs.realCount+' client'+(gs.realCount===1?'':'s')+' in SlickChart'):'A short walkthrough for moving your list from your old app',act:"nav('setup-clients')",guide:'add-client'},
+    {id:'clients',grp:'core',icon:'ti-users',done:gs.realCount>0||_setupFlag('noclients'),t:'Bring your clients over',
+      // 2026-12-30 brief: 4 of 12 new providers stopped here. A provider starting fresh (no list anywhere) had no
+      // way to finish it, so it sat first in her checklist forever. "Paper, or nowhere yet" now lets her move on.
+      s:gs.realCount>0?(gs.realCount+' client'+(gs.realCount===1?'':'s')+' in SlickChart'):_setupFlag('noclients')?'You will add clients as they come in. Bring a list over any time.':'A short walkthrough for moving your list from your old app',act:"nav('setup-clients')",guide:'add-client'},
     {id:'services',grp:'core',icon:'ti-list-details',done:svc,t:'Add your services and prices',s:'What clients can book and what you charge. Or snap a photo of your price list',act:"nav('service-menu')"},
     {id:'hours',grp:'core',icon:'ti-clock',done:gs.hours,t:'Set your working hours',s:'Clients can only request times you are open',act:"nav('biz-info')"},
     // Ashley 2026-12-27: "make sure the setup flow has setting up and turning on their booking link/website very
@@ -38415,7 +38713,7 @@ function renderSetupClients(){
     step2=sqOn?`<div style="font-size:16px;color:var(--p-ink);line-height:1.6;"><b>Your Square is connected,</b> so your clients come in on their own. Nothing to export.</div>`
       :`<div style="font-size:16px;color:var(--p-mut2);line-height:1.6;margin-bottom:12px;">No file needed. Connect your Square and your clients, services and appointments come in on their own and stay in step.</div><button onclick="_setupMark('started');_sqConnect()" data-cli-go="square" style="width:100%;background:#1C1C1C;color:#fff;border:none;border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">Connect my Square</button>`;
   }else if(src==='paper'){
-    step2=`<div style="font-size:16px;color:var(--p-mut2);line-height:1.6;margin-bottom:12px;">Add each client as they come in. A name is all you need to start a chart, and their intake form fills in the rest.</div><button onclick="nav('new-client')" data-cli-go="add" style="width:100%;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">Add my first client</button>`;
+    step2=`<div style="font-size:16px;color:var(--p-mut2);line-height:1.6;margin-bottom:12px;">Add each client as they come in. A name is all you need to start a chart, and their intake form fills in the rest.</div><button onclick="nav('new-client')" data-cli-go="add" style="width:100%;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">Add my first client</button><button onclick="_setupMark('noclients');nav('data-setup')" data-cli-go="fresh" style="width:100%;margin-top:9px;background:transparent;border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:12px;padding:12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;">I'm starting fresh. Next step</button>`;
   }else if(src){
     const label=prof?prof.label:'your old app';
     const steps=prof&&prof.verified&&(prof.steps||[]).length
@@ -38910,7 +39208,7 @@ function _toggleSquareImport(){
   var paused=!_squareImportPaused();
   try{ localStorage.setItem('sc_square_import_paused', paused?'1':'0'); }catch(e){}
   if(typeof proToast==='function')proToast(paused?'Auto-import from Square paused — your list won’t change on its own':'Auto-import from Square resumed');
-  try{ if(typeof renderSquareSync==='function')renderSquareSync(); else if(typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')nav(_navCur.screen,_navCur.arg); }catch(e){}
+  try{ if(typeof renderSquareSync==='function')renderSquareSync(); else if(typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')_navRedrawKeep(_navCur.screen,_navCur.data); }catch(e){}
   if(!paused){ try{ _autoSyncCustomers({force:true}); }catch(e){} }
 }
 async function _autoSyncCustomers(opts){
@@ -39110,6 +39408,11 @@ const helpArticles=[
   // Clients
   {id:'cl-add',cat:'Clients',title:'Adding a new client',kw:'add new client create contact',body:`Tap Clients → the + button. You can fill in as much or as little as you know, name and one contact method (email or phone) is enough to get started. You can always fill in the rest later from their profile.`},
   {id:'cl-remove',cat:'Clients',title:'Removing a client',kw:'remove delete client take off list get rid erase duplicate',body:`Open the client and tap <b>Their file</b>. At the very bottom, tap <b>Remove</b>, then confirm. This takes their chart out of SlickChart only. If they are in Square, their Square record stays.<br><br>Two files for the same person? Use <b>Merge duplicate clients</b> instead (search for it on <b>More</b>), so nothing from either file is lost.<br><br>Removed someone by mistake? Tap <b>Ask Ashley</b> and she can help.`},
+  // Angie (2026-12-30, new trial, by email): "Do my clients have to download the app to complete the forms?" and
+  // "only looking to use client notes, all intake forms, and track client pictures ... without offering services?"
+  // The homepage answered both; the app's own help answered neither.
+  {id:'cl-no-download',cat:'Clients',title:'Do my clients have to download an app?',kw:'download app install clients have to need account sign up forms fill out complete link browser web',body:`No. When you send a client a form, aftercare or a visit summary, she gets a private link by text or email. It opens right in her phone's web browser. Nothing to install and no account to make.`},
+  {id:'start-charting-only',cat:'Getting started',title:'Using SlickChart just for notes, forms and photos',kw:'only notes charting forms intake photos pictures without booking no booking no services dont offer services just charting another booking app shopify other scheduler',body:`You can. Booking, payments and the website are all optional. In your setup checklist, tap <b>Skip for now</b> on any step you don't need. For fewer tools on screen, turn on <b>Simple view</b> at the bottom of <b>More</b>. Your notes, intake forms and photos all work on their own.`},
   {id:'cl-invite',cat:'Clients',title:'Inviting a client to their own app',kw:'invite client app link send personal',body:`Open a client's profile and tap "Invite to the app". This creates their own private link where they can see summaries, aftercare, forms, and rebook. You can copy the link, text it, or email it directly from that screen. Nothing shows on their end until you actually send it.`},
   {id:'cl-first-visit',cat:'Clients',title:'The first-visit package',kw:'first visit package bundle intake invite new client',body:`For a brand-new client, tap "Send first-visit package" on their profile. This invites them to the app and sends your intake form in one step. Their pre-visit check-in becomes available automatically once they're in, no separate step needed for that part.`},
   {id:'cl-forms',cat:'Clients',title:'Sending forms and consents',kw:'form intake consent waiver send sign',body:`From a client's profile, open "Forms & documents" or use "Suggested for this visit" if one shows up based on their treatment. You can have them sign right on your device, or send it to their app / by link, either way it lands in their real account and you'll see their answers once submitted.`},
@@ -39118,6 +39421,11 @@ const helpArticles=[
 
   // Sessions & notes
   {id:'ses-start',cat:'Sessions & notes',title:'Starting a session',kw:'start session room protocol begin appointment',body:`Tap "Start session" on a client's file or the home screen. This opens the session room with their vitals, any allergy alerts, a protocol checklist for the treatment, before/after photo capture, and a shortcut to session notes, everything you need in one place during the visit.`},
+  {id:'ses-face-chart',cat:'Sessions & notes',title:'Face chart: mark treatment areas, units and settings',kw:'face chart map mark injection units botox filler microneedling depth device settings peel layers passes photo markup treatment map',body:`When you write a visit note, tap Face chart. Pick what you are marking (like Injection point, Microneedling or Peel applied), then tap the face. Each mark has its own boxes for the product or formula, units or amount, depth or setting, and passes or layers. Injection units add up to a total for the visit.<br><br>To mark a real photo instead, tap Use a photo and pick one of their photos, or tap New to take or add one. Your marks sit on top and the photo itself is never changed.<br><br>Next visit, tap Start from last visit's chart to bring the marks and details forward, then change what is different. The earlier visit stays as it was.`},
+  {id:'ses-prac-records',cat:'Sessions & notes',title:'Skin analysis, treatment record, incident report and lash & brow record',kw:'practitioner form record skin analysis fitzpatrick glogau assessment treatment record progress log adverse reaction incident report lash brow service record checkbox scale digital form chart',body:`These are note formats you fill in on the chart, with tap boxes, pick-one buttons and 0 to 3 ratings. Open a client, start a visit note, and pick the format at the top: Skin analysis & treatment plan, Treatment record & progress log, Adverse reaction & incident report (estheticians), or Lash & brow service record (lash and brow artists).<br><br>Each one saves on that day's visit. Next time, tap Start from last visit to copy the last record in that format, then change only what is different. The earlier visit is not changed.`},
+  {id:'cl-not-dupes',cat:'Clients',title:'Family members showing as duplicates',kw:'duplicate family mom daughter share phone email not the same person merge separate keep apart',body:`If two people share a phone or email, they can show up as possible duplicates. On Merge Duplicates, tap Not the same person under them and they will not be shown together again. Changed your mind? They are listed under Kept apart, with Show again.`},
+  {id:'move-steps',cat:'Getting started',title:'Moving steps and items into a different order',kw:'reorder move order drag handle dots homecare routine steps up down arrange sort',body:`Every list you can put in order has a six-dot handle. Drag the handle to move a row. Or just tap the handle: a list opens, and you tap the number where that row should go. This works for homecare steps, services, website sections and more.`},
+  {id:'tp-square-package',cat:'Clients',title:'Let a client buy a package through my Square',kw:'package buy now sell square package payment link sessions deduct redeem recommended treatment',body:`On a client's Homecare tab, tap Recommend a treatment (or Edit one). Under Sell it with Square, paste the payment link of that package from your Square Dashboard. The client gets a Buy now button, pays in your Square, and Square counts each session when they book.`},
   {id:'ses-photos',cat:'Sessions & notes',title:'Before & after photos',kw:'photo before after capture progress compare',body:`In the session room, tap "Take before" and "Take after" to capture progress photos. They're automatically timestamped so they line up correctly for progress comparisons later, viewable from the client's Photos tab.`},
   {id:'ses-notes',cat:'Sessions & notes',title:'Writing treatment notes',kw:'notes write treatment date change edit soap',body:`Open Visit notes from a session or a client's file, then "Edit" to write your note. The session date is editable, useful if you're catching up on notes from a previous day. Notes save for real the moment you tap Save, and show up under that client's Previous sessions using the date you chose.`},
   {id:'ses-voice',cat:'Sessions & notes',title:'AI Voice Notes',kw:'voice note dictate ai transcribe speak',body:`If AI features are turned on (Settings → AI features), you can dictate your notes instead of typing, tap "Start voice note" from the Notes screen and it transcribes into your note format automatically.`},
@@ -39784,7 +40092,7 @@ async function _gcalSetPreConnectPrivacy(next){
   try{
     const tt=document.getElementById('tt');
     if(tt&&tt.textContent==='Sync Calendar'&&typeof renderConnectCalendar==='function'){ renderConnectCalendar(); return; }
-    if(typeof nav==='function'&&typeof _navCur!=='undefined'&&_navCur) nav(_navCur.screen,_navCur.data);
+    if(typeof nav==='function'&&typeof _navCur!=='undefined'&&_navCur) _navRedrawKeep(_navCur.screen,_navCur.data);
   }catch(e){}
 }
 function _gcalPrivacyRowHTML(){
@@ -39814,7 +40122,7 @@ async function _gcalSetPrivacy(next){
     try{await _gcalPush();}catch(e){}
     if(typeof proToast==='function')proToast(j.privateTitles?'Client names removed from Google ✓':'Client names will show in Google');
   }catch(e){ if(typeof proToast==='function')proToast('Could not change that — try again'); }
-  finally{ try{if(typeof nav==='function'&&typeof _navCur!=='undefined'&&_navCur)nav(_navCur.screen,_navCur.data);}catch(e){} }
+  finally{ try{if(typeof nav==='function'&&typeof _navCur!=='undefined'&&_navCur)_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){} }
 }
 async function _gcalDisconnect(){
   try{
@@ -45971,7 +46279,7 @@ function _yearlySkip(){
   try{const o=_growOfferNow();localStorage.setItem('slickyearlyskip',JSON.stringify({o:_yearlySkipKey(),m:o?o.monthOfPaying:0}));}catch(e){}
   try{const sl=document.getElementById('grow-home-slot');if(sl)sl.innerHTML='';}catch(e){}
   try{const r=document.getElementById('ref-home-slot');if(r)r.innerHTML=_refHomeCardHTML(true);}catch(e){}
-  try{proToast('Yearly is always under Settings, Subscription & Billing');}catch(e){}
+  try{proToast('Yearly is always under Settings, Security & Billing');}catch(e){}
 }
 // Cancel: a pause (and yearly) first, when she has them; "Cancel anyway" is always one tap away.
 // Before cancelling: ask why (2026-11-19, Ashley: "automatically have people directed to a feedback

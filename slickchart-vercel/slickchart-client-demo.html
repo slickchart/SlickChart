@@ -4102,6 +4102,7 @@ function _tpRecsHTML(){
         +'<div style="font-size:15px;font-weight:700;color:var(--c-ink);">'+_txt(r.name)+'</div>'
         +(line?'<div style="font-size:13px;color:var(--c-mut);margin-top:2px;">'+_txt(line)+'</div>':'')+'</div></div>'
         +(r.benefits?'<div style="font-size:13px;color:var(--c-ink);line-height:1.55;margin-top:8px;white-space:pre-wrap;">'+_txt(r.benefits)+'</div>':'')
+        +(_tpBuyC(r)?'<a href="'+_txt(_tpBuyC(r))+'" target="_blank" rel="noopener noreferrer" style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:6px;width:100%;box-sizing:border-box;min-height:44px;background:var(--accent);color:var(--accent-ink,#fff);border-radius:10px;font-size:14px;font-weight:700;text-decoration:none;font-family:inherit;"><i class="ti ti-shopping-bag" aria-hidden="true"></i> Buy now'+(r.price?' \u00b7 '+_txt(r.price):'')+'</a>':'')
         +(_tpBookList(r).length?'<div style="margin-top:8px;font-size:12px;color:var(--c-mut);line-height:1.5;"><i class="ti ti-calendar-plus" aria-hidden="true"></i> '+_txt(_tpBookText(r))+'</div>'
           +'<button type="button" onclick="_tpBook(\''+_txt(String(r.id).replace(/[^A-Za-z0-9_\-]/g,''))+'\')" style="margin-top:10px;width:100%;min-height:44px;background:var(--accent);color:var(--accent-ink,#fff);border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;"><i class="ti ti-calendar-plus" aria-hidden="true"></i> Book this</button>'
           +(sent?'<div style="margin-top:8px;font-size:12px;color:var(--accent-ink-lt);text-align:center;"><i class="ti ti-check" aria-hidden="true"></i> You told '+who+' you\u2019d like this one.</div>'
@@ -4109,7 +4110,7 @@ function _tpRecsHTML(){
         :(sent?'<div style="margin-top:10px;background:var(--accent-lt);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;color:var(--accent-ink-lt);"><i class="ti ti-check" aria-hidden="true"></i> Sent to '+who+'. They will be in touch.</div>'
           :'<button type="button" onclick="_tpPick(\''+_txt(String(r.id).replace(/[^A-Za-z0-9_\-]/g,''))+'\')" style="margin-top:10px;width:100%;min-height:44px;background:var(--accent);color:var(--accent-ink,#fff);border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">I\u2019d like this one</button>'))
         +'</div>';}).join('')
-    +'<div style="margin:-2px 16px 16px;font-size:11px;color:var(--c-mut);text-align:center;line-height:1.5;">'+(list.some(function(r){return _tpBookList(r).length;})?'Book this opens booking with everything filled in. You pick the day and time.':'Tapping a button sends '+who+' a message. Nothing is charged.')+'</div>';
+    +'<div style="margin:-2px 16px 16px;font-size:11px;color:var(--c-mut);text-align:center;line-height:1.5;">'+(list.some(function(r){return _tpBuyC(r);})?'Buy now opens '+who+'\u2019s Square checkout. ':'')+(list.some(function(r){return _tpBookList(r).length;})?'Book this opens booking with everything filled in. You pick the day and time.':(list.some(function(r){return _tpBuyC(r);})?'':'Tapping a button sends '+who+' a message. Nothing is charged.'))+'</div>';
 }
 function _tpHomeHTML(){
   const list=_tpRecs();if(!list.length)return '';
@@ -4118,6 +4119,8 @@ function _tpHomeHTML(){
     +'<i class="ti ti-calendar-heart" aria-hidden="true" style="font-size:20px;color:var(--accent-ink-lt);"></i><span style="flex:1;min-width:0;"><span style="display:block;font-size:14px;font-weight:700;color:var(--c-ink);">'+(list.length===1?who+' recommended a treatment':who+' recommended '+list.length+' treatment options')+'</span>'
     +'<span style="display:block;font-size:12px;color:var(--c-mut);margin-top:2px;">See them with your products</span></span><i class="ti ti-chevron-right" aria-hidden="true" style="color:var(--c-mut);"></i></button>';
 }
+// Her own Square package link (provider app _tpBuyUrl). Re-checked here: Square hosts, https only.
+function _tpBuyC(r){try{const u=new URL(String((r&&r.buy)||''));const h=u.hostname.toLowerCase();if(u.protocol!=='https:')return '';return (h==='square.link'||h==='squareup.com'||/\.squareup\.com$/.test(h)||/\.square\.site$/.test(h))?u.href:'';}catch(e){return '';}}
 function _tpBookList(r){return (r&&Array.isArray(r.book))?r.book.filter(function(x){return x&&x.svc;}).slice(0,6):[];}
 function _tpAddTxt(a){return a.name+(a.price!=null&&isFinite(+a.price)?(' $'+(Math.round(+a.price)===+a.price?String(+a.price):(+a.price).toFixed(2))):'');}
 function _tpBookText(r){return _tpBookList(r).map(function(x){return x.svc+((x.adds||[]).length?(' + '+x.adds.map(_tpAddTxt).join(', ')):'');}).join(' and ');}

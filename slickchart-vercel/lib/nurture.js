@@ -255,8 +255,8 @@ export function trialEndEmail(c) {
   const yearly = c.trial && c.trial.plan_interval !== 'year' && c.trial.plan_amount
     ? '$' + Math.round(Number(c.trial.plan_amount) * 10 / 100) : '';
   const fewClients = !f.square && (f.clients || 0) < c.importBelow;
-  const cancelLine = 'Not for you? Cancel any time before then in Settings, Subscription &amp; Billing, and you won’t be charged.';
-  const cancelText = "Not for you? Cancel any time before then in Settings, Subscription & Billing, and you won't be charged.";
+  const cancelLine = 'Not for you? Cancel any time before then in Settings, Security &amp; Billing, and you won’t be charged.';
+  const cancelText = "Not for you? Cancel any time before then in Settings, Security & Billing, and you won't be charged.";
   if (fewClients && c.importOffer) {
     return {
       subject: 'Your free trial ends ' + (when || 'soon') + '. Bring your clients in first?',
@@ -282,11 +282,11 @@ export function trialEndEmail(c) {
       <p>Hi ${esc(c.first)},</p>
       <p>Your free trial ends on <strong>${esc(when)}</strong>.</p>
       ${doneHtml}
-      <p>There’s nothing you need to do to keep going${price ? ': it simply continues at ' + esc(price) : ''}.${yearly ? ' Prefer to pay once a year? Switch to yearly for ' + esc(yearly) + ' in Settings, Subscription &amp; Billing. That’s 2 months free.' : ''}</p>
+      <p>There’s nothing you need to do to keep going${price ? ': it simply continues at ' + esc(price) : ''}.${yearly ? ' Prefer to pay once a year? Switch to yearly for ' + esc(yearly) + ' in Settings, Security &amp; Billing. That’s 2 months free.' : ''}</p>
       ${btn(SITE + '/slickchart', 'Open SlickChart')}
       <p>Questions, or something not working the way you hoped? Just reply. I read every one.</p>
       <p style="font-size:14px;color:#777;">${cancelLine}</p>`, c.email),
-    text: `Hi ${c.first},\n\nYour free trial ends on ${when}.\n\n${doneText}There's nothing you need to do to keep going${price ? ': it simply continues at ' + price : ''}.${yearly ? ' Prefer to pay once a year? Switch to yearly for ' + yearly + ' in Settings, Subscription & Billing. That is 2 months free.' : ''}\n\nQuestions, or something not working the way you hoped? Just reply. I read every one.\n\n${cancelText}\n\nWith love,\nAshley${footerText(c.email)}`,
+    text: `Hi ${c.first},\n\nYour free trial ends on ${when}.\n\n${doneText}There's nothing you need to do to keep going${price ? ': it simply continues at ' + price : ''}.${yearly ? ' Prefer to pay once a year? Switch to yearly for ' + yearly + ' in Settings, Security & Billing. That is 2 months free.' : ''}\n\nQuestions, or something not working the way you hoped? Just reply. I read every one.\n\n${cancelText}\n\nWith love,\nAshley${footerText(c.email)}`,
   };
 }
 
