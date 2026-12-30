@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-30a';
+const APP_BUILD='2026-12-30b';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -33497,16 +33497,31 @@ function _syncBrandNow(cb){
       .then(function(r){if(cb)cb(!!(r&&r.ok));},function(){if(cb)cb(false);});
   }catch(e){if(cb)cb(false);}
 }
+// Picking or removing a logo redraws the screen. On the combined Business & Branding screen that
+// used to call renderBranding() alone: the business-info half disappeared and anything typed but not
+// yet saved (a new provider's website, 2026-12-29) was dropped, as was an unsaved tagline. Redraw the
+// screen she is actually on, and put back every box's current text and choice.
+function _redrawBrandingKeepTyping(){
+  const kept={};
+  try{S.querySelectorAll('input[id],textarea[id],select[id]').forEach(function(el){
+    if(el.type==='file'||el.type==='password')return;
+    kept[el.id]=(el.type==='checkbox'||el.type==='radio')?{c:el.checked}:{v:el.value};
+  });}catch(e){}
+  const cur=(typeof _navCur!=='undefined'&&_navCur)?_navCur.screen:null;
+  if(cur==='business-branding')renderBusinessBranding();else renderBranding();
+  try{Object.keys(kept).forEach(function(id){const el=document.getElementById(id);if(!el||!S.contains(el))return;
+    const k=kept[id];if('c' in k)el.checked=k.c;else if(el.value!==k.v)el.value=k.v;});}catch(e){}
+}
 function _uploadLogo(){
   _pickLogo(dataUrl=>{
-    brandColors.logoDataUrl=dataUrl;saveBrandColors();_syncHeaderLogo();renderBranding();
+    brandColors.logoDataUrl=dataUrl;saveBrandColors();_syncHeaderLogo();_redrawBrandingKeepTyping();
     proToast('Logo saved \u2713 \u00b7 syncing to your clients\u2026');
     _syncBrandNow(function(ok){if(typeof proToast==='function')proToast(ok?'Logo synced to your clients \u2713':'Saved on this device, but couldn\u2019t sync to clients \u2014 check your connection and try again',ok?2500:0);});
   });
 }
 function _removeLogo(){
   confirmModal({title:'Remove your logo?',body:'Clients will see your initials instead until you upload a new one.',action:'Remove'},()=>{
-    delete brandColors.logoDataUrl;saveBrandColors();_syncBrandNow();_syncHeaderLogo();renderBranding();
+    delete brandColors.logoDataUrl;saveBrandColors();_syncBrandNow();_syncHeaderLogo();_redrawBrandingKeepTyping();
   });
 }
 // ── BUSINESS HOURS (per-day, drives client booking availability) ──
