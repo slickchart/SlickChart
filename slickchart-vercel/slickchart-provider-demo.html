@@ -725,7 +725,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-29b';
+const APP_BUILD='2026-12-30a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -18356,6 +18356,12 @@ async function sendSummary(id){
     // invite (the notice waits and goes out when they join), never "Summary sent".
     if(typeof proToast==='function')proToast('Saved to '+(_first?_first+'\u2019s':'their')+' profile. Invite them so they can see it.');
     try{if(typeof inviteClientToApp==='function')inviteClientToApp(mid);}catch(e){}
+  }else if(res&&res.ok&&!mc.appJoined&&mid!=='maya'){
+    // She has a link but has NEVER opened it (appJoined comes from the server's opened_at), so there is
+    // no app on her side to show a notice in: "Summary sent" meant nothing reached her (Ashley,
+    // 2026-12-29, Sandra: "her links haven't been working"). It is saved; open Text / Email with her link.
+    if(typeof proToast==='function')proToast('Saved. '+(_first||'Your client')+' hasn\u2019t opened SlickChart yet, so text or email the link.',0);
+    try{_skipSummaryStore=true;shareSummaryLink(id);}catch(e){_skipSummaryStore=false;}
   }else if(res&&res.ok){
     setTimeout(()=>{
       S.insertAdjacentHTML('afterbegin',`<div id="sent-toast" style="position:fixed;top:16px;left:50%;transform:translateX(-50%);background:var(--p-surf2);border:1px solid #4ec49a;border-radius:12px;padding:10px 16px;font-size:16px;color:var(--p-green);display:flex;align-items:center;gap:7px;z-index:999;white-space:nowrap;"><i class="ti ti-check" aria-hidden="true"></i> Summary sent to ${_fileEsc(c.name.split(' ')[0])}!</div>`);
@@ -28673,7 +28679,9 @@ function openSendSheet(opts){
   // wait for it (_uSendReady).
   opts._push=_pushClientNow(id).then(function(r){opts._pushed=r;return r;});
   const first=_fileEsc((c.name||'there').split(' ')[0]);
-  const appOption=(opts.appOption!==false)&&!!c._token;
+  // Only a client who has opened their page has an app to send to. For anyone else "Send to their app
+  // now" said Sent while nothing reached them (Sandra, 2026-12-29), so they get the link channels only.
+  const appOption=(opts.appOption!==false)&&!!c._token&&(!!c.appJoined||id==='maya');
   const iphoneNote=!!opts.iphoneNote;
   const old=document.getElementById('usend-sheet');if(old)old.remove();
   const ov=document.createElement('div');ov.id='usend-sheet';

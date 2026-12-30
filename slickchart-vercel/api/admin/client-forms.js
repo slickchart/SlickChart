@@ -102,6 +102,15 @@ export default async function handler(req, res) {
         const arr = Array.isArray(store[cid]) ? store[cid] : [];
         for (const mm of arr.slice(-40)) if (mm && mm.from === 'me') await judge(mm.text, 'thread ' + cid, mm.ts, { status: mm.status || '', always: true, chars: String(mm.text || '').length });
       }
+      // The whole account: clients she sent something to "in the app" in the last 30 days who have never
+      // opened their page, so nothing she sent there could reach them. Counts and ids only.
+      const since30 = Date.now() - 30 * 86400000;
+      const sentTo = Object.keys(store).filter(cid => (Array.isArray(store[cid]) ? store[cid] : []).some(mm => mm && mm.from === 'me' && Number(mm.ts) > since30));
+      if (sentTo.length) {
+        const rows2 = await q`SELECT id, opened_at FROM clients WHERE provider_id = ${p} AND deleted_at IS NULL AND id = ANY(${sentTo}::text[])`;
+        const never = rows2.filter(r => !r.opened_at).map(r => r.id);
+        out.appSendsNeverOpened = { clientsMessaged30d: sentTo.length, withRow: rows2.length, neverOpened: never.length, ids: never.slice(0, 60) };
+      }
     } catch (e) { out.msgCheckError = String(e && e.message || e).slice(0, 200); }
     out.sentLinks = sent.slice(-60);
     // What the server itself sent this client (reminders, check-ins, aftercare), and whether links get

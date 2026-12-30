@@ -83,8 +83,8 @@ await page.evaluate(() => nav('write-note', 'n1')); await page.waitForTimeout(40
 const sumRes = await page.evaluate(async () => { CL.u1 = { id: 'u1', name: 'Uma Test', summaries: [] }; window._pushClientNow = async () => ({ ok: true }); let inv = null; window.inviteClientToApp = id => { inv = id; };
   summarySendOn.u1 = true; window.__said.length = 0; await sendSummary('u1'); await new Promise(r => setTimeout(r, 400));
   const a = { inv, toast: window.__said.join('|'), sent: !!document.getElementById('sent-toast') };
-  CL.v1 = { id: 'v1', name: 'Vi Test', summaries: [], _token: 'TOKV' }; inv = null; summarySendOn.v1 = true; await sendSummary('v1'); await new Promise(r => setTimeout(r, 400));
+  CL.v1 = { id: 'v1', name: 'Vi Test', summaries: [], _token: 'TOKV', appJoined: true }; inv = null; summarySendOn.v1 = true; await sendSummary('v1'); await new Promise(r => setTimeout(r, 400));
   a.inv2 = inv; a.sent2 = !!document.getElementById('sent-toast'); return a; });
 ok(sumRes.inv === 'u1' && !sumRes.sent && /Saved to Uma\u2019s profile/.test(sumRes.toast), 'uninvited: saved + invite, no "Summary sent": ' + JSON.stringify(sumRes));
-ok(sumRes.inv2 === null && sumRes.sent2, 'invited client still gets "Summary sent"');
+ok(sumRes.inv2 === null && sumRes.sent2, 'client in the app still gets "Summary sent" (one with a link who never opened it gets the link sheet: test-send-unjoined-client)');
 await browser.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
