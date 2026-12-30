@@ -181,6 +181,8 @@ button[aria-label="Clear this card"]::after{content:"";position:absolute;inset:-
 .ni:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px;}
 .card[onclick],.card[role="button"]{border-color:var(--p-line-ctl);}
 .card{background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;margin:0 16px 10px;padding:14px;cursor:pointer;}
+/* A long client list only lays out and paints the rows on screen (Chrome 85+, Safari 18+; older browsers ignore it). 2026-12-30 */
+.client-card{content-visibility:auto;contain-intrinsic-size:auto 76px;}
 .card:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 .sh{padding:14px 16px 7px;}
 .sh h2{font-size:16px;font-weight:500;color:var(--p-mut);text-transform:capitalize;letter-spacing:.05em;}
@@ -2374,8 +2376,11 @@ function _purgeRemovedClients(){
       // It must never take a chart that customer was merged INTO (keeping the hand-added copy in
       // Review & merge made the survivor vanish too), nor a chart holding real work when only its
       // Square twin was removed.
-      const intoMe=!!(sqKey&&sqKey!==id&&typeof _mergedInto==='object'&&_mergedInto&&_mergedInto[sqKey]&&_resolveClientId(sqKey)===id);
-      const viaSq=!!(sqKey&&sqKey!==id&&!intoMe&&(typeof _clientChartWeight!=='function'||!(_clientChartWeight(c,id)>0)));
+      // Only weigh the chart (slow: it reads every note and form) when its Square key is actually on the
+      // merged or delete list. Weighing all of them cost ~100 ms on every Clients open (2026-12-30).
+      const sqGone=!!(sqKey&&sqKey!==id&&(((typeof mergedSquareIds!=='undefined')&&mergedSquareIds[sqKey])||((typeof _deletedClientIds!=='undefined')&&_deletedClientIds[sqKey])));
+      const intoMe=!!(sqGone&&typeof _mergedInto==='object'&&_mergedInto&&_mergedInto[sqKey]&&_resolveClientId(sqKey)===id);
+      const viaSq=!!(sqGone&&!intoMe&&(typeof _clientChartWeight!=='function'||!(_clientChartWeight(c,id)>0)));
       const mOwn=(typeof mergedSquareIds!=='undefined')&&mergedSquareIds[id];
       const dOwn=(typeof _deletedClientIds!=='undefined')&&_deletedClientIds[id];
       const mSq=viaSq&&(typeof mergedSquareIds!=='undefined')&&mergedSquareIds[sqKey];
@@ -5007,6 +5012,11 @@ const Cloud={
     }
     if(!j){this._pullFailed=true;return -1;}
     try{if(window.__scT&&!window.__scT.read)window.__scT.read=(j.keep?('changed '+(Object.keys(j.data).length-Object.keys(j.keep).length)+'/'+Object.keys(j.data).length):'full');}catch(e){}
+    // When the bytes arrived (before the merge), and the biggest keys the account sent in full: key names
+    // and sizes only, never a value. Tells a slow open's download from its merge (2026-12-30).
+    try{const T=window.__scT;if(T&&T.got==null){T.got=Math.round(performance.now());
+      const ch=Object.keys(j.data).filter(function(k){return !(j.keep&&Object.prototype.hasOwnProperty.call(j.keep,k));});
+      if(j.keep)T.keys=ch.map(function(k){const v=j.data[k];return [k,v==null?0:String(v).length];}).sort(function(a,b){return b[1]-a[1];}).slice(0,6).map(function(x){return String(x[0]).replace(/^sc_/,'')+' '+Math.round(x[1]/1024)+'k';}).join(', ');}}catch(e){}
     if(this.token===_pullTok){try{this._baseSave(j,j.data);}catch(e){}}   /* signed out or switched mid-read: keep nothing */
     const data=j.data;/* A fresh 30-day pass for the same session (api/store.js renewedToken). Only taken when this device still holds the pass the pull was made with, so a sign-out or account switch during the pull is never undone. */if(typeof j.renew==='string'&&j.renew.indexOf('.')>0&&this.token&&this.token===_pullTok){this.token=j.renew;try{localStorage.setItem('sc_token',j.renew);}catch(e){}}this._incoming=data;const _staleDeviceLocalKeys=[];const keys=Object.keys(data);this._lastPulledKeys=new Set(keys);
     // What the account holds, as of right now. Boot re-persists a lot of what it just read (a
@@ -6174,10 +6184,13 @@ let _reloadFails=[];
 // loadForms(), nine statements down, simply never ran. It also explains an app that opens looking
 // empty with Square disconnected. Nothing in this list may depend on the step before it succeeding.
 function _reloadStep(name,fn){
+  // The first reload of a launch times each step for the launch log ("slow ..."), names and ms only.
+  const _t0=(window.__scT&&!window.__scT._stepsDone)?performance.now():-1;
   try{fn();}catch(e){
     try{_reloadFails.push(name+': '+((e&&e.message)||e));if(_reloadFails.length>12)_reloadFails.shift();}catch(e2){}
     try{console.warn('[SlickChart] reload step "'+name+'" failed — the rest still ran',e);}catch(e2){}
   }
+  if(_t0>=0){try{const d=performance.now()-_t0;if(d>=15){const st=window.__scT.steps||(window.__scT.steps={});st[name]=(st[name]||0)+d;}}catch(e){}}
 }
 function _reloadAll(){
   _reloadFails=[];
@@ -6976,6 +6989,7 @@ async function _cloudInit(){
       }catch(e){}
     }
     _reloadAll();
+    try{if(window.__scT){window.__scT.loaded=Math.round(performance.now());window.__scT._stepsDone=1;}}catch(e){}
     if(n>0){try{_afterAccountRead();}catch(e){}}
     // The sync has had its say. If a course is missing from this device but the account still has a
     // backup of it, put it back now rather than waiting for her to notice and go looking.
@@ -10420,6 +10434,7 @@ function _navApplyRestore(r){
     const box=_navSearchBox();
     if(box&&r.q){box.value=r.q;if(typeof box.oninput==='function')box.oninput();}
     const y=r.y||0;if(!y)return;
+    try{_clFlushRest();}catch(e){}   // a long client list draws its lower rows a moment later
     const put=()=>{try{S.scrollTop=y;}catch(e){}try{if(S.scrollTop<y-2)window.scrollTo(0,y);}catch(e){}};
     put();requestAnimationFrame(put);setTimeout(put,60);
   }catch(e){}
@@ -10647,7 +10662,19 @@ function _tjInit(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_tjInit);else _tjInit();
 var _alLastNav='';
+// How long each screen takes to appear after a tap (nav start to the next frame), kept per screen and
+// written to the launch log as one "nav-ms" line when the app goes to the background, e.g.
+// "clients 420 max 610 x5 · client 140 max 180 x9". Screen names and ms only (2026-12-30).
+var _navTimes={};
+function _navTimeNote(screen,t0){
+  try{requestAnimationFrame(function(){setTimeout(function(){try{const d=performance.now()-t0;const k=String(screen||'?').slice(0,24);const o=_navTimes[k]||(_navTimes[k]={n:0,sum:0,max:0});o.n++;o.sum+=d;if(d>o.max)o.max=d;}catch(e){}},0);});}catch(e){}
+}
+function _navTimesLine(){
+  try{return Object.keys(_navTimes).map(function(k){const o=_navTimes[k];return [k,o];}).sort(function(a,b){return b[1].max-a[1].max;}).slice(0,5)
+    .map(function(x){return x[0]+' '+Math.round(x[1].sum/x[1].n)+' max '+Math.round(x[1].max)+' x'+x[1].n;}).join(' · ');}catch(e){return '';}
+}
 function nav(screen,data){
+  const _nvT0=performance.now();
   try{_tjScreen=String(screen||'');_tjCtx=(typeof data==='string'||typeof data==='number')?String(data):'';}catch(e){}
   try{if(screen!==_alLastNav){_alLastNav=screen;_alAdd('screen',String(screen));}}catch(e){}
   // Safari does not fire blur/change on a focused field that is simply removed from the page, so a
@@ -10742,6 +10769,7 @@ function nav(screen,data){
     if(!_navBacking){if(_navCur&&(_navCur.screen!==screen||_navCur.data!==data)){try{_navCur.y=_navScrollY();const _sb=_navSearchBox();_navCur.q=_sb?_sb.value:'';}catch(e){}_navStack.push(_navCur);if(_navStack.length>40)_navStack.shift();}}
     _navCur={screen,data};
     fn();
+    try{_navTimeNote(screen,_nvT0);}catch(e){}
     try{_firstTip(screen);}catch(e){}
     try{_a11yEnhanceClickables(S);}catch(e){}
     // A conversation opens at the newest message, like every messaging app; every other screen at the top.
@@ -12371,13 +12399,42 @@ function renderClients(){
       _ent.sort((a,b)=>_key(a[0],a[1]).localeCompare(_key(b[0],b[1]),undefined,{sensitivity:'base'}));
     }
     if(!_ent.length)return `<div style="margin:0 16px;background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;padding:22px 16px;text-align:center;color:var(--p-mut);font-size:16px;">${f==='attention'?'Nothing needs your attention right now 🎉':'No clients with an upcoming appointment.'}</div>`;
-    return _ent.map(([id,c])=>{const _rs=_rosterSub(id,c),_rb=_rosterBadges(id,c);
+    // A long list draws its first rows now and the rest just after the screen shows (2026-12-30): building
+    // 700+ rows in one go held the tap for ~0.3-0.5 s on a mid phone. Search, Back and filters call
+    // _clFlushRest() first, so nothing ever looks for a row that is not there yet.
+    const _rowsOut=_ent.map(([id,c])=>{const _rs=_rosterSub(id,c),_rb=_rosterBadges(id,c);
       // An animal's row is searchable by its owner's name as well, so "Sarah" finds Sarah's horses.
       const _oid=(typeof _ownerIdOf==='function')?_ownerIdOf(id):'';
       const _extra=_oid?(' '+String((CL[_oid]&&CL[_oid].name)||'')):'';
-      return `<div class="card client-card" data-owner="${_oid?'1':''}"${_oid?' style="margin-left:26px;"':''} data-search="${((c.name||'')+' '+(c.treatment||'')+_extra+' '+String(c.email||'')+' '+String(c.phone||'').replace(/\D/g,'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['‘’`"]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}" onclick="nav('client','${id}')"><div class="row"><div style="flex:1;min-width:0;"><div style="display:flex;align-items:center;gap:7px;"><span style="font-size:16px;font-weight:500;color:var(--p-ink);">${_oid?'\u{1F40E} ':''}${_fileEsc(c.name)}</span>${(id==='maya'||id==='sophie'||id==='priya')?`<span onclick="event.stopPropagation();showDemoInfo()" title="What are demo clients?" style="font-size:12px;font-weight:700;color:var(--p-mut2);border:1px solid var(--p-green-line);background:var(--p-surf3);border-radius:4px;padding:1px 5px;letter-spacing:.03em;cursor:pointer;">DEMO</span>`:''}</div><div style="display:flex;align-items:center;gap:5px;margin-top:2px;font-size:16px;color:${_rs.color};overflow:hidden;"><i class="ti ${_rs.icon}" style="font-size:16px;flex-shrink:0;"></i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_fileEsc(_rs.text)}</span></div></div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">${_rb}<i aria-hidden="true" class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);"></i></div></div></div>`;}).join('');})()}
+      return `<div class="card client-card" data-owner="${_oid?'1':''}"${_oid?' style="margin-left:26px;"':''} data-search="${((c.name||'')+' '+(c.treatment||'')+_extra+' '+String(c.email||'')+' '+String(c.phone||'').replace(/\D/g,'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['‘’`"]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}" onclick="nav('client','${id}')"><div class="row"><div style="flex:1;min-width:0;"><div style="display:flex;align-items:center;gap:7px;"><span style="font-size:16px;font-weight:500;color:var(--p-ink);">${_oid?'\u{1F40E} ':''}${_fileEsc(c.name)}</span>${(id==='maya'||id==='sophie'||id==='priya')?`<span onclick="event.stopPropagation();showDemoInfo()" title="What are demo clients?" style="font-size:12px;font-weight:700;color:var(--p-mut2);border:1px solid var(--p-green-line);background:var(--p-surf3);border-radius:4px;padding:1px 5px;letter-spacing:.03em;cursor:pointer;">DEMO</span>`:''}</div><div style="display:flex;align-items:center;gap:5px;margin-top:2px;font-size:16px;color:${_rs.color};overflow:hidden;"><i class="ti ${_rs.icon}" style="font-size:16px;flex-shrink:0;"></i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_fileEsc(_rs.text)}</span></div></div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">${_rb}<i aria-hidden="true" class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);"></i></div></div></div>`;});
+    _clRest.gen++;_clRest.rows=null;
+    if(_rowsOut.length<=_CL_FIRST_ROWS+20)return _rowsOut.join('');
+    _clRest.rows=_rowsOut.slice(_CL_FIRST_ROWS);
+    return _rowsOut.slice(0,_CL_FIRST_ROWS).join('')+'<div id="cl-rest" aria-hidden="true"></div>';})()}
   ${_noRes('clients-noresults','No clients match your search.')}`;
+  if(_clRest.rows){const g=_clRest.gen;requestAnimationFrame(function(){setTimeout(function(){_clAppendRest(g);},0);});}
 }
+// The rest of a long client list, added in pieces after the first rows are on screen.
+var _CL_FIRST_ROWS=60;
+var _clRest={gen:0,rows:null};
+function _clAppendRest(g,all){
+  try{
+    if(g!==_clRest.gen||!_clRest.rows)return;
+    const ph=document.getElementById('cl-rest');
+    if(!ph){_clRest.rows=null;return;}
+    const take=all?_clRest.rows.length:250;
+    const chunk=_clRest.rows.splice(0,take);
+    const box=document.createElement('div');box.innerHTML=chunk.join('');
+    // Same treatment nav() gives the first rows (role/tabindex), and a search already typed applies to them.
+    try{_a11yEnhanceClickables(box);}catch(e){}
+    try{const sb=_navSearchBox();const q=sb&&sb.value?_normSearch(sb.value):'';if(q){const qd=/^[0-9 ]+$/.test(q)?q.replace(/ /g,''):'';box.querySelectorAll('.client-card').forEach(function(c){const ds=c.getAttribute('data-search')||'';c.classList.toggle('srch-hide',!(ds.includes(q)||(qd.length>=3&&ds.includes(qd))));});}}catch(e){}
+    const frag=document.createDocumentFragment();while(box.firstChild)frag.appendChild(box.firstChild);
+    ph.parentNode.insertBefore(frag,ph);
+    if(!_clRest.rows.length){_clRest.rows=null;ph.remove();return;}
+    if(!all)setTimeout(function(){_clAppendRest(g);},16);
+  }catch(e){_clRest.rows=null;}
+}
+function _clFlushRest(){try{if(_clRest.rows)_clAppendRest(_clRest.gen,true);}catch(e){}}
 // ── "Ask your book": natural-language search over the client roster (who's due, allergies, etc.). ──
 function _askBookToggle(){
   const p=document.getElementById('askbook-panel');const car=document.getElementById('askbook-caret');if(!p)return;
@@ -18380,10 +18437,18 @@ function _logBootTimes(){
     try{const n=performance.getEntriesByType('navigation')[0];if(n)out.push('html '+Math.round(n.responseEnd));}catch(e){}
     try{const js=performance.getEntriesByType('resource').filter(function(r){return /\/assets\/app-[a-f0-9]+\.js/.test(r.name);})[0];
       if(js)out.push('js '+Math.round(js.responseEnd)+(js.transferSize===0?' cached':''));}catch(e){}
-    ['run','home','acct','done','sq','attn'].forEach(function(k){if(T[k]!=null)out.push(k+' '+T[k]);});
+    // got = the account's bytes arrived (acct - got is the merge), loaded = loaders finished,
+    // ev = the first client-submissions pass finished (Home's cards wait for it).
+    ['run','home','got','acct','loaded','done','sq','ev','attn'].forEach(function(k){if(T[k]!=null)out.push(k+' '+T[k]);});
     // How the account was read: "read changed 3/212" (changed-only, 3 keys sent of 212) or "read full".
     if(T.read)out.push('read '+T.read);
     if(out.length)_alAdd('boot-ms',out.join(' · '));
+    // A second line (each line holds 160 characters): the slowest loaders of the first reload, e.g.
+    // "slow clients 410, forms 120", and the biggest keys the account sent in full (2026-12-30).
+    const why=[];
+    try{if(T.steps){const sl=Object.keys(T.steps).map(function(k){return [k,T.steps[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,4).map(function(x){return x[0]+' '+Math.round(x[1]);});if(sl.length)why.push('slow '+sl.join(', '));}}catch(e){}
+    if(T.keys)why.push('keys '+T.keys);
+    if(why.length)_alAdd('boot-why',why.join(' | '));
   }catch(e){}
 }
 function _alStandalone(){try{return !!((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone);}catch(e){return false;}}
@@ -18433,7 +18498,7 @@ function _alSend(force){
   let errs=0;
   window.addEventListener('error',function(e){if(errs++<5){_alAdd('error',(e&&e.message||'')+' @'+String(e&&e.lineno||'')+':'+String(e&&e.colno||''));setTimeout(function(){_alSend(true);},500);}});
   window.addEventListener('unhandledrejection',function(e){if(errs++<5)_alAdd('rejection',String(e&&e.reason&&(e.reason.message||e.reason)||'').slice(0,160));});
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'){_alAdd('hidden');_alSend(!_alBrowserOn());}else _alAdd('visible');});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'){try{const nl=_navTimesLine();if(nl){_alAdd('nav-ms',nl);_navTimes={};}}catch(e){}_alAdd('hidden');_alSend(!_alBrowserOn());}else _alAdd('visible');});
   window.addEventListener('pagehide',function(){_alAdd('pagehide');});
   // Send early: a launch that dies within a few seconds every time used to never report at all.
   setTimeout(function(){_alSend(true);},cut?300:1500);
@@ -23977,6 +24042,7 @@ function filterShopProducts(q){
 }
 // Generic list search, tag list items with class + data-search, drop in a _searchBar
 function searchList(q,cardSel,noResId){
+  if(cardSel==='.client-card')_clFlushRest();
   q=_normSearch(q);
   let total=0;
   // Toggle a hide CLASS rather than clearing style.display — clearing inline display on a flex
@@ -40658,7 +40724,7 @@ async function syncClientEvents(){
     // submission in it down silently and nothing anywhere said so. Record it for the self-check.
     try{_evIngestFail({id:'(the whole poll)',kind:'sync'},e);}catch(_){}
   }
-  finally{_syncingEvents=false;try{_attnGateNote('ev',_evStart);}catch(e){}if(syncClientEvents._again){syncClientEvents._again=false;setTimeout(function(){try{syncClientEvents();}catch(e){}},0);}}   // always release the guard, even on an early return above
+  finally{_syncingEvents=false;try{_attnGateNote('ev',_evStart);}catch(e){}try{if(window.__scT&&window.__scT.ev==null)window.__scT.ev=Math.round(performance.now());}catch(e){}if(syncClientEvents._again){syncClientEvents._again=false;setTimeout(function(){try{syncClientEvents();}catch(e){}},0);}}   // always release the guard, even on an early return above
 }
 // ── Founder-only: "new paid provider" in-app notification ──────────────────────────────────────
 // A little joy for the founder: pop an in-app notification + toast when a new provider PAYS. The

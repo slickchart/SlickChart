@@ -291,6 +291,10 @@ export default async function handler(req, res) {
         } catch (e) { return val; }
       };
 
+      // A save whose value is exactly what the account already holds changes nothing, so it no longer
+      // moves updated_at (2026-12-30). The changed-only read (GET ?since=) sends every key whose
+      // updated_at moved, so a device re-sending an unchanged copy made every OTHER device download and
+      // re-merge that key on its next open: the busiest account read 50-70 of its 153 keys every time.
       for (const [k, v] of entries) {
         let val = v == null ? null : String(v);
         if (k === 'sc_clients' && val) val = await stripRemoved(val);
@@ -314,7 +318,8 @@ export default async function handler(req, res) {
                       (CASE WHEN jsonb_typeof(kv.v::jsonb)       = 'array' THEN kv.v::jsonb        ELSE '[]'::jsonb END) ||
                       (CASE WHEN jsonb_typeof(EXCLUDED.v::jsonb) = 'array' THEN EXCLUDED.v::jsonb  ELSE '[]'::jsonb END)
                     ) e
-                  ), updated_at = now()`;
+                  ), updated_at = now()
+                  WHERE kv.v IS DISTINCT FROM EXCLUDED.v`;
           continue;
         }
         if (OLDEST_WINS_KEYS[k] && isJsonObject(val)) {
@@ -331,7 +336,8 @@ export default async function handler(req, res) {
                           FROM jsonb_each(CASE WHEN jsonb_typeof(EXCLUDED.v::jsonb) = 'object' THEN EXCLUDED.v::jsonb ELSE '{}'::jsonb END)
                       ) e WHERE e.num > 0 GROUP BY e.key
                     ) s
-                  ), updated_at = now()`;
+                  ), updated_at = now()
+                  WHERE kv.v IS DISTINCT FROM EXCLUDED.v`;
           continue;
         }
         if (NEWEST_WINS_KEYS[k] && isJsonObject(val)) {
@@ -348,7 +354,8 @@ export default async function handler(req, res) {
                           FROM jsonb_each(CASE WHEN jsonb_typeof(EXCLUDED.v::jsonb) = 'object' THEN EXCLUDED.v::jsonb ELSE '{}'::jsonb END)
                       ) e GROUP BY e.key
                     ) s
-                  ), updated_at = now()`;
+                  ), updated_at = now()
+                  WHERE kv.v IS DISTINCT FROM EXCLUDED.v`;
           continue;
         }
         if (UNION_OBJ_KEYS[k] && isJsonObject(val)) {
@@ -357,12 +364,14 @@ export default async function handler(req, res) {
                   ON CONFLICT (owner, k) DO UPDATE SET v = (
                     (CASE WHEN jsonb_typeof(kv.v::jsonb)       = 'object' THEN kv.v::jsonb       ELSE '{}'::jsonb END) ||
                     (CASE WHEN jsonb_typeof(EXCLUDED.v::jsonb) = 'object' THEN EXCLUDED.v::jsonb ELSE '{}'::jsonb END)
-                  )::text, updated_at = now()`;
+                  )::text, updated_at = now()
+                  WHERE kv.v IS DISTINCT FROM EXCLUDED.v`;
           continue;
         }
         await q`INSERT INTO kv (owner, k, v, updated_at)
                 VALUES (${owner}, ${k}, ${val}, now())
-                ON CONFLICT (owner, k) DO UPDATE SET v = EXCLUDED.v, updated_at = now()`;
+                ON CONFLICT (owner, k) DO UPDATE SET v = EXCLUDED.v, updated_at = now()
+                WHERE kv.v IS DISTINCT FROM EXCLUDED.v`;
       }
       // The delete record just changed: make this account's clients rows agree with it, so a delete
       // whose own request was lost still closes that client's link (lib/clients.js). Owner is the
