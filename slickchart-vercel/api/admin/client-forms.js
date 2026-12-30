@@ -78,6 +78,32 @@ export default async function handler(req, res) {
     const live = toks.length ? await q`SELECT token FROM clients WHERE provider_id = ${p} AND deleted_at IS NULL AND token = ANY(${toks}::text[])` : [];
     const ok = new Set(live.map(x => x.token));
     const bad = all.filter(([, r]) => !ok.has(String(r._token)));
+    // Links that were actually SENT to this client: every link inside her thread (the account's
+    // message store) and the server's provider messages, by shape and whether its token opens today.
+    const sent = [];
+    const linkRe = /https?:\/\/([^\/\s]+)(\/(?:space|client)[^\s]*)/g;
+    const judge = async (text, where, at, extra) => {
+      const s = String(text || ''); let m; linkRe.lastIndex = 0; let any = false;
+      while ((m = linkRe.exec(s))) {
+        any = true;
+        let tok = ''; try { const u = new URL('https://x' + m[2]); tok = u.searchParams.get('c') || (u.pathname.match(/^\/(?:space|client)\/([^\/?#]+)/) || [])[1] || ''; } catch (e) {}
+        let opens = null, row = null;
+        if (tok) { const h = await q`SELECT id, deleted_at FROM clients WHERE token = ${decodeURIComponent(tok)} AND provider_id = ${p} LIMIT 1`; opens = !!(h[0] && !h[0].deleted_at); row = h[0] ? h[0].id : 'no row'; }
+        sent.push(Object.assign({ where, at: iso(at), host: m[1], path: m[2].split('?')[0].replace(/\/[^\/]{12,}$/, '/<token>'), hasToken: !!tok, tokenLen: tok.length, opens, row, status: extra && extra.status }));
+      }
+      if (!any && extra && extra.always) sent.push({ where, at: iso(at), link: 'none', status: extra.status, chars: extra.chars });
+    };
+    try {
+      const ms = await q`SELECT v FROM kv WHERE owner = ${p} AND k = 'sc_msgstore'`;
+      const store = parse(ms[0] && ms[0].v) || {};
+      const theIds = new Set(out.accountList.map(x => String(x.id)).concat(ids));
+      for (const cid of Object.keys(store)) {
+        if (!theIds.has(String(cid))) continue;
+        const arr = Array.isArray(store[cid]) ? store[cid] : [];
+        for (const mm of arr.slice(-40)) if (mm && mm.from === 'me') await judge(mm.text, 'thread ' + cid, mm.ts, { status: mm.status || '', always: true, chars: String(mm.text || '').length });
+      }
+    } catch (e) { out.msgCheckError = String(e && e.message || e).slice(0, 200); }
+    out.sentLinks = sent.slice(-60);
     out.accountLinks = { withLink: all.length, open: all.length - bad.length, dead: bad.length, deadIds: bad.slice(0, 50).map(([id]) => id) };
   } catch (e) { out.linkCheckError = String(e && e.message || e).slice(0, 200); }
   const listIds = out.accountList.map(x => String(x.id)).concat(ids);
