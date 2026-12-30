@@ -33,6 +33,25 @@ at your visit" / text / email: nothing could actually be paid for.
 - Tests: scratchpad/site-buy/test-site-buy.mjs (40, fake DB + Square), test-site-buy-ui.mjs (18, 390+1280,
   Chromium + WebKit). Existing site tests all pass.
 
+## 2026-12-30 — Speed rounds 2 and 3 (builds `2026-12-30j`, `2026-12-30k`, release)
+
+Ashley: "keep going on finding what can make it faster ... consult our team of experts/councils". Three seats
+(boot / taps / network) + board plan: `/mnt/project-files/speed-research/` (`seat-*.md`, `plan.md`; patches and
+harnesses in `seat-taps-files/`, seat A's in `/tmp/seatA` are gone with the container).
+**j:** `_clearedCheckinsMemo` (the check-in cleared log was rebuilt with indexOf for every check-in event on every
+15 s poll: 0.85-1.2 s freeze per poll on busy accounts); `_goneClientIds` memo; `_clientIdByName` per-task index
+(rebuilt if the roster size changes in the task, hits re-checked: a stale miss during an import would make a
+duplicate); `_apptOwnersIdx` + `_stampClientNextVisit` owner index (same rule as `_sqBookingIs`); one Intl.Collator,
+`_fmtEnUS` cached formatters; pickers chunked (`__flushRest`); private note write after the frame (`_gpSaveFlush`
+on pagehide); Calendar `_stampNextVisitSoon`; boot-why `merge` per key. Equivalence: 186k/12k/9.4k random checks.
+**k:** store GET read starts with the session check (`requireLogin(..., startEarly)`); `X-SC-Have` header (16-char
+md5 prefixes in `scl_pull_asof.hv`, also sent by the head prefetch) turns a fresh-but-unchanged row into keep;
+Square location ids cached 10 min per provider+merchant+token.
+**Next (plan.md):** read her boot-why/nav-ms lines; iPhone stable code chunks (64% of iPhone opens download the
+whole 690 KB code); why a client edit pushes the whole sc_clients; `_hydrateVcSubs` reports change on identical copy.
+Pre-existing, not from this: `test-1022-edge-routes` "cal: tapping a past visit opens that client" (the row now
+opens the appointment detail).
+
 ## 2026-12-30 — Faster Clients list, unchanged saves not re-downloaded, speed lines in the launch log (build `2026-12-30i`, release)
 
 Ashley: "its much better than it was but it still feels slow and laggy. do deep research ... figure out how to make
