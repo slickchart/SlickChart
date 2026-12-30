@@ -35,7 +35,8 @@ const BLOGS = [{
   blogName: 'The SlickChart Blog',
   blogDesc: 'Practical guides for solo estheticians on charting, client care, and running the business side.',
   // Content board 2026-12-18: the end box says what she gets, and the trial length matches checkout.
-  ctaText: 'Your notes, photos and signed forms in one place, on your phone. 14 days free.',
+  // 2026-12-30 (board Now #1): say before the button that checkout asks for a card and charges nothing for 14 days, as the homepage does.
+  ctaText: 'Your notes, photos and signed forms in one place, on your phone. 14 days free: you add a card, nothing is charged for 14 days, and you can cancel in the app.',
   // A visible byline linking /about (content board, trust seat).
   byline: 'By <a href="/about">Ashley Watson</a>, licensed esthetician',
   ctaHref: '/try', ctaLabel: 'Try SlickChart free',
