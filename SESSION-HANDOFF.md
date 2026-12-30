@@ -33,6 +33,27 @@ at your visit" / text / email: nothing could actually be paid for.
 - Tests: scratchpad/site-buy/test-site-buy.mjs (40, fake DB + Square), test-site-buy-ui.mjs (18, 390+1280,
   Chromium + WebKit). Existing site tests all pass.
 
+## 2026-12-30 — Faster Clients list, unchanged saves not re-downloaded, speed lines in the launch log (build `2026-12-30i`, release)
+
+Ashley: "its much better than it was but it still feels slow and laggy. do deep research ... figure out how to make
+the load times much faster and zippier". Outside research: `/mnt/project-files/speed-research/outside-research.md`.
+**Read from the live launch log first:** most providers open in ~1-1.5 s. HER account is the slow one:
+`acct` 1.2-2 s, `done` 2.7-3.4 s (other accounts: done is 10-50 ms after acct), `attn` 3.4-6.8 s, and every open
+reads 45-72 of her 153 keys in full ("read changed 50/153"); others read 0-14.
+**Shipped:** Clients list draws 60 rows then the rest after the paint (`_clAppendRest`, `_clFlushRest` before
+search/Back), `.client-card{content-visibility:auto}`; `_purgeRemovedClients` weighs a chart only when its Square
+key is on the merged/delete list (was ~100 ms per Clients open); `api/store.js` upserts skip when the value is
+byte-identical (`WHERE kv.v IS DISTINCT FROM EXCLUDED.v`), so updated_at stops moving on no-op saves.
+Note: kv-health's "written seconds ago" no longer moves on a save that changed nothing.
+Launch log: `boot-ms` adds `got` (bytes arrived), `loaded` (loaders done), `ev` (first submissions pass);
+`boot-why` = slowest loaders + biggest keys sent in full; `nav-ms` (on hide) = per-screen open time avg/max/count.
+**Read next:** her `boot-why` and `nav-ms` lines after tonight. If `keys` still lists the same keys every open,
+find which device writes them; if `slow` names a loader, that is round 2. Research ranked next: paint-first
+`nav()` (yield before the heavy body), debounced persistence sweep, lazy-loading rare screens for iOS
+(WebKit keeps no compiled-code cache), Home's cards updating in place.
+Tests: `scratchpad/test-clients-list-chunks.mjs` (12/12 Chromium + WebKit), `test-store-nochange-stamp-pg.mjs`
+(13/13; 8/13 before the fix).
+
 ## 2026-12-22 — "Hard to use" deep dive, round 2 (build 2026-12-22a, thread "Make SlickChart easier to learn")
 Data read (new-providers?days=21, Feedback Inbox 30 days, launch logs): of 12 new providers, 5 had **payments** as their next
 setup step (the one step that sends them off to open a Square account); only 2 of 12 saved a visit summary or had a booking.
