@@ -104,6 +104,17 @@ export default async function handler(req, res) {
       }
     } catch (e) { out.msgCheckError = String(e && e.message || e).slice(0, 200); }
     out.sentLinks = sent.slice(-60);
+    // What the server itself sent this client (reminders, check-ins, aftercare), and whether links get
+    // opened at all lately in her account (counts only; opened_at is the FIRST open).
+    try {
+      const rl = ids.length ? await q`SELECT client_id, rkey, sent_at FROM reminder_log WHERE client_id = ANY(${ids}::text[]) ORDER BY sent_at DESC LIMIT 40` : [];
+      out.serverSent = rl.map(r => ({ client: r.client_id, what: String(r.rkey || '').replace(/[^a-z0-9:_-]/gi, '').slice(0, 60), at: iso(r.sent_at) }));
+    } catch (e) { out.serverSent = 'unreadable: ' + String(e && e.message || e).slice(0, 120); }
+    try {
+      const d7 = Date.now() - 7 * 86400000, d30 = Date.now() - 30 * 86400000;
+      const mine = await q`SELECT count(*) FILTER (WHERE opened_at > ${d7})::int AS w, count(*) FILTER (WHERE opened_at > ${d30})::int AS m, count(*) FILTER (WHERE opened_at IS NOT NULL)::int AS ever, count(*)::int AS n FROM clients WHERE provider_id = ${p} AND deleted_at IS NULL`;
+      out.linkOpens = { hers: mine[0] };
+    } catch (e) { out.linkOpens = 'unreadable'; }
     out.accountLinks = { withLink: all.length, open: all.length - bad.length, dead: bad.length, deadIds: bad.slice(0, 50).map(([id]) => id) };
   } catch (e) { out.linkCheckError = String(e && e.message || e).slice(0, 200); }
   const listIds = out.accountList.map(x => String(x.id)).concat(ids);
