@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-30c';
+const APP_BUILD='2026-12-30d';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -37836,7 +37836,7 @@ function closeSetupWalkthrough(){
 // /api/square/connection (_sqPayState, same cache as the "Get paid" card), never another account's.
 // Device-only marks use a non-sc_ prefix on purpose: they are this device's place in a checklist, not
 // account data, so they never ride sync.
-const _SETUP_LS={started:'scsetup_started',cash:'scsetup_cashonly',forms:'scsetup_forms_seen'};
+const _SETUP_LS={started:'scsetup_started',cash:'scsetup_cashonly',forms:'scsetup_forms_seen',noclients:'scsetup_noclients'};
 function _setupFlag(k){try{return localStorage.getItem(_SETUP_LS[k])==='1';}catch(e){return false;}}
 // Skipped steps (Ashley 2026-12-17: "providers should be able to skip any step, but show that part still
 // needs to be finished"). 4 new providers stopped at payments because the Next step card had no way past it.
@@ -37879,8 +37879,10 @@ function _setupSteps(){
   // finished far more often (Nunes & Dreze: 34% vs 19%).
   return [
     {id:'account',grp:'core',icon:'ti-user-check',done:true,t:'Your account is ready',s:'Your profession, practice name and hours are saved',act:"nav('biz-info')"},
-    {id:'clients',grp:'core',icon:'ti-users',done:gs.realCount>0,t:'Bring your clients over',
-      s:gs.realCount>0?(gs.realCount+' client'+(gs.realCount===1?'':'s')+' in SlickChart'):'A short walkthrough for moving your list from your old app',act:"nav('setup-clients')",guide:'add-client'},
+    {id:'clients',grp:'core',icon:'ti-users',done:gs.realCount>0||_setupFlag('noclients'),t:'Bring your clients over',
+      // 2026-12-30 brief: 4 of 12 new providers stopped here. A provider starting fresh (no list anywhere) had no
+      // way to finish it, so it sat first in her checklist forever. "Paper, or nowhere yet" now lets her move on.
+      s:gs.realCount>0?(gs.realCount+' client'+(gs.realCount===1?'':'s')+' in SlickChart'):_setupFlag('noclients')?'You will add clients as they come in. Bring a list over any time.':'A short walkthrough for moving your list from your old app',act:"nav('setup-clients')",guide:'add-client'},
     {id:'services',grp:'core',icon:'ti-list-details',done:svc,t:'Add your services and prices',s:'What clients can book and what you charge. Or snap a photo of your price list',act:"nav('service-menu')"},
     {id:'hours',grp:'core',icon:'ti-clock',done:gs.hours,t:'Set your working hours',s:'Clients can only request times you are open',act:"nav('biz-info')"},
     // Ashley 2026-12-27: "make sure the setup flow has setting up and turning on their booking link/website very
@@ -38043,7 +38045,7 @@ function renderSetupClients(){
     step2=sqOn?`<div style="font-size:16px;color:var(--p-ink);line-height:1.6;"><b>Your Square is connected,</b> so your clients come in on their own. Nothing to export.</div>`
       :`<div style="font-size:16px;color:var(--p-mut2);line-height:1.6;margin-bottom:12px;">No file needed. Connect your Square and your clients, services and appointments come in on their own and stay in step.</div><button onclick="_setupMark('started');_sqConnect()" data-cli-go="square" style="width:100%;background:#1C1C1C;color:#fff;border:none;border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">Connect my Square</button>`;
   }else if(src==='paper'){
-    step2=`<div style="font-size:16px;color:var(--p-mut2);line-height:1.6;margin-bottom:12px;">Add each client as they come in. A name is all you need to start a chart, and their intake form fills in the rest.</div><button onclick="nav('new-client')" data-cli-go="add" style="width:100%;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">Add my first client</button>`;
+    step2=`<div style="font-size:16px;color:var(--p-mut2);line-height:1.6;margin-bottom:12px;">Add each client as they come in. A name is all you need to start a chart, and their intake form fills in the rest.</div><button onclick="nav('new-client')" data-cli-go="add" style="width:100%;background:var(--accent);color:var(--accent-ink);border:1px solid var(--btn-edge);border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;">Add my first client</button><button onclick="_setupMark('noclients');nav('data-setup')" data-cli-go="fresh" style="width:100%;margin-top:9px;background:transparent;border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:12px;padding:12px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;">I'm starting fresh. Next step</button>`;
   }else if(src){
     const label=prof?prof.label:'your old app';
     const steps=prof&&prof.verified&&(prof.steps||[]).length
