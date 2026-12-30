@@ -419,7 +419,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-30e';
+const APP_BUILD='2026-12-30f';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -5330,7 +5330,7 @@ const Cloud={
         try{localStorage.setItem('sc_cloud_seeded','1');}catch(e){}
         try{_reloadAll();}catch(e){}
         try{if(typeof _afterAccountRead==='function')_afterAccountRead();}catch(e){}
-        try{if(typeof _navCur!=='undefined'&&_navCur&&_navCur.screen)nav(_navCur.screen,_navCur.data);}catch(e){}
+        try{if(typeof _navCur!=='undefined'&&_navCur&&_navCur.screen)_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){}
         try{this._flush(0);}catch(e){}
         return;
       }
@@ -5956,7 +5956,7 @@ function _redrawCurrentScreen(){
     // signature pad is not a focused input, so Josie's intake on Ashley's device (2026-11-05) was
     // wiped again and again before it could be signed: "it kept going missing".
     if(_navCur.screen==='sign-form'&&_inPersonFormStarted())return;
-    nav(_navCur.screen,_navCur.data);
+    _navRedrawKeep(_navCur.screen,_navCur.data);
   }catch(e){}
 }
 function _reloadAfterHydrate(){
@@ -8795,7 +8795,7 @@ function _applyRemovedPhotos(){
 function _loadRemovedPhotos(){
   const n=_applyRemovedPhotos();
   if(n){try{if(_idb.available())_idb.set('captured_photos',capturedPhotos);}catch(e){}
-    try{const ae=document.activeElement;const typing=ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA');if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')nav(_navCur.screen,_navCur.data);}catch(e){}}
+    try{const ae=document.activeElement;const typing=ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA');if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){}}
   try{const m=_photoRemovedMap();if(Object.keys(m).some(function(k){return _tombVal(m[k])<0;}))setTimeout(function(){try{_restorePhotosFromCloud();}catch(e){}},800);}catch(e){}
 }
 let _photoRmUndo=null;
@@ -8835,7 +8835,7 @@ function _photoRmAfter(cid,where){
   try{
     if(where==='room'&&document.getElementById('room-photos'))_rerenderRoomPhotos(cid);
     else if(typeof _navCur!=='undefined'&&_navCur&&_navCur.screen==='photos')_renderPhotosView(cid,CL[cid],photoSessions[cid]||[]);
-    else if(typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')nav(_navCur.screen,_navCur.data);
+    else if(typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')_navRedrawKeep(_navCur.screen,_navCur.data);
   }catch(e){}
 }
 function _photoRmToast(msg){
@@ -8999,7 +8999,7 @@ async function _restorePhotosFromCloud(){
     if(restored){
       try{if(_idb.available())await _idb.set('captured_photos',capturedPhotos);}catch(e){}
       try{const ae=document.activeElement;const typing=ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA');
-        if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')nav(_navCur.screen,_navCur.data);}catch(e){}
+        if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){}
     }
   }catch(e){}
 }
@@ -9910,7 +9910,7 @@ async function _initCapturedPhotos(){
       });}catch(e){}
       try{if(_applyRemovedPhotos())_idb.set('captured_photos',capturedPhotos);}catch(e){}
       try{const ae=document.activeElement;const typing=ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA');
-        if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')nav(_navCur.screen,_navCur.data);}catch(e){}
+        if(!typing&&typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){}
     }
   }catch(e){}
   // Restore any photos this device is missing from the cloud (a fresh install / new phone starts
@@ -10414,6 +10414,18 @@ function navBack(){if(_navStack.length){const prev=_navStack.pop();_navBacking=t
 // and what she had typed in its search box, and Back puts both back.
 let _navRestore=null;
 function _navScrollY(){try{return Math.max(S.scrollTop||0,window.scrollY||0);}catch(e){return 0;}}
+// A redraw that nobody asked for (a sync finished, Square answered, a photo came back) went through nav(),
+// which puts every screen at the top. Jaimie, 2026-12-30: pages "jump back to the top while I'm scrolling,
+// entering information, or simply reading without touching the screen". A redraw of the screen she is
+// already on keeps her place; a real move to a screen still starts at the top.
+let _navKeepY=null;
+function _navRedrawKeep(screen,data){
+  // Mid-drag, a redraw throws away the row under her finger, which reads as "the drag handles don't
+  // work" (Jaimie, homecare routine on iPhone, 2026-12-30). Her drop redraws the list anyway.
+  try{if(typeof _sortSt!=='undefined'&&_sortSt&&_sortSt.started)return;}catch(e){}
+  try{_navKeepY=S.scrollTop||0;}catch(e){_navKeepY=null;}
+  try{nav(screen,data);}finally{_navKeepY=null;}
+}
 function _navSearchBox(){try{return S.querySelector('input[oninput^="searchList("]');}catch(e){return null;}}
 function _navApplyRestore(r){
   try{
@@ -10739,20 +10751,23 @@ function nav(screen,data){
     // Only mutate nav history once we know this is a real, renderable screen, an
     // unknown screen must not push the current view or repoint the back button at a
     // route that renders nothing. (skip the push when navigating back)
+    const _redrawSame=!!(_navCur&&_navCur.screen===screen&&_navCur.data===data);
     if(!_navBacking){if(_navCur&&(_navCur.screen!==screen||_navCur.data!==data)){try{_navCur.y=_navScrollY();const _sb=_navSearchBox();_navCur.q=_sb?_sb.value:'';}catch(e){}_navStack.push(_navCur);if(_navStack.length>40)_navStack.shift();}}
     _navCur={screen,data};
     fn();
     try{_firstTip(screen);}catch(e){}
     try{_a11yEnhanceClickables(S);}catch(e){}
     // A conversation opens at the newest message, like every messaging app; every other screen at the top.
-    S.scrollTop=(screen==='chat')?S.scrollHeight:0;
+    const _keepY=(_navKeepY!=null&&_redrawSame)?_navKeepY:null;
+    if(_keepY!=null){S.scrollTop=_keepY;requestAnimationFrame(()=>{try{if(_navCur&&_navCur.screen===screen&&Math.abs(S.scrollTop-_keepY)>2)S.scrollTop=_keepY;}catch(e){}});}
+    else S.scrollTop=(screen==='chat')?S.scrollHeight:0;
     if(_navBacking&&_navRestore&&_navRestore.screen===screen)_navApplyRestore(_navRestore);
     // The 6 bottom-nav destinations are peer roots, not a drill-down — clear history when landing on any
     // of them so the top-bar back arrow only ever appears inside a detail screen, never on a top-level tab.
     if(screen==='home'||screen==='clients'||screen==='payments'||screen==='messages'||screen==='calendar'||screen==='more')_navStack.length=0;
     const bb=document.getElementById('topbar-back');if(bb)bb.style.display=_navStack.length?'flex':'none';
-    // Move focus to page heading
-    requestAnimationFrame(()=>{
+    // Move focus to page heading (not on a redraw of the screen she is reading: that is not a new page)
+    if(_keepY==null)requestAnimationFrame(()=>{
       const heading=S.querySelector('h1,[role="heading"],#page-heading,.page-heading');
       const target=heading||S.querySelector('button,.back,.card');
       if(target){target.setAttribute('tabindex','-1');target.focus({preventScroll:true});}
@@ -38540,7 +38555,7 @@ function _toggleSquareImport(){
   var paused=!_squareImportPaused();
   try{ localStorage.setItem('sc_square_import_paused', paused?'1':'0'); }catch(e){}
   if(typeof proToast==='function')proToast(paused?'Auto-import from Square paused — your list won’t change on its own':'Auto-import from Square resumed');
-  try{ if(typeof renderSquareSync==='function')renderSquareSync(); else if(typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')nav(_navCur.screen,_navCur.arg); }catch(e){}
+  try{ if(typeof renderSquareSync==='function')renderSquareSync(); else if(typeof _navCur!=='undefined'&&_navCur&&typeof nav==='function')_navRedrawKeep(_navCur.screen,_navCur.data); }catch(e){}
   if(!paused){ try{ _autoSyncCustomers({force:true}); }catch(e){} }
 }
 async function _autoSyncCustomers(opts){
@@ -39414,7 +39429,7 @@ async function _gcalSetPreConnectPrivacy(next){
   try{
     const tt=document.getElementById('tt');
     if(tt&&tt.textContent==='Sync Calendar'&&typeof renderConnectCalendar==='function'){ renderConnectCalendar(); return; }
-    if(typeof nav==='function'&&typeof _navCur!=='undefined'&&_navCur) nav(_navCur.screen,_navCur.data);
+    if(typeof nav==='function'&&typeof _navCur!=='undefined'&&_navCur) _navRedrawKeep(_navCur.screen,_navCur.data);
   }catch(e){}
 }
 function _gcalPrivacyRowHTML(){
@@ -39444,7 +39459,7 @@ async function _gcalSetPrivacy(next){
     try{await _gcalPush();}catch(e){}
     if(typeof proToast==='function')proToast(j.privateTitles?'Client names removed from Google ✓':'Client names will show in Google');
   }catch(e){ if(typeof proToast==='function')proToast('Could not change that — try again'); }
-  finally{ try{if(typeof nav==='function'&&typeof _navCur!=='undefined'&&_navCur)nav(_navCur.screen,_navCur.data);}catch(e){} }
+  finally{ try{if(typeof nav==='function'&&typeof _navCur!=='undefined'&&_navCur)_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){} }
 }
 async function _gcalDisconnect(){
   try{
