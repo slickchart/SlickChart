@@ -769,10 +769,11 @@ export async function runSweep(q) {
     const b = await billingReconcileReport(q, maskEmail);
     if (b.error) return { level: 'warn', items: ['could not read Stripe: ' + b.error] };
     billing = { stripeLive: b.stripeLive, stripeEmails: b.stripeEmails, oursActive: b.oursActive,
-      shutOut: b.shutOut, payingTwice: b.twice, activeWithoutStripe: b.noStripe };
+      shutOut: b.shutOut, payingTwice: b.twice, samePersonTwice: b.samePerson, activeWithoutStripe: b.noStripe };
     const items = [...b.shutOut.map(x => 'could be shut out: ' + x), ...b.twice.map(x => 'paying twice: ' + x),
+      ...b.samePerson.map(x => 'maybe paying twice (check by hand): ' + x),
       ...b.noStripe.map(x => 'not in Stripe: ' + x)];
-    return { level: (b.shutOut.length || b.twice.length) ? 'alert' : (b.noStripe.length ? 'warn' : 'ok'), items,
+    return { level: (b.shutOut.length || b.twice.length) ? 'alert' : ((b.noStripe.length || b.samePerson.length) ? 'warn' : 'ok'), items,
       note: b.stripeLive + ' live memberships in Stripe for ' + b.stripeEmails + ' emails; ' + b.oursActive + ' active in our records' };
   });
 
