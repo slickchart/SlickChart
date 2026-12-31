@@ -109,6 +109,13 @@ jobs:
         working-directory: slickchart-vercel
         run: node scripts/check-icon-subset.cjs
 
+      # iPhone code pieces (2026-12-30): the deploy cuts the app code into pieces so an iPhone downloads only
+      # what changed after an update. The pieces must add up to exactly the one code file, or an iPhone
+      # would run different code from everyone else. esbuild is what Vercel's build uses to make them.
+      - name: The iPhone code pieces add up to exactly the app's code
+        working-directory: slickchart-vercel
+        run: npm install --no-save --no-audit --no-fund esbuild@0.24.0 && node scripts/check-code-parts.cjs
+
       # Ashley, 2026-12-05: "you should have caught that before. what is the point of building
       # something broken. dont do that again". Stripe silently DROPS a payment-link value it does not
       # accept and checkout keeps working, so for two weeks no sign-up source was saved and nothing

@@ -424,7 +424,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-30k';
+const APP_BUILD='2026-12-30l';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -18769,8 +18769,12 @@ function _logBootTimes(){
     if(_logBootTimes._did)return;_logBootTimes._did=1;
     const T=window.__scT||{};const out=[];
     try{const n=performance.getEntriesByType('navigation')[0];if(n)out.push('html '+Math.round(n.responseEnd));}catch(e){}
-    try{const js=performance.getEntriesByType('resource').filter(function(r){return /\/assets\/app-[a-f0-9]+\.js/.test(r.name);})[0];
-      if(js)out.push('js '+Math.round(js.responseEnd)+(js.transferSize===0?' cached':''));}catch(e){}
+    // On Safari the code arrives in pieces (2026-12-30, scripts/build-app-split.cjs): "js 420 parts 2/127"
+    // = the last piece arrived at 420 ms and 2 of the 127 came over the network (the rest were saved).
+    try{const all=performance.getEntriesByType('resource').filter(function(r){return /\/assets\/app-[a-f0-9]+\.js/.test(r.name);});
+      if(window.__scCode==='parts'&&all.length>1){let end=0,net=0,known=1;all.forEach(function(r){end=Math.max(end,r.responseEnd);if(typeof r.transferSize!=='number')known=0;else if(r.transferSize>0&&r.encodedBodySize>0)net++;});
+        out.push('js '+Math.round(end)+' parts '+(known?net:'?')+'/'+all.length);}
+      else{const js=all[all.length-1];if(js)out.push('js '+Math.round(js.responseEnd)+(js.transferSize===0?' cached':'')+(window.__scCode&&window.__scCode!=='full'?' '+window.__scCode:''));}}catch(e){}
     // got = the account's bytes arrived (acct - got is the merge), loaded = loaders finished,
     // ev = the first client-submissions pass finished (Home's cards wait for it).
     ['run','home','got','acct','loaded','done','sq','ev','attn'].forEach(function(k){if(T[k]!=null)out.push(k+' '+T[k]);});

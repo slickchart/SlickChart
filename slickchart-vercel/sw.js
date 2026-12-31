@@ -43,9 +43,15 @@ self.addEventListener('fetch', (e) => {
       if (!cached) return net;
       // A saved page is only usable if the code file it points at is saved too; otherwise opening it
       // offline would draw a blank screen. Then the network is the only safe answer, however slow.
+      // Since 2026-12-30 the page lists its code twice: the one file (Chrome/Android) and the pieces Safari
+      // loads (<!--sc-code-parts ...-->). It is usable when every file of EITHER list is saved.
       try {
-        const m = (await cached.clone().text()).match(/<script src="(\/assets\/app-[a-f0-9]+\.js)"><\/script>/g) || [];
-        for (const tag of m) { const src = tag.match(/src="([^"]+)"/)[1]; if (!(await caches.match(new URL(src, self.location.origin).href))) return net; }
+        const txt = await cached.clone().text();
+        const all = async (list) => { for (const src of list) { if (!(await caches.match(new URL(src, self.location.origin).href))) return false; } return true; };
+        const one = (txt.match(/<script src="(\/assets\/app-[a-f0-9]+\.js)"><\/script>/g) || []).map(t => t.match(/src="([^"]+)"/)[1]);
+        const pm = txt.match(/<!--sc-code-parts ([^>]*?) -->/);
+        const parts = pm ? pm[1].split(' ').filter(x => /^\/assets\/app-[a-f0-9]+\.js$/.test(x)) : null;
+        if (!(await all(one)) && !(parts && parts.length && await all(parts))) return net;
       } catch (_) { return net; }
       const timeout = new Promise(r => setTimeout(() => r(null), 3000));
       try { const res = await Promise.race([net, timeout]); return (res && res.ok) ? res : cached; } catch (err) { return cached; }
