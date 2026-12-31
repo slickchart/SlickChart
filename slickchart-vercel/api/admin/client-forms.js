@@ -63,6 +63,16 @@ export default async function handler(req, res) {
       const hit = await q`SELECT id, deleted_at FROM clients WHERE token = ${String(r._token)} AND provider_id = ${p} LIMIT 1`;
       const own = await q`SELECT deleted_at, (token = ${String(r._token)}) AS same FROM clients WHERE id = ${String(id)} AND provider_id = ${p} LIMIT 1`;
       const a = out.accountList.find(x => String(x.id) === String(id));
+      // The shape of the link as a phone sees it, never the token: a text app that stops the link at
+      // a trailing "-" or "_" (or any odd character) would send the client to a token that is not hers.
+      const tk = String(r._token);
+      if (a) a.linkShape = { len: tk.length, onlyUrlSafe: /^[A-Za-z0-9_-]+$/.test(tk), endsWith: /[A-Za-z0-9]$/.test(tk) ? 'letter/number' : JSON.stringify(tk.slice(-1)), hasDash: tk.includes('-'), hasUnderscore: tk.includes('_') };
+      // What her page would get, without marking it opened: the stored blob's size and the lists in it.
+      try {
+        const row = await q`SELECT data, email, phone FROM clients WHERE token = ${tk} AND provider_id = ${p} AND deleted_at IS NULL LIMIT 1`;
+        if (row[0]) { const dd = row[0].data || {}; a.page = { bytes: JSON.stringify(dd).length, keys: Object.keys(dd).length, summaries: Array.isArray(dd.summaries) ? dd.summaries.length : typeof dd.summaries, pendingForms: Array.isArray(dd.pendingForms) ? dd.pendingForms.length : typeof dd.pendingForms, forms: Array.isArray(dd.forms) ? dd.forms.length : typeof dd.forms, photos: Array.isArray(dd.progressPhotos) ? dd.progressPhotos.length : typeof dd.progressPhotos, hasPhoneOnRow: !!row[0].phone, hasEmailOnRow: !!row[0].email }; }
+      } catch (e) { if (a) a.page = 'unreadable: ' + String(e && e.message || e).slice(0, 120); }
+      if (a) a.listPhone = r.phone ? ('…' + String(r.phone).replace(/\D/g, '').slice(-2)) : 'none';
       if (a) a.link = {
         opens: !!(hit[0] && !hit[0].deleted_at),
         heldBy: hit[0] ? (String(hit[0].id) === String(id) ? 'this client' : hit[0].id) : 'no row',
