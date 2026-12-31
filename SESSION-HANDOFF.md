@@ -33,6 +33,20 @@ at your visit" / text / email: nothing could actually be paid for.
 - Tests: scratchpad/site-buy/test-site-buy.mjs (40, fake DB + Square), test-site-buy-ui.mjs (18, 390+1280,
   Chromium + WebKit). Existing site tests all pass.
 
+## 2026-12-30 — iPhone code pieces (build `2026-12-30l`)
+
+Ashley: "Do that next bigger item for iPhone". Launch log: 19 of 34 iPhone opens downloaded the whole code file
+(median 440 ms, p75 630 ms; cached 13 ms). `scripts/build-app-split.cjs` (Vercel only) now also cuts the
+minified code into ~36 content-defined pieces (`assets/app-<hash>.js`, each `__scP["<hash>"]="<text>"`). On
+Safari's engine the shell document.writes them and runs the joined text as ONE inline script (same order and
+blocking as before); Chrome/Android/Electron keep the one file. Fallback to the one file on a missing piece or a
+length mismatch (`__scCode` = parts | full | full-missing | full-length). Off: localStorage `sc_code_parts_off`
+(one device) or env `SC_CODE_PARTS=0` (whole deploy). sw.js accepts a saved page if either list is fully saved.
+Launch log `js <ms> parts <net>/<total>`. Why 36, not 127: each cached piece costs Safari time (127 cached
+pieces = +90 ms per open, 36 = +35 ms); 36 still re-downloads only ~25% after a typical update.
+Tests: `scratchpad/test-code-parts.mjs` (WebKit + Chromium, two real builds; Playwright WebKit needs a
+PERSISTENT context and no `route()` for the HTTP cache to work), CI `scripts/check-code-parts.cjs`.
+
 ## 2026-12-30 — Speed rounds 2 and 3 (builds `2026-12-30j`, `2026-12-30k`, release)
 
 Ashley: "keep going on finding what can make it faster ... consult our team of experts/councils". Three seats
