@@ -7,6 +7,7 @@ import { dbEnabled, getKVValue } from '../lib/db.js';
 import { readBizInfo, scrubDemoBiz, isDemoBiz } from '../lib/biz-info.js';
 import { scrubDemoLinks, scrubDemoCatalog } from '../lib/outbound-guard.js';
 import { ensureClientTables, getClientByToken, markOpened, latestMyProducts } from '../lib/clients.js';
+import { logLinkHit } from '../lib/link-hits.js';
 import { getBookingConfig, listServices, serviceDeposit } from '../lib/booking.js';
 
 export default async function handler(req, res) {
@@ -18,6 +19,7 @@ export default async function handler(req, res) {
     const c = await getClientByToken(String(token));
     if (!c) { res.status(404).json({ error: 'This link is not valid or has been removed.' }); return; }
     markOpened(String(token)).catch(() => {});
+    logLinkHit(c, 'data', req.headers && req.headers['user-agent']).catch(() => {});
     const data = Object.assign({}, c.data || {});
     // Sharing turned off: never hand the client the photo list, whatever an older write left stored.
     if (data.photosShared === false) data.progressPhotos = [];

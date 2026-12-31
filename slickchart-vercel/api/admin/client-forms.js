@@ -7,6 +7,7 @@
 // own env, not from the request. Form names, dates, ids and counts; never an answer, note or contact.
 import { dbEnabled, sql } from '../../lib/db.js';
 import { monitorKeyOk } from '../feedback.js';
+import { linkHitsFor } from '../../lib/link-hits.js';
 
 const tail = v => String(v || '').slice(-6);
 const iso = v => { const n = Number(v); return n ? new Date(n).toISOString() : (v ? String(v) : null); };
@@ -123,6 +124,12 @@ export default async function handler(req, res) {
       }
     } catch (e) { out.msgCheckError = String(e && e.message || e).slice(0, 200); }
     out.sentLinks = sent.slice(-60);
+    // Every time one of this client's links was opened since 2026-12-31: the page (a tap, or a texting
+    // app's link preview) and her data (the page actually loading her space), with the device label.
+    try {
+      const hits = await linkHitsFor(p, out.accountList.map(x => String(x.id)).concat(ids), 60);
+      out.linkOpenLog = hits.map(h => ({ client: h.client_id, what: h.kind, device: h.device, at: iso(h.at) }));
+    } catch (e) { out.linkOpenLog = 'unreadable: ' + String(e && e.message || e).slice(0, 120); }
     // What the server itself sent this client (reminders, check-ins, aftercare), and whether links get
     // opened at all lately in her account (counts only; opened_at is the FIRST open).
     try {
