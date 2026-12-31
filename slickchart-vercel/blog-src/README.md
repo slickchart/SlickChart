@@ -52,6 +52,16 @@ see section 4 of the repo's `CLAUDE.md` for the ids and the procedure.
 - Point at state boards and real authorities for anything regulatory rather than asserting a rule.
 - Link to one or two other posts, and to `/slickchart` once, naturally.
 - 700-1000 words is the target.
+- **Answer in the first 40-60 words** (HeyCatch audit 2026-12-31, board: agree). The opening
+  paragraph states the answer plainly; the treatment-room scene comes second, never first.
+- **At least one H2 phrased as the question the reader types**, with the direct answer in the first
+  sentence under it. Not every H2: a uniform pattern is its own template smell.
+- **Name things in a paragraph's first sentence** (the form, the treatment, the timeframe), not
+  "this" or "it", so a paragraph still makes sense when quoted alone.
+- **Link 2+ primary sources where a fact needs one:** the state board, FDA, CDC, the maker's own page,
+  the competitor's own pricing page. Never a blog that summarises them. Open each link before it ships.
+- **Vary the shape.** No fixed number of H2s, no mandatory FAQ or takeaways block. A post is as long
+  and as structured as its question needs.
 - Audience is solo beauty pros: estheticians first, then waxing, PMU, and makeup artists. Write to a
   one-person business, not a salon with a front desk.
 

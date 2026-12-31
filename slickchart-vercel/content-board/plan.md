@@ -23,6 +23,14 @@ and the Build banner below the content. Their grades are under "Last week graded
 
 ## Next
 
+- **[HeyCatch SEO audit 2026-12-31, board reviewed; minutes `/mnt/project-files/seo/board/minutes/2026-12-31-heycatch-seo.md`]**
+  (a) The 24 posts it flagged open with a scene, not the answer: rewrite only the first paragraph to
+  answer in 40-60 words, and turn one H2 per post into the reader's question. 2-3 posts a day on the
+  daily run, main. Score **6** (3x2/1). Seat 4, seat 3 checks. Metric: HeyCatch g_answer_first 24 -> 0.
+  (b) Sources: only 4 of 124 pages link 2+ primary sources. Forms and consent posts first (state board,
+  FDA, CDC), each link opened that day. Score **4** (4x2/2). Seat 10. Metric: HeyCatch a_external_sources.
+  (c) Images as WebP with a JPEG fallback, made at build time (no paid Vercel image service).
+  Score **2** (2x2/2), release train (scripts/). Seat 1.
 - **[Ashley 2026-12-27] Posts that sell "SlickChart builds and hosts your website, no web skills, made for Google".** Four topics at the top of the blog-src app queue; app days take them first. Also check that /esthetician-app and the homepage say it (today neither names Your website). Seat 6 positioning, seat 10 checks every claim against lib/site-page.js, never a ranking promise. Metric: trial checkouts from these posts (Stripe first page).
 
 - **[2026-12-21: index.html now has a "Comparing apps?" guides box after the FAQ, 7 posts linked. 2026-12-22: free.html "Before you start" box links 5 Build posts. 2026-12-23: build.html "Free guides for beauty pros" box links 6 Build posts. 2026-12-24: perm and hydrodermabrasion guides went from 0 to 2 inbound post links each. Left: weakest posts to 5+ inbound links.] Money pages link the posts that answer buying questions** (was Now 3, score 6). `index.html`
@@ -44,7 +52,7 @@ and the Build banner below the content. Their grades are under "Last week graded
 ## Later
 
 - FAQPage schema in the blog template (low confidence; release train).
-- Form guides answer first, then the scene; vary repeated stock phrases.
+- Form guides answer first, then the scene; vary repeated stock phrases. (Moved up 2026-12-31: see the HeyCatch item in Next.)
 - Meta author "Ashley Watson, Botanical Aesthetics": settle with an About refresh.
 - GBP Products (check Google's product rules first).
 - Video card per post, only if Ashley chooses to film.
