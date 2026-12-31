@@ -28,6 +28,7 @@ export async function logSquareCreate(){}
 export function sql(){ return (s, ...v) => { const q = s.join('?'); return Promise.resolve(q.includes('square_connections') && q.includes('SELECT') && v.includes('p1') ? [{provider_id:'p1',access_token:'TOK',location_id:'L1',merchant_id:'M1',expires_at:null}] : []); }; }
 `);
 fs.writeFileSync(path.join(root, 'lib', 'auth.js'), "export function verifyToken(t){ return t==='SESS1'?{pid:'p1',id:'p1'}:null; }\nexport async function sessionFromReq(req){ const h=(req.headers&&req.headers.authorization)||''; return h==='Bearer SESS1'?{u:'p1'}:null; }\nexport async function isSessionValid(){return true;}\nexport async function sessionOk(){return true;}\n");
+fs.writeFileSync(path.join(root, 'lib', 'link-hits.js'), 'export async function logLinkHit(){}\n');   // the link-open record (2026-12-31): not what this test checks
 fs.writeFileSync(path.join(root, 'lib', 'crypto.js'), 'export const encrypt=x=>x; export const decrypt=x=>x;\n');
 fs.writeFileSync(path.join(root, 'lib', 'consult.js'), "export async function getProviderBySlug(s){ return s==='ashley'?{id:'p1',email:'a@x.com',name:'A'}:null; }\n");
 fs.writeFileSync(path.join(root, 'lib', 'booking-alerts.js'), "export async function alertProvider(){} export function clientActivityAlert(){ return null; }\n");
