@@ -60,6 +60,8 @@ Your client records are your business. Software that makes them hard to leave wi
 
 That third one deserves weight. Skin notes plus contact details is sensitive information. "We take security seriously" on a marketing page is not an answer. Ask how records are isolated between accounts, and whether staff can read client notes.
 
+Not sure you need one app for everything? See [all-in-one or best-of-breed beauty software](/blog/all-in-one-vs-best-of-breed).
+
 ## Switching costs are real, so switch deliberately
 
 Moving systems takes a weekend you'd rather spend elsewhere. Do it once, properly:
