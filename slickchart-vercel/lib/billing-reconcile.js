@@ -158,6 +158,13 @@ export async function billingReconcileReport(q, mask) {
   // Ashley's own accounts (founder emails, and accounts a verified founder session was seen in) are hers to
   // give herself; they are not free access to flag (2026-12-30, she confirmed the one flagged was hers).
   const own = new Set();
+  // Accounts Ashley confirmed are her own but that no founder session maps to (2026-12-30, "Yes it's mine").
+  // Stored as SHA-256 of the lowercased email, so no address sits in the code.
+  const OWN_HASHES = new Set(['559209f11639ed0dc0fc1552681e32b5ce0d0a5f8eefce39f41033d05c07e3fa']);
+  try {
+    const { createHash } = await import('node:crypto');
+    for (const r of rows || []) { const e = String(r.email || '').trim().toLowerCase(); if (e && OWN_HASHES.has(createHash('sha256').update(e).digest('hex'))) own.add(e); }
+  } catch (e) {}
   try {
     const { founderEmails, founderAccounts } = await import('./fcm.js');
     for (const e of founderEmails()) own.add(String(e).toLowerCase());
