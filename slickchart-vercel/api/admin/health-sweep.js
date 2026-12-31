@@ -554,7 +554,19 @@ export async function runSweep(q) {
     const items = [];
     const lapsed = await q`SELECT s.email, s.status FROM subscriptions s JOIN providers p ON lower(p.email) = lower(s.email)
       WHERE s.status IN ('past_due', 'unpaid', 'incomplete') AND EXISTS (SELECT 1 FROM sessions x WHERE x.provider_id = p.id AND x.last_seen_at > now() - interval '7 days')`;
-    lapsed.forEach(r => items.push(maskEmail(r.email) + ': payment ' + r.status.replace('_', ' ') + ', still using the app'));
+    // Board B2 (2026-12-31): did her phone alert go out? lib/billing-alert.js records one row per
+    // failed payment in billing_alerts; without reading it nobody could tell whether the alert reached
+    // her. Read only her own row, by her email.
+    for (const r of lapsed) {
+      let note = '';
+      try {
+        const a = await q`SELECT to_char(sent_at AT TIME ZONE 'America/Los_Angeles', 'Mon DD') AS d, devices FROM billing_alerts
+          WHERE lower(email) = lower(${r.email}) AND sent_at > now() - interval '40 days' ORDER BY sent_at DESC LIMIT 1`;
+        note = a && a.length ? ' (phone alert sent ' + a[0].d + ' to ' + (a[0].devices || 0) + ' device' + (a[0].devices === 1 ? '' : 's') + ')'
+          : ' (no phone alert on record)';
+      } catch (e) { note = ' (no phone alert on record)'; }
+      items.push(maskEmail(r.email) + ': payment ' + r.status.replace('_', ' ') + ', still using the app' + note);
+    }
     // And what the automatic "finish your account" email (cron-orphan-checkout) did for each, so the
     // brief can say "emailed Nov 1, still nothing" instead of guessing whether anyone was told.
     let orphan = [];
