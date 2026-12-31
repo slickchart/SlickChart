@@ -33,6 +33,30 @@ at your visit" / text / email: nothing could actually be paid for.
 - Tests: scratchpad/site-buy/test-site-buy.mjs (40, fake DB + Square), test-site-buy-ui.mjs (18, 390+1280,
   Chromium + WebKit). Existing site tests all pass.
 
+## 2026-12-31 — Google Calendar events show in SlickChart, each direction optional (build `2026-12-31a`)
+
+Asked by Lisa Solomon (Blissful Beauty by Lisa Joy): she books through YouCanBookMe, which writes to her
+Google Calendar, and had to retype every booking. Ashley then: *"make sure it is optional for providers
+if they want google events to show both ways"*.
+
+- **Google -> SlickChart (new, OFF until she picks):** Sync calendar has Off / Clients only / All events
+  (`google_accounts.show_events`, NULL = off). `GET /api/google-cal?events=1&from&to` (max 70 days, her
+  own accounts only, `primary` calendar only: the `calendar.events` scope cannot list other calendars)
+  returns timed events, minus SlickChart's own (tagged), cancelled, all-day, Free and declined. The app
+  (`_gcEv*`) reads them live per month (4 min, on return to the app, every 5 min), so a reschedule or
+  cancel in Google shows on its own. Matched to a client by guest email, then email/phone in the notes,
+  then a full (2+ word) name in the title or guest name. Shown on Home, Today, This week, This week's
+  clients and the Calendar, source `google`, read-only detail sheet.
+- **Never copied into `sc_manual_appts`** (that list is pushed to Google: it would echo back). Display
+  only: form auto-send, next-visit stamps and check-in auto-send do not read these rows (§0c).
+- **SlickChart -> Google is now optional too** (`google_accounts.push_events`, NULL = on, as always).
+  Off: the server reconciles against an empty list, which removes only the events SlickChart wrote, and
+  writes nothing; an old build cannot keep writing. Busy-time blocking is unchanged.
+- Also fixed: "This week's clients" printed a booking name unescaped; disconnecting one calendar called a
+  confirm helper that does not exist, so it never asked first (now `confirmModal`).
+- Tests: `scratchpad/test-gcal-events-ui.mjs` (32, Chromium + WebKit), `test-gcal-events-server.mjs` (14).
+- Not done (would contact clients, needs her yes per §0c): reminders / check-ins for Google-only bookings.
+
 ## 2026-12-30 — iPhone code pieces (build `2026-12-30l`)
 
 Ashley: "Do that next bigger item for iPhone". Launch log: 19 of 34 iPhone opens downloaded the whole code file

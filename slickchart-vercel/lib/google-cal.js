@@ -76,6 +76,16 @@ export async function ensureGoogleTable() {
     created_at bigint,
     updated_at bigint
   )`;
+  // Which of her Google events SlickChart shows on its own schedule (2026-12-31, Lisa Solomon: her
+  // online booking app writes to Google, and she wanted those bookings in SlickChart without typing
+  // them in again). 'match' = only events that match one of her clients, 'all' = every timed event,
+  // 'off' = none. NULL means she has not chosen, which reads as 'off': it is opt-in (Ashley,
+  // 2026-12-31, "make sure it is optional"), so no provider's schedule changes until she picks.
+  try { await q`ALTER TABLE google_accounts ADD COLUMN IF NOT EXISTS show_events text`; } catch (e) {}
+  // Whether her SlickChart appointments are written INTO Google. Ashley, 2026-12-31: "make sure it is
+  // optional for providers if they want google events to show both ways". NULL = on, which is what
+  // every connection has done since 2026-10-08, so nobody's calendar changes until she chooses.
+  try { await q`ALTER TABLE google_accounts ADD COLUMN IF NOT EXISTS push_events boolean`; } catch (e) {}
   // Every read is per provider (§0.1), so the index matches how it is queried.
   try { await q`CREATE INDEX IF NOT EXISTS google_accounts_provider ON google_accounts (provider_id)`; } catch (e) {}
   _ready = true;
@@ -111,7 +121,7 @@ export async function listGoogleAccounts(providerId) {
   const q = sql();
   const pid = String(providerId);
   let rows = await q`SELECT id, provider_id, label, access_token, refresh_token, expires_at,
-    calendar_ids, event_map, private_titles, last_ok, last_error, created_at
+    calendar_ids, event_map, private_titles, show_events, push_events, last_ok, last_error, created_at
     FROM google_accounts WHERE provider_id=${pid} ORDER BY created_at ASC`;
   if (rows.length) return rows;
   const legacy = await q`SELECT provider_id, access_token, refresh_token, expires_at, calendar_ids,
@@ -127,7 +137,7 @@ export async function listGoogleAccounts(providerId) {
       ${L.last_error || null}, ${now}, ${now})
     ON CONFLICT (id) DO NOTHING`;
   return await q`SELECT id, provider_id, label, access_token, refresh_token, expires_at,
-    calendar_ids, event_map, private_titles, last_ok, last_error, created_at
+    calendar_ids, event_map, private_titles, show_events, push_events, last_ok, last_error, created_at
     FROM google_accounts WHERE provider_id=${pid} ORDER BY created_at ASC`;
 }
 
@@ -533,5 +543,105 @@ async function syncApptsToAccount(acct, appts) {
     await q`UPDATE google_accounts SET last_ok=${Date.now()}, last_error=NULL, updated_at=${Date.now()}
       WHERE id=${String(acct.id)}`;
   } catch (e) {}
+  return out;
+}
+
+// ── HER GOOGLE EVENTS, SHOWN AS APPOINTMENTS IN SLICKCHART (2026-12-31) ─────────────────────────
+//
+// Lisa Solomon books through YouCanBookMe, which writes each booking into her Google Calendar. She
+// asked for those to appear in SlickChart, matched to her clients, and to follow reschedules and
+// cancellations. Reading the events live every time IS the reschedule/cancel handling: a moved event
+// comes back at its new time and a cancelled one does not come back at all, so there is no copy here
+// that can go stale and nothing is stored on the server.
+//
+// What comes back is HER OWN calendar, to HER verified session (§0.1: providerId only ever comes from
+// the token). Matching to clients happens on her device, where the client list already is.
+//
+// Left out: SlickChart's own events (tagged; they are already on her schedule), cancelled ones,
+// all-day events (a holiday or a day off is not a booking), events she marked Free, and events she
+// declined. Same calendar as the busy-time reading: `primary`, the only one this scope can name.
+export const SHOW_EVENT_MODES = ['match', 'all', 'off'];
+export function showEventsMode(accounts) {
+  for (const a of (accounts || [])) {
+    const v = String((a && a.show_events) || '');
+    if (SHOW_EVENT_MODES.includes(v)) return v;
+  }
+  return 'off';
+}
+export function pushEventsOn(accounts) {
+  for (const a of (accounts || [])) { if (a && a.push_events === false) return false; }
+  return true;
+}
+export async function setPushEvents(providerId, on) {
+  if (!providerId || typeof on !== 'boolean') return false;
+  await ensureGoogleTable();
+  const q = sql();
+  await q`UPDATE google_accounts SET push_events=${on}, updated_at=${Date.now()} WHERE provider_id=${String(providerId)}`;
+  return true;
+}
+export async function setShowEvents(providerId, mode) {
+  if (!providerId || !SHOW_EVENT_MODES.includes(mode)) return false;
+  await ensureGoogleTable();
+  const q = sql();
+  await q`UPDATE google_accounts SET show_events=${mode}, updated_at=${Date.now()} WHERE provider_id=${String(providerId)}`;
+  return true;
+}
+
+function eventRow(ev, acct) {
+  if (!ev || !ev.id || ev.status === 'cancelled') return null;
+  if (String(ev.transparency || '') === 'transparent') return null;
+  if (ev.extendedProperties && ev.extendedProperties.private && ev.extendedProperties.private[TAG_KEY]) return null;
+  if (!(ev.start && ev.start.dateTime && ev.end && ev.end.dateTime)) return null;   // all-day
+  const s = Date.parse(ev.start.dateTime), e = Date.parse(ev.end.dateTime);
+  if (!s || !e || e <= s) return null;
+  const att = Array.isArray(ev.attendees) ? ev.attendees : [];
+  const me = att.find(a => a && a.self);
+  if (me && me.responseStatus === 'declined') return null;
+  return {
+    id: String(ev.id),
+    acct: String((acct && acct.id) || ''),
+    title: String(ev.summary || '').slice(0, 300),
+    desc: String(ev.description || '').slice(0, 2000),
+    location: String(ev.location || '').slice(0, 300),
+    start: new Date(s).toISOString(),
+    end: new Date(e).toISOString(),
+    // The other people on the invite. A booking app that adds the booker as a guest puts the
+    // client's email here, which is the most reliable way to match her to a client.
+    guests: att.filter(a => a && !a.self && !a.resource && a.email)
+      .slice(0, 10).map(a => ({ email: String(a.email).toLowerCase(), name: String(a.displayName || '') })),
+    updated: String(ev.updated || '')
+  };
+}
+
+// Every timed event between two instants, across every account she connected. One unreadable
+// account is reported, not fatal, so the others still show.
+export async function googleEventsBetween(providerId, fromMs, toMs) {
+  const out = { events: [], accounts: 0, failed: 0, reconnect: [] };
+  const accounts = await listGoogleAccounts(providerId);
+  if (!accounts.length) return out;
+  for (const acct of accounts) {
+    try {
+      const access = await accountAccessToken(acct);
+      if (!access) continue;
+      let pageToken = '';
+      for (let page = 0; page < 5; page++) {
+        const qs = new URLSearchParams({
+          timeMin: new Date(fromMs).toISOString(), timeMax: new Date(toMs).toISOString(),
+          singleEvents: 'true', orderBy: 'startTime', maxResults: '250'
+        });
+        if (pageToken) qs.set('pageToken', pageToken);
+        const r = await fetch(EVENTS_URL + '?' + qs.toString(), { headers: { Authorization: 'Bearer ' + access } });
+        const j = await r.json().catch(() => null);
+        if (!r.ok || !j) { await noteAccountError(acct.id, 'events.list ' + r.status); throw new Error('calendar unreadable'); }
+        (j.items || []).forEach(ev => { const row = eventRow(ev, acct); if (row) out.events.push(row); });
+        pageToken = String(j.nextPageToken || '');
+        if (!pageToken) break;
+      }
+      out.accounts++;
+    } catch (e) {
+      if (e && e.code === 'reconnect') out.reconnect.push(String(acct.label || ''));
+      else out.failed++;
+    }
+  }
   return out;
 }

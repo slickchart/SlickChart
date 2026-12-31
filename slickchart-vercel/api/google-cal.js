@@ -10,7 +10,8 @@ import { verifyToken, isSessionValid, signToken } from '../lib/auth.js';
 import { appOrigin } from '../lib/email.js';
 import {
   ensureGoogleTable, getGoogleConnection, deleteGoogleConnection, googleConfigured,
-  syncApptsToGoogle, GOOGLE_SCOPE, listGoogleAccounts, deleteGoogleAccount
+  syncApptsToGoogle, GOOGLE_SCOPE, listGoogleAccounts, deleteGoogleAccount,
+  googleEventsBetween, showEventsMode, setShowEvents, SHOW_EVENT_MODES, pushEventsOn, setPushEvents
 } from '../lib/google-cal.js';
 
 async function requireLogin(req, res, q) {
@@ -46,6 +47,27 @@ export default async function handler(req, res) {
   if (!providerId) return;
   try {
     await ensureGoogleTable();
+
+    // GET ?events=1&from=<ISO>&to=<ISO>: her own Google events in that window, to show on her
+    // SlickChart schedule. Only ever the CALLER's calendars (providerId is from the verified token).
+    // At most 70 days per ask, so one request cannot become a whole-history read.
+    if (req.method === 'GET' && String((req.query && req.query.events) || '') === '1') {
+      const from = Date.parse(String((req.query && req.query.from) || ''));
+      const to = Date.parse(String((req.query && req.query.to) || ''));
+      if (!from || !to || to <= from || (to - from) > 70 * 86400000) {
+        res.status(400).json({ error: 'from and to must be dates at most 70 days apart' }); return;
+      }
+      const accounts = await listGoogleAccounts(providerId);
+      const mode = showEventsMode(accounts);
+      if (!accounts.length || mode === 'off') {
+        res.status(200).json({ ok: true, connected: accounts.length > 0, showEvents: mode, events: [] }); return;
+      }
+      const r = await googleEventsBetween(providerId, from, to);
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).json({ ok: true, connected: true, showEvents: mode, events: r.events,
+        accounts: r.accounts, failed: r.failed, reconnect: r.reconnect });
+      return;
+    }
 
     if (req.method === 'GET') {
       const accounts = await listGoogleAccounts(providerId);
@@ -84,6 +106,10 @@ export default async function handler(req, res) {
         needsReconnect: !!(conn && conn.last_error),
         lastError: (conn && conn.last_error) || '',
         privateTitles: !!(conn && conn.private_titles),
+        // Which of her Google events show on her SlickChart schedule: 'match' | 'all' | 'off'.
+        showEvents: showEventsMode(accounts),
+        // Whether her SlickChart appointments are written into Google (default on).
+        pushEvents: pushEventsOn(accounts),
         authUrl,
         // WHICH calendars are connected. An ADDED field, never a changed one: every key above still
         // means what it meant, so a build that has not relaunched reads this response exactly as
@@ -108,6 +134,20 @@ export default async function handler(req, res) {
 
     // Turn the client-name redaction on or off. Separate from the appointment push so it can be
     // changed before a connection exists and before any name has ever been sent.
+    if (req.method === 'PATCH' && req.body && typeof req.body.pushEvents === 'boolean') {
+      await setPushEvents(providerId, req.body.pushEvents);
+      res.status(200).json({ ok: true, pushEvents: req.body.pushEvents });
+      return;
+    }
+
+    if (req.method === 'PATCH' && req.body && typeof req.body.showEvents === 'string') {
+      const mode = String(req.body.showEvents);
+      if (!SHOW_EVENT_MODES.includes(mode)) { res.status(400).json({ error: 'showEvents must be match, all or off' }); return; }
+      await setShowEvents(providerId, mode);
+      res.status(200).json({ ok: true, showEvents: mode });
+      return;
+    }
+
     if (req.method === 'PATCH') {
       const want = !!(req.body && req.body.privateTitles);
       const q = sql();
@@ -129,9 +169,14 @@ export default async function handler(req, res) {
       if (!conn) { res.status(200).json({ ok: false, reason: 'notconnected' }); return; }
       // syncApptsToGoogle now reconciles into every connected account and reports which ones need
       // reconnecting, rather than throwing on the first failure and skipping the rest.
+      // She turned "send my appointments to Google" off: reconcile against an EMPTY list, which takes
+      // out only the events SlickChart itself wrote (the event map holds nothing else) and writes
+      // nothing new. Decided here, not on the device, so a build that has not relaunched cannot
+      // keep writing after she said stop. Turning it back on puts them back on the next push.
+      const pushOn = pushEventsOn(await listGoogleAccounts(providerId));
       try {
-        const r = await syncApptsToGoogle(providerId, appts.slice(0, 500));
-        res.status(200).json({ ok: true, ...r });
+        const r = await syncApptsToGoogle(providerId, pushOn ? appts.slice(0, 500) : []);
+        res.status(200).json({ ok: true, pushEvents: pushOn, ...r });
       } catch (e) {
         if (e && e.code === 'reconnect') { res.status(200).json({ ok: false, reason: 'reconnect' }); return; }
         throw e;

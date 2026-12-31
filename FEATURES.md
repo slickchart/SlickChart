@@ -55,6 +55,8 @@ saved anywhere", not "does this always call that".
 | `_apptRowHTML` | `/api/square/availability` | via `_adLoadSlots` |
 | `_apptRowHTML` | `/api/square/cancel-booking` | via `_doCancelSquare` |
 | `_apptRowHTML` | `/api/square/reschedule-booking` | via `_apptRescheduleSquare` |
+| `_apptsThisWeek` | `/api/google-cal` | via `_gcEvLoad` |
+| `_apptsToday` | `/api/google-cal` | via `_gcEvLoad` |
 | `_askBookRun` | `/api/ai` | via `_aiComplete` |
 | `_assembleClientData` | `/api/square/charge-card` | via `_loadClientCards` |
 | `_assembleClientData` | `/api/square/loyalty` | via `_loadClientLoyalty` |
@@ -191,14 +193,17 @@ saved anywhere", not "does this always call that".
 | `_buildResumeCheck` | `/api/build-id` | via `_checkForNewBuild` |
 | `_calBookLinkRowHTML` | `/api/consult-slug` | via `_setConsultSlug` |
 | `_calGo` | `/api/consult-slug` | via `_loadConsultLink` |
+| `_calGo` | `/api/google-cal` | via `_gcEvLoad` |
 | `_calGo` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_calGo` | `/api/square/booking-options` | via `openSquareBook` |
 | `_calGo` | `/api/square/connect` | via `_sqConnect` |
 | `_calPick` | `/api/consult-slug` | via `_loadConsultLink` |
+| `_calPick` | `/api/google-cal` | via `_gcEvLoad` |
 | `_calPick` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_calPick` | `/api/square/booking-options` | via `openSquareBook` |
 | `_calPick` | `/api/square/connect` | via `_sqConnect` |
 | `_calToday` | `/api/consult-slug` | via `_loadConsultLink` |
+| `_calToday` | `/api/google-cal` | via `_gcEvLoad` |
 | `_calToday` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_calToday` | `/api/square/booking-options` | via `openSquareBook` |
 | `_calToday` | `/api/square/connect` | via `_sqConnect` |
@@ -396,6 +401,13 @@ saved anywhere", not "does this always call that".
 | `_fvpChooseSend` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_fvpChooser` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_fvpClientRows` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_gcEvEnsure` | `/api/google-cal` | via `_gcEvLoad` |
+| `_gcEvLoad` | `/api/google-cal` | direct |
+| `_gcEvLoad` | `/api/square/appointments` | via `_loadSquareAppts` |
+| `_gcEvModeRowHTML` | `/api/google-cal` | via `_gcEvSetMode` |
+| `_gcEvSetMode` | `/api/google-cal` | direct |
+| `_gcPushRowHTML` | `/api/google-cal` | via `_gcPushSet` |
+| `_gcPushSet` | `/api/google-cal` | direct |
 | `_gcalCardHTML` | `/api/google-cal` | via `_gcalDisconnect` |
 | `_gcalDisconnect` | `/api/google-cal` | direct |
 | `_gcalDisconnectOne` | `/api/google-cal` | via `_gcalDoDisconnectOne` |
@@ -404,7 +416,6 @@ saved anywhere", not "does this always call that".
 | `_gcalPreConnectPrivacyHTML` | `/api/google-cal` | via `_gcalStatus` |
 | `_gcalPrivacyRowHTML` | `/api/google-cal` | via `_gcalSetPrivacy` |
 | `_gcalPush` | `/api/google-cal` | direct |
-| `_gcalPushSoon` | `/api/google-cal` | via `_gcalPush` |
 | `_gcalSetPreConnectPrivacy` | `/api/calendar-url` | via `_loadCalFeedUrl` |
 | `_gcalSetPreConnectPrivacy` | `/api/google-cal` | via `_gcalStatus` |
 | `_gcalSetPrivacy` | `/api/google-cal` | direct |
@@ -450,6 +461,7 @@ saved anywhere", not "does this always call that".
 | `_homeBigHTML` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_homeNudgesHTML` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_homeTodayHTML` | `/api/create-portal-session` | via `_openBillingPortal` |
+| `_homeTodayHTML` | `/api/google-cal` | via `_gcEvLoad` |
 | `_homeTodayHTML` | `/api/referral` | via `_refLoad` |
 | `_homeTodayHTML` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_homeTodayHTML` | `/api/square/connect` | via `_sqConnect` |
@@ -678,6 +690,7 @@ saved anywhere", not "does this always call that".
 | `_quoteAskMaybe` | `/api/feedback` | via `_quoteSend` |
 | `_quoteSend` | `/api/feedback` | direct |
 | `_rcSet` | `/api/clients` | via `_syncSpecificClientsToServer` |
+| `_realApptsMerged` | `/api/google-cal` | via `_gcEvLoad` |
 | `_rebookPicked` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_rebookPicked` | `/api/provider-message` | via `_sendProviderMessageToClient` |
 | `_recSearch` | `/api/admin/client-recover` | via `_recoverConsolidateAll` |
@@ -762,6 +775,7 @@ saved anywhere", not "does this always call that".
 | `_reqSquareMissed` | `/api/square/availability` | via `_sqLoadSlots` |
 | `_reqSquareMissed` | `/api/square/book` | via `_sqDoBook` |
 | `_reqSquareMissed` | `/api/square/booking-options` | via `openSquareBook` |
+| `_reqStartISO` | `/api/google-cal` | via `_gcEvLoad` |
 | `_reqSyncOut` | `/api/square/book` | direct |
 | `_reqSyncOut` | `/api/square/booking-options` | direct |
 | `_reqToLocalAppt` | `/api/google-cal` | via `_gcalPush` |
@@ -1066,11 +1080,7 @@ saved anywhere", not "does this always call that".
 | `_sqConnect` | `/api/square/connect` | direct |
 | `_sqDiag` | `/api/square/diag` | direct |
 | `_sqDisconnect` | `/api/square/connection` | direct |
-| `_sqDoBook` | `/api/consult-slug` | via `_loadConsultLink` |
-| `_sqDoBook` | `/api/square/appointments` | via `_loadSquareAppts` |
 | `_sqDoBook` | `/api/square/book` | direct |
-| `_sqDoBook` | `/api/square/booking-options` | via `openSquareBook` |
-| `_sqDoBook` | `/api/square/connect` | via `_sqConnect` |
 | `_sqExpiredBannerHTML` | `/api/square/connect` | via `_sqConnect` |
 | `_sqExpiredPaint` | `/api/square/connect` | via `_sqConnect` |
 | `_sqLoadAppointments` | `/api/square/appointments` | direct |

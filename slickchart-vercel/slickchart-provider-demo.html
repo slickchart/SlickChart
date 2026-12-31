@@ -730,7 +730,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-30l';
+const APP_BUILD='2026-12-31a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -40061,6 +40061,208 @@ function _gcalPushSoon(){
   if(_gcalTimer)clearTimeout(_gcalTimer);
   _gcalTimer=setTimeout(function(){_gcalTimer=null;_gcalPush();},2500);
 }
+// ── HER GOOGLE EVENTS ON HER SLICKCHART SCHEDULE (2026-12-31) ────────────────────────────────────
+//
+// Lisa Solomon books through YouCanBookMe, which puts every booking into her Google Calendar, and she
+// had to type each one into SlickChart again. Now, once Google is connected, her Google events show
+// on Home, Today, This week and the Calendar, matched to her clients (by the guest's email, then an
+// email or phone in the event's notes, then the client's full name in the title).
+//
+// READ LIVE, NEVER COPIED. The events are asked for again every few minutes and on every open, so a
+// moved booking shows at its new time and a cancelled one simply stops showing. Nothing is saved
+// into sc_manual_appts: that list is pushed TO Google (_gcalPush), so a copy there would write each
+// booking back into her calendar a second time. Display only: nothing that contacts a client (form
+// auto-send, next-visit stamps, check-in auto-send) reads these rows (CLAUDE.md §0c).
+//
+// Which events show is HER setting (Sync calendar screen): 'match' (only ones that match a client, so
+// a dentist visit never lands on her schedule), 'all', or 'off'. OFF until she picks (Ashley,
+// 2026-12-31: "make sure it is optional for providers if they want google events to show both
+// ways"), and the other direction, SlickChart into Google, has its own on/off (_gcPushRowHTML).
+var _gcEv={};                 // 'YYYY-MM' -> {state:'loading'|'ok'|'error', at, list, fp}
+var _GC_EV_TTL=4*60000;
+function _gcEvMode(){var st=(typeof _gcalState!=='undefined')?_gcalState:null;var m=st&&st.showEvents;return (m==='all'||m==='off'||m==='match')?m:'off';}
+function _gcEvOn(){var st=(typeof _gcalState!=='undefined')?_gcalState:null;return !!(st&&st.answered&&st.connected&&_gcEvMode()!=='off');}
+function _gcEvKey(y,m){return y+'-'+String(m+1).padStart(2,'0');}
+function _gcEvRedraw(){
+  try{
+    if(document.getElementById('appt-detail'))return;
+    var s=_navCur&&_navCur.screen;
+    if(s==='home')renderHome();
+    else if(s==='calendar')renderCalendar();
+    else if(s==='today-appts'&&typeof renderTodayAppts==='function')renderTodayAppts();
+    else if(s==='week-appts'&&typeof renderWeekAppts==='function')renderWeekAppts();
+  }catch(e){}
+}
+async function _gcEvLoad(y,m,force){
+  try{
+    if(!_gcEvOn())return;
+    var tok=(typeof Cloud!=='undefined'&&Cloud&&Cloud.token)||'';if(!tok)return;
+    var k=_gcEvKey(y,m),h=_gcEv[k];
+    if(h&&h.state==='loading')return;
+    if(!force&&h&&(Date.now()-h.at)<_GC_EV_TTL)return;
+    _gcEv[k]={state:'loading',at:Date.now(),list:(h&&h.list)||[],fp:h&&h.fp};
+    var from=new Date(y,m,1),to=new Date(y,m+1,1);
+    var r=await fetch('/api/google-cal?events=1&from='+encodeURIComponent(from.toISOString())+'&to='+encodeURIComponent(to.toISOString()),{headers:{'Authorization':'Bearer '+tok}});
+    var j=await r.json().catch(function(){return null;});
+    if(!r.ok||!j||!j.ok||!Array.isArray(j.events)){_gcEv[k]={state:'error',at:Date.now(),list:(h&&h.list)||[],fp:h&&h.fp};return;}
+    if(_gcalState&&j.showEvents)_gcalState.showEvents=j.showEvents;
+    var fp=JSON.stringify(j.events);
+    _gcEv[k]={state:'ok',at:Date.now(),list:j.events,fp:fp};
+    if(!h||h.fp!==fp)_gcEvRedraw();
+  }catch(e){var k2=_gcEvKey(y,m),h2=_gcEv[k2];_gcEv[k2]={state:'error',at:Date.now(),list:(h2&&h2.list)||[],fp:h2&&h2.fp};}
+}
+// Called by every screen that lists appointments. Cheap: each month is asked for at most once per
+// few minutes, and nothing at all happens until Google is known to be connected.
+function _gcEvEnsure(y,m){
+  try{
+    var tok=(typeof Cloud!=='undefined'&&Cloud&&Cloud.token)||'';if(!tok)return;
+    var st=(typeof _gcalState!=='undefined')?_gcalState:null;
+    if(!st||!st.answered){
+      if(_gcEvEnsure._asking||(Date.now()-(_gcEvEnsure._askedAt||0))<60000)return;
+      _gcEvEnsure._asking=1;_gcEvEnsure._askedAt=Date.now();
+      _gcalStatusCached().then(function(){_gcEvEnsure._asking=0;if(_gcEvOn())_gcEvEnsure(y,m);}).catch(function(){_gcEvEnsure._asking=0;});
+      return;
+    }
+    if(!_gcEvOn())return;
+    var now=new Date(),wk=(typeof _weekRange==='function')?_weekRange():null;
+    var months={};var add=function(d){if(d&&!isNaN(d))months[_gcEvKey(d.getFullYear(),d.getMonth())]=[d.getFullYear(),d.getMonth()];};
+    add(now);add(new Date(now.getFullYear(),now.getMonth()+1,1));
+    if(wk){add(wk.start);add(new Date(wk.end.getTime()-1));}
+    if(y!=null&&m!=null)add(new Date(y,m,1));
+    Object.keys(months).forEach(function(k){_gcEvLoad(months[k][0],months[k][1]);});
+  }catch(e){}
+}
+// Back to the app after a while: ask again, so a booking made or moved meanwhile shows.
+try{document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&_gcEvOn()){Object.keys(_gcEv).forEach(function(k){if(_gcEv[k])_gcEv[k].at=0;});_gcEvEnsure();}});}catch(e){}
+try{setInterval(function(){if(document.visibilityState!=='hidden'&&_gcEvOn())_gcEvEnsure();},5*60000);}catch(e){}
+
+// Which client an event is, or ''. Strongest evidence first, and every step must point at ONE client.
+function _gcEvIdx(){
+  var n=Object.keys(CL||{}).length;
+  if(_gcEvIdx._m&&_gcEvIdx._m.cl===CL&&_gcEvIdx._m.n===n)return _gcEvIdx._m;
+  var em={},ph={};
+  Object.keys(CL||{}).forEach(function(k){var c=CL[k];if(!c||c._sample)return;
+    var e=String(c.email||'').trim().toLowerCase();if(e)em[e]=(em[e]&&em[e]!==k)?'!':k;
+    var p=_normPhone(c.phone);if(p.length===10)ph[p]=(ph[p]&&ph[p]!==k)?'!':k;});
+  _gcEvIdx._m={cl:CL,n:n,em:em,ph:ph};
+  setTimeout(function(){_gcEvIdx._m=null;},0);
+  return _gcEvIdx._m;
+}
+function _gcEvMatch(ev){
+  try{
+    var ix=_gcEvIdx(),hit=function(v){return (v&&v!=='!'&&CL[v])?v:'';};
+    var g=Array.isArray(ev.guests)?ev.guests:[];
+    for(var i=0;i<g.length;i++){var c=hit(ix.em[String(g[i].email||'').toLowerCase()]);if(c)return c;}
+    var text=String(ev.desc||'').replace(/<[^>]+>/g,' ')+' '+String(ev.location||'');
+    var ems=text.match(/[A-Z0-9._%+'-]+@[A-Z0-9.-]+\.[A-Z]{2,}/ig)||[];
+    for(var a=0;a<ems.length;a++){var c2=hit(ix.em[ems[a].toLowerCase()]);if(c2)return c2;}
+    var phs=text.match(/(?:\+?1[\s.\-]?)?\(?\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4}/g)||[];
+    for(var b=0;b<phs.length;b++){var c3=hit(ix.ph[_normPhone(phs[b])]);if(c3)return c3;}
+    // Names: the whole title, each part of it ("Jane Doe - Facial", "Facial with Jane Doe"), and the
+    // guests' names. A part must be at least a first AND last name, so "Lunch with Sarah" can never
+    // become her client Sarah.
+    var cands=[];g.forEach(function(x){if(x&&x.name)cands.push(x.name);});
+    var t=String(ev.title||'');cands.push(t);
+    t.split(/\s+[-\u2013\u2014|:\/]\s+|\s*[|:(),\[\]]\s*|\s+(?:with|for|and|&)\s+/i).forEach(function(p){cands.push(p);});
+    for(var d=0;d<cands.length;d++){var nm=String(cands[d]||'').trim();
+      if(nm.split(/\s+/).filter(Boolean).length<2)continue;
+      var c4=_clientIdByName(nm);if(c4&&CL[c4])return c4;}
+  }catch(e){}
+  return '';
+}
+// The rows every schedule screen draws. Same shape as the other sources: {at, client, tx, dur, ...}.
+function _gcEvRows(){
+  var out=[];
+  try{
+    if(!_gcEvOn())return out;
+    var mode=_gcEvMode(),seen={};
+    Object.keys(_gcEv).forEach(function(k){var h=_gcEv[k];(h&&h.list||[]).forEach(function(ev){
+      if(!ev||!ev.id)return;var uid=String(ev.acct||'')+'|'+ev.id;if(seen[uid])return;seen[uid]=1;
+      var at=new Date(ev.start),en=new Date(ev.end);if(isNaN(at)||isNaN(en))return;
+      var cid=_gcEvMatch(ev);
+      if(mode==='match'&&!cid)return;
+      var title=String(ev.title||'').trim();
+      var name=cid?String(CL[cid].name||''):((ev.guests&&ev.guests[0]&&ev.guests[0].name)||title||'Busy');
+      // What it is for: the title with her client's name taken out, when that leaves anything.
+      var tx=title;
+      if(cid){var low=title.toLowerCase(),nl=String(CL[cid].name||'').toLowerCase();
+        if(nl&&low.indexOf(nl)>=0)tx=title.slice(0,low.indexOf(nl))+title.slice(low.indexOf(nl)+nl.length);
+        tx=tx.replace(/^[\s\-\u2013\u2014|:,\/]+|[\s\-\u2013\u2014|:,\/]+$/g,'').replace(/^(with|for)\s+|\s+(with|for)$/i,'').trim();}
+      else if(tx===name)tx='';
+      out.push({id:'g:'+uid,gid:uid,at:at,client:name,tx:tx||'Appointment',dur:Math.max(5,Math.round((en-at)/60000)),
+        ic:'var(--p-blue)',clientId:cid||'',source:'google',title:title,raw:ev});
+    });});
+  }catch(e){}
+  return out;
+}
+// The same visit already on her schedule from Square or SlickChart (her booking app and Square can
+// both write to Google) is one visit, not two: same time give or take 5 minutes, same client.
+function _gcEvDupOf(g,others){
+  var t=g.at.getTime();
+  return others.some(function(o){
+    var ot=o&&o.at?o.at.getTime():(o&&o.when?o.when.getTime():NaN);if(isNaN(ot)||Math.abs(ot-t)>5*60000)return false;
+    var on=String(o.client||o.title||'').trim().toLowerCase();
+    var oc=o.clientId||(o.raw&&o.raw.clientId)||'';
+    if(!oc&&on){try{oc=_clientIdByName(o.client||o.title)||'';}catch(e){}}
+    if(g.clientId&&oc)return g.clientId===oc;
+    var gn=String(g.client||'').trim().toLowerCase(),gt=String(g.title||'').toLowerCase();
+    return !!(on&&(on===gn||gt.indexOf(on)>=0));
+  });
+}
+function _gcEvById(id){return _gcEvRows().find(function(a){return a.id===id;})||null;}
+function _gcEvSetMode(mode){
+  var tok=(typeof Cloud!=='undefined'&&Cloud&&Cloud.token)||'';if(!tok)return;
+  var prev=_gcEvMode();
+  if(_gcalState)_gcalState.showEvents=mode;
+  try{_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){}
+  fetch('/api/google-cal',{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},body:JSON.stringify({showEvents:mode})})
+    .then(function(r){return r.json().catch(function(){return null;}).then(function(j){
+      if(!r.ok||!j||!j.ok)throw 0;
+      if(typeof proToast==='function')proToast(mode==='off'?'Google events will not show in SlickChart':(mode==='all'?'All your Google events will show in SlickChart \u2713':'Google events that match a client will show in SlickChart \u2713'));
+      _gcEv={};_gcEvEnsure();
+    });})
+    .catch(function(){if(_gcalState)_gcalState.showEvents=prev;if(typeof proToast==='function')proToast('Could not change that. Check your internet and try again.');try{_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){}});
+}
+// SlickChart -> Google, on or off. On is what every connection has always done. Off takes out the
+// appointments SlickChart put in Google (only those: the server's event map holds nothing else) and
+// stops adding more; on puts them back. The server enforces it, so an old build cannot keep writing.
+function _gcPushOn(){var st=(typeof _gcalState!=='undefined')?_gcalState:null;return !(st&&st.pushEvents===false);}
+function _gcPushSet(on){
+  var go=function(){
+    var tok=(typeof Cloud!=='undefined'&&Cloud&&Cloud.token)||'';if(!tok)return;
+    var prev=_gcPushOn();if(_gcalState)_gcalState.pushEvents=!!on;
+    try{_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){}
+    fetch('/api/google-cal',{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},body:JSON.stringify({pushEvents:!!on})})
+      .then(function(r){return r.json().catch(function(){return null;}).then(function(j){
+        if(!r.ok||!j||!j.ok)throw 0;
+        try{_gcalPush();}catch(e){}
+        if(typeof proToast==='function')proToast(on?'Your SlickChart appointments will go into Google \u2713':'SlickChart appointments taken out of Google');
+      });})
+      .catch(function(){if(_gcalState)_gcalState.pushEvents=prev;if(typeof proToast==='function')proToast('Could not change that. Check your internet and try again.');try{_navRedrawKeep(_navCur.screen,_navCur.data);}catch(e){}});
+  };
+  if(!on&&typeof confirmModal==="function"){confirmModal({title:'Stop sending appointments to Google?',body:'The appointments SlickChart put in your Google Calendar will be taken out, and new ones will not be added. Nothing in SlickChart changes. You can turn it back on anytime and they go back in.',action:'Stop sending',danger:true},go);return;}
+  go();
+}
+function _gcPushRowHTML(){
+  var on=_gcPushOn();
+  return '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-top:11px;padding-top:11px;border-top:1px solid var(--p-line3);">'
+    +'<div style="flex:1;min-width:0;"><div style="font-size:16px;color:var(--p-ink);">Send my SlickChart appointments to Google</div>'
+    +'<div style="font-size:14px;color:var(--p-mut);line-height:1.45;">'+(on?'Appointments you add in SlickChart appear in your Google Calendar.':'Your Google Calendar does not get SlickChart appointments.')+'</div></div>'
+    +'<button id="gcal-push" onclick="_gcPushSet('+(on?'false':'true')+')" aria-pressed="'+(on?'true':'false')+'" style="flex-shrink:0;min-height:44px;border-radius:8px;padding:5px 12px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;'
+    +(on?'background:var(--p-surf2);border:1px solid var(--p-line-ctl);color:var(--p-green);">On':'background:var(--p-amber-bg);border:1px solid var(--p-line-ctl);color:var(--p-amber);">Off')
+    +'</button></div>';
+}
+function _gcEvModeRowHTML(){
+  var m=_gcEvMode();
+  var btn=function(v,l){var on=(m===v);return '<button onclick="_gcEvSetMode(\''+v+'\')" aria-pressed="'+(on?'true':'false')+'" style="flex:1;min-height:44px;border-radius:8px;padding:8px 6px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;'
+    +(on?'background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent);':'background:var(--surf1);color:var(--p-ink);border:1px solid var(--p-line-ctl);')+'">'+l+'</button>';};
+  return '<div style="margin-top:11px;padding-top:11px;border-top:1px solid var(--p-line3);">'
+    +'<div style="font-size:16px;color:var(--p-ink);">Show my Google events in SlickChart</div>'
+    +'<div style="font-size:14px;color:var(--p-mut);line-height:1.45;margin-bottom:8px;">Bookings from another booking app that puts them in your Google Calendar show on your SlickChart schedule, matched to the client by their email, phone or full name. When a client moves or cancels, SlickChart follows within a few minutes.</div>'
+    +'<div style="display:flex;gap:6px;">'+btn('off','Off')+btn('match','Clients only')+btn('all','All events')+'</div>'
+    +'<div style="font-size:14px;color:var(--p-mut);line-height:1.45;margin-top:6px;">'+(m==='match'?'Only events that match one of your clients show.':m==='all'?'Every timed event shows, even ones that are not a client.':'None of your Google events show in SlickChart. They still block client bookings.')+'</div>'
+    +'</div>';
+}
 // `answered` separates "the server told us it is not set up" from "we never got an answer". The
 // card looks the same either way, but the self-check must not report a network failure as a
 // settings fact — that is how a diagnostic screen sends someone off to fix the wrong thing.
@@ -40205,8 +40407,8 @@ async function _gcalDisconnect(){
 // lose: taking the wrong calendar off would stop those appointments syncing without any error.
 async function _gcalDisconnectOne(id,label){
   const name=String(label||'this Google calendar');
-  if(typeof _confirmSheet==='function'){
-    _confirmSheet({title:'Disconnect '+name+'?',body:'Appointments will stop appearing in that calendar, and its events will stop blocking client bookings. Your other calendars are not affected, and nothing in SlickChart is deleted.',action:'Disconnect',danger:true},function(){_gcalDoDisconnectOne(id,name);});
+  if(typeof confirmModal==='function'){
+    confirmModal({title:'Disconnect '+name+'?',body:'Appointments will stop appearing in that calendar, and its events will stop blocking client bookings. Your other calendars are not affected, and nothing in SlickChart is deleted.',action:'Disconnect',danger:true},function(){_gcalDoDisconnectOne(id,name);});
     return;
   }
   _gcalDoDisconnectOne(id,name);
@@ -40257,19 +40459,21 @@ function _gcalCardHTML(){
       <div style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:3px;">${anyBad?'A Google calendar needs reconnecting':(multi?('Two-way sync is on for '+accts.length+' calendars'):'Two-way sync is on')}</div>
       <div style="font-size:16px;color:var(--p-mut);line-height:1.55;margin-bottom:4px;">${anyBad
         ?'Google stopped accepting one of these, so its events are not blocking bookings right now. Reconnect it to fix that.'
-        :'Your appointments appear in '+(multi?'every calendar below':'Google')+' straight away, and your own Google events block client bookings.'}</div>
+        :(_gcPushOn()?'Your appointments appear in '+(multi?'every calendar below':'Google')+' straight away, and your own Google events block client bookings.':'Your own Google events block client bookings. You choose below what goes each way.')}</div>
       ${accts.map(row).join('')}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px;">
         ${st.authUrl?`<a href="${_urlAttr(st.authUrl)}" class="btnp" style="display:inline-block;text-decoration:none;border-radius:8px;padding:9px 14px;font-size:16px;font-weight:600;"><i class="ti ti-plus" aria-hidden="true" style="font-size:16px;vertical-align:-2px;"></i> ${anyBad?'Reconnect':'Connect another calendar'}</a>`:''}
         ${multi?`<button onclick="_gcalDisconnect()" style="background:var(--surf1);border:1px solid var(--p-line-ctl);color:var(--p-mut2);border-radius:8px;padding:9px 12px;font-size:16px;cursor:pointer;font-family:inherit;">Disconnect all</button>`:(accts[0]&&accts[0].id?'':`<button onclick="_gcalDisconnect()" style="background:var(--surf1);border:1px solid var(--p-line-ctl);color:var(--p-mut2);border-radius:8px;padding:9px 12px;font-size:16px;cursor:pointer;font-family:inherit;">Disconnect</button>`)}
       </div>
-      ${_gcalPrivacyRowHTML()}
+      ${_gcPushRowHTML()}
+      ${_gcPushOn()?_gcalPrivacyRowHTML():''}
+      ${_gcEvModeRowHTML()}
       <div style="font-size:14px;color:var(--p-mut);line-height:1.5;margin-top:9px;">An event you mark <b>Free</b> in Google does not block anything, which is how Google defines it.</div>
     </div>`;
   }
   return `<div style="background:var(--p-blue-bg);border:1px solid var(--p-blue-line);border-radius:12px;padding:12px 14px;margin-bottom:14px;">
     <div style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:3px;">Two-way sync with Google</div>
-    <div style="font-size:16px;color:var(--p-mut);line-height:1.55;margin-bottom:10px;">Connect once and it works both ways: your SlickChart appointments appear in Google immediately, and anything in your own Google calendar blocks clients from booking that time.</div>
+    <div style="font-size:16px;color:var(--p-mut);line-height:1.55;margin-bottom:10px;">Connect once and it works both ways: your SlickChart appointments appear in Google immediately, anything in your own Google calendar blocks clients from booking that time, and bookings another booking app puts in Google show on your SlickChart schedule.</div>
     ${(st&&st.authUrl)?`<a href="${_urlAttr(st.authUrl)}" class="btnp" style="display:inline-block;text-decoration:none;border-radius:8px;padding:9px 14px;font-size:16px;font-weight:600;"><i class="ti ti-brand-google" style="font-size:16px;"></i> Connect Google Calendar</a>`:'<div style="font-size:14px;color:var(--p-mut);">Checking…</div>'}
     ${(st&&st.authUrl&&typeof _gcalPreConnectPrivacyHTML==='function')?_gcalPreConnectPrivacyHTML():''}
   </div>`;
@@ -44136,6 +44340,8 @@ function _realApptsMerged(){
   // by client+time so a manually-added copy of the same visit doesn't double up.
   const seen={};out.forEach(a=>{if(a.at)seen[(a.client||'').toLowerCase().trim()+'@'+a.at.getTime()]=1;});
   (typeof confirmedAppts!=='undefined'?confirmedAppts:[]).forEach(a=>{let w=null;try{w=_apptWhen(a.date,a.time);}catch(e){}if(w&&!isNaN(w)){const k=(a.client||'').toLowerCase().trim()+'@'+w.getTime();if(seen[k])return;seen[k]=1;out.push({at:w,client:a.client,tx:a.tx||'Appointment',dur:a.dur||60,ic:a.ic||'var(--p-green)',clientId:a.clientId||'',source:'confirmed'});}});
+  // Her Google Calendar events (another booking app, 2026-12-31), unless the same visit is already here.
+  try{if(typeof _gcEvRows==='function'){_gcEvEnsure();const base=out.slice();_gcEvRows().forEach(g=>{if(!_gcEvDupOf(g,base))out.push(g);});}}catch(e){}
   return out;
 }
 function _apptsThisWeek(){
@@ -44234,7 +44440,7 @@ function renderWeekClients(){
     const sub=cid?(when?`<div style="font-size:16px;color:var(--p-mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${when}</div>`:'')
                  :'<div style="font-size:14px;color:var(--p-mut);margin-top:1px;">No matching chart on file</div>';
     return `<div ${cid?`onclick="nav('client','${cid}')" style="cursor:pointer;"`:''} class="card" style="padding:0;overflow:hidden;">
-      <div class="row" style="padding:14px;">${c?av(c):`<div style="width:40px;height:40px;border-radius:50%;background:var(--p-chip);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:var(--p-mut);flex-shrink:0;">${initialsOf(name)}</div>`}<div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">${name}</div>${sub}</div>${cid?'<i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i>':''}</div>
+      <div class="row" style="padding:14px;">${c?av(c):`<div style="width:40px;height:40px;border-radius:50%;background:var(--p-chip);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:var(--p-mut);flex-shrink:0;">${_fileEsc(initialsOf(_attUnesc(name)))}</div>`}<div style="flex:1;min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);">${_fileEsc(_attUnesc(name))}</div>${sub}</div>${cid?'<i class="ti ti-chevron-right" style="font-size:16px;color:var(--p-mut);flex-shrink:0;"></i>':''}</div>
       ${_firstVisitNudgeHTML(cid,a.at)}
     </div>`;
   }).join('')}
@@ -44260,7 +44466,7 @@ function renderTodayAppts(){
     <div style="margin-top:8px;">${real?'Nothing on the books for today.':'No appointments to show yet.'}</div>
     ${real?'<div style="font-size:16px;color:var(--p-mut);margin-top:4px;line-height:1.5;">Book one from the calendar, or connect Square to sync your schedule.</div>':'<div style="font-size:16px;color:var(--p-mut);margin-top:4px;line-height:1.5;">Connect Square to sync your real schedule, or add appointments yourself.</div>'}
   </div>`:``+today.map(a=>{
-    const cid=_clientIdByName(a.client);
+    const cid=(a.clientId&&CL[a.clientId])?a.clientId:_clientIdByName(a.client);
     const past=a.at?(a.at<now):false;
     const timeLbl=a.at?a.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):(a.time||'');
     // Only treat the check-in as done for THIS visit if it actually falls in the pre-visit window \u2014 a
@@ -44384,6 +44590,10 @@ function _allApptsUnified(){
   }
   (manualAppts||[]).forEach(function(a){var w=_apptWhen(a.date,a.time);if(w)out.push({when:w,title:a.client,sub:(a.tx||'Appointment'),ic:a.ic||'var(--accent)',source:'manual',id:a.id,raw:a});});
   (confirmedAppts||[]).forEach(function(a){var w=_apptWhen(a.date,a.time);if(w)out.push({when:w,title:a.client,sub:(a.tx||'Appointment'),ic:a.ic||'var(--p-green)',source:'confirmed',id:null,raw:a});});
+  // Her Google Calendar events (2026-12-31). raw carries no `tx` on purpose: the service pickers read
+  // raw.tx as a service name, and an event title is not one.
+  try{if(typeof _gcEvRows==='function'){var _gBase=out.slice();_gcEvRows().forEach(function(g){if(_gcEvDupOf(g,_gBase))return;
+    out.push({when:g.at,title:g.client,sub:(g.tx&&g.tx!=='Appointment'?g.tx+' \u00b7 ':'')+g.dur+' min',ic:g.ic,source:'google',id:g.id,raw:{clientId:g.clientId,google:true}});});}}catch(e){}
   out.sort(function(x,y){return x.when-y.when;});
   var seen={},dedup=[];
   out.forEach(function(a){var k=(a.title||'').toLowerCase().trim()+'@'+a.when.getTime();if(a.source!=='square'&&a.source!=='square-past'&&seen[k])return;seen[k]=true;dedup.push(a);});
@@ -44402,14 +44612,14 @@ function _addApptToCal(title,ts){_addToCalendar(title,_calKey(new Date(ts)),_app
 // One appointment row. Square + manual open the detail sheet (edit/reschedule/cancel); others tap
 // through to the client record when the name matches one.
 function _apptRowHTML(a){
-  var cid=_clientIdByName(a.title);
-  var editable=(a.source==='square'||a.source==='manual'||a.source==='square-past');
+  var cid=(a.raw&&a.raw.clientId&&CL[a.raw.clientId])?a.raw.clientId:_clientIdByName(a.title);
+  var editable=(a.source==='square'||a.source==='manual'||a.source==='square-past'||a.source==='google');
   var onclick=editable?("openApptDetail('"+a.source+"','"+_jsAttr2(a.id||'')+"')"):(cid?("nav('client','"+cid+"')"):'');
   var tap=onclick?(' onclick="'+onclick+'" style="cursor:pointer;"'):'';
   return '<div'+tap+' style="margin:0 16px 8px;background:var(--surf2);border:1px solid var(--p-line);border-radius:12px;overflow:hidden;display:flex;">'
     +'<div style="width:4px;background:'+a.ic+';flex-shrink:0;"></div>'
     +'<div style="padding:11px 13px;flex:1;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">'
-      +'<div style="min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);overflow-wrap:anywhere;">'+_fileEsc(a.title)+'</div><div style="font-size:16px;color:var(--p-mut);margin-top:2px;">'+_fileEsc(a.sub)+((a.source==='square'||a.source==='square-past')?' · <span style="color:var(--p-green);">Square</span>':'')+'</div></div>'
+      +'<div style="min-width:0;"><div style="font-size:16px;font-weight:500;color:var(--p-ink);overflow-wrap:anywhere;">'+_fileEsc(a.title)+'</div><div style="font-size:16px;color:var(--p-mut);margin-top:2px;">'+_fileEsc(a.sub)+((a.source==='square'||a.source==='square-past')?' · <span style="color:var(--p-green);">Square</span>':(a.source==='google'?' · <span style="color:var(--p-blue);">Google</span>':''))+'</div></div>'
       +'<div style="text-align:right;flex-shrink:0;"><div style="font-size:16px;font-weight:600;color:var(--p-ink);">'+_apptTimeStr(a.when)+'</div>'
       +'<button onclick="event.stopPropagation();_addApptToCal('+_jsStr2(a.title)+','+a.when.getTime()+')" style="margin-top:4px;background:none;border:none;color:var(--accent-strong);font-size:14px;cursor:pointer;font-family:inherit;"><i class="ti ti-calendar-plus" style="font-size:14px;"></i> Add to calendar</button></div>'
     +'</div></div>';
@@ -44591,6 +44801,7 @@ function renderCalendar(){
   var now=new Date();
   var vy=(_calViewY==null?now.getFullYear():_calViewY),vm=(_calViewM==null?now.getMonth():_calViewM);
   try{_loadSquareHistory(vy,vm);}catch(e){}
+  try{_gcEvEnsure(vy,vm);}catch(e){}
   var _histLoading=!!(_sqHist[_sqHistKey(vy,vm)]&&_sqHist[_sqHistKey(vy,vm)].state==='loading');
   var _histErr=!!(_sqHist[_sqHistKey(vy,vm)]&&_sqHist[_sqHistKey(vy,vm)].state==='error');
   var todayKey=_calKey(now);
@@ -44684,6 +44895,23 @@ function _apptSheetShell(inner){
 function _apptSheetBusy(msg){var b=document.getElementById('appt-detail-body');if(b)b.innerHTML='<div style="text-align:center;padding:34px 16px;color:var(--p-mut);font-size:16px;"><i class="ti ti-loader-2"></i> '+msg+'</div>';}
 function _apptSheetError(msg){if(typeof proToast==='function')proToast(msg,0);_closeApptSheet();}
 function openApptDetail(source,id){
+  if(source==='google'){
+    // From her Google Calendar: it is moved or cancelled where it was booked, and shows here on its own.
+    var g=_gcEvById(id);if(!g){if(typeof proToast==='function')proToast('That appointment is no longer here');return;}
+    var gcid=(g.clientId&&CL[g.clientId])?g.clientId:'';
+    _apptSheetShell(
+      '<div style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:2px;">'+_fileEsc(g.client)+'</div>'
+      +'<div style="font-size:16px;color:var(--p-blue);margin-bottom:6px;">'+g.at.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+' \u00b7 '+_apptTimeStr(g.at)+' \u00b7 '+g.dur+' min \u00b7 Google Calendar</div>'
+      +(g.title&&g.title!==g.client?'<div style="font-size:16px;color:var(--p-mut);margin-bottom:10px;overflow-wrap:anywhere;">'+_fileEsc(g.title)+'</div>':'')
+      +(gcid?'':'<div style="font-size:16px;color:var(--p-mut);line-height:1.5;margin-bottom:10px;">This does not match one of your clients yet. It matches when the client\u2019s email, phone or full name in SlickChart is on the Google event.</div>')
+      +'<div style="font-size:14px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">To move or cancel it, change it in your booking app or Google Calendar. SlickChart updates on its own.</div>'
+      +(gcid?_attApptNoteHTML(gcid):'')
+      +(gcid?_apptCheckoutBtn(gcid,g.tx):'')
+      +(gcid?'<button class="btng" style="width:100%;border-radius:12px;margin-top:9px;" onclick="_closeApptSheet();nav(\'client\',\''+gcid+'\')"><i class="ti ti-user"></i> Open client</button>':'')
+      +'<button onclick="_closeApptSheet()" style="width:100%;margin-top:8px;background:none;border:none;color:var(--p-mut);font-size:16px;cursor:pointer;padding:6px;">Close</button>'
+    );
+    return;
+  }
   if(source==='square'){
     var a=_sqApptById(id);if(!a){if(typeof proToast==='function')proToast('That appointment is no longer here');return;}
     var dstr=_calKey(a.at);var tstr=String(a.at.getHours()).padStart(2,'0')+':'+String(a.at.getMinutes()).padStart(2,'0');
