@@ -48,8 +48,8 @@ T.check('merge with an older device keeps the chart', m);
 // Start from last visit: new day's note, empty chart, copy last
 await p.evaluate(() => { delete providerNoteDrafts.c1; nav('write-note', 'c1'); });
 await p.click('#fc-field button');
-T.check('offers last visit\'s chart on a fresh note', await p.locator('text=Start from last visit').count() === 1);
-await p.click('text=Start from last visit');
+T.check('offers last visit\'s chart on a fresh note', await p.locator('text=Start from last visit\'s chart').count() === 1);
+await p.click('text=Start from last visit\'s chart');
 T.check('copies the marks', await p.evaluate(() => _fcDraft.marks.length === 2));
 await p.click('text=Clear all'); await p.click('text=Save chart');
 T.check('clearing leaves no Face chart line', !(await p.evaluate(() => document.getElementById('wn-sec-s1').value)).includes('Face chart:'));

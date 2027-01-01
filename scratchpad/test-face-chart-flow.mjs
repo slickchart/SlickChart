@@ -66,7 +66,7 @@ T.check('visit 1 saved with its 4 marks', await p.evaluate(d => { const h = sess
 await p.evaluate(() => { providerNoteDrafts.c1.committedAt = Date.now() - 20 * 3600e3; nav('write-note', 'c1'); });
 T.check('next visit starts with an empty chart', /Tap to mark areas/.test(await p.locator('#fc-field').innerText()));
 await openChart(p);
-T.check('next visit offers last visit\'s chart', await p.locator('text=Start from last visit').count() === 1);
+T.check('next visit offers last visit\'s chart', await p.locator('text=Start from last visit\'s chart').count() === 1);
 await p.evaluate(() => _fcSetType('milia')); await tapFace(p, .4, .42); await p.click('text=Save chart');
 await p.fill('#wn-sec-s1', (await p.evaluate(() => document.getElementById('wn-sec-s1').value)) + '\nMilia under eyes.');
 await p.evaluate(() => _saveWriteNote('c1'));

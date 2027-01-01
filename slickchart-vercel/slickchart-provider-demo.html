@@ -730,7 +730,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2026-12-31a';
+const APP_BUILD='2027-01-01a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -17014,7 +17014,7 @@ function _realCompareHTML(id){
   let L=find(pick.l)||list.find(([p])=>p.phase==='before')||list[0];
   let R=find(pick.r)||list.slice().reverse().find(([p])=>p.phase==='after'&&p!==L[0])||list.slice().reverse().find(x=>x!==L);
   if(!R)R=list[list.length-1];
-  const lbl=([p])=>{const d=new Date(p.ts||0);const o={month:'short',day:'numeric'};if(d.getFullYear()!==new Date().getFullYear())o.year='numeric';return d.toLocaleDateString('en-US',o)+' · '+(p.phase==='before'?'Before':'After')+(p.angle&&list.some(x=>x[0].angle!==p.angle)?' · '+p.angle:'');};
+  const lbl=([p])=>{const d=new Date(p.ts||0);/* another year: 12/2/26, short enough for a phone picker (sweep 2027-01-01: 'Dec 2, 2026 · Before' was cut off); the photo itself shows the full date */const o=d.getFullYear()!==new Date().getFullYear()?{month:'numeric',day:'numeric',year:'2-digit'}:{month:'short',day:'numeric'};return d.toLocaleDateString('en-US',o)+' · '+(p.phase==='before'?'Before':'After')+(p.angle&&list.some(x=>x[0].angle!==p.angle)?' · '+p.angle:'');};
   const sel=(side,cur,aria)=>`<select aria-label="${aria}" onchange="_rcSet('${id}','${side}',this.value)" style="width:100%;min-width:0;max-width:100%;text-overflow:ellipsis;background:var(--surf2);border:1px solid var(--p-line-ctl);border-radius:8px;padding:8px;font-size:16px;color:var(--p-ink);font-family:inherit;">${list.map(x=>`<option value="${_fileEsc(_rcKey(x[0],x[1]))}" ${x===cur?'selected':''}>${_fileEsc(lbl(x))}</option>`).join('')}</select>`;
   const pane=(x,tag)=>`<div onclick="_viewClientPhoto('${id}',${x[1]})" title="View / save photo" style="cursor:zoom-in;border-radius:12px;overflow:hidden;position:relative;background:#000;aspect-ratio:3/4;">
       <img src="${_imgSrc(x[0].url)}" alt="${tag} photo, ${_fileEsc(lbl(x))}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block;">
@@ -17024,8 +17024,8 @@ function _realCompareHTML(id){
   return `<div class="sh"><h2>Compare</h2></div>
   <div style="padding:0 16px;margin-bottom:10px;">
     <div style="background:var(--surf1);border:1px solid var(--p-line);border-radius:12px;padding:10px 12px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;">
-      <div style="flex:1 1 140px;min-width:0;"><div style="font-size:12px;color:var(--p-mut);margin-bottom:4px;">Left</div>${sel('l',L,'Choose left photo')}</div>
-      <div style="flex:1 1 140px;min-width:0;"><div style="font-size:12px;color:var(--p-mut);margin-bottom:4px;">Right</div>${sel('r',R,'Choose right photo')}</div>
+      <div style="flex:1 1 170px;min-width:0;"><div style="font-size:12px;color:var(--p-mut);margin-bottom:4px;">Left</div>${sel('l',L,'Choose left photo')}</div>
+      <div style="flex:1 1 170px;min-width:0;"><div style="font-size:12px;color:var(--p-mut);margin-bottom:4px;">Right</div>${sel('r',R,'Choose right photo')}</div>
     </div>
   </div>
   <div style="padding:0 16px;margin-bottom:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">${pane(L,L[0].phase==='before'?'Before':'After')}${pane(R,R[0].phase==='before'?'Before':'After')}</div>`;

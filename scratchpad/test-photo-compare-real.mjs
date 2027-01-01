@@ -47,6 +47,15 @@ for (const [size, vp] of [['se', { width: 320, height: 568 }], ['phone', { width
     c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; const t = s.options[s.selectedIndex].text;
     return { t, need: Math.ceil(c.measureText(t).width), room: Math.floor(s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 22) }; }));
   ok(st.length === 2 && st.every(x => x.need <= x.room), `H ${size}: each picker shows its whole label ` + JSON.stringify(st));
+  // H2 (sweep 2027-01-01): a photo from LAST year adds the year to the label. "Dec 2, 2026 · Before" was cut
+  // off on a phone on New Year's Day; pin a last-year photo so this is checked on every date, not only in January.
+  await p.evaluate(() => { capturedPhotos.c_t[0].ts = new Date(new Date().getFullYear() - 1, 11, 22).getTime(); delete _rcPick.c_t; nav('photos', 'c_t'); });
+  await p.waitForTimeout(500);
+  st = await p.evaluate(() => [...document.querySelectorAll('select[aria-label^="Choose "]')].map(s => { const cs = getComputedStyle(s); const c = document.createElement('canvas').getContext('2d');
+    c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; const t = s.options[s.selectedIndex].text;
+    return { t, need: Math.ceil(c.measureText(t).width), room: Math.floor(s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 22) }; }));
+  ok(st.length === 2 && st.every(x => x.need <= x.room) && /\/\d\d ·/.test(st[0].t), `H2 ${size}: a last-year photo's label fits too ` + JSON.stringify(st));
+  await p.evaluate(() => { capturedPhotos.c_t[0].ts = Date.now() - 30 * 86400000; delete _rcPick.c_t; nav('photos', 'c_t'); }); await p.waitForTimeout(400);
   await p.selectOption('select[aria-label="Choose right photo"]', 'ph_b'); await p.waitForTimeout(400);
   st = await p.evaluate(() => { const s = [...document.querySelectorAll('img[alt*=" photo, "]')].map(i => i.src); return { n: s.length, right: s[1] === capturedPhotos.c_t[1].url }; });
   ok(st.n === 2 && st.right, `C ${size}: right picker redraws ` + JSON.stringify(st));
