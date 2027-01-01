@@ -57,6 +57,27 @@ if they want google events to show both ways"*.
 - Tests: `scratchpad/test-gcal-events-ui.mjs` (32, Chromium + WebKit), `test-gcal-events-server.mjs` (14).
 - Not done (would contact clients, needs her yes per §0c): reminders / check-ins for Google-only bookings.
 
+## 2027-01-01 — Client list sent as a small change (build `2027-01-01b`)
+
+Launch log: her devices downloaded `sc_clients` (532 KB) in full on most opens; any change to any client
+(a note, a next-visit stamp on first open after a booking, a Square import) re-sends the whole list to every
+device. `probe-clients-resend.mjs` found no idle churn (one stamp on first open, then quiet), so the fix is the
+transfer, not a writer. `lib/kv-delta.js`: the store PUT keeps the replaced `sc_clients` in `kv_prev`
+(owner, k, md5; newest 3; 30-day prune in retention; deleted with the account). A changed-only GET with
+`X-SC-Patch: 1` whose `X-SC-Have` names a kept copy gets `patch.sc_clients = {base, n, f, set, del?, order?}`
+instead of the value, ONLY if `makePatch` rebuilt the stored text byte for byte and the patch is under half
+the size. The app (`_baseFill`) applies `_applyKvPatch` to its pull_base copy only when `b.h[k] === base`, and
+checks length + `_fnv32`; otherwise the whole account is read. Merges are untouched (they get the same text).
+Off: env `SC_KV_PATCH=0`. Launch log `boot-why ... patch clients Nk`.
+Safety gate: (1) owner from the verified token only; kv_prev read/written with that owner; another account
+naming A's copy gets its own list (test). (2) nothing leaves the account; kv_prev holds the same data as kv.
+(3) no bad data written by a bug. (4) nothing new to clients. (5) `test-kv-delta-pg` 15/15,
+`test-kv-delta-app` 10/10 Chromium + WebKit (wrong checksum / wrong base fall back to a full read), CI
+`check-kv-delta.cjs` (app and server rebuild identically on 400 random edits). (6) old builds send no
+X-SC-Patch and old servers send no patch: unchanged. (7) SC_KV_PATCH=0; a bad patch only costs a full read.
+Devil's advocate: "a 16-hex prefix could match the wrong copy" -> the app checks the full 32-hex base.
+"Server CPU" -> two parses of the list only when it changed and a kept copy matches.
+
 ## 2026-12-30 — iPhone code pieces (build `2026-12-30l`)
 
 Ashley: "Do that next bigger item for iPhone". Launch log: 19 of 34 iPhone opens downloaded the whole code file

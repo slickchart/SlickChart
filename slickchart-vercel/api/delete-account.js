@@ -82,6 +82,7 @@ export default async function handler(req, res) {
     // course versions, the purged-client record, and her Google Calendar link. These were left behind.
     await del(() => q`DELETE FROM files WHERE owner = ${providerId}`);
     await del(() => q`DELETE FROM kv_history WHERE owner = ${providerId}`);
+    await del(() => q`DELETE FROM kv_prev WHERE owner = ${providerId}`);   // earlier client-list copies (lib/kv-delta.js)
     await del(() => q`DELETE FROM course_versions WHERE owner = ${providerId}`);
     await del(() => q`DELETE FROM client_tombstones WHERE provider_id = ${providerId}`);
     await del(() => q`DELETE FROM google_accounts WHERE provider_id = ${providerId}`);

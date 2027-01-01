@@ -17,7 +17,7 @@ still signed in with that same pass and asks for the same thing (_takeEarly), el
   var f=function(u,h){return fetch(u,{headers:h||H,cache:'no-store'}).catch(function(){return null;});};
   var sq='/api/square/appointments?days=90';
   // The fingerprints this phone already holds go with a changed-only read (see Cloud._storeHeaders).
-  var SH=H;try{if(su!=='/api/store'&&o&&typeof o.hv==='string'&&o.hv)SH={'Authorization':'Bearer '+t,'X-SC-Have':o.hv};}catch(e){}
+  var SH=H;try{if(su!=='/api/store'&&o&&typeof o.hv==='string'&&o.hv)SH={'Authorization':'Bearer '+t,'X-SC-Have':o.hv,'X-SC-Patch':'1'};}catch(e){}
   window.__scPre={tok:t,at:Date.now(),store:{u:su,p:f(su,SH)},clients:{u:cu,p:f(cu)},sq:{u:sq,p:f(sq)}};
 }catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -730,7 +730,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2027-01-01a';
+const APP_BUILD='2027-01-01b';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -5430,7 +5430,7 @@ const Cloud={
   // received or saved came back in full on the next open (10-14 keys every time on a busy account). The
   // server now sends a key whose fingerprint matches as `keep`; _baseFill still checks the whole
   // fingerprint, so a mismatch reads the whole account exactly as before. Old servers ignore the header.
-  _storeHeaders(tok,url){const h={'Authorization':'Bearer '+tok};try{if(url&&url!=='/api/store'){const o=JSON.parse(localStorage.getItem('scl_pull_asof')||'null');const me=(typeof _tokenOwner==='function')?_tokenOwner():'';if(o&&me&&o.o===me&&typeof o.hv==='string'&&o.hv)h['X-SC-Have']=o.hv;}}catch(e){}return h;},
+  _storeHeaders(tok,url){const h={'Authorization':'Bearer '+tok};try{if(url&&url!=='/api/store'){const o=JSON.parse(localStorage.getItem('scl_pull_asof')||'null');const me=(typeof _tokenOwner==='function')?_tokenOwner():'';if(o&&me&&o.o===me&&typeof o.hv==='string'&&o.hv){h['X-SC-Have']=o.hv;h['X-SC-Patch']='1';}}}catch(e){}return h;},
   _storeUrl(){try{const o=JSON.parse(localStorage.getItem('scl_pull_asof')||'null');const me=(typeof _tokenOwner==='function')?_tokenOwner():'';if(o&&me&&o.o===me&&o.t>0)return '/api/store?since='+encodeURIComponent(o.t);}catch(e){}return '/api/store';},
   async _baseFill(j){
     try{
@@ -5443,6 +5443,17 @@ const Cloud={
       for(const k of Object.keys(keep)){
         if(!Object.prototype.hasOwnProperty.call(b.v,k)||b.h[k]!==keep[k])return null;
         out[k]=b.v[k];
+      }
+      // The client list as a small change (2026-12-31, api/store.js + lib/kv-delta.js): the clients that
+      // changed since the copy this phone holds. Used only when that copy is exactly the one the account
+      // built the change from, and the rebuilt list has the account's length and checksum; anything else
+      // reads the whole account, exactly as before. The merge below then gets the same text a full read gives.
+      const pt=(j.patch&&typeof j.patch==='object')?j.patch:{};
+      for(const k of Object.keys(pt)){
+        const p=pt[k];if(!p||!Object.prototype.hasOwnProperty.call(b.v,k)||b.h[k]!==p.base)return null;
+        const s2=_applyKvPatch(b.v[k],p);
+        if(typeof s2!=='string'||s2.length!==p.n||_fnv32(s2)!==p.f)return null;
+        out[k]=s2;
       }
       return out;
     }catch(e){return null;}
@@ -5490,7 +5501,9 @@ const Cloud={
     // When the bytes arrived (before the merge), and the biggest keys the account sent in full: key names
     // and sizes only, never a value. Tells a slow open's download from its merge (2026-12-30).
     try{const T=window.__scT;if(T&&T.got==null){T.got=Math.round(performance.now());
-      const ch=Object.keys(j.data).filter(function(k){return !(j.keep&&Object.prototype.hasOwnProperty.call(j.keep,k));});
+      const _pt=(j.patch&&typeof j.patch==='object')?j.patch:{};
+      const ch=Object.keys(j.data).filter(function(k){return !(j.keep&&Object.prototype.hasOwnProperty.call(j.keep,k))&&!Object.prototype.hasOwnProperty.call(_pt,k);});
+      try{const pk=Object.keys(_pt);if(pk.length)T.patch=pk.map(function(k){return String(k).replace(/^sc_/,'')+' '+Math.round(JSON.stringify(_pt[k]).length/1024)+'k';}).join(', ');}catch(e){}
       if(j.keep)T.keys=ch.map(function(k){const v=j.data[k];return [k,v==null?0:String(v).length];}).sort(function(a,b){return b[1]-a[1];}).slice(0,6).map(function(x){return String(x[0]).replace(/^sc_/,'')+' '+Math.round(x[1]/1024)+'k';}).join(', ');}}catch(e){}
     if(this.token===_pullTok){try{this._baseSave(j,j.data);}catch(e){}}   /* signed out or switched mid-read: keep nothing */
     const data=j.data;/* A fresh 30-day pass for the same session (api/store.js renewedToken). Only taken when this device still holds the pass the pull was made with, so a sign-out or account switch during the pull is never undone. */if(typeof j.renew==='string'&&j.renew.indexOf('.')>0&&this.token&&this.token===_pullTok){this.token=j.renew;try{localStorage.setItem('sc_token',j.renew);}catch(e){}}this._incoming=data;const _staleDeviceLocalKeys=[];const keys=Object.keys(data);this._lastPulledKeys=new Set(keys);
@@ -19070,6 +19083,23 @@ function _isNativeApp(){try{return !!(window.Capacitor&&window.Capacitor.isNativ
 // One line per launch: html = the page arrived, js = the app's code arrived ("cached" when it came from
 // the phone's own copy), run = the code started, home = Home drawn, acct = the account's data read,
 // done = boot finished, sq = Square's schedule answered. All ms since she tapped the icon.
+// Same two functions as lib/kv-delta.js (fnv32, applyPatch); scripts/check-kv-delta.cjs fails CI if they differ.
+function _fnv32(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h>>>0;}
+function _applyKvPatch(oldStr,p){
+  try{
+    const own=function(o,k){return Object.prototype.hasOwnProperty.call(o,k);};const isMap=function(o){return o&&typeof o==='object'&&!Array.isArray(o);};
+    const o=JSON.parse(oldStr);if(!isMap(o)||!p||!isMap(p.set))return null;
+    const del=Array.isArray(p.del)?p.del:[];
+    const gone=Object.create(null);del.forEach(function(k){gone[k]=1;});
+    const keys=Array.isArray(p.order)?p.order:Object.keys(o).filter(function(k){return !gone[k];}).concat(Object.keys(p.set).filter(function(k){return !own(o,k);}));
+    const out={};
+    for(const k of keys){
+      if(k==='__proto__')return null;
+      if(own(p.set,k))out[k]=p.set[k];else if(own(o,k))out[k]=o[k];else return null;
+    }
+    return JSON.stringify(out);
+  }catch(e){return null;}
+}
 function _logBootTimes(){
   try{
     if(_logBootTimes._did)return;_logBootTimes._did=1;
@@ -19093,6 +19123,7 @@ function _logBootTimes(){
     try{if(T.steps){const sl=Object.keys(T.steps).map(function(k){return [k,T.steps[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,4).map(function(x){return x[0]+' '+Math.round(x[1]);});if(sl.length)why.push('slow '+sl.join(', '));}}catch(e){}
     if(T.mk&&T.mk!=='-')why.push('merge '+T.mk);
     if(T.keys)why.push('keys '+T.keys);
+    if(T.patch)why.push('patch '+T.patch);
     if(why.length)_alAdd('boot-why',why.join(' | '));
   }catch(e){}
 }

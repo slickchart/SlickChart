@@ -11,6 +11,7 @@ import { snapshotBeforeWrite, rescueDeviceCopy } from '../lib/kv-history.js';
 import { reconcileDeletedClients } from '../lib/clients.js';
 import { dedupeExact } from '../lib/exact-repeats.js';
 import { CLIENT_UNION_KEYS, unionClientMap } from '../lib/client-map-union.js';
+import { DELTA_KEYS, keepPrevious, findPrevious, makePatch, fnv32 } from '../lib/kv-delta.js';
 
 // Lists that grew by copying themselves on old builds (2026-11-17). See the write loop below.
 const EXACT_REPEAT_KEYS = { sc_autos: 1, sc_imported_products: 1 };
@@ -219,7 +220,26 @@ export default async function handler(req, res) {
         else if (r.fresh || !since) { data[r.k] = r.v; h[r.k] = r.h; }
         else keep[r.k] = r.h;
       });
+      // X-SC-Patch: 1 (2026-12-31, additive): this build can rebuild the client list from the copy it
+      // holds plus the clients that changed. Only for a key it named in X-SC-Have, only when the account
+      // still has that copy (kv_prev, this owner only), and only when makePatch proved the rebuild gives
+      // exactly the stored text. Anything else: the key is sent in full, as before.
+      let patch = null;
+      if (since && String(req.headers['x-sc-patch'] || '') === '1' && process.env.SC_KV_PATCH !== '0') {   // SC_KV_PATCH=0 turns it off
+        for (const k of Object.keys(DELTA_KEYS)) {
+          try {
+            if (!Object.prototype.hasOwnProperty.call(data, k) || typeof data[k] !== 'string' || !have[k]) continue;
+            const prev = await findPrevious(q, owner, k, have[k]);
+            if (!prev || prev.h === h[k]) continue;
+            const p = makePatch(prev.v, data[k]);
+            if (!p) continue;
+            (patch || (patch = {}))[k] = Object.assign({ base: prev.h, n: data[k].length, f: fnv32(data[k]) }, p);
+            delete data[k];
+          } catch (e) { /* that key goes in full */ }
+        }
+      }
       const out = { data, count: rows.length, h };
+      if (patch) out.patch = patch;
       if (asOf) out.asOf = asOf;
       if (since) out.keep = keep;   // only ever sent to a build that asked for it
       const renew = renewedToken(req._scPayload);
@@ -399,6 +419,9 @@ export default async function handler(req, res) {
                   WHERE kv.v IS DISTINCT FROM EXCLUDED.v`;
           continue;
         }
+        // The client list: keep the copy this write replaces, so a device holding it gets only the change
+        // on its next read (lib/kv-delta.js). Owner-scoped; a failure here only costs a full download.
+        if (DELTA_KEYS[k] && val != null) await keepPrevious(q, owner, k, val);
         await q`INSERT INTO kv (owner, k, v, updated_at)
                 VALUES (${owner}, ${k}, ${val}, now())
                 ON CONFLICT (owner, k) DO UPDATE SET v = EXCLUDED.v, updated_at = now()

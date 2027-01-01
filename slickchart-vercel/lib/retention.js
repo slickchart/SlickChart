@@ -17,6 +17,7 @@
 //  - kv_history 'shrink', 'daily', 'device-snapshot' and 'from-backup' copies: pruneKey already keeps
 //    a fixed number of those per key. Here only the reasons it never pruned.
 import { claimReminder } from './clients.js';
+import { ensurePrevTable } from './kv-delta.js';
 
 const BATCH = 5000;
 
@@ -44,6 +45,12 @@ export async function pruneOldRecords(q) {
         FROM kv_history WHERE reason IN ('before-restore', 'dedupe', 'before-purge')
       ) t WHERE rn > 10 AND saved_at < now() - interval '90 days' LIMIT ${BATCH}
     ) RETURNING id`);
+
+  // kv_prev: earlier copies of a client list, kept only so a device can be sent the change instead of the
+  // whole list (lib/kv-delta.js). At most 3 per account; a copy older than 30 days helps no one.
+  await batched('kv_prev', out, async () => { await ensurePrevTable(q); return q`DELETE FROM kv_prev WHERE ctid IN (
+      SELECT ctid FROM kv_prev WHERE at < now() - interval '30 days' LIMIT ${BATCH}
+    ) RETURNING 1`; });
 
   // reminder_log: dated one-time claims older than 180 days (sent_at is epoch ms).
   await batched('reminder_log', out, () => q`DELETE FROM reminder_log WHERE ctid IN (

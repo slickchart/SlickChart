@@ -41,6 +41,7 @@ export const signToken = () => 'x'; export const isSessionValid = async () => tr
 fs.writeFileSync(path.join(root, 'lib', 'clients.js'), 'export const reconcileDeletedClients = async () => ({});');
 fs.copyFileSync(V + 'lib/kv-history.js', path.join(root, 'lib', 'kv-history.js'));
 fs.copyFileSync(V + 'api/store.js', path.join(root, 'api', 'store.js'));
+fs.copyFileSync(V + 'lib/kv-delta.js', path.join(root, 'lib', 'kv-delta.js'));
 fs.copyFileSync(V + 'lib/exact-repeats.js', path.join(root, 'lib', 'exact-repeats.js'));
 fs.copyFileSync(V + 'lib/client-map-union.js', path.join(root, 'lib', 'client-map-union.js'));
 process.env.SESSION_SECRET = 'test';
