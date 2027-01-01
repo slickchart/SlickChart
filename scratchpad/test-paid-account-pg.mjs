@@ -37,7 +37,7 @@ const lib = root + '/lib', api = root + '/api';
 fs.mkdirSync(lib, { recursive: true }); fs.mkdirSync(api + '/admin', { recursive: true });
 fs.writeFileSync(root + '/package.json', '{"type":"module"}');
 fs.writeFileSync(lib + '/db.js', DBSTUB);
-for (const f of ['auth.js', 'totp.js', 'stripe-subs.js', 'pricing.js', 'setup-email.js', 'account-setup.js', 'signup-rescue.js', 'founder-settings.js', 'notify-log.js', 'app-launch-log.js', 'cron-runs.js']) fs.copyFileSync(VERCEL + '/lib/' + f, lib + '/' + f);
+for (const f of ['auth.js', 'totp.js', 'stripe-subs.js', 'stripe-period.js', 'pricing.js', 'setup-email.js', 'account-setup.js', 'signup-rescue.js', 'founder-settings.js', 'notify-log.js', 'app-launch-log.js', 'cron-runs.js']) fs.copyFileSync(VERCEL + '/lib/' + f, lib + '/' + f);
 if (process.env.CONTROL) fs.writeFileSync(lib + '/account-setup.js', fs.readFileSync(lib + '/account-setup.js', 'utf8').replace('export async function ensurePaidAccount(q, rawEmail, rawName) {', 'export async function ensurePaidAccount(q, rawEmail, rawName) { return null;'));
 fs.writeFileSync(lib + '/email.js', `export async function sendEmail(m){ globalThis.__MAIL.push(m); return {}; } export function trustedOrigin(){ return 'https://slickchart.app'; } export async function addToAudience(){} export function welcomeEmailHtml(o){return 'welcome '+o.link;} export function welcomeEmailText(o){return 'welcome '+o.link;}`);
 fs.writeFileSync(lib + '/fcm.js', `export function founderPushConfigured(){ return true; } export async function pushFoundersReport(p){ globalThis.__PUSH.push(p); return { devices: 2, sent: 2, providerIds: ['p_f'], results: [] }; } export async function pushFounders(p){ globalThis.__PUSH.push(p); return {}; }`);

@@ -15,6 +15,7 @@
 // Identity: callers pass the email read from the verified session's own provider row (accountEmail), and
 // the subscription row read by that email. Nothing here takes an email, id or subscription from a request.
 import { getReferralSettings, stripeApi } from './referral.js';
+import { subPeriodEnd } from './stripe-period.js';
 
 const DAY = 86400000;
 
@@ -134,7 +135,7 @@ export async function pauseSubscription(q, email, sub, months) {
   }
   // She has already paid up to the end of this period. Skipping N bills = billing starts again N months
   // after that.
-  const periodEnd = (L.current_period_end || 0) * 1000 || Date.now();
+  const periodEnd = subPeriodEnd(L) * 1000 || Date.now();
   const resumes = addMonths(periodEnd, n);
   const r = await stripeApi('POST', '/subscriptions/' + encodeURIComponent(L.id),
     { pause_collection: { behavior: 'void', resumes_at: Math.floor(resumes / 1000) } },

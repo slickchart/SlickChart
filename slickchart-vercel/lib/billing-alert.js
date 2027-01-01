@@ -17,6 +17,7 @@
 import { pushReport } from './fcm.js';
 import { pushConfigured, sendPushToAll } from './push.js';
 import { listProviderPushSubs, deleteProviderPushSubById } from './provider-push.js';
+import { subPeriodEnd } from './stripe-period.js';
 
 export const BILLING_ALERT_PAYLOAD = {
   title: 'Your SlickChart payment didn\u2019t go through',
@@ -43,7 +44,10 @@ export async function sendBillingFailedAlert(q, event, email, deps) {
     const sub = event.data.object;
     const em = String(email || '').trim().toLowerCase();
     if (!em) return 'no-email';
-    const period = String(sub.current_period_end || '');
+    // Per billing period (Ashley: "one alert per failed payment"). Until 2026-12-31 this read
+    // sub.current_period_end, which Stripe no longer sends, so every period was '' and a second
+    // failure months later would have been treated as already sent.
+    const period = String(subPeriodEnd(sub) || '');
     await q`CREATE TABLE IF NOT EXISTS billing_alerts (sub_id text NOT NULL, period text NOT NULL, email text, sent_at timestamptz NOT NULL DEFAULT now(), devices int, PRIMARY KEY (sub_id, period))`;
     const claim = await q`INSERT INTO billing_alerts (sub_id, period, email) VALUES (${String(sub.id)}, ${period}, ${em}) ON CONFLICT DO NOTHING RETURNING sub_id`;
     if (!claim || !claim.length) return 'already-sent';

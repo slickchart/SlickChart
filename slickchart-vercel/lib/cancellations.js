@@ -14,6 +14,7 @@
 import crypto from 'crypto';
 import { stripeApi } from './referral.js';
 import { sendEmail } from './email.js';
+import { subPeriodEnd } from './stripe-period.js';
 
 const SITE = (process.env.APP_ORIGIN || 'https://slickchart.app').replace(/\/+$/, '');
 
@@ -102,7 +103,7 @@ function freeCode(sub) {
 // When she pressed cancel: Stripe stamps canceled_at both for "end at period end" and for "now".
 function cancelledAt(sub) { return sub.canceled_at || sub.ended_at || 0; }
 // When access actually stops.
-function endsAt(sub) { return sub.cancel_at || sub.ended_at || sub.current_period_end || sub.trial_end || 0; }
+function endsAt(sub) { return sub.cancel_at || sub.ended_at || subPeriodEnd(sub) || sub.trial_end || 0; }
 
 export async function cancellationReport(q, days, maskEmail) {
   const d = Math.max(1, Math.min(365, Number(days) || 30));

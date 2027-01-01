@@ -28,6 +28,7 @@ import { sendSetupEmailNow } from '../lib/setup-email.js';
 import { ensurePaidAccount } from '../lib/account-setup.js';
 import { emailTypoSuggestion, recordSignupProblem } from '../lib/signup-rescue.js';
 import { recordTrialFromSubscription, recordTrialPayment, claimTrialConversion } from '../lib/trial-outcomes.js';
+import { subPeriodEnd } from '../lib/stripe-period.js';
 import { sendCancelConfirmation, cancelState } from '../lib/cancellations.js';
 
 // The owner's inbox for real-time milestone pings. Defaults to the built-in owner so a PAID signup is
@@ -333,7 +334,7 @@ export default async function handler(req, res) {
       const rawStatus = sub.status || 'canceled';
       const status = (rawStatus === 'active' || rawStatus === 'trialing') ? 'active'
         : (rawStatus === 'past_due' || rawStatus === 'unpaid') ? 'past_due' : 'canceled';
-      const periodEnd = sub.current_period_end ? new Date(sub.current_period_end * 1000).toISOString() : null;
+      const periodEnd = subPeriodEnd(sub) ? new Date(subPeriodEnd(sub) * 1000).toISOString() : null;
       const planAmount = sub.items && sub.items.data && sub.items.data[0] && sub.items.data[0].price
         ? sub.items.data[0].price.unit_amount : null;
       const existing = await q`SELECT email FROM subscriptions WHERE stripe_customer_id=${customerId}`;
@@ -358,7 +359,7 @@ export default async function handler(req, res) {
           }
         }
       }
-      const effPeriodEnd = effSub.current_period_end ? new Date(effSub.current_period_end * 1000).toISOString() : null;
+      const effPeriodEnd = subPeriodEnd(effSub) ? new Date(subPeriodEnd(effSub) * 1000).toISOString() : null;
       const effPlanAmount = effSub.items && effSub.items.data && effSub.items.data[0] && effSub.items.data[0].price
         ? effSub.items.data[0].price.unit_amount : null;
       const effPlanInterval = effSub.items && effSub.items.data && effSub.items.data[0] && effSub.items.data[0].price

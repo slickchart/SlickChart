@@ -6,6 +6,7 @@
 // over the subscription the provider is still paying for, and they are locked out of their own
 // account. Stripe is the source of truth for who is paying, so when our row disagrees, ask it.
 import { sql } from './db.js';
+import { subPeriodEnd } from './stripe-period.js';
 
 async function stripeGet(url) {
   const key = process.env.STRIPE_SECRET_KEY || '';
@@ -97,7 +98,7 @@ export async function repairSubscriptionRow(email, sub) {
   if (!em || !sub || !sub.id) return false;
   try {
     const q = sql();
-    const periodEnd = sub.current_period_end ? new Date(sub.current_period_end * 1000).toISOString() : null;
+    const periodEnd = subPeriodEnd(sub) ? new Date(subPeriodEnd(sub) * 1000).toISOString() : null;
     const planAmount = sub.items && sub.items.data && sub.items.data[0] && sub.items.data[0].price
       ? sub.items.data[0].price.unit_amount : null;
     const planInterval = sub.items && sub.items.data && sub.items.data[0] && sub.items.data[0].price

@@ -593,6 +593,26 @@ export async function runSweep(q) {
     return { level: unsent.length ? 'alert' : (items.length ? 'warn' : 'ok'), items };
   });
 
+  // 8b. Board B2 (2026-12-31): every failed payment since the phone alert went live (build 2026-12-24,
+  // live 2026-12-25) should have its billing_alerts row. The check above only lists providers still
+  // opening the app; this one covers everyone past due, so a missed alert cannot hide. Each lookup is
+  // that provider's own row, by her email.
+  await check('billing-alerts', 'Every failed payment got its phone alert', async () => {
+    const rows = await q`SELECT email, status FROM subscriptions WHERE status IN ('past_due', 'unpaid')
+      AND updated_at > timestamptz '2026-12-25T08:00:00Z'`;
+    const items = [];
+    for (const r of rows) {
+      let a = [];
+      try {
+        a = await q`SELECT to_char(sent_at AT TIME ZONE 'America/Los_Angeles', 'Mon DD') AS d, devices FROM billing_alerts
+          WHERE lower(email) = lower(${r.email}) AND sent_at > now() - interval '40 days' ORDER BY sent_at DESC LIMIT 1`;
+      } catch (e) {}
+      if (!a.length) items.push(maskEmail(r.email) + ': payment ' + r.status.replace('_', ' ') + ', no phone alert on record');
+      else if (!a[0].devices) items.push(maskEmail(r.email) + ': payment ' + r.status.replace('_', ' ') + ', alert tried ' + a[0].d + ' but she has no phone linked (only the in-app banner can reach her)');
+    }
+    return { level: items.length ? 'warn' : 'ok', items };
+  });
+
   // 9. Someone who keeps failing to sign in (rows are cleared on a successful sign-in).
   await check('sign-in', 'Nobody is stuck at sign-in', async () => {
     // Someone who got in another way after failing (made the account, or a reset) is not stuck: the

@@ -27,6 +27,8 @@ if (!src.includes(IMPORT)) { console.error('the db import moved; update this tes
 src = src.replace(IMPORT, "const sql = () => { throw new Error('db is not exercised by this test'); };");
 mkdirSync(dirname(OUT), {recursive:true});
 writeFileSync(OUT, src);
+// stripe-subs.js imports ./stripe-period.js (2026-12-31); put it beside the copy.
+writeFileSync(join(dirname(OUT), 'stripe-period.js'), readFileSync(new URL('../slickchart-vercel/lib/stripe-period.js', import.meta.url).pathname, 'utf8'));
 const { pastDueForEmail } = await import('file://' + OUT);
 
 // stripeGet() no-ops without a key, so every lookup would return null and most cases would "pass"
