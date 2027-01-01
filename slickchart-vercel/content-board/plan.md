@@ -105,6 +105,14 @@ Read 2026-12-18 for 2026-12-11 to 2026-12-18 (minutes have the detail):
    2026-12-06 to 12-09).
 4. **Page views** (Vercel). 0, because no page carries the counting script (Now 3b).
 
+## Last week graded (2027-01-01)
+
+- Now 1 (/try wording): blog end box now states card asked, nothing charged for 14 days (live 12-31). /try checkouts 0 started this week; ungraded, stays.
+- Now 2 (weak posts): 11 links to 9 posts. Partly met, stays.
+- Now 3 (comparison pricing links): not started, stays.
+- Stripe Dec 25-Jan 1: 21 checkouts, 7 finished; all tagged ones landed on the homepage, 0 from posts.
+- Beauty build queue thin (see minutes 2027-01-01); Ashley asked.
+
 ## Last week graded (2026-12-25)
 
 - Old Now 1 (/try, true wording): shipped; metric still 0 and /try 0 of 6. Now item 1 this week.
