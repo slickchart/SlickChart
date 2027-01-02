@@ -105,7 +105,8 @@ export function deviceProblems(row, since) {
     const reset = screens.includes('sent');
     const stuck = refused.length >= 2 || screens.filter(s => s === 'signup').length >= 2;
     add(stuck ? 'urgent' : 'watch', 'stuck-at-door', (refused.length ? 'refused ' + refused.length + 'x' + (reasons.length ? ' ("' + reasons.join('", "') + '")' : '') : 'opened the sign-up screen and never got in')
-      + (screens.includes('signup') ? ', was on Create account' : '') + (reset ? ', asked for a password reset' : '') + ', never signed in', refused.length || 1, refused, reasons.map(shape).join(','));
+      + (screens.includes('signup') ? ', was on Create account' : '') + (reset ? ', asked for a password reset' : '')
+      + (of('signin-trial-tap').length ? ', tapped Start free trial on the sign-in screen' : '') + ', never signed in', refused.length || 1, refused, reasons.map(shape).join(','));
   }
   // A CLIENT at the in-app code sign-in who never got in (2026-12-06: one went round "I'm a client" ->
   // code screen three times in 13 minutes and nothing here saw it). From build 2026-12-06a the app

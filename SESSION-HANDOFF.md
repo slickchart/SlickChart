@@ -12492,3 +12492,22 @@ What's new draws the body (`_newsHTML`): a line followed by "- " lines, or one w
 "- " lines are a bulleted list; blank lines split paragraphs. Old plain updates read as before. Already-posted
 updates (including id 12) pick this up on the next launch; nothing stored changed. Posting format for the weekly
 routine is in /mnt/project-files/whats-new/weekly-task.md. Test: scratchpad/test-news-readable.mjs (Chromium + WebKit).
+
+## 2027-01-02b: a refused sign-in offers the free trial right there (web)
+Ashley, 2027-01-02: "We keep getting so many of the providers trying to sign in who don't have an account. Is
+there something we can do to optimize that flow and convert these people instantly without having to send a whole
+separate email?" Observed (activity-watch, 7 days to 2027-01-02 03:50 UTC): 5 stuck-at-door devices (2 iOS app,
+2 Android app, 1 home-screen web), 3 failed-sign-in emails with no account, 4 signup-unpaid; that evening "isr…"
+(Android, 2 refused sign-ins, 2 resets) and "602…" both got only the how-to-sign-up email.
+- Web: after any refused sign-in the login answer now carries `newPlan` (today's links from signupPricing, the SAME
+  for every caller, so non-enumerable). `_signinRefusedHint(email,e)` shows "New to SlickChart?" with Start free
+  trial / Pay yearly, both with `prefilled_email`. Paying redirects to `?paid=` -> pick a password -> in. A device
+  that has signed in before (`_hasCloudAccountSigns`) gets a short version with "Reset it" first.
+- Web: `/api/request-reset` also returns `newPlan`; the "Check your email" screen adds "No account yet?"
+  (`_resetTrialOffer`). Old servers (no newPlan) keep the old hints.
+- Launch log `signin-trial-tap` (home-screen app only; the plain browser tab does not log before sign-in);
+  activity-watch adds "tapped Start free trial on the sign-in screen" to stuck-at-door.
+- Store apps unchanged: still payment-silent. Whether to add a US-only link is Ashley's call (Apple 3.1.1(a) US
+  carve-out; Google needs its external content links program + fees from 2026-10-01). Needs a native storefront check.
+- Test: scratchpad/test-signin-new-trial.mjs (Chromium + WebKit). Still green: test-signup-rescue-ui,
+  test-signin-client-hint, test-signup-plan-ui (both engines).

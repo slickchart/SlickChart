@@ -733,7 +733,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2027-01-02a';
+const APP_BUILD='2027-01-02b';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -5394,9 +5394,9 @@ const Cloud={
     this.enabled=false;this.statusUnknown=true;this._statusKnown=true;
     return this.enabled;
   },
-  async login(email,pw,totpCode){const r=await _authFetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw,totpCode})});let j={};try{j=await r.json();}catch(e){}if(!r.ok||!j.token){const err=new Error((j&&j.error)||(j&&j.requiresTotp?'Enter your authenticator code':(r.status>=500?_AUTH_5XX:'Login failed')));err.requiresTotp=!!(j&&j.requiresTotp);err.status=r.status;err.checkoutUrl=j&&j.checkoutUrl;err.checkoutUrlYear=j&&j.checkoutUrlYear;err.priceYear=j&&j.priceYear;throw err;}this.token=j.token;try{localStorage.setItem('sc_token',this.token);if(j.email)localStorage.setItem('sc_login_email',j.email);localStorage.setItem('sc_totp_enabled',j.totpEnabled?'1':'0');}catch(e){}return j;},
+  async login(email,pw,totpCode){const r=await _authFetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw,totpCode})});let j={};try{j=await r.json();}catch(e){}if(!r.ok||!j.token){const err=new Error((j&&j.error)||(j&&j.requiresTotp?'Enter your authenticator code':(r.status>=500?_AUTH_5XX:'Login failed')));err.requiresTotp=!!(j&&j.requiresTotp);err.status=r.status;err.checkoutUrl=j&&j.checkoutUrl;err.checkoutUrlYear=j&&j.checkoutUrlYear;err.priceYear=j&&j.priceYear;err.newPlan=(j&&j.newPlan&&typeof j.newPlan==='object')?j.newPlan:null;throw err;}this.token=j.token;try{localStorage.setItem('sc_token',this.token);if(j.email)localStorage.setItem('sc_login_email',j.email);localStorage.setItem('sc_totp_enabled',j.totpEnabled?'1':'0');}catch(e){}return j;},
   async signup(email,pw,name,optIn){const r=await _authFetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw,name,optIn:!!optIn})});let j={};try{j=await r.json();}catch(e){}if(!r.ok){const err=new Error((j&&j.error)||(r.status>=500?_AUTH_5XX:'Sign up failed'));err.status=r.status;err.checkoutUrl=j&&j.checkoutUrl;err.checkoutUrlYear=j&&j.checkoutUrlYear;err.priceYear=j&&j.priceYear;err.priceMonth=j&&j.priceMonth;throw err;}this.token=j.token;this._pulledOnce=true;/* a brand-new account has nothing to read */try{localStorage.setItem('sc_token',this.token);if(j.email)localStorage.setItem('sc_login_email',j.email);}catch(e){}return j;},
-  async requestReset(email){await _authFetch('/api/request-reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});return true;},
+  async requestReset(email){const r=await _authFetch('/api/request-reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});let j={};try{j=await r.json();}catch(e){}return (j&&j.newPlan&&typeof j.newPlan==='object')?{newPlan:j.newPlan}:true;},
   async resetPw(token,pw){const r=await _authFetch('/api/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,password:pw})});let j={};try{j=await r.json();}catch(e){}if(!r.ok)throw new Error((j&&j.error)||'Reset failed');return true;},
   async verifyEmail(token){try{const r=await fetch('/api/verify?token='+encodeURIComponent(token));return r.ok;}catch(e){return false;}},
   logout(){try{if(this.token&&typeof _alAdd==='function')_alAdd('token-dropped',(this._dropWhy?'server said '+this._dropWhy+': ':'')+(new Error().stack||'').split('\n').slice(1,4).map(function(x){return x.trim().replace(/^at /,'').replace(/\s*\(.*$/,'').replace(/@.*$/,'');}).join(' < '));}catch(e){}this._dropWhy='';this.token='';try{localStorage.removeItem('sc_token');}catch(e){}try{this._baseDrop();}catch(e){}},
@@ -7667,14 +7667,49 @@ function _setLoginMode(m){_loginMode=m;renderLogin();}
 // A refused Sign in, for someone who may have paid but never made the account (2026-11-18: 3 of the 5
 // people who paid and never got an account had tried Sign in, up to 6 times). Shown on every
 // "incorrect" refusal (the server never says whether an account exists), with the email carried over.
-function _signinRefusedHint(email){
+function _signinRefusedHint(email,e){
   const er=document.getElementById('login-err');if(!er)return;
   const d=document.createElement('div');d.id='login-create-hint';d.style.cssText='margin-top:8px;color:var(--p-mut);line-height:1.5;';
   // The store apps never create accounts (payment-silent, renderLogin), so there it points to the
   // email the server has just sent her (api/login.js resends the setup email when this address paid).
   if(_isNativeApp()){d.innerHTML='Just subscribed? Your account is not made yet. Check your email for <b>Create your account</b> from SlickChart, finish it at <b style="color:var(--p-amber);">slickchart.app</b>, then sign in here.';er.appendChild(d);_signinClientHint(er,email);return;}
-  d.innerHTML='Just subscribed? You still need to make your account. <button type="button" style="background:none;border:none;color:var(--accent-strong);font-weight:600;cursor:pointer;font-family:inherit;font-size:16px;">Create your account</button>';
-  d.querySelector('button').onclick=function(){_signupEmail=email||'';_setLoginMode('signup');};
+  // Web (2027-01-02, Ashley: "so many of the providers trying to sign in who don't have an account ...
+  // convert these people instantly without having to send a whole separate email"). Most refused
+  // sign-ins with no account are new people who tapped Sign in first. Instead of "Create your account"
+  // (a form, then "pick your plan", then checkout), the free trial is offered right here with the email
+  // she typed already filled in at checkout. Paying makes the account and brings her back to pick a
+  // password (?paid=), so this one tap is the whole sign-up. Shown after EVERY refusal, whatever the
+  // email (the server sends the same newPlan to everyone), so it says nothing about which accounts
+  // exist. A device that has signed in before gets the short version: it is most likely a mistyped
+  // password, and the reset link comes first.
+  const np=e&&e.newPlan;
+  const m=(np&&np.checkoutUrl&&typeof _safeUrl==='function')?_safeUrl(_withPrefill(np.checkoutUrl,email)):'';
+  if(!m){
+    d.innerHTML='Just subscribed? You still need to make your account. <button type="button" style="background:none;border:none;color:var(--accent-strong);font-weight:600;cursor:pointer;font-family:inherit;font-size:16px;">Create your account</button>';
+    d.querySelector('button').onclick=function(){_signupEmail=email||'';_setLoginMode('signup');};
+    er.appendChild(d);_signinClientHint(er,email);return;
+  }
+  const y=(np.checkoutUrlYear&&typeof _safeUrl==='function')?_safeUrl(_withPrefill(np.checkoutUrlYear,email)):'';
+  const pm=(Number.isFinite(+np.priceMonth)&&+np.priceMonth>0)?Math.round(+np.priceMonth):0;
+  const py=(Number.isFinite(+np.priceYear)&&+np.priceYear>0)?Math.round(+np.priceYear):0;
+  const lnk='background:none;border:none;color:var(--accent-strong);font-weight:600;cursor:pointer;font-family:inherit;font-size:inherit;line-height:inherit;padding:0;';
+  const returning=(typeof _hasCloudAccountSigns==='function')&&_hasCloudAccountSigns();
+  const em=email&&/.+@.+\..+/.test(email)?email:'';
+  d.id='login-new-trial';
+  if(returning){
+    d.innerHTML='Forgot your password? <button type="button" data-a="reset" style="'+lnk+'">Reset it</button>'
+      +'<div style="margin-top:6px;">New to SlickChart? <a data-a="trial" href="'+_urlAttr(m)+'" style="color:var(--accent-strong);font-weight:600;">Start your free trial</a></div>';
+  }else{
+    d.innerHTML='<div style="background:var(--surf1);border:1px solid var(--p-line);border-radius:12px;padding:14px;margin-top:4px;text-align:left;color:var(--p-ink);">'
+      +'<div style="font-size:17px;font-weight:700;margin-bottom:6px;">New to SlickChart?</div>'
+      +'<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">Start your free trial'+(em?' with <b style="color:var(--p-ink);word-break:break-all;">'+_fileEsc(em)+'</b>':'')+'. When it goes through you come right back here, pick a password, and you are in.</div>'
+      +'<a data-a="trial" id="login-trial-month" href="'+_urlAttr(m)+'" style="display:block;text-align:center;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:13px;font-size:16px;font-weight:600;text-decoration:none;margin-bottom:8px;">Start free trial'+(pm?' ($'+pm+'/month after)':'')+'</a>'
+      +(y?'<a data-a="trial-year" id="login-trial-year" href="'+_urlAttr(y)+'" style="display:block;text-align:center;background:none;border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:12px;padding:12px;font-size:16px;font-weight:600;text-decoration:none;margin-bottom:10px;">Pay yearly'+(py?', $'+py+' (2 months free)':' (2 months free)')+'</a>':'')
+      +'<div style="font-size:14px;color:var(--p-mut);line-height:1.5;">Already have an account? Check the email for a typo, or <button type="button" data-a="reset" style="'+lnk+'">reset your password</button>. Already paid? Look for the <b style="color:var(--p-ink);">Get set up</b> email from SlickChart.</div></div>';
+  }
+  d.querySelectorAll('[data-a="reset"]').forEach(function(b){b.onclick=function(){_signupEmail=email||'';_setLoginMode('reset');};});
+  // Logged (no email) so the watch can count how many refused sign-ins go on to the trial.
+  d.querySelectorAll('a[data-a^="trial"]').forEach(function(a){a.addEventListener('click',function(){try{_alAdd('signin-trial-tap',(a.getAttribute('data-a')||'')+(returning?' returning':' new'));_alSend(true);}catch(_){}});});
   er.appendChild(d);_signinClientHint(er,email);
 }
 // 2026-12-04: someone on the iPhone app tried the PROVIDER sign-in 11 times with an email that has no
@@ -8084,7 +8119,7 @@ function doLogin(){
     try{_alAdd('signin-refused',String((e&&e.message)||'').slice(0,120));_alSend(true);}catch(_){}
     if(e&&e.requiresTotp){_pendingTotpEmail=email;_pendingTotpPw=pw;_setLoginMode('totp');return;}
     _loginErr(e,'Login failed');
-    try{if(e&&e.status===401&&!e.checkoutUrl)_signinRefusedHint(email);}catch(_){}
+    try{if(e&&e.status===401&&!e.checkoutUrl)_signinRefusedHint(email,e);}catch(_){}
   });
 }
 function doLoginTotp(){
@@ -8143,10 +8178,30 @@ function _signupPlanPanel(er,e,email){
     +(y?'<a id="signup-plan-year" href="'+_urlAttr(y)+'" style="display:block;text-align:center;background:none;border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:12px;padding:12px;font-size:16px;font-weight:600;text-decoration:none;margin-bottom:10px;">Pay yearly'+(py?', $'+py+' (2 months free)':' (2 months free)')+'</a>':'')
     +'<div style="font-size:14px;color:var(--p-mut);line-height:1.5;">Already paid? Check this email for a typo and use the exact one you typed at checkout. We have let Ashley know too.</div></div>';
 }
+// "Check your email" after a reset (2027-01-02). Someone with no account asks for a reset and then
+// waits for an email that can never come (that evening: two people, one asked twice). Shown after EVERY
+// reset, whatever the email (the server sends the same newPlan to all), so it reveals nothing. Web
+// only: the store apps stay payment-silent.
+let _resetPlan=null;
+function _resetTrialOffer(){
+  if(_isNativeApp()||_loginMode!=='sent')return;
+  const np=_resetPlan;const scr=document.getElementById('login-screen');
+  const m=(np&&np.checkoutUrl&&typeof _safeUrl==='function')?_safeUrl(_withPrefill(np.checkoutUrl,_resetSentTo)):'';
+  if(!m||!scr||document.getElementById('reset-new-trial'))return;
+  const btn=scr.querySelector('button[onclick*="_setLoginMode(\'login\')"]');
+  const pm=(Number.isFinite(+np.priceMonth)&&+np.priceMonth>0)?Math.round(+np.priceMonth):0;
+  const d=document.createElement('div');d.id='reset-new-trial';
+  d.style.cssText='background:var(--surf1);border:1px solid var(--p-line);border-radius:12px;padding:14px;margin-top:16px;text-align:left;';
+  d.innerHTML='<div style="font-size:16px;font-weight:700;color:var(--p-ink);margin-bottom:6px;">No account yet?</div>'
+    +'<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">A reset email only comes if you already have an account. New to SlickChart? Start your free trial now and you are in within a minute.</div>'
+    +'<a id="reset-trial-month" href="'+_urlAttr(m)+'" style="display:block;text-align:center;background:none;border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:12px;padding:12px;font-size:16px;font-weight:600;text-decoration:none;">Start free trial'+(pm?' ($'+pm+'/month after)':'')+'</a>';
+  d.querySelector('a').addEventListener('click',function(){try{_alAdd('signin-trial-tap','reset');_alSend(true);}catch(_){}});
+  if(btn&&btn.parentNode)btn.parentNode.insertBefore(d,btn.nextSibling);else scr.firstElementChild&&scr.firstElementChild.appendChild(d);
+}
 function doRequestReset(){
   const email=_loginVal('login-email');const er=document.getElementById('login-err');if(er)er.textContent='';
   if(!email){if(er)er.textContent='Enter your email.';return;}
-  Cloud.requestReset(email).then(()=>{_resetSentTo=email;_loginMode='sent';renderLogin();},e=>{const er2=document.getElementById('login-err');if(er2)er2.textContent=(e&&e.message)||_AUTH_NET;});
+  Cloud.requestReset(email).then(r=>{_resetSentTo=email;_resetPlan=(r&&r.newPlan)||null;_loginMode='sent';renderLogin();try{_resetTrialOffer();}catch(_){}},e=>{const er2=document.getElementById('login-err');if(er2)er2.textContent=(e&&e.message)||_AUTH_NET;});
 }
 function doResetPw(){
   const pw=(document.getElementById('login-pw')||{}).value||'';const er=document.getElementById('login-err');if(er)er.textContent='';

@@ -5,6 +5,14 @@ import { resendSetupEmail } from '../lib/setup-email.js';
 import { recordSignupProblem } from '../lib/signup-rescue.js';
 import { makeToken, tooManyAttempts, recordAttempt } from '../lib/auth.js';
 import { sendEmail, trustedOrigin } from '../lib/email.js';
+import { signupPricing } from '../lib/pricing.js';
+
+// Today's sign-up links, the SAME for every caller (2027-01-02): the web app's "check your email"
+// screen offers the free trial to someone who has no account yet (no reset email will ever come for
+// them). Identical whatever the email, so it reveals nothing. Store apps ignore it (payment-silent).
+function newPlan() {
+  try { const pr = signupPricing(); return { checkoutUrl: pr.checkoutUrl, checkoutUrlYear: pr.checkoutUrlYear, priceMonth: pr.month, priceYear: pr.year }; } catch (e) { return undefined; }
+}
 
 // A reset request is cheap to trigger but sends a real email every time, so cap how
 // many we'll act on for one address in a window — this stops a known address from
@@ -27,7 +35,7 @@ export default async function handler(req, res) {
       // whether the address exists or that a rate limit was hit. Record every request
       // (matching or not) so behavior is identical for real and unknown addresses.
       if (await tooManyAttempts(q, rlKey, MAX_RESET, RESET_WINDOW_MIN)) {
-        res.status(200).json({ ok: true });
+        res.status(200).json({ ok: true, newPlan: newPlan() });
         return;
       }
       await recordAttempt(q, rlKey);
@@ -58,6 +66,6 @@ export default async function handler(req, res) {
         } catch (e) { /* never change the answer */ }
       }
     }
-    res.status(200).json({ ok: true });
-  } catch (e) { res.status(200).json({ ok: true }); }
+    res.status(200).json({ ok: true, newPlan: newPlan() });
+  } catch (e) { res.status(200).json({ ok: true, newPlan: newPlan() }); }
 }

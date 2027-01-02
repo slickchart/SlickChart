@@ -781,6 +781,9 @@ saved anywhere", not "does this always call that".
 | `_reqToLocalAppt` | `/api/google-cal` | via `_gcalPush` |
 | `_requestClientLink` | `/api/client-link` | direct |
 | `_requestEmailChange` | `/api/change-email` | direct |
+| `_resetTrialOffer` | `/api/account-setup` | via `doSetupAccount` |
+| `_resetTrialOffer` | `/api/app-launch` | via `_alSend` |
+| `_resetTrialOffer` | `/api/client-code` | via `_clientSendCode` |
 | `_restorePhotosFromCloud` | `/api/guide-file` | via `_getGuideFile` |
 | `_retryProviderMsg` | `/api/provider-message` | via `_sendProviderMessageToClient` |
 | `_reviewAckHome` | `/api/square/appointments` | via `_loadSquareAppts` |
@@ -903,7 +906,9 @@ saved anywhere", not "does this always call that".
 | `_signinClientHint` | `/api/account-setup` | via `doSetupAccount` |
 | `_signinClientHint` | `/api/client-code` | via `_clientSendCode` |
 | `_signinRefusedHint` | `/api/account-setup` | via `doSetupAccount` |
+| `_signinRefusedHint` | `/api/app-launch` | via `_alSend` |
 | `_signinRefusedHint` | `/api/client-code` | via `_clientSendCode` |
+| `_signinRefusedHint` | `/api/site` | via `draw` |
 | `_simpleViewRowHTML` | `/api/announcements` | via `_checkNews` |
 | `_simpleViewRowHTML` | `/api/billing-status` | via `_checkBillingBanner` |
 | `_simpleViewRowHTML` | `/api/site` | via `draw` |

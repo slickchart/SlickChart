@@ -6,7 +6,7 @@ import { signToken, verifyPassword, tooManyAttempts, tooManyAttemptsByIp, record
 import { sql, ensureProvidersTable, dbEnabled, hasActiveSubscription, getSubscription } from '../lib/db.js';
 import { verifyToken as verifyTotp } from '../lib/totp.js';
 import { liveSubForEmail, repairSubscriptionRow, pastDueForEmail } from '../lib/stripe-subs.js';
-import { renewPricing } from '../lib/pricing.js';
+import { renewPricing, signupPricing } from '../lib/pricing.js';
 import { resendSetupEmail } from '../lib/setup-email.js';
 import { recordSignupProblem } from '../lib/signup-rescue.js';
 
@@ -141,7 +141,14 @@ export default async function handler(req, res) {
       }
       // Single generic message for both "no account" and "wrong password" so login can't be used to
       // enumerate which emails are registered.
-      res.status(401).json({ error: 'Email or password is incorrect.' });
+      // newPlan (2027-01-02, Ashley: "so many of the providers trying to sign in who don't have an
+      // account ... convert these people instantly"): today's sign-up links, so the web app can offer
+      // "New to SlickChart? Start your free trial" right on the sign-in screen with her email filled in.
+      // It is the SAME for every refused caller (known email or not), so it reveals nothing; the store
+      // apps ignore it (payment-silent).
+      let newPlan;
+      try { const pr = signupPricing(); newPlan = { checkoutUrl: pr.checkoutUrl, checkoutUrlYear: pr.checkoutUrlYear, priceMonth: pr.month, priceYear: pr.year }; } catch (e) {}
+      res.status(401).json({ error: 'Email or password is incorrect.', newPlan });
       return;
     } catch (e) { console.error('[login] failed:', e && e.stack || e); res.status(500).json({ error: 'Something went wrong. Please try again.' }); return; }
   }
