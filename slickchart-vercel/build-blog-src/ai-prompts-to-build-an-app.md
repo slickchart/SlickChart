@@ -56,6 +56,8 @@ When I started SlickChart, I told Claude I wanted to build an app for charting. 
 
 What I did wrong came next. I never set up the automatic path from Claude to GitHub to Vercel, the places your code is saved and published. I was moving everything by hand, and I crashed the app a couple of times doing it. That step belongs near the start, before the app does anything real, which is why the roadmap puts it there.
 
+If you want prompts for the rest of running a business, such as replies, reminders and captions, there are [20 AI prompts for small business owners](/build/blog/ai-prompts-for-small-business) to copy.
+
 ## Where to start
 
 You can try this way of working for free. [The free starter](/free) runs the interview with a free Claude account and gives you a clickable demo of your own app, so you can see what comes back when the AI knows your business first.

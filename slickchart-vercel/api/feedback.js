@@ -27,6 +27,8 @@ function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
 function founderNotifyTo() {
   return String(process.env.FOUNDER_NOTIFY_EMAIL || process.env.FOUNDER_EMAILS || 'botanicalaestheticsbyashley@gmail.com').split(',')[0].trim();
 }
+// Prefix of a notify_log skip that she chose (not a failure); health-sweep leaves these out.
+export const NO_PUSH_BY_CHOICE = 'by her choice:';
 const FACES = { 1: '😞', 2: '😕', 3: '😐', 4: '🙂', 5: '😍' };
 const TIME_SAVED = { much_less: 'much less time', less: 'less time', same: 'about the same time', more: 'more time' };
 
@@ -68,7 +70,13 @@ async function notifyFounder(q, { providerId, email, rating, message, kind, time
 
   let skipped = '', devices = 0, sent = 0;
   try {
-    if (!founderPushConfigured()) skipped = 'no push transport configured';
+    // A reason for cancelling never goes to her phone (Ashley, 2027-01-02: "I would love to not get
+    // cancellations on my push notifications. we can keep that just in daily ops. It makes me sad and
+    // isnt something i need to know right away"). The email above, the Feedback Inbox and the daily
+    // brief still carry every word. The skip reason starts with NO_PUSH_BY_CHOICE so the health sweep
+    // does not read it as a broken alert.
+    if (kind === 'cancel') skipped = NO_PUSH_BY_CHOICE + ' cancel reasons stay in email and the daily brief';
+    else if (!founderPushConfigured()) skipped = 'no push transport configured';
     else {
       const r = await pushFoundersReport({ title: '💬 New feedback from ' + (name || email || 'a provider'), body: first, url: '/slickchart', tag: 'feedback:' + providerId + ':' + Date.now() });
       devices = r.devices || 0; sent = r.sent || 0;
