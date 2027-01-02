@@ -381,6 +381,9 @@ html.kb-open .shell{--nav-h:0px!important;}
 .sc-sort-lift{position:relative;z-index:60;box-shadow:0 12px 30px rgba(0,0,0,.25);border-radius:12px;opacity:.97;transition:none!important;}
 html.sc-sorting,html.sc-sorting *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important;}
 @media (prefers-reduced-motion: reduce){.sk::after{animation:none;display:none;}}
+/* Client initials saved with the old light-teal-on-amber colours read at 1.9:1. Saved records keep
+   "color:var(--accent);" on an amber tile, so darken it wherever it is drawn (2027-01-02 sweep). */
+[style*="background:var(--p-amber-bg)"][style*="color:var(--accent);"]{color:var(--accent-strong)!important}
 </style>
 </head>
 <body>
@@ -424,7 +427,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2027-01-01b';
+const APP_BUILD='2027-01-02a';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -8537,7 +8540,7 @@ function _updateMsgTabBadge(){
 function av(c,sz=40){
   // A record that came in without its colours or initials (another device, an import, an older build)
   // drew an empty circle. Fill them from the name, same colour every time for the same client.
-  if(c&&(!c.bg||!c.tc||!c.initials)){try{const nm=String(c.name||'');const pal=[['var(--p-purple-bg)','var(--p-purple)'],['var(--p-surf2)','var(--p-green)'],['var(--p-blue-bg)','var(--p-blue)'],['var(--p-red-bg)','var(--p-red)'],['var(--p-amber-bg)','var(--accent)']];let h=0;for(let i=0;i<nm.length;i++)h=(h*31+nm.charCodeAt(i))>>>0;const col=pal[h%pal.length];c=Object.assign({},c,{bg:c.bg||col[0],tc:c.tc||col[1],initials:c.initials||((typeof _initials==='function'?_initials(nm):'')||nm.slice(0,2).toUpperCase()||'?')});}catch(e){}}
+  if(c&&(!c.bg||!c.tc||!c.initials)){try{const nm=String(c.name||'');const pal=[['var(--p-purple-bg)','var(--p-purple)'],['var(--p-surf2)','var(--p-green)'],['var(--p-blue-bg)','var(--p-blue)'],['var(--p-red-bg)','var(--p-red)'],['var(--p-amber-bg)','var(--accent-strong)']];let h=0;for(let i=0;i<nm.length;i++)h=(h*31+nm.charCodeAt(i))>>>0;const col=pal[h%pal.length];c=Object.assign({},c,{bg:c.bg||col[0],tc:c.tc||col[1],initials:c.initials||((typeof _initials==='function'?_initials(nm):'')||nm.slice(0,2).toUpperCase()||'?')});}catch(e){}}
   // Show the client's own uploaded photo if they've set one (synced from their app); fall
   // back to the initials tile otherwise.
   if(c&&typeof c.avatar==='string'&&/^data:image\//.test(c.avatar)){
@@ -12347,7 +12350,7 @@ function _addAnimalSave(ownerId){
   const dup=_animalsOf(ownerId).find(k=>String(CL[k].name||'').trim().toLowerCase()===name.toLowerCase());
   const sh=document.getElementById('add-animal-sheet');if(sh)sh.remove();
   if(dup){ if(typeof proToast==='function')proToast(name+' is already on this file — opening their chart'); nav('client',dup); return; }
-  const palette=[['var(--p-purple-bg)','var(--p-purple)'],['var(--p-surf2)','var(--p-green)'],['var(--p-blue-bg)','var(--p-blue)'],['var(--p-red-bg)','var(--p-red)'],['var(--p-amber-bg)','var(--accent)']];
+  const palette=[['var(--p-purple-bg)','var(--p-purple)'],['var(--p-surf2)','var(--p-green)'],['var(--p-blue-bg)','var(--p-blue)'],['var(--p-red-bg)','var(--p-red)'],['var(--p-amber-bg)','var(--accent-strong)']];
   const col=palette[Object.keys(CL).length%palette.length];
   const id=_newAnimalId();
   CL[id]={name,initials:((typeof _initials==='function'?_initials(name):'')||name.slice(0,2).toUpperCase()),
@@ -41010,7 +41013,7 @@ async function syncClientEvents(){
     // the contact update, and the check-in's chart alert) persist ONLY onto the client record. The
     // server already returns the client list here (j.clients); we just weren't using it.
     if(Array.isArray(j.clients)){
-      const _pal=[['var(--p-purple-bg)','var(--p-purple)'],['var(--p-surf2)','var(--p-green)'],['var(--p-blue-bg)','var(--p-blue)'],['var(--p-red-bg)','var(--p-red)'],['var(--p-amber-bg)','var(--accent)']];
+      const _pal=[['var(--p-purple-bg)','var(--p-purple)'],['var(--p-surf2)','var(--p-green)'],['var(--p-blue-bg)','var(--p-blue)'],['var(--p-red-bg)','var(--p-red)'],['var(--p-amber-bg)','var(--accent-strong)']];
       j.clients.forEach(sc=>{
         if(!sc||!sc.id||CL[sc.id])return;
         if((typeof _deletedClientIds!=='undefined'&&_deletedClientIds[sc.id]&&!_unDeletedClientIds()[sc.id])||(typeof mergedSquareIds!=='undefined'&&mergedSquareIds[sc.id]))return;   // removed/merged — don't resurrect unless the owner undid the delete
@@ -43821,7 +43824,7 @@ function _upsertClientsFromSquare(appts){
     }
     return 0;
   }
-  const palette=[['var(--p-purple-bg)','var(--p-purple)'],['var(--p-surf2)','var(--p-green)'],['var(--p-blue-bg)','var(--p-blue)'],['var(--p-red-bg)','var(--p-red)'],['var(--p-amber-bg)','var(--accent)']];
+  const palette=[['var(--p-purple-bg)','var(--p-purple)'],['var(--p-surf2)','var(--p-green)'],['var(--p-blue-bg)','var(--p-blue)'],['var(--p-red-bg)','var(--p-red)'],['var(--p-amber-bg)','var(--accent-strong)']];
   let added=0,changed=false;const newNames=[];const _seen={};
   appts.forEach(function(a){
     const name=String((a&&a.customerName)||'').trim();
@@ -45530,7 +45533,7 @@ function ncSaveBasic(){
     proToast(name.split(' ')[0]+' is already in your clients — opening their setup');
   } else {
     id=_newClientId();
-    const palette=[['var(--p-purple-bg)','var(--p-purple)'],['var(--p-surf2)','var(--p-green)'],['var(--p-blue-bg)','var(--p-blue)'],['var(--p-red-bg)','var(--p-red)'],['var(--p-amber-bg)','var(--accent)']];
+    const palette=[['var(--p-purple-bg)','var(--p-purple)'],['var(--p-surf2)','var(--p-green)'],['var(--p-blue-bg)','var(--p-blue)'],['var(--p-red-bg)','var(--p-red)'],['var(--p-amber-bg)','var(--accent-strong)']];
     const col=palette[Object.keys(CL).length%palette.length];
     CL[id]={name,initials,bg:col[0],tc:col[1],
       phone:_phone,email:emailV,birthday:_dob,
@@ -45722,7 +45725,7 @@ function finishNewClient(){
     if(newClientData['nc-notes']){const _n=String(newClientData['nc-notes']).trim(),_o=String(c.notes||'').trim();c.notes=(_o&&_o!==_n&&!_o.includes(_n))?(_o+'\n'+_n):(_o.includes(_n)?_o:_n);}
   } else {
     id=_newClientId();
-    const palette=[['var(--p-purple-bg)','var(--p-purple)'],['var(--p-surf2)','var(--p-green)'],['var(--p-blue-bg)','var(--p-blue)'],['var(--p-red-bg)','var(--p-red)'],['var(--p-amber-bg)','var(--accent)']];
+    const palette=[['var(--p-purple-bg)','var(--p-purple)'],['var(--p-surf2)','var(--p-green)'],['var(--p-blue-bg)','var(--p-blue)'],['var(--p-red-bg)','var(--p-red)'],['var(--p-amber-bg)','var(--accent-strong)']];
     const col=palette[Object.keys(CL).length%palette.length];
     CL[id]={name,initials,bg:col[0],tc:col[1],
       phone:_phone,email:_email,
