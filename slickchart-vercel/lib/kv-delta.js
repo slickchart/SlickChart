@@ -15,7 +15,8 @@
 // What does NOT change: what is stored in kv, every merge (the app still merges the whole list exactly as
 // before, it only got it in fewer bytes), every writer, and every older build (no X-SC-Patch, no patch).
 // Identity is only ever the verified token's owner; kv_prev is read and written with that owner only.
-import { sql } from './db.js';
+// db.js is loaded only when a query runs, so CI's check-kv-delta (no npm install) can import the patch
+// functions without the database driver.
 
 export const DELTA_KEYS = { sc_clients: 1 };
 const KEEP = 3;
@@ -23,7 +24,7 @@ const KEEP = 3;
 let _ready = false;
 export async function ensurePrevTable(q) {
   if (_ready) return;
-  q = q || sql();
+  q = q || (await import('./db.js')).sql();
   await q`CREATE TABLE IF NOT EXISTS kv_prev (
     owner text NOT NULL,
     k text NOT NULL,
