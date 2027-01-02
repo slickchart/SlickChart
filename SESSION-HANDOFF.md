@@ -12584,3 +12584,10 @@ only with promotions consent).
 - Tests: scratchpad/test-trial-followup-pg.mjs (real Postgres, 29), test-signin-new-trial.mjs (Chromium + WebKit).
   pg harnesses test-paid-account-pg / test-signup-rescue-pg now copy any lib file their api files import (green);
   test-change-email-pg got the same fix but could not be run here.
+
+### 2027-01-02 (later): both trial follow-up emails switched ON
+Ashley read the exact wording in the thread "Convert sign-ins without an account" and said "great yes do
+that" (2027-01-02 12:43pm PT). `reset_trial_email_on` and `trial_reminder_on` now default to 1 in
+lib/founder-settings.js (she can still untick them in Admin tools > Paid but no account). No reminder can
+go before ~24 h after the first trial_leads row, so read GET /api/admin/trial-followup (Monitor key) the day
+after the deploy to see who it would reach.

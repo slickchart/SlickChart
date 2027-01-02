@@ -123,9 +123,12 @@ let limited = false; for (let i = 0; i < 8; i++) { const x = await call(TC, 'POS
 check('rate limited per email (falls back, never errors)', limited);
 
 // ---- 2. reset with no account: nothing while off, one email when on, once per 30 days
+{ const FS = await import(lib + '/founder-settings.js');
+  check('both emails ON by default (Ashley said yes 2027-01-02)', FS.FOUNDER_SETTINGS.reset_trial_email_on.def === 1 && FS.FOUNDER_SETTINGS.trial_reminder_on.def === 1);
+  await FS.setFounderSetting(q, 'reset_trial_email_on', 0); await FS.setFounderSetting(q, 'trial_reminder_on', 0); }
 __MAIL.length = 0;
 await call(RESET, 'POST', { body: { email: 'reset.new@x.com' } });
-check('reset email OFF by default: nothing sent', !__MAIL.some(m => m.to === 'reset.new@x.com'));
+check('reset email switched OFF in Admin: nothing sent', !__MAIL.some(m => m.to === 'reset.new@x.com'));
 await (await import(lib + '/founder-settings.js')).setFounderSetting(q, 'reset_trial_email_on', 1);
 const rr = await call(RESET, 'POST', { body: { email: 'reset.new@x.com' } });
 const rm = __MAIL.filter(m => m.to === 'reset.new@x.com');
@@ -154,7 +157,7 @@ await q`INSERT INTO subscriptions (email, stripe_customer_id, stripe_subscriptio
 await q`INSERT INTO nurture_optout (email) VALUES ('optout@x.com')`;
 __MAIL.length = 0;
 let run = await FU.runTrialReminders(q);
-check('reminder OFF by default: nothing sent', run.on === false && run.sent === 0 && !__MAIL.length, run);
+check('reminder switched OFF in Admin: nothing sent', run.on === false && run.sent === 0 && !__MAIL.length, run);
 const dry = await call(DRY, 'GET', { headers: { authorization: 'Monitor KEY' } });
 check('dry run: exact wording of both emails, off, and who would get it (masked)', dry.code === 200 && dry.body.settings.trial_reminder_on === 0 && /no account under this email/.test(dry.body.resetEmail.text) && /Your 14-day free trial is waiting/.test(dry.body.reminderEmail.subject)
   && dry.body.reminderWouldGoTo.length === 1 && !JSON.stringify(dry.body.reminderWouldGoTo).includes('left.checkout@') && dry.body.reminderWouldGoTo[0].stripeRecoveryLink === true, dry.body);

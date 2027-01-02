@@ -94,7 +94,7 @@ export function trialReminderEmail(email, link) {
   const text = 'Hi there,\n\nYou started signing up for SlickChart but did not finish. Your spot is saved.\n\n'
     + 'Finish starting my free trial: ' + link + '\n\n'
     + 'It takes about a minute. No charge for ' + d + ' days, and you can cancel anytime right from the app.\n\n'
-    + 'Questions? Just reply to this email. I read every one.\n\nAshley\nSlickChart';
+    + 'Questions? Just reply to this email. I read every one.\n\nWith love,\nAshley\nSlickChart';
   return { subject, text, html: wrap(body, email) };
 }
 
