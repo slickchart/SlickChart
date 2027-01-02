@@ -13,6 +13,7 @@ committed to anything, the later ones are for people mid-build.
       that makes it a week-one decision. The single best proof that order beats skill.
 - [x] **What building an app actually costs** — line by line. One mandatory bill, the rest optional.
 - [x] **Claude Chat or Claude Code?** — the most common beginner mistake, and the one-question rule.
+- [x] **AI prompts for small business owners** (2027-01-02) — 20 prompts by job, the three details, what not to paste.
 - [x] **You might not need the app stores** — installable web apps, and when a store is worth it.
 
 ## Queue
@@ -42,6 +43,41 @@ the app stores, launch.
       for my business". (SEO sweep 2026-12-24 gap: the booking posts so far are beauty only.) Examples
       from a dog groomer, a tutor and a contractor; deposits, reminders, cancellations; checked against
       the payment provider's own docs. Link `/build-an-app` and `/free`.
+
+### From real searches (Ashley, 2027-01-02: "do research on what people search when they want to build their own apps ... prompt libraries ... using AI in beauty businesses (list all professions)". Source: Google autocomplete pulled 2027-01-02, raw lists in the Weekly SEO content session scratchpad ac1.txt/ac2.txt. Repeats allowed with a new angle: new search phrase, new title, link to the original.)
+
+Any business (AI and building):
+- [ ] **Can AI build an app for my business?** Keyword: "can ai create an app for my business", "build me an app for my business". Honest yes-and-what-it-takes; link build-an-app-for-your-business.
+- [ ] **How hard is it to build an app with AI?** Keyword: "how hard is it to build an app with ai", "how easy is it to build an app with ai". No timeframes.
+- [ ] **Build an app with Claude, step by step.** Keyword: "how to build an app with claude step by step", "build an app with claude ai". Fetch Anthropic's own pages for current product names first.
+- [ ] **Build an app with ChatGPT or Claude: which for a business owner.** Keyword: "build an app with chatgpt", "can i build an app with chatgpt". Fetch both makers' pages; no pricing from memory.
+- [ ] **Build a web app or a phone app?** Keyword: "how to build a web app with ai", "how to build a mobile app with ai". Links do-you-need-the-app-stores.
+- [ ] **Build an iPhone app with AI when you have no Mac.** Keyword: "how to build an iphone app with ai". Check Apple's own requirements.
+- [ ] **Build an app with AI for free: what is really free.** Keyword: "how to build an app with ai for free", "create an app for my business free". Links what-an-app-actually-costs.
+- [ ] **AI prompts for business plans.** Keyword: "ai prompts for business plan". Prompt library post, no income claims.
+- [ ] **AI prompts for social media content.** Keyword: "ai prompts for social media content creation", "chatgpt prompts for business". 
+- [ ] **AI prompts for website copy.** Keyword: "ai prompts for websites", "ai prompts for website design".
+- [ ] **How to use AI for small business marketing.** Keyword: "how to use ai for small business marketing".
+- [ ] **AI receptionist for a small business: what it does and what to check.** Keyword: "ai receptionist for small business", "ai answering service for small business". No vendor prices from memory.
+- [ ] **Is it safe to paste customer info into ChatGPT?** Keyword: "hipaa compliant ai for small business". Cite OpenAI/Anthropic/Google data pages and HHS; no legal advice.
+- [ ] **Vibe coding for business owners.** Keyword: "vibe coding". What it means, where it goes wrong (links four-safety-mistakes).
+- [ ] **Build an app for a restaurant / church / Shopify store / contractor / tutor / dog groomer.** One post per trade, each a real worked example (keyword "create an app for my restaurant" etc.). Not a name swap: each needs its own job and features.
+
+Beauty professions (one post per profession, each with its own prompts and its own app example, never a name-swapped template):
+- [ ] **AI for estheticians** ("ai for estheticians", "chatgpt prompts for estheticians")
+- [ ] **AI for lash techs** ("booking apps for lash techs", "best booking app for lash techs")
+- [ ] **AI for nail techs** ("ai for nail techs", "best booking app for nail techs")
+- [ ] **AI for hair stylists** ("ai for hair stylist", "ai assistant for hair stylist", "ai hair stylist prompt")
+- [ ] **AI for salon owners** ("ai for salon owners", "ai for salon business", "ai salon business plan")
+- [ ] **AI for barbers** ("ai for barbers", "ai receptionist for barbers", "best ai for barber shop")
+- [ ] **AI for massage therapists** ("ai receptionist for massage therapist", "best scheduling app for massage therapists")
+- [ ] **AI for spa and med spa owners** ("ai for salon and spa", "app for med spa", "ai agents for salons and spas")
+- [ ] **AI for makeup artists** 
+- [ ] **AI for brow artists and PMU artists**
+- [ ] **AI for tattoo artists** ("ai tattoo salon")
+- [ ] **AI for head spa, waxing and spray tan pros**
+- [ ] **AI receptionist for salons: what to check before you pay** ("ai receptionist for salons")
+- [ ] **Build your own salon booking app** ("ai salon booking system", "app for salon client records", "apps for salon business")
 
 ### Beauty Biz angle (Ashley, 2026-10-19: "focus it on the new beauty biz build angle")
 
