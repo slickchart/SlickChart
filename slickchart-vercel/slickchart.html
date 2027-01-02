@@ -427,7 +427,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2027-01-02c';
+const APP_BUILD='2027-01-02d';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -898,6 +898,191 @@ const _LB_RECORD_TEMPLATE={lbServiceRecord:{id:'lbServiceRecord',name:'Lash & br
     {id:'lsr6',label:'Curl · diam. · lengths or rod · times',color:'var(--p-purple)',ph:'Lashes: curl, diameter, length map, fan size and retention % at fills. Lifts and lamination: shield or rod size and each processing time.'},
     {id:'lsr7',label:'Adhesive / tint / solution · lot #',color:'var(--p-green)',ph:'Record every adhesive, tint and solution used, with its lot number, at every visit.'},
     {id:'lsr8',label:'Notes · retention',color:'var(--p-blue)',ph:'Note any reaction or referral.'}]}};
+// ── Every collection's practitioner records, on the chart (Ashley, 2027-01-02) ─────────────────────
+// "jaimie had mentioned interactive forms ... lets do a forms sweep and make as many of them as possible
+// interactive like how she described ... make sure to sweep all professions". The Esthetician and Lash
+// & Brow records above came first (2026-12-30). These are the rest of the per-client records in every
+// collection's "Records & business tools", transcribed from Ashley's own printable pages
+// (assets/<x>-*/neutral/*.pdf), nothing invented: tick boxes stay tick boxes, a row of boxes you pick
+// one of stays pick-one, a 0 to 10 or 1 to 5 scale becomes tap buttons, and every line you write on
+// stays a text box. Same rules as _PRAC_NOTE_TEMPLATES: a dated visit note FORMAT, its value plain text.
+// An option may not contain ";": the saved text is split on it ("Stopped service; removed pads" came
+// back as two unknown ticks), so the page's semicolons are commas here.
+// Names follow each page's own footer, so two collections never show the same name twice. Shown to the
+// professions that see that collection (_collectionSections). Reference pages (cheat sheets,
+// contraindication charts) and the studio's sanitation logs are not client records, so they stay print.
+const _INC_FOLLOW='24 hours, 48 hours, 1 week, 1 month: date, how it looks, what the client reports, next step';
+const _COLL_RECORD_TEMPLATES={
+  ec:{patchTestRecord:{id:'patchTestRecord',name:'Patch test record',bdg:'bt',col:'var(--p-surf2)',ic:'var(--p-green)',desc:'Product · lot · area · 24 & 48 hour checks · result',sections:[
+    {id:'pt0',label:'Known allergies or sensitivities · planned service',color:'var(--p-red)',ph:'Test a small area behind the ear, inner arm or along the jaw. Check at 24 and 48 hours. Follow the product maker\u2019s directions.'},
+    {id:'pt1',label:'Test 1 · product · batch, lot # · area · applied date, time · by',color:'var(--accent-strong)',ph:''},
+    {id:'pt1a',label:'Test 1 · 24 hrs',color:'var(--p-blue)',kind:'checks',opts:['None','Redness','Itching','Swelling','Other'],ph:''},
+    {id:'pt1b',label:'Test 1 · 48 hrs',color:'var(--p-blue)',kind:'checks',opts:['None','Redness','Itching','Swelling','Other'],ph:''},
+    {id:'pt1r',label:'Test 1 · result',color:'var(--p-green)',kind:'pickone',opts:['Clear to proceed','Proceed with changes','Do not use this product'],ph:''},
+    {id:'pt2',label:'Test 2 · product · batch, lot # · area · applied date, time · by',color:'var(--accent-strong)',ph:''},
+    {id:'pt2a',label:'Test 2 · 24 hrs',color:'var(--p-blue)',kind:'checks',opts:['None','Redness','Itching','Swelling','Other'],ph:''},
+    {id:'pt2b',label:'Test 2 · 48 hrs',color:'var(--p-blue)',kind:'checks',opts:['None','Redness','Itching','Swelling','Other'],ph:''},
+    {id:'pt2r',label:'Test 2 · result',color:'var(--p-green)',kind:'pickone',opts:['Clear to proceed','Proceed with changes','Do not use this product'],ph:''},
+    {id:'pt3',label:'Test 3 · product · batch, lot # · area · applied date, time · by',color:'var(--accent-strong)',ph:''},
+    {id:'pt3a',label:'Test 3 · 24 hrs',color:'var(--p-blue)',kind:'checks',opts:['None','Redness','Itching','Swelling','Other'],ph:''},
+    {id:'pt3b',label:'Test 3 · 48 hrs',color:'var(--p-blue)',kind:'checks',opts:['None','Redness','Itching','Swelling','Other'],ph:''},
+    {id:'pt3r',label:'Test 3 · result',color:'var(--p-green)',kind:'pickone',opts:['Clear to proceed','Proceed with changes','Do not use this product'],ph:''},
+    {id:'pt9',label:'Notes · date · time',color:'var(--p-mut)',ph:'Client: if the test spot burns, blisters, swells or itches badly, wash it off with cool water and call us. Trouble breathing or swelling of the face or throat: call 911. A clear patch test lowers the risk of a reaction but can\u2019t rule one out.'}]}},
+  lb:{lbIncidentReport:{id:'lbIncidentReport',name:'Lash & brow incident report',bdg:'br',col:'var(--p-red-bg)',ic:'var(--p-red)',desc:'Confidential · complete the same day · facts, not opinions',sections:[
+    {id:'li1',label:'Time · service · witness, if any',color:'var(--p-mut)',ph:'Complete the same day. Record facts, not opinions. Keep the product and lot info.'},
+    {id:'li2',label:'Product · brand · lot # · opened date · second product · lot',color:'var(--p-green)',ph:''},
+    {id:'li3',label:'What happened',color:'var(--p-red)',kind:'checks',opts:['Allergic reaction','Product in eye','Red eye from fumes','Skin lifting or burn (wax)','Eye scratch or tool injury','Over-processed or broken hairs','Signs of infection','Bruising or bleeding','Fainting, dizziness','Other'],ph:''},
+    {id:'li4',label:'Describe in order',color:'var(--p-red)',ph:'What you saw, where, size, when it started, and what the client reported'},
+    {id:'li5',label:'Immediate actions',color:'var(--accent-strong)',kind:'checks',opts:['Stopped service, removed pads, product','Eye: flushed 15 min, sterile saline','Allergy: extensions removed professionally','Cool compress, photos taken with consent','Advised urgent eye care (pain, vision change)','Referred to physician or eye doctor','Called 911','Kept products, lots and packaging for review'],ph:''},
+    {id:'li6',label:'Referral',color:'var(--p-purple)',kind:'checks',opts:['None needed','Own doctor','Dermatologist','Eye care','ER'],ph:''},
+    {id:'li7',label:'Provider · phone · date seen · outcome',color:'var(--p-purple)',ph:''},
+    {id:'li8',label:'Reported to',color:'var(--p-blue)',kind:'checks',opts:['Product manufacturer','FDA MedWatch','Insurer','State board, if your state requires'],ph:''},
+    {id:'li9',label:'Date · report # · contact · ref #',color:'var(--p-blue)',ph:''},
+    {id:'li10',label:'Client statement, in their words',color:'var(--p-mut)',ph:''},
+    {id:'li11',label:'Follow-up checks',color:'var(--p-purple)',ph:_INC_FOLLOW}]}},
+  hs:{hsServiceRecord:{id:'hsServiceRecord',name:'Color formula & service record',bdg:'bp',col:'var(--p-purple-bg)',ic:'var(--p-purple)',desc:'Allergies · Forms on file · Formula · Developer · Time · Lot #',sections:[
+    {id:'hr1',label:'Allergic to',color:'var(--p-red)',kind:'checks',opts:['Hair dye / PPD','Lightener','Perm / relaxer','Latex','Black henna tattoo'],ph:''},
+    {id:'hr2',label:'Meds, scalp conditions, pregnancy, box dye, henna or metallic dye history',color:'var(--p-red)',ph:''},
+    {id:'hr3',label:'Forms on file',color:'var(--p-mut)',kind:'checks',opts:['Intake','Consent','Allergy test','Strand test','Photos','Consult plan'],ph:''},
+    {id:'hr4',label:'Natural level · gray % · allergy test date · result',color:'var(--p-blue)',ph:''},
+    {id:'hr5',label:'Service',color:'var(--accent-strong)',ph:''},
+    {id:'hr6',label:'Formula: brand · shade · developer · ratio',color:'var(--p-purple)',ph:'Write each bowl as its own formula (roots, lengths, toner).'},
+    {id:'hr7',label:'Time · lot #',color:'var(--p-green)',ph:'Record every formula, developer and processing time, with lot numbers, at every visit.'},
+    {id:'hr8',label:'Result · notes',color:'var(--p-blue)',ph:'Note heat, bond builder, lift reached and any reaction or referral.'}]},
+    hsIncidentReport:{id:'hsIncidentReport',name:'Hair incident report',bdg:'br',col:'var(--p-red-bg)',ic:'var(--p-red)',desc:'Confidential · complete the same day · facts, not opinions',sections:[
+    {id:'hi1',label:'Time · service · witness, if any',color:'var(--p-mut)',ph:'Complete the same day. Record facts, not opinions. Keep the products, lots and formula.'},
+    {id:'hi2',label:'Color or chemical · brand · lot # · developer vol. · allergy · strand test result',color:'var(--p-green)',ph:''},
+    {id:'hi3',label:'What happened',color:'var(--p-red)',kind:'checks',opts:['Allergic reaction','Product in eye','Fume irritation (eyes, breathing)','Chemical burn or scalp irritation','Heat or hot-tool burn','Breakage or over-processing','Cut from shears or razor','Extension pain or traction','Fainting, dizziness','Other'],ph:''},
+    {id:'hi4',label:'Describe in order',color:'var(--p-red)',ph:'What you saw, where, size, when it started, what the client felt'},
+    {id:'hi5',label:'Immediate actions',color:'var(--accent-strong)',kind:'checks',opts:['Stopped service, removed all product','Skin, scalp: cool running water 15\u201320 min','Eye: flushed at eyewash 15 min','Fumes: moved client to fresh air','Photos taken with client consent','Referred to physician, eye care or ER','Called 911','Kept products, lots and packaging for review'],ph:''},
+    {id:'hi6',label:'Referral',color:'var(--p-purple)',kind:'checks',opts:['None','Own doctor','Dermatologist','Eye care','Urgent care, ER'],ph:''},
+    {id:'hi7',label:'Provider · phone · date seen · outcome',color:'var(--p-purple)',ph:''},
+    {id:'hi8',label:'Reported to',color:'var(--p-blue)',kind:'checks',opts:['Product manufacturer','FDA MedWatch','Insurer','State board, if your state requires'],ph:''},
+    {id:'hi9',label:'Date · report # · contact · ref #',color:'var(--p-blue)',ph:''},
+    {id:'hi10',label:'Client statement, in their words',color:'var(--p-mut)',ph:''},
+    {id:'hi11',label:'Follow-up checks',color:'var(--p-purple)',ph:_INC_FOLLOW}]}},
+  tt:{ttSessionRecord:{id:'ttSessionRecord',name:'Tattoo session record',bdg:'bp',col:'var(--p-purple-bg)',ic:'var(--p-purple)',desc:'Allergies · On file · Needles · Ink · Lot # · Expiry',sections:[
+    {id:'ts1',label:'Allergic to',color:'var(--p-red)',kind:'checks',opts:['Latex','Adhesive film','Ink color','Soaps, ointments','Numbing products'],ph:''},
+    {id:'ts2',label:'Which ink color · blood thinners, diabetes, keloids, Accutane, heart or seizure history, moles at site',color:'var(--p-red)',ph:''},
+    {id:'ts3',label:'On file',color:'var(--p-mut)',kind:'checks',opts:['ID copy (18+)','Intake','Consent','Sensitivity record','Design sign-off','Photo release'],ph:''},
+    {id:'ts4',label:'Skin notes · moles · scars · sensitivity record · date',color:'var(--p-blue)',ph:''},
+    {id:'ts5',label:'Design · placement',color:'var(--accent-strong)',ph:''},
+    {id:'ts6',label:'Needles · machine · volts',color:'var(--p-purple)',ph:''},
+    {id:'ts7',label:'Ink brand · color · lot # · expiry',color:'var(--p-green)',ph:'Log needles, ink brand, color, lot # and expiry at every session.'},
+    {id:'ts8',label:'Numbing · time · deposit · paid',color:'var(--p-mut)',ph:''},
+    {id:'ts9',label:'Notes',color:'var(--p-blue)',ph:'Note stencil and spelling sign-off, wrap used, and any blowout, heavy bleeding, fainting, reaction or referral.'}]},
+    ttIncidentReport:{id:'ttIncidentReport',name:'Tattoo incident report',bdg:'br',col:'var(--p-red-bg)',ic:'var(--p-red)',desc:'Confidential · complete the same day · facts, not opinions',sections:[
+    {id:'ti1',label:'Time · service · placement · witness, if any',color:'var(--p-mut)',ph:'Complete the same day. Record facts, not opinions. Keep the ink, lots and cartridges.'},
+    {id:'ti2',label:'Ink brand · colors · ink lot #s · expiry · needle · cartridge lot #',color:'var(--p-green)',ph:''},
+    {id:'ti3',label:'What happened',color:'var(--p-red)',kind:'checks',opts:['Allergic reaction','Needle-stick or sharps injury','Blood or fluid splash','Fainting, dizziness','Heavy bleeding','Seizure','Film rash or blistering','Infection reported later','Slip or fall','Other'],ph:''},
+    {id:'ti4',label:'Describe in order',color:'var(--p-red)',ph:'What you saw, where, size, when it started, what the person felt'},
+    {id:'ti5',label:'Immediate actions',color:'var(--accent-strong)',kind:'checks',opts:['Stopped the session','Faint: laid flat, legs raised, water, sugar','Bleeding: gloves, pressure, clean dressing','Sharps injury: washed with soap and water','Splash to eye or mouth: flushed with water','Sharp into the sharps container','Photos taken with client consent','Called 911','Kept ink, lots, cartridges and packaging'],ph:''},
+    {id:'ti6',label:'Referral',color:'var(--p-purple)',kind:'checks',opts:['None','Own doctor','Urgent care, ER'],ph:''},
+    {id:'ti7',label:'Provider · phone · date seen · outcome',color:'var(--p-purple)',ph:''},
+    {id:'ti8',label:'Needle-stick or exposure',color:'var(--p-red)',kind:'checks',opts:['Artist','Client','Staff'],ph:''},
+    {id:'ti9',label:'Seen by a doctor · date, time',color:'var(--p-red)',ph:''},
+    {id:'ti10',label:'Hep B',color:'var(--p-red)',kind:'pickone',opts:['Hep B vaccinated','Not vaccinated','Unknown'],ph:''},
+    {id:'ti11',label:'Reported to',color:'var(--p-blue)',kind:'checks',opts:['Ink maker','FDA MedWatch','Health dept'],ph:''},
+    {id:'ti12',label:'Insurer · contact · ref #',color:'var(--p-blue)',ph:''},
+    {id:'ti13',label:'Client statement, in their words',color:'var(--p-mut)',ph:''},
+    {id:'ti14',label:'Follow-up checks',color:'var(--p-purple)',ph:'24 hours, 48 hours, 1 week, 1 month: date, how it looks, what they report, next step'}]}},
+  mt:{mtSoapNotes:{id:'mtSoapNotes',name:'Massage SOAP notes',bdg:'bt',col:'var(--p-surf2)',ic:'var(--p-green)',desc:'Contraindications · Pain 0 to 10 · Techniques · Pressure · Plan',sections:[
+    {id:'ms1',label:'Allergies & contraindications',color:'var(--p-red)',kind:'checks',opts:['Nut oils','Fragrance','Latex','Blood thinners','Pregnancy','Surgery · injury','Implant'],ph:''},
+    {id:'ms2',label:'Health or medication changes today · areas to avoid',color:'var(--p-red)',ph:''},
+    {id:'ms3',label:'Service · duration · session #',color:'var(--p-mut)',ph:''},
+    {id:'ms4',label:'S · main complaint',color:'var(--p-blue)',ph:'What the client reports'},
+    {id:'ms5',label:'S · pain before (0\u201310)',color:'var(--p-blue)',kind:'pickone',opts:['0','1','2','3','4','5','6','7','8','9','10'],ph:''},
+    {id:'ms6',label:'S · changes since last visit',color:'var(--p-blue)',ph:''},
+    {id:'ms7',label:'O · posture',color:'var(--p-green)',ph:'What you observe'},
+    {id:'ms8',label:'O · palpation findings',color:'var(--p-green)',ph:'X pain · / tight · O trigger · \u25b2 avoid'},
+    {id:'ms9',label:'O · range of motion',color:'var(--p-green)',ph:''},
+    {id:'ms10',label:'Techniques',color:'var(--accent-strong)',kind:'checks',opts:['Swedish','Deep tissue','Trigger point','Myofascial','Stretching','Hot stone','Cupping','Lymphatic','Prenatal','Other'],ph:''},
+    {id:'ms11',label:'Pressure',color:'var(--accent-strong)',kind:'pickone',opts:['1','2','3','4','5'],ph:''},
+    {id:'ms12',label:'Oil · lotion used',color:'var(--accent-strong)',ph:''},
+    {id:'ms13',label:'A · response to treatment',color:'var(--p-purple)',ph:'Response to session'},
+    {id:'ms14',label:'A · pain after (0\u201310)',color:'var(--p-purple)',kind:'pickone',opts:['0','1','2','3','4','5','6','7','8','9','10'],ph:''},
+    {id:'ms15',label:'P · next session · focus',color:'var(--p-red)',ph:''},
+    {id:'ms16',label:'P · home care given',color:'var(--p-red)',ph:''},
+    {id:'ms17',label:'Referral',color:'var(--p-mut)',kind:'pickone',opts:['None needed','Suggested a doctor visit'],ph:''},
+    {id:'ms18',label:'Referral to',color:'var(--p-mut)',ph:'Describe; never diagnose.'}]},
+    mtIncidentReport:{id:'mtIncidentReport',name:'Massage incident report',bdg:'br',col:'var(--p-red-bg)',ic:'var(--p-red)',desc:'Confidential · complete the same day · facts, not opinions',sections:[
+    {id:'mi1',label:'Time · service · modality · witness, if any',color:'var(--p-mut)',ph:'Complete the same day. Record facts, not opinions. Keep product bottles and labels.'},
+    {id:'mi2',label:'Oils, lotions used · brand · stone or towel temp \u00b0F · body area affected',color:'var(--p-green)',ph:''},
+    {id:'mi3',label:'What happened',color:'var(--p-red)',kind:'checks',opts:['Burn from stones or hot towels','Allergic or skin reaction to product','Dizziness or fainting','Pain or injury during session','Bruising concern','Suspected clot signs','Fall or slip, table or floor','Boundary or conduct concern','Other'],ph:''},
+    {id:'mi4',label:'Describe in order',color:'var(--p-red)',ph:'What you saw, where on the body, when it started, what the client felt'},
+    {id:'mi5',label:'Immediate actions',color:'var(--accent-strong)',kind:'checks',opts:['Stopped the session','Burn: cooled under running water 20 min','Removed product, washed with soap and water','Fainting: lay client down, legs raised','Clot signs: no massage, urgent care','Photos taken with client consent','Referred to physician','Called 911','Kept product bottles and labels'],ph:''},
+    {id:'mi6',label:'Referral',color:'var(--p-purple)',kind:'checks',opts:['None','Own physician','Urgent care','ER','Physical therapist','Other'],ph:''},
+    {id:'mi7',label:'Provider · phone · date seen · outcome',color:'var(--p-purple)',ph:''},
+    {id:'mi8',label:'Reported to',color:'var(--p-blue)',kind:'checks',opts:['Insurer','State board, if your state requires','Studio owner or manager','Product manufacturer'],ph:''},
+    {id:'mi9',label:'Claim # · date · contact · ref #',color:'var(--p-blue)',ph:''},
+    {id:'mi10',label:'Client statement, in their words',color:'var(--p-mut)',ph:''},
+    {id:'mi11',label:'Follow-up checks',color:'var(--p-purple)',ph:_INC_FOLLOW}]}},
+  hd:{hdProgressRecord:{id:'hdProgressRecord',name:'Scalp progress record',bdg:'bt',col:'var(--p-surf2)',ic:'var(--p-green)',desc:'Allergies · Forms on file · Products · Settings · Score 1 to 5',sections:[
+    {id:'hp1',label:'Allergic to',color:'var(--p-red)',kind:'checks',opts:['Fragrance','Essential oils','Nut oils','Botanicals','Latex'],ph:''},
+    {id:'hp2',label:'Neck issues, dizziness, BP, pregnancy, pacemaker, epilepsy, light-sensitizing meds',color:'var(--p-red)',ph:''},
+    {id:'hp3',label:'Forms on file',color:'var(--p-mut)',kind:'checks',opts:['Intake','Consent','Sensitivity','Photos','Policies','Scalp analysis'],ph:''},
+    {id:'hp4',label:'Scalp type · concerns · sensitivity record · date',color:'var(--p-blue)',ph:''},
+    {id:'hp5',label:'Service',color:'var(--accent-strong)',ph:''},
+    {id:'hp6',label:'Products · lot',color:'var(--p-green)',ph:'Log products, settings, lot and image numbers at every visit.'},
+    {id:'hp7',label:'Steam · HF · LED · min · zones · image #',color:'var(--p-purple)',ph:''},
+    {id:'hp8',label:'Score',color:'var(--p-purple)',kind:'pickone',opts:['1','2','3','4','5'],ph:'Your own cosmetic scale: 1 calm \u00b7 5 very oily, flaky or red. Not a diagnosis.'},
+    {id:'hp9',label:'Notes',color:'var(--p-blue)',ph:'Note reactions and referrals.'},
+    {id:'hp10',label:'Next visit',color:'var(--p-mut)',ph:''}]},
+    hdIncidentReport:{id:'hdIncidentReport',name:'Head spa incident report',bdg:'br',col:'var(--p-red-bg)',ic:'var(--p-red)',desc:'Confidential · complete the same day · facts, not opinions',sections:[
+    {id:'hx1',label:'Time · service · witness · contact',color:'var(--p-mut)',ph:'Complete the same day. Record facts, not opinions. Keep the products, lots and packaging.'},
+    {id:'hx2',label:'Products used · brand · lot #s · device used · settings · water/oil temp',color:'var(--p-green)',ph:''},
+    {id:'hx3',label:'What happened',color:'var(--p-red)',kind:'checks',opts:['Dizziness or fainting','Neck pain or stroke warning signs','Burn: steam, water or oil','Product reaction','Eye exposure','High-frequency shock or discomfort','Slip or fall','Other'],ph:''},
+    {id:'hx4',label:'Describe in order',color:'var(--p-red)',ph:'What you saw, where, when it started, what the client felt'},
+    {id:'hx5',label:'Immediate actions',color:'var(--accent-strong)',kind:'checks',opts:['Stopped service','Sat client up slowly, stayed with them','Burn: cooled with cool running water 20 min','Eye: rinsed at eyewash 15 min','Removed product: rinsed off gently','Photos taken with client consent','Referred: doctor, dermatologist, eye care','Called 911','Kept products, lots and packaging'],ph:'Stroke warning signs: sudden severe headache, slurred speech, face droop, arm weakness: call 911, note the time.'},
+    {id:'hx6',label:'Reported to',color:'var(--p-blue)',kind:'checks',opts:['Insurer','State board, if your state requires','Product or device manufacturer','Owner or manager'],ph:''},
+    {id:'hx7',label:'Date · contact · ref # · provider seen · outcome',color:'var(--p-blue)',ph:''},
+    {id:'hx8',label:'Client statement, in their words',color:'var(--p-mut)',ph:''},
+    {id:'hx9',label:'Follow-up checks',color:'var(--p-purple)',ph:'24 hours, 48 hours, 1 week, 1 month: date, how the client feels, what you see, next step'}]}},
+  na:{naServiceRecord:{id:'naServiceRecord',name:'Nail service record',bdg:'bp',col:'var(--p-purple-bg)',ic:'var(--p-purple)',desc:'Allergies · Forms on file · System · Shade · Cure · Lot #',sections:[
+    {id:'nr1',label:'Allergic to',color:'var(--p-red)',kind:'checks',opts:['Acrylates (gel, acrylic)','Nail glue','Latex','Fragrance','Adhesives'],ph:''},
+    {id:'nr2',label:'Diabetes, circulation, blood thinners, skin or nail conditions, light-sensitizing meds',color:'var(--p-red)',ph:''},
+    {id:'nr3',label:'Forms on file',color:'var(--p-mut)',kind:'checks',opts:['Intake','Consent','Allergy record','Photos','Policies','Consult plan'],ph:''},
+    {id:'nr4',label:'Nail condition · type · allergy record on file · date',color:'var(--p-blue)',ph:''},
+    {id:'nr5',label:'Service',color:'var(--accent-strong)',ph:''},
+    {id:'nr6',label:'System · brand · shade · art',color:'var(--p-purple)',ph:''},
+    {id:'nr7',label:'Shape · length · lamp · cure · lot #',color:'var(--p-green)',ph:'Log the system, products, lamp and lot numbers at every visit.'},
+    {id:'nr8',label:'Notes',color:'var(--p-blue)',ph:'Note e-file bits, prep and removal method, any nicks, lifting, breaks or reaction, and any referral made.'},
+    {id:'nr9',label:'Next visit',color:'var(--p-mut)',ph:''}]},
+    naIncidentReport:{id:'naIncidentReport',name:'Nail incident report',bdg:'br',col:'var(--p-red-bg)',ic:'var(--p-red)',desc:'Confidential · complete the same day · facts, not opinions',sections:[
+    {id:'ni1',label:'Time · service · witness, if any',color:'var(--p-mut)',ph:'Complete the same day. Record facts, not opinions. Keep the products, lots and packaging.'},
+    {id:'ni2',label:'Products used · brand · lot #s · lamp used · hand or foot · nails affected',color:'var(--p-green)',ph:''},
+    {id:'ni3',label:'What happened',color:'var(--p-red)',kind:'checks',opts:['Allergic reaction','Cut or nick with bleeding','E-file burn or heat spike','Chemical in eye','Infection reported after visit','Slip or fall','Product skin contact','Fainting, dizziness','Other'],ph:''},
+    {id:'ni4',label:'Describe in order',color:'var(--p-red)',ph:'What you saw, where, size, when it started, what the client felt'},
+    {id:'ni5',label:'Immediate actions',color:'var(--accent-strong)',kind:'checks',opts:['Stopped service','Removed product: soak-off, no prying','Washed skin with soap and water','Eye: flushed at eyewash 15 min','Bleeding: gloves, pressure, bandage','Photos taken with client consent','Referred: doctor, dermatologist, podiatrist','Called 911','Kept products, lots and packaging'],ph:''},
+    {id:'ni6',label:'Referral',color:'var(--p-purple)',kind:'checks',opts:['None','Own doctor','Dermatologist','Podiatrist','Eye care','Urgent care, ER'],ph:''},
+    {id:'ni7',label:'Provider · phone · date seen · outcome',color:'var(--p-purple)',ph:''},
+    {id:'ni8',label:'Reported to',color:'var(--p-blue)',kind:'checks',opts:['Product manufacturer','FDA MedWatch','Insurer','State board, if your state requires'],ph:''},
+    {id:'ni9',label:'Date · report # · contact · ref #',color:'var(--p-blue)',ph:''},
+    {id:'ni10',label:'Client statement, in their words',color:'var(--p-mut)',ph:''},
+    {id:'ni11',label:'Follow-up checks',color:'var(--p-purple)',ph:_INC_FOLLOW}]}},
+  pm:{pmPigmentRecord:{id:'pmPigmentRecord',name:'PMU procedure & pigment record',bdg:'bp',col:'var(--p-purple-bg)',ic:'var(--p-purple)',desc:'Allergies · Forms on file · Fitzpatrick · Pigment · Lot # · Needle',sections:[
+    {id:'pp1',label:'Allergic to',color:'var(--p-red)',kind:'checks',opts:['Pigment (red / carmine)','Topical anesthetic','Epinephrine','Nickel','Latex'],ph:''},
+    {id:'pp2',label:'Which anesthetic · meds, conditions, cold sore history, prior PMU',color:'var(--p-red)',ph:''},
+    {id:'pp3',label:'Forms on file',color:'var(--p-mut)',kind:'checks',opts:['Intake','Consent','Patch test','Photo release','Physician clearance','N/A'],ph:''},
+    {id:'pp4',label:'Fitzpatrick',color:'var(--accent-strong)',kind:'pickone',opts:['I','II','III','IV','V','VI'],ph:''},
+    {id:'pp5',label:'Undertone · patch test date · result',color:'var(--p-blue)',ph:''},
+    {id:'pp6',label:'Service',color:'var(--accent-strong)',ph:'At every visit, re-screen health, medications and skincare changes before you start.'},
+    {id:'pp7',label:'Pigment brand · color · lot # · expiry',color:'var(--p-green)',ph:'Record every pigment and corrector used, with its lot number, at every visit.'},
+    {id:'pp8',label:'Needle · blade · numbing',color:'var(--p-purple)',ph:''},
+    {id:'pp9',label:'Notes · retention',color:'var(--p-blue)',ph:'Note before and after photos, design approval, and any reaction or referral.'}]},
+    pmIncidentReport:{id:'pmIncidentReport',name:'PMU incident report',bdg:'br',col:'var(--p-red-bg)',ic:'var(--p-red)',desc:'Confidential · complete the same day · facts, not opinions',sections:[
+    {id:'pi1',label:'Time · service · witness, if any',color:'var(--p-mut)',ph:'Complete the same day. Record facts, not opinions. Keep the pigment bottle.'},
+    {id:'pi2',label:'Pigment brand · color · lot # · expiry · numbing product · lot',color:'var(--p-green)',ph:''},
+    {id:'pi3',label:'What happened',color:'var(--p-red)',kind:'checks',opts:['Allergic reaction','Excess bleeding','Fainting, dizziness','Pigment or product in eye','Needlestick, blood exposure','Signs of infection','Cold sore outbreak','Firm bumps (possible granuloma)','Pigment migration','Other'],ph:''},
+    {id:'pi4',label:'Describe in order',color:'var(--p-red)',ph:'What you saw, where, size, when it started, and what the client reported'},
+    {id:'pi5',label:'Immediate actions',color:'var(--accent-strong)',kind:'checks',opts:['Stopped the procedure','Cleaned the area, applied a sterile barrier','Cold compress','Photos taken with consent','Eye: sterile saline flush, urgent eye care','Referred to physician','Called 911','Kept pigment, cartridge and numbing for review'],ph:''},
+    {id:'pi6',label:'Referral',color:'var(--p-purple)',kind:'checks',opts:['None needed','Own doctor','Dermatologist','Eye care','ER'],ph:''},
+    {id:'pi7',label:'Provider · phone · date seen · outcome',color:'var(--p-purple)',ph:''},
+    {id:'pi8',label:'Reported to',color:'var(--p-blue)',kind:'checks',opts:['Pigment manufacturer','FDA MedWatch','Insurer','Health dept, if your state requires'],ph:''},
+    {id:'pi9',label:'Date · report # · contact · ref #',color:'var(--p-blue)',ph:''},
+    {id:'pi10',label:'Client statement, in their words',color:'var(--p-mut)',ph:''},
+    {id:'pi11',label:'Follow-up checks',color:'var(--p-purple)',ph:_INC_FOLLOW}]}}
+};
 let customNoteTemplates=[];
 let noteEditSecs=[];
 let clientRecs={maya:['a1','a2'],sophie:[],priya:['a3']};
@@ -8028,7 +8213,7 @@ function applyProfessionConfig(){
   if(hasHair){Object.assign(noteTemplates,hairNoteTemplates);activeNoteTemplate='colorRecord';}
   if(hasBarber){Object.assign(noteTemplates,barberNoteTemplates);if(!hasHair)activeNoteTemplate='cutRecord';}
   if(hasBrow){Object.assign(noteTemplates,browNoteTemplates);if(browOnly)activeNoteTemplate='browRecord';}
-  if(hasEsty){Object.assign(noteTemplates,estyNoteTemplates,_PRAC_NOTE_TEMPLATES);}
+  if(hasEsty){Object.assign(noteTemplates,estyNoteTemplates);}
   if(hasEsty||(!hasHair&&!hasBarber&&!hasBrow)){activeNoteTemplate=hasEsty?'serviceRecord':'soap';}
 
   const only=p=>selectedProfessions.length===1&&selectedProfessions[0]===p;
@@ -8038,7 +8223,11 @@ function applyProfessionConfig(){
   if(hasMakeup){Object.assign(noteTemplates,makeupNoteTemplates);if(only('makeup'))activeNoteTemplate='muaRecord';}
   if(hasMassage){Object.assign(noteTemplates,massageNoteTemplates);if(only('massage'))activeNoteTemplate='massageRecord';}
   if(hasLash){Object.assign(noteTemplates,lashNoteTemplates);if(only('lash'))activeNoteTemplate='lashRecord';}
-  if(hasLash||hasBrow)Object.assign(noteTemplates,_LB_RECORD_TEMPLATE);
+  // Practitioner records follow the collections she sees (_collectionSections): the Esthetician
+  // Collection's records for an esthetician or waxer, Lash & Brow's for a lash or brow artist, and so on.
+  try{const _cl=_collectionSections(profs.map(p=>p.id)),_cr={ecoll:[_PRAC_NOTE_TEMPLATES,_COLL_RECORD_TEMPLATES.ec],lbcoll:[_LB_RECORD_TEMPLATE,_COLL_RECORD_TEMPLATES.lb],hscoll:[_COLL_RECORD_TEMPLATES.hs],ttcoll:[_COLL_RECORD_TEMPLATES.tt],mtcoll:[_COLL_RECORD_TEMPLATES.mt],hdcoll:[_COLL_RECORD_TEMPLATES.hd],nacoll:[_COLL_RECORD_TEMPLATES.na],pmcoll:[_COLL_RECORD_TEMPLATES.pm]};
+    Object.keys(_cr).forEach(k=>{if(_cl.indexOf(k)>=0)_cr[k].forEach(o=>Object.assign(noteTemplates,o));});
+  }catch(e){if(hasEsty)Object.assign(noteTemplates,_PRAC_NOTE_TEMPLATES);if(hasLash||hasBrow)Object.assign(noteTemplates,_LB_RECORD_TEMPLATE);}
   if(hasNail){Object.assign(noteTemplates,nailNoteTemplates);if(only('nail'))activeNoteTemplate='nailRecord';}
   if(hasWax&&!hasEsty&&!hasBrow){Object.assign(noteTemplates,waxNoteTemplates);if(only('wax'))activeNoteTemplate='waxRecord';}
   if(hasCoach){Object.assign(noteTemplates,coachNoteTemplates);if(only('coach'))activeNoteTemplate='trainingRecord';}
@@ -16067,6 +16256,9 @@ function _wnStructHTML(id,s,val){
   let h='<textarea id="wn-sec-'+sid+'" hidden aria-hidden="true">'+_fileEsc(val)+'</textarea>';
   if(s.kind==='pickone'||s.kind==='checks'){
     h+='<div data-wn-struct="'+sid+'" style="display:flex;flex-wrap:wrap;gap:6px;">'+s.opts.map(function(o,i){const on=s.kind==='pickone'?st===o:st.indexOf(o)>=0;return chip(on,o,'onclick="_wnStructTap(\''+_jsAttr(id)+'\',\''+_jsAttr(s.id)+'\','+i+')"');}).join('')+'</div>';
+    // The page's own hint under the boxes (what each Fitzpatrick type means, the stroke warning signs),
+    // inside the same box so a tap's redraw keeps it.
+    if(s.ph)h=h.replace(/<\/div>$/,'<div style="flex-basis:100%;font-size:14px;color:var(--p-mut);line-height:1.45;margin-top:2px;">'+_fileEsc(s.ph)+'</div></div>');
   }else{
     const max=s.max||3;
     h+='<div data-wn-struct="'+sid+'" style="border:1px solid var(--p-line);border-radius:12px;overflow:hidden;">'+s.opts.map(function(o,i){
@@ -39308,7 +39500,7 @@ const helpArticles=[
   // Sessions & notes
   {id:'ses-start',cat:'Sessions & notes',title:'Starting a session',kw:'start session room protocol begin appointment',body:`Tap "Start session" on a client's file or the home screen. This opens the session room with their vitals, any allergy alerts, a protocol checklist for the treatment, before/after photo capture, and a shortcut to session notes, everything you need in one place during the visit.`},
   {id:'ses-face-chart',cat:'Sessions & notes',title:'Face chart: mark treatment areas, units and settings',kw:'face chart map mark injection units botox filler microneedling depth device settings peel layers passes photo markup treatment map',body:`When you write a visit note, tap Face chart. Pick what you are marking (like Injection point, Microneedling or Peel applied), then tap the face. Each mark has its own boxes for the product or formula, units or amount, depth or setting, and passes or layers. Injection units add up to a total for the visit.<br><br>To mark a real photo instead, tap Use a photo and pick one of their photos, or tap New to take or add one. Your marks sit on top and the photo itself is never changed.<br><br>Next visit, tap Start from last visit's chart to bring the marks and details forward, then change what is different. The earlier visit stays as it was.`},
-  {id:'ses-prac-records',cat:'Sessions & notes',title:'Skin analysis, treatment record, incident report and lash & brow record',kw:'practitioner form record skin analysis fitzpatrick glogau assessment treatment record progress log adverse reaction incident report lash brow service record checkbox scale digital form chart',body:`These are note formats you fill in on the chart, with tap boxes, pick-one buttons and 0 to 3 ratings. Open a client, start a visit note, and pick the format at the top: Skin analysis & treatment plan, Treatment record & progress log, Adverse reaction & incident report (estheticians), or Lash & brow service record (lash and brow artists).<br><br>Each one saves on that day's visit. Next time, tap Start from last visit to copy the last record in that format, then change only what is different. The earlier visit is not changed.`},
+  {id:'ses-prac-records',cat:'Sessions & notes',title:'Practitioner records: skin analysis, service records, SOAP notes, patch tests and incident reports',kw:'practitioner form record skin analysis fitzpatrick glogau assessment treatment record progress log adverse reaction incident report lash brow service record color formula hair tattoo session record massage soap notes pain scale pressure scalp progress head spa nail service record pmu pigment record patch test checkbox scale digital form chart interactive',body:`These are note formats you fill in on the chart, with tap boxes, pick-one buttons and rating scales, copied from the printable records in your collection. Open a client, start a visit note, and pick the format at the top. Estheticians and waxers: Skin analysis & treatment plan, Treatment record & progress log, Patch test record, Adverse reaction & incident report. Lash and brow: Lash & brow service record, Lash & brow incident report. Hair: Color formula & service record, Hair incident report. Tattoo: Tattoo session record, Tattoo incident report. Massage: Massage SOAP notes (pain 0 to 10, techniques, pressure 1 to 5), Massage incident report. Head spa: Scalp progress record, Head spa incident report. Nails: Nail service record, Nail incident report. PMU: PMU procedure & pigment record, PMU incident report.<br><br>Each one saves on that day's visit. Next time, tap Start from last visit to copy the last record in that format, then change only what is different. The earlier visit is not changed.`},
   {id:'cl-not-dupes',cat:'Clients',title:'Family members showing as duplicates',kw:'duplicate family mom daughter share phone email not the same person merge separate keep apart',body:`If two people share a phone or email, they can show up as possible duplicates. On Merge Duplicates, tap Not the same person under them and they will not be shown together again. Changed your mind? They are listed under Kept apart, with Show again.`},
   {id:'move-steps',cat:'Getting started',title:'Moving steps and items into a different order',kw:'reorder move order drag handle dots homecare routine steps up down arrange sort',body:`Every list you can put in order has a six-dot handle. Drag the handle to move a row. Or just tap the handle: a list opens, and you tap the number where that row should go. This works for homecare steps, services, website sections and more.`},
   {id:'tp-square-package',cat:'Clients',title:'Let a client buy a package through my Square',kw:'package buy now sell square package payment link sessions deduct redeem recommended treatment',body:`On a client's Homecare tab, tap Recommend a treatment (or Edit one). Under Sell it with Square, paste the payment link of that package from your Square Dashboard. The client gets a Buy now button, pays in your Square, and Square counts each session when they book.`},
