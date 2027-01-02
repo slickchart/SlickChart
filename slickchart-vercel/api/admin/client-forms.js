@@ -128,6 +128,8 @@ export default async function handler(req, res) {
     // app's link preview) and her data (the page actually loading her space), with the device label.
     try {
       const hits = await linkHitsFor(p, out.accountList.map(x => String(x.id)).concat(ids), 60);
+      // Proof the record itself works: opens of ANY of her clients' links in the last 7 days (counts only).
+      try { const t = await q`SELECT kind, count(*)::int AS n FROM client_link_hits WHERE provider_id = ${p} AND at > ${Date.now() - 7 * 86400000} GROUP BY kind`; out.linkOpensAllHerClients7d = Object.fromEntries(t.map(r => [r.kind, r.n])); } catch (e) { out.linkOpensAllHerClients7d = 'none yet'; }
       out.linkOpenLog = hits.map(h => ({ client: h.client_id, what: h.kind, device: h.device, at: iso(h.at) }));
     } catch (e) { out.linkOpenLog = 'unreadable: ' + String(e && e.message || e).slice(0, 120); }
     // What the server itself sent this client (reminders, check-ins, aftercare), and whether links get
