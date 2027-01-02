@@ -37,7 +37,9 @@ export default async function handler(req, res) {
     const all = await listClients(provider);
     const targets = all.filter(c => c.email && (!ids || ids.includes(c.id)));
     const results = await Promise.allSettled(targets.map(async (c) => {
-      const link = origin + '/client?c=' + encodeURIComponent(c.token);
+      // /space, never /client: the installed SlickChart app claims /client as a Universal Link, so a
+      // client with the app on her phone had the emailed link opened by the PROVIDER app shell.
+      const link = origin + '/space?c=' + encodeURIComponent(c.token);
       const first = esc((c.name || 'there').split(' ')[0]);
       const who = esc(fromName) + (studio ? (' at ' + esc(studio)) : '');
       const subject = moved ? ((studio || fromName) + ' has a new home for your visits') : (studio ? ('Your space at ' + studio) : 'Your client app is ready');
