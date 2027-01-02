@@ -80,6 +80,7 @@ the app stores, launch.
       offline if nobody wrote them in a calendar.
 - [ ] **Building between clients.** Time management for someone with a real job. Honest about six
       weeks meaning evenings.
+  **Ashley's answers (2027-01-02), use her words, invent nothing more:** she built between clients; the first thing she built was digital forms; asked what she'd do differently starting over today, she said "nothing". Write for Tue 2027-01-05.
 - [ ] **What I would do differently.** The five things that cost real time.
 
 ## Topics to avoid
