@@ -12511,3 +12511,23 @@ separate email?" Observed (activity-watch, 7 days to 2027-01-02 03:50 UTC): 5 st
   carve-out; Google needs its external content links program + fees from 2026-10-01). Needs a native storefront check.
 - Test: scratchpad/test-signin-new-trial.mjs (Chromium + WebKit). Still green: test-signup-rescue-ui,
   test-signin-client-hint, test-signup-plan-ui (both engines).
+
+## 2027-01-02c: the phone apps offer the 14-day free trial too (where the store allows it)
+Ashley, 2027-01-02 (after first choosing to leave the apps alone): "Can we make sure that it's as easy as possible
+with the phone apps? Make sure it is hyperlinked and says 14 day free trial. Anything you can think of to capture
+those leads".
+- `lib/new-plan.js` `newPlanFor(req)`: sign-up links + `trialDays` 14 (both live $17/$170 links have
+  trial_period_days 14, read from Stripe 2027-01-02) + `us` (x-vercel-ip-country, stands in for the App Store
+  storefront, which web code cannot read) + `playLinks` (PLAY_EXTERNAL_LINKS=on in Vercel). Sent by
+  /api/cloud-status (boot), /api/login 401 and /api/request-reset, the same for every caller.
+- App `_trialOk`: web always; iPhone app only when `us` (Apple 3.1.1(a) US carve-out); Android app only when
+  `us` AND `playLinks` (Google's External content links program needs enrolment, reporting and fees). Otherwise
+  the old "create an account at slickchart.app" words.
+- Where the link shows: welcome ("New provider? Start your 14-day free trial"), the sign-in screen's bottom line
+  (reads the typed email at tap time, `a.sc-trial`), the refused sign-in panel (native says it opens in the
+  browser, then come back and sign in), the reset "Check your email" screen. Web welcome/sign-in now go straight
+  to the trial instead of the Create account form (that form still exists for ?signup=1).
+- TO TURN ON ANDROID: Ashley enrols in Play Console's External content links program (US), then set
+  PLAY_EXTERNAL_LINKS=on in Vercel production. Nothing else changes.
+- Test: scratchpad/test-signin-new-trial.mjs (iPhone US / non-US / old server, Android off/on, web), Chromium +
+  WebKit; test-signup-rescue-ui, test-signup-plan-ui, test-signin-client-hint, test-provider-login-intent green in both.

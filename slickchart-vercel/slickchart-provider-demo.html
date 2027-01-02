@@ -733,7 +733,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2027-01-02b';
+const APP_BUILD='2027-01-02c';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -5386,6 +5386,7 @@ const Cloud={
         const j=await r.json();
         if(!j||typeof j.enabled!=='boolean')throw new Error('status-shape');
         this.enabled=!!j.enabled;this._statusKnown=true;
+        try{if(j.newPlan&&typeof j.newPlan==='object')_newPlan=j.newPlan;}catch(_){}
         return this.enabled;
       }catch(e){
         if(attempt<2)await new Promise(res=>setTimeout(res,400));
@@ -7667,12 +7668,42 @@ function _setLoginMode(m){_loginMode=m;renderLogin();}
 // A refused Sign in, for someone who may have paid but never made the account (2026-11-18: 3 of the 5
 // people who paid and never got an account had tried Sign in, up to 6 times). Shown on every
 // "incorrect" refusal (the server never says whether an account exists), with the email carried over.
+// The free trial on the sign-in screens (2027-01-02, Ashley: "make sure it is hyperlinked and says
+// 14 day free trial ... Anything you can think of to capture those leads"). _newPlan comes from the
+// server (lib/new-plan.js: /api/cloud-status at boot, and every refused sign-in or reset), the same
+// for everyone, so it reveals nothing about accounts. The store apps may link out only where their
+// store allows it: the iPhone app in the US (Apple 3.1.1(a)); the Android app only once Ashley has
+// joined Google's External content links program (PLAY_EXTERNAL_LINKS=on in Vercel).
+let _newPlan=null;
+function _trialOk(np){
+  np=np||_newPlan;if(!np||!np.checkoutUrl||typeof _safeUrl!=='function'||!_safeUrl(np.checkoutUrl))return false;
+  if(!_isNativeApp())return true;
+  let plat='';try{plat=window.Capacitor.getPlatform();}catch(e){}
+  if(plat==='ios')return !!np.us;
+  if(plat==='android')return !!np.us&&!!np.playLinks;
+  return false;
+}
+function _trialDays(np){np=np||_newPlan;const d=np&&+np.trialDays;return (Number.isFinite(d)&&d>0&&d<=60)?Math.round(d):0;}
+function _trialWords(np){const d=_trialDays(np);return d?'Start your '+d+'-day free trial':'Start your free trial';}
+// A link whose email is read when it is tapped, so what she typed in the box is filled in at checkout.
+// href is set up front too, so it works as a plain link if the tap handler never runs.
+function _trialLinkHTML(label,style,where,np,email){
+  np=np||_newPlan;const u=_safeUrl(_withPrefill(np.checkoutUrl,email||''));
+  return '<a class="sc-trial" data-where="'+_fileEsc(where||'')+'" data-base="'+_urlAttr(np.checkoutUrl)+'" href="'+_urlAttr(u)+'" rel="noopener" style="'+style+'">'+label+'</a>';
+}
+document.addEventListener('click',function(ev){
+  const a=ev.target&&ev.target.closest&&ev.target.closest('a.sc-trial');if(!a)return;
+  try{const em=((document.getElementById('login-email')||{}).value||'').trim();const base=a.getAttribute('data-base');
+    if(base&&em&&/.+@.+\..+/.test(em)){const u=_safeUrl(_withPrefill(base,em));if(u)a.setAttribute('href',u);}}catch(_){}
+  try{_alAdd('signin-trial-tap',String(a.getAttribute('data-where')||''));_alSend(true);}catch(_){}
+},true);
 function _signinRefusedHint(email,e){
   const er=document.getElementById('login-err');if(!er)return;
   const d=document.createElement('div');d.id='login-create-hint';d.style.cssText='margin-top:8px;color:var(--p-mut);line-height:1.5;';
   // The store apps never create accounts (payment-silent, renderLogin), so there it points to the
   // email the server has just sent her (api/login.js resends the setup email when this address paid).
-  if(_isNativeApp()){d.innerHTML='Just subscribed? Your account is not made yet. Check your email for <b>Create your account</b> from SlickChart, finish it at <b style="color:var(--p-amber);">slickchart.app</b>, then sign in here.';er.appendChild(d);_signinClientHint(er,email);return;}
+  if(e&&e.newPlan&&typeof e.newPlan==='object')_newPlan=e.newPlan;
+  if(_isNativeApp()&&!_trialOk(e&&e.newPlan)){d.innerHTML='Just subscribed? Your account is not made yet. Check your email for <b>Create your account</b> from SlickChart, finish it at <b style="color:var(--p-amber);">slickchart.app</b>, then sign in here.';er.appendChild(d);_signinClientHint(er,email);return;}
   // Web (2027-01-02, Ashley: "so many of the providers trying to sign in who don't have an account ...
   // convert these people instantly without having to send a whole separate email"). Most refused
   // sign-ins with no account are new people who tapped Sign in first. Instead of "Create your account"
@@ -7698,13 +7729,15 @@ function _signinRefusedHint(email,e){
   d.id='login-new-trial';
   if(returning){
     d.innerHTML='Forgot your password? <button type="button" data-a="reset" style="'+lnk+'">Reset it</button>'
-      +'<div style="margin-top:6px;">New to SlickChart? <a data-a="trial" href="'+_urlAttr(m)+'" style="color:var(--accent-strong);font-weight:600;">Start your free trial</a></div>';
+      +'<div style="margin-top:6px;">New to SlickChart? <a data-a="trial" href="'+_urlAttr(m)+'" style="color:var(--accent-strong);font-weight:600;">'+_trialWords(np)+'</a></div>';
   }else{
+    const nat=_isNativeApp(),dd=_trialDays(np);
     d.innerHTML='<div style="background:var(--surf1);border:1px solid var(--p-line);border-radius:12px;padding:14px;margin-top:4px;text-align:left;color:var(--p-ink);">'
       +'<div style="font-size:17px;font-weight:700;margin-bottom:6px;">New to SlickChart?</div>'
-      +'<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">Start your free trial'+(em?' with <b style="color:var(--p-ink);word-break:break-all;">'+_fileEsc(em)+'</b>':'')+'. When it goes through you come right back here, pick a password, and you are in.</div>'
-      +'<a data-a="trial" id="login-trial-month" href="'+_urlAttr(m)+'" style="display:block;text-align:center;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:13px;font-size:16px;font-weight:600;text-decoration:none;margin-bottom:8px;">Start free trial'+(pm?' ($'+pm+'/month after)':'')+'</a>'
-      +(y?'<a data-a="trial-year" id="login-trial-year" href="'+_urlAttr(y)+'" style="display:block;text-align:center;background:none;border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:12px;padding:12px;font-size:16px;font-weight:600;text-decoration:none;margin-bottom:10px;">Pay yearly'+(py?', $'+py+' (2 months free)':' (2 months free)')+'</a>':'')
+      +'<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">'+_trialWords(np)+(em?' with <b style="color:var(--p-ink);word-break:break-all;">'+_fileEsc(em)+'</b>':'')+'. '+(dd?'No charge for '+dd+' days, cancel anytime. ':'')+(nat?'It opens in your browser. When it goes through, pick a password there, then come back and sign in here.':'When it goes through you come right back here, pick a password, and you are in.')+'</div>'
+      +'<a data-a="trial" id="login-trial-month" href="'+_urlAttr(m)+'" style="display:block;text-align:center;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:13px;font-size:16px;font-weight:600;text-decoration:none;margin-bottom:8px;">'+_trialWords(np)+'</a>'
+      +(pm?'<div style="text-align:center;font-size:14px;color:var(--p-mut);margin:-2px 0 10px;">Then $'+pm+'/month</div>':'')
+      +(y?'<a data-a="trial-year" id="login-trial-year" href="'+_urlAttr(y)+'" style="display:block;text-align:center;background:none;border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:12px;padding:12px;font-size:16px;font-weight:600;text-decoration:none;margin-bottom:10px;">Or pay yearly'+(py?', $'+py+' (2 months free)':' (2 months free)')+(dd?', '+dd+' days free too':'')+'</a>':'')
       +'<div style="font-size:14px;color:var(--p-mut);line-height:1.5;">Already have an account? Check the email for a typo, or <button type="button" data-a="reset" style="'+lnk+'">reset your password</button>. Already paid? Look for the <b style="color:var(--p-ink);">Get set up</b> email from SlickChart.</div></div>';
   }
   d.querySelectorAll('[data-a="reset"]').forEach(function(b){b.onclick=function(){_signupEmail=email||'';_setLoginMode('reset');};});
@@ -7998,7 +8031,9 @@ function renderLogin(err){
       ${hasClient?`<button onclick="location.href=_clientSpaceUrl()" style="${btn};margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:7px;"><i class="ti ti-heart" style="font-size:16px;"></i> Continue to your care space</button>`:''}
       <button onclick="_setLoginMode('login')" style="${btn};margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:7px;"><i class="ti ti-briefcase" style="font-size:16px;"></i> I'm a provider — sign in</button>
       <button onclick="_setLoginMode('client')" style="width:100%;background:var(--surf1);border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:12px;padding:13px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:18px;display:flex;align-items:center;justify-content:center;gap:7px;"><i class="ti ti-heart" style="font-size:16px;color:var(--accent-strong);"></i> I'm a client — sign in</button>
-      ${_isNativeApp()
+      ${_trialOk()
+        ?`<div id="welcome-trial" style="text-align:center;font-size:16px;color:var(--p-mut);line-height:1.5;">New provider? ${_trialLinkHTML(_trialWords(),'color:var(--accent-strong);font-weight:600;text-decoration:underline;','welcome')}</div>`
+        :_isNativeApp()
         ?`<div style="text-align:center;font-size:16px;color:var(--p-mut);line-height:1.5;">New here? Providers create an account at <b style="color:var(--p-amber);">slickchart.app</b></div>`
         :`<div style="text-align:center;font-size:16px;color:var(--p-mut);">New provider? <button onclick="_setLoginMode('signup')" style="background:none;border:none;color:var(--accent-strong);font-weight:600;cursor:pointer;font-family:inherit;font-size:16px;">Create an account</button></div>`}`;
   } else if(mode==='client'){
@@ -8027,7 +8062,9 @@ function renderLogin(err){
       ${signup?`<label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:12px;cursor:pointer;"><input type="checkbox" id="login-optin" checked style="margin-top:2px;width:16px;height:16px;accent-color:var(--accent-strong);flex-shrink:0;"><span style="font-size:16px;color:var(--p-mut);line-height:1.5;">Email me occasional product updates &amp; tips (about every 2 weeks). Unsubscribe anytime.</span></label>`:''}
       <div id="login-err" role="alert" style="font-size:16px;color:var(--p-red);min-height:16px;margin-bottom:10px;">${err||''}</div>
       <button onclick="${signup?'doSignup()':'doLogin()'}" style="${btn}">${signup?t('create_account'):t('log_in')}</button>
-      ${_isNativeApp()
+      ${(!signup&&_trialOk())
+        ?`<div id="login-trial-line" style="text-align:center;margin-top:16px;font-size:16px;color:var(--p-mut);line-height:1.5;">${t('new_here')} ${_trialLinkHTML(_trialWords(),'color:var(--accent-strong);font-weight:600;text-decoration:underline;','login',null,_prefillEmail())}</div>`
+        :_isNativeApp()
         ?`<div style="text-align:center;margin-top:16px;font-size:16px;color:var(--p-mut);line-height:1.5;">New here? Create your account at <b style="color:var(--p-amber);">slickchart.app</b></div>`
         :`<div style="text-align:center;margin-top:16px;font-size:16px;color:var(--p-mut);">${signup?t('have_account'):t('new_here')} <button onclick="_setLoginMode('${signup?'login':'signup'}')" style="background:none;border:none;color:var(--accent-strong);font-weight:600;cursor:pointer;font-family:inherit;font-size:16px;">${signup?t('login_link'):t('create_link')}</button></div>`}`;
   }
@@ -8174,7 +8211,7 @@ function _signupPlanPanel(er,e,email){
   er.innerHTML='<div id="signup-plan" style="background:var(--surf1);border:1px solid var(--p-line);border-radius:12px;padding:14px;margin-top:4px;text-align:left;">'
     +'<div style="font-size:17px;font-weight:700;margin-bottom:6px;">One step first: pick your plan</div>'
     +'<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">Start your free trial with <b style="color:var(--p-ink);word-break:break-all;">'+_fileEsc(email)+'</b>. As soon as it goes through, your account is made and we email you a <b style="color:var(--p-ink);">Get set up</b> button.</div>'
-    +'<a id="signup-plan-month" href="'+_urlAttr(m)+'" style="display:block;text-align:center;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:13px;font-size:16px;font-weight:600;text-decoration:none;margin-bottom:8px;">Start free trial'+(pm?' ($'+pm+'/month after)':'')+'</a>'
+    +'<a id="signup-plan-month" href="'+_urlAttr(m)+'" style="display:block;text-align:center;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:13px;font-size:16px;font-weight:600;text-decoration:none;margin-bottom:8px;">'+(_trialDays()?_trialWords():'Start free trial')+(pm?' ($'+pm+'/month after)':'')+'</a>'
     +(y?'<a id="signup-plan-year" href="'+_urlAttr(y)+'" style="display:block;text-align:center;background:none;border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:12px;padding:12px;font-size:16px;font-weight:600;text-decoration:none;margin-bottom:10px;">Pay yearly'+(py?', $'+py+' (2 months free)':' (2 months free)')+'</a>':'')
     +'<div style="font-size:14px;color:var(--p-mut);line-height:1.5;">Already paid? Check this email for a typo and use the exact one you typed at checkout. We have let Ashley know too.</div></div>';
 }
@@ -8184,8 +8221,8 @@ function _signupPlanPanel(er,e,email){
 // only: the store apps stay payment-silent.
 let _resetPlan=null;
 function _resetTrialOffer(){
-  if(_isNativeApp()||_loginMode!=='sent')return;
-  const np=_resetPlan;const scr=document.getElementById('login-screen');
+  if(_loginMode!=='sent')return;
+  const np=_resetPlan||_newPlan;if(!_trialOk(np))return;const scr=document.getElementById('login-screen');
   const m=(np&&np.checkoutUrl&&typeof _safeUrl==='function')?_safeUrl(_withPrefill(np.checkoutUrl,_resetSentTo)):'';
   if(!m||!scr||document.getElementById('reset-new-trial'))return;
   const btn=scr.querySelector('button[onclick*="_setLoginMode(\'login\')"]');
@@ -8193,15 +8230,15 @@ function _resetTrialOffer(){
   const d=document.createElement('div');d.id='reset-new-trial';
   d.style.cssText='background:var(--surf1);border:1px solid var(--p-line);border-radius:12px;padding:14px;margin-top:16px;text-align:left;';
   d.innerHTML='<div style="font-size:16px;font-weight:700;color:var(--p-ink);margin-bottom:6px;">No account yet?</div>'
-    +'<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">A reset email only comes if you already have an account. New to SlickChart? Start your free trial now and you are in within a minute.</div>'
-    +'<a id="reset-trial-month" href="'+_urlAttr(m)+'" style="display:block;text-align:center;background:none;border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:12px;padding:12px;font-size:16px;font-weight:600;text-decoration:none;">Start free trial'+(pm?' ($'+pm+'/month after)':'')+'</a>';
+    +'<div style="font-size:15px;color:var(--p-mut);line-height:1.5;margin-bottom:12px;">A reset email only comes if you already have an account. New to SlickChart? '+_trialWords(np)+' now'+(_trialDays(np)?', no charge for '+_trialDays(np)+' days':'')+'.</div>'
+    +'<a id="reset-trial-month" href="'+_urlAttr(m)+'" style="display:block;text-align:center;background:none;border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:12px;padding:12px;font-size:16px;font-weight:600;text-decoration:none;">'+_trialWords(np)+'</a>'+(pm?'<div style="text-align:center;font-size:14px;color:var(--p-mut);margin-top:6px;">Then $'+pm+'/month</div>':'');
   d.querySelector('a').addEventListener('click',function(){try{_alAdd('signin-trial-tap','reset');_alSend(true);}catch(_){}});
   if(btn&&btn.parentNode)btn.parentNode.insertBefore(d,btn.nextSibling);else scr.firstElementChild&&scr.firstElementChild.appendChild(d);
 }
 function doRequestReset(){
   const email=_loginVal('login-email');const er=document.getElementById('login-err');if(er)er.textContent='';
   if(!email){if(er)er.textContent='Enter your email.';return;}
-  Cloud.requestReset(email).then(r=>{_resetSentTo=email;_resetPlan=(r&&r.newPlan)||null;_loginMode='sent';renderLogin();try{_resetTrialOffer();}catch(_){}},e=>{const er2=document.getElementById('login-err');if(er2)er2.textContent=(e&&e.message)||_AUTH_NET;});
+  Cloud.requestReset(email).then(r=>{_resetSentTo=email;_resetPlan=(r&&r.newPlan)||null;if(_resetPlan)_newPlan=_resetPlan;_loginMode='sent';renderLogin();try{_resetTrialOffer();}catch(_){}},e=>{const er2=document.getElementById('login-err');if(er2)er2.textContent=(e&&e.message)||_AUTH_NET;});
 }
 function doResetPw(){
   const pw=(document.getElementById('login-pw')||{}).value||'';const er=document.getElementById('login-err');if(er)er.textContent='';

@@ -1176,6 +1176,7 @@ saved anywhere", not "does this always call that".
 | `_tpUndoRemove` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_transcribeAndPreview` | `/api/ai` | via `_aiComplete` |
 | `_transcribeAndPreview` | `/api/transcribe` | direct |
+| `_trialLinkHTML` | `/api/app-launch` | via `_alSend` |
 | `_ttpEnable` | `/api/square/mobile-auth` | via `_ttpWarm` |
 | `_ttpInit` | `/api/square/mobile-auth` | via `_ttpWarm` |
 | `_ttpIntro` | `/api/square/mobile-auth` | via `_ttpWarm` |

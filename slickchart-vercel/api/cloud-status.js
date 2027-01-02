@@ -2,6 +2,7 @@
 // Tells the app whether cloud sync is fully configured, so it can show the login
 // gate only when there's actually a database + login set up. No secrets exposed.
 import { dbEnabled } from '../lib/db.js';
+import { newPlanFor } from '../lib/new-plan.js';
 
 export default function handler(req, res) {
   // What this actually gates: whether the app shows its sign-in front door at all. When it answers
@@ -14,5 +15,6 @@ export default function handler(req, res) {
   // reasonable thing to clear out, since nothing else uses it — silently turned off sign-in for
   // everyone. Gate on what login genuinely needs.
   const enabled = dbEnabled() && Boolean(process.env.SESSION_SECRET);
-  res.status(200).json({ enabled });
+  // newPlan (2027-01-02): the welcome screen's "Start your 14-day free trial" link, the same for everyone.
+  res.status(200).json({ enabled, newPlan: newPlanFor(req) });
 }

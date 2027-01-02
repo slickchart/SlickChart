@@ -14,16 +14,16 @@ const PORT = process.env.PORT || 8899;
 const b = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
 const res = [];
 const J = (r, status, obj) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(obj) });
-const PLAN = { checkoutUrl: 'https://buy.stripe.com/testm', checkoutUrlYear: 'https://buy.stripe.com/testy', priceMonth: 17, priceYear: 170 };
+const PLAN = { checkoutUrl: 'https://buy.stripe.com/testm', checkoutUrlYear: 'https://buy.stripe.com/testy', priceMonth: 17, priceYear: 170, trialDays: 14, us: true, playLinks: false };
 
-async function page({ native = false, returning = false, plan = PLAN, width = 390 } = {}) {
+async function page({ native = false, platform = 'ios', returning = false, plan = PLAN, width = 390 } = {}) {
   const ctx = await b.newContext({ viewport: { width, height: 800 } });
   const p = await ctx.newPage(); p._errs = []; p.on('pageerror', e => p._errs.push(e.message)); p._launch = [];
-  if (native) await p.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: {} }; });
+  if (native) await p.addInitScript(pl => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => pl, Plugins: {} }; }, platform);
   if (returning) await p.addInitScript(() => { localStorage.setItem('sc_login_email', 'me@old.com'); });
   await p.route('**/api/**', async r => {
     const u = r.request().url();
-    if (u.includes('cloud-status')) return J(r, 200, { enabled: true });
+    if (u.includes('cloud-status')) return J(r, 200, plan ? { enabled: true, newPlan: plan } : { enabled: true });
     if (u.includes('/api/app-launch')) { p._launch.push(r.request().postData() || ''); return J(r, 200, { ok: true }); }
     if (u.includes('/api/request-reset')) return J(r, 200, plan ? { ok: true, newPlan: plan } : { ok: true });
     if (u.includes('/api/login')) return J(r, 401, plan ? { error: 'Email or password is incorrect.', newPlan: plan } : { error: 'Email or password is incorrect.' });
@@ -49,7 +49,7 @@ const hrefs = p => p.$$eval('#login-err a', as => as.map(a => a.href));
   await refuse(p, 'new.person@gmail.com');
   const t = await txt(p, '#login-err'); const h = await hrefs(p);
   res.push(['generic refusal still says "Email or password is incorrect"', /Email or password is incorrect/.test(t), t]);
-  res.push(['panel: New to SlickChart? with her email and the price', /New to SlickChart\?/.test(t) && /new\.person@gmail\.com/.test(t) && /\$17\/month after/.test(t) && /\$170 \(2 months free\)/.test(t), t]);
+  res.push(['panel: New to SlickChart? with her email and the price', /New to SlickChart\?/.test(t) && /new\.person@gmail\.com/.test(t) && /Start your 14-day free trial/.test(t) && /No charge for 14 days/.test(t) && /Then \$17\/month/.test(t) && /\$170 \(2 months free\), 14 days free too/.test(t), t]);
   const mm = h.find(x => /testm/.test(x)), yy = h.find(x => /testy/.test(x));
   res.push(['monthly link carries prefilled_email', !!mm && new URL(mm).searchParams.get('prefilled_email') === 'new.person@gmail.com', String(h)]);
   res.push(['yearly link carries prefilled_email', !!yy && new URL(yy).searchParams.get('prefilled_email') === 'new.person@gmail.com', String(h)]);
@@ -86,7 +86,7 @@ const hrefs = p => p.$$eval('#login-err a', as => as.map(a => a.href));
   const p = await page({ returning: true });
   await refuse(p, 'me@old.com');
   const t = await txt(p, '#login-err'); const h = await hrefs(p);
-  res.push(['returning device: short version, reset first, trial link', /Forgot your password\?/.test(t) && /Start your free trial/.test(t) && !(await p.$('#login-trial-month')) && h.some(x => /testm/.test(x)), t]);
+  res.push(['returning device: short version, reset first, trial link', /Forgot your password\?/.test(t) && /Start your 14-day free trial/.test(t) && !(await p.$('#login-trial-month')) && h.some(x => /testm/.test(x)), t]);
   res.push(['returning: no page errors', !p._errs.length, p._errs.join('|')]);
   await p.context().close();
 }
@@ -130,20 +130,57 @@ const hrefs = p => p.$$eval('#login-err a', as => as.map(a => a.href));
   res.push(['reset with an old server: no offer, screen fine', !(await p.$('#reset-new-trial')) && /Check your email/.test(await txt(p, '#login-screen')) && !p._errs.length]);
   await p.context().close();
 }
-{
-  const p = await page({ native: true });
+// ---- store apps: the link only where the store allows it
+const W = async p => ({ w: await txt(p, '#login-screen'), h: await p.$$eval('#login-screen a', as => as.map(a => a.href)) });
+{ // iPhone, US: welcome, sign-in screen, refused sign-in, reset all have a tappable 14-day trial
+  const p = await page({ native: true, platform: 'ios' });
+  await p.evaluate(() => { _setLoginMode('welcome'); }); await p.waitForTimeout(300);
+  let x = await W(p);
+  res.push(['iPhone US welcome: "New provider? Start your 14-day free trial" is a link', /New provider\? Start your 14-day free trial/.test(x.w) && x.h.some(h => /testm/.test(h)), x.w]);
+  await p.evaluate(() => { _setLoginMode('login'); }); await p.waitForTimeout(300);
+  x = await W(p);
+  res.push(['iPhone US sign-in screen: trial link at the bottom', !!(await p.$('#login-trial-line a')) && /Start your 14-day free trial/.test(x.w), x.w]);
+  await p.fill('#login-email', 'typed.here@gmail.com');
+  await p.evaluate(() => { const a = document.querySelector('#login-trial-line a'); a.addEventListener('click', e => e.preventDefault()); a.click(); });
+  const href = await p.$eval('#login-trial-line a', a => a.href);
+  res.push(['iPhone: tapping it fills in the email typed in the box', new URL(href).searchParams.get('prefilled_email') === 'typed.here@gmail.com', href]);
+  await refuse(p, 'new.person@gmail.com');
+  const t = await txt(p, '#login-err');
+  res.push(['iPhone US refused sign-in: panel, opens in browser, come back and sign in', /New to SlickChart\?/.test(t) && /Start your 14-day free trial/.test(t) && /opens in your browser/.test(t) && !!(await p.$('#login-trial-month')), t]);
   await p.evaluate(() => { _setLoginMode('reset'); }); await p.waitForTimeout(300);
-  await p.fill('#login-email', 'a@b.com'); await p.evaluate(() => doRequestReset()); await p.waitForTimeout(800);
-  res.push(['reset in the store app: no offer', !(await p.$('#reset-new-trial')) && /Check your email/.test(await txt(p, '#login-screen'))]);
+  await p.fill('#login-email', 'new.person@gmail.com'); await p.evaluate(() => doRequestReset()); await p.waitForTimeout(800);
+  res.push(['iPhone US reset sent: trial offer', !!(await p.$('#reset-new-trial a'))]);
+  res.push(['iPhone US: no page errors', !p._errs.length, p._errs.join('|')]);
+  await p.screenshot({ path: '/tmp/ios-reset-trial.png' });
   await p.context().close();
 }
-// ---- store app stays payment-silent
-{
-  const p = await page({ native: true });
+for (const [label, opts] of [['iPhone outside the US', { native: true, platform: 'ios', plan: Object.assign({}, PLAN, { us: false }) }],
+                             ['Android, links program not on', { native: true, platform: 'android' }],
+                             ['iPhone, old server (no newPlan)', { native: true, platform: 'ios', plan: null }]]) {
+  const p = await page(opts);
+  await p.evaluate(() => { _setLoginMode('welcome'); }); await p.waitForTimeout(300);
+  let x = await W(p);
+  const welcomeOk = !x.h.some(h => /stripe/.test(h)) && /create an account at/i.test(x.w);
   await refuse(p, 'new.person@gmail.com');
   const t = await txt(p, '#login-err'); const h = await hrefs(p);
-  res.push(['native: no trial, no Stripe link', !/free trial|Start free/i.test(t) && !h.some(x => /stripe/.test(x)) && /Your account is not made yet/.test(t), t]);
-  res.push(['native: no page errors', !p._errs.length, p._errs.join('|')]);
+  await p.evaluate(() => { _setLoginMode('reset'); }); await p.waitForTimeout(300);
+  await p.fill('#login-email', 'a@b.com'); await p.evaluate(() => doRequestReset()); await p.waitForTimeout(800);
+  res.push([label + ': no Stripe link anywhere, old words', welcomeOk && !/free trial/i.test(t) && !h.some(x => /stripe/.test(x)) && /Your account is not made yet/.test(t) && !(await p.$('#reset-new-trial')), x.w + ' || ' + t]);
+  res.push([label + ': no page errors', !p._errs.length, p._errs.join('|')]);
+  await p.context().close();
+}
+{ // Android with the program on (PLAY_EXTERNAL_LINKS=on) and in the US
+  const p = await page({ native: true, platform: 'android', plan: Object.assign({}, PLAN, { playLinks: true }) });
+  await p.evaluate(() => { _setLoginMode('welcome'); }); await p.waitForTimeout(300);
+  const x = await W(p);
+  res.push(['Android with the program on: trial link shows', x.h.some(h => /testm/.test(h)), x.w]);
+  await p.context().close();
+}
+{ // web welcome: straight to the trial
+  const p = await page({});
+  await p.evaluate(() => { _setLoginMode('welcome'); }); await p.waitForTimeout(300);
+  const x = await W(p);
+  res.push(['web welcome: New provider? Start your 14-day free trial', /New provider\? Start your 14-day free trial/.test(x.w) && x.h.some(h => /testm/.test(h)), x.w]);
   await p.context().close();
 }
 await b.close();
