@@ -24,7 +24,9 @@ async function run(what) {
     return J({ ok: true }); });
   await p.route(/^(?!http:\/\/localhost:\d+).*/, r => r.abort());
   await p.goto('http://localhost:' + PORT + '/slickchart.html'); await p.waitForTimeout(8000); slow = true;
-  const dbl = async (screen, d, re) => { await p.evaluate(([s, d]) => d ? nav(s, d) : nav(s), [screen, d]); await p.waitForTimeout(500);
+  // Boot now syncs every client and brings back its link token (2027-01), so clear the tokens here or the
+  // double tap would never reach the slow 'prepare the link' path this test is about.
+  const dbl = async (screen, d, re) => { await p.evaluate(() => Object.values(CL).forEach(c => { delete c._token; delete c.token; })); await p.evaluate(([s, d]) => d ? nav(s, d) : nav(s), [screen, d]); await p.waitForTimeout(500);
     return p.evaluate(re => { const el = [...document.querySelectorAll('#S button,#S [onclick]')].filter(e => e.offsetParent).find(e => new RegExp(re).test(e.textContent)); if (!el) return false;
       el.click(); setTimeout(() => { if (el.isConnected) el.click(); }, 250); return true; }, re); };
   if (what === 'invite') {
