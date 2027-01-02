@@ -12591,3 +12591,7 @@ that" (2027-01-02 12:43pm PT). `reset_trial_email_on` and `trial_reminder_on` no
 lib/founder-settings.js (she can still untick them in Admin tools > Paid but no account). No reminder can
 go before ~24 h after the first trial_leads row, so read GET /api/admin/trial-followup (Monitor key) the day
 after the deploy to see who it would reach.
+- Same day: the reset-no-account email carries a trial link, so it is commercial mail under CAN-SPAM. It now
+  has the same unsubscribe link and postal address as the nurture emails, with a plain "why you got this"
+  line (lib/trial-followup.js resetFooter). The pg test harnesses stub `unsubToken`; the change-email pg
+  harness may need the same stub (this environment could not run it).

@@ -16,7 +16,7 @@
 //
 // Every send goes through lib/email.js sendEmail (the outbound guard). Never throws.
 import { sendEmail } from './email.js';
-import { wrap, ensureNurtureTables, resendUnsubscribedSet } from './nurture.js';
+import { wrap, ensureNurtureTables, resendUnsubscribedSet, unsubToken } from './nurture.js';
 import { getFounderSettings } from './founder-settings.js';
 import { signupPricing } from './pricing.js';
 import { hasActiveSubscription } from './db.js';
@@ -39,6 +39,20 @@ const btn = (href, label) => '<p style="margin:0 0 18px;"><a href="' + esc(href)
 const P = t => '<p style="margin:0 0 14px;">' + t + '</p>';
 
 // ── 1. reset, no account ─────────────────────────────────────────────────────────────────────────
+// It carries a trial link, so it is treated as a commercial email (CAN-SPAM): an unsubscribe that works
+// and her postal address, like every nurture email. The footer says why they got it, in plain words.
+const SITE = (process.env.APP_ORIGIN || 'https://slickchart.app').replace(/\/+$/, '');
+const ADDR = process.env.BUSINESS_ADDRESS || '';
+function resetFooter(email) {
+  const em = String(email || '').toLowerCase();
+  const u = SITE + '/api/unsubscribe?e=' + encodeURIComponent(em) + '&t=' + unsubToken(em);
+  return {
+    text: '\n\n--\nYou got this because someone asked to reset a SlickChart password for this email address.\nUnsubscribe: ' + u + (ADDR ? '\n' + ADDR : ''),
+    html: '<div style="margin-top:22px;padding-top:14px;border-top:1px solid #eee;text-align:center;font-size:12px;color:#9a9a9a;line-height:1.6;">'
+      + 'You got this because someone asked to reset a SlickChart password for this email address.<br>'
+      + '<a href="' + esc(u) + '" style="color:#9a9a9a;text-decoration:underline;">Unsubscribe</a> · SlickChart' + (ADDR ? '<br>' + esc(ADDR) : '') + '</div>'
+  };
+}
 export function resetNoAccountEmail(email) {
   const link = withPrefill(signupPricing().checkoutUrl, email);
   const d = TRIAL_DAYS;
@@ -46,13 +60,13 @@ export function resetNoAccountEmail(email) {
   const text = 'Hi there,\n\nYou asked to reset your SlickChart password, but there is no account under this email yet.\n\n'
     + 'New to SlickChart? Start your ' + d + '-day free trial here:\n' + link + '\n\n'
     + 'No charge for ' + d + ' days. Cancel anytime, right from the app.\n\n'
-    + 'Already have an account? You may have used a different email. Try that one, or just reply and I will help you.\n\nAshley\nSlickChart';
+    + 'Already have an account? You may have used a different email. Try that one, or just reply and I will help you.\n\nAshley\nSlickChart' + resetFooter(email).text;
   const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;padding:8px;font-size:16px;line-height:1.6;color:#1a2a28;">'
     + P('Hi there,') + P('You asked to reset your SlickChart password, but there is no account under this email yet.')
     + P('<b>New to SlickChart?</b> Start your ' + d + '-day free trial here:') + btn(link, 'Start my ' + d + '-day free trial')
     + P('No charge for ' + d + ' days. Cancel anytime, right from the app.')
     + P('<b>Already have an account?</b> You may have used a different email. Try that one, or just reply and I will help you.')
-    + P('Ashley<br>SlickChart') + '</div>';
+    + P('Ashley<br>SlickChart') + resetFooter(email).html + '</div>';
   return { subject, text, html };
 }
 
