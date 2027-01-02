@@ -78,10 +78,10 @@ the app stores, launch.
       launch day.
 - [x] **What breaks after launch.** (2026-12-28, `what-breaks-after-launch.md`, published 2026-12-28 with Ashley's answer; Apple, Google Play and ICANN pages checked that day) Renewals, filings and certificates that quietly take an app
       offline if nobody wrote them in a calendar.
-- [ ] **Building between clients.** Time management for someone with a real job. Honest about six
-      weeks meaning evenings.
+- [ ] **Building between clients.** Time management for someone with a real job, built in the gaps
+      between clients (her answer). No timeframes.
   **Ashley's answers (2027-01-02), use her words, invent nothing more:** she built between clients; the first thing she built was digital forms; asked what she'd do differently starting over today, she said "nothing". Write for Tue 2027-01-05.
-- [ ] **What I would do differently.** The five things that cost real time.
+- [x] **What I would do differently.** Dropped 2027-01-02: asked, Ashley said "nothing" would change.
 
 ## Topics to avoid
 
