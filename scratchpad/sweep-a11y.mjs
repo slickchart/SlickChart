@@ -53,7 +53,9 @@ const found = {};
 for (const [s, d] of list) {
   const r = await page.evaluate(([s, d]) => { try { d == null ? nav(s) : nav(s, d); } catch (e) { return null; }
     const S = document.getElementById('S'); if (!S) return null; const out = { unnamed: [], nokbd: [] };
-    const name = el => (el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || el.getAttribute('alt') || '').trim();
+    // textContent too: an off-screen .client-card (content-visibility:auto) has an empty innerText but its
+    // name is still read out (skipped content stays in the accessibility tree), so it is not unnamed.
+    const name = el => (el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || el.textContent || el.getAttribute('alt') || '').trim();
     S.querySelectorAll('button, a[href], [role=button]').forEach(el => { if (!(el.offsetParent || el.getClientRects().length)) return; if (!name(el) && !el.querySelector('img[alt]:not([alt=""])')) out.unnamed.push((el.getAttribute('onclick') || el.getAttribute('href') || el.outerHTML).slice(0, 90)); });
     S.querySelectorAll('[onclick]').forEach(el => { if (!(el.offsetParent || el.getClientRects().length)) return; const tag = el.tagName; if (/^(BUTTON|A|INPUT|SELECT|TEXTAREA|LABEL)$/.test(tag) || el.getAttribute('role') === 'button' || el.tabIndex >= 0) return; if (el.closest('button,a')) return; out.nokbd.push(tag.toLowerCase() + ' "' + (el.innerText || '').trim().slice(0, 30).replace(/\n/g, ' ') + '" ' + el.getAttribute('onclick').slice(0, 60)); });
     return out; }, [s, d]);
