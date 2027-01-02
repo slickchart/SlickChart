@@ -39,6 +39,47 @@ rates that weren't obvious up front; and fear of migration.
 
 **Audience order:** estheticians first, then waxing, PMU, and makeup artists.
 
+## From real searches (Ashley, 2027-01-02: "do that same type of research for all the other topics we post about". Google autocomplete, full list in /mnt/project-files/seo/search-research/2027-01-02-suggestions.txt; re-run monthly by the weekly sweep. Repeats allowed with a new angle, new search phrase and a link to the original.)
+
+### Forms: aftercare guides (people search "aftercare instructions for ___"; every one maps to a form already in her collections, transcribe it, link its exact Etsy listing)
+- [ ] Lash lift aftercare instructions (lb lift-aftercare) "aftercare instructions for a lash lift"
+- [ ] Brow lamination aftercare (lb lam-aftercare) "aftercare instructions for brow lamination and tint"
+- [ ] Brow tint aftercare (lb tint-aftercare / ec tint-aftercare) "aftercare instructions for brow tint"
+- [ ] Chemical peel aftercare (ec peel-aftercare) "aftercare instructions for chemical peel"
+- [ ] Microneedling aftercare (ec micro-aftercare) "aftercare instructions for microneedling"
+- [ ] Brazilian wax aftercare (ec wax-aftercare) "aftercare instructions for brazilian wax"
+- [ ] Microblading aftercare (pm microblading-aftercare) "aftercare instructions for microblading eyebrows"
+- [ ] Powder brows aftercare (pm powder-aftercare) "aftercare instructions for powder brows"
+- [ ] Permanent eyeliner aftercare (pm eyeliner-aftercare) "aftercare instructions for permanent eyeliner"
+- [ ] Tattoo aftercare instructions (tt standard-aftercare) "aftercare instructions for a new tattoo"
+- [ ] Perm aftercare (hs perm-aftercare) "aftercare instructions for perm"
+- [ ] Pedicure aftercare (na pedicure-aftercare) "aftercare advice for pedicure"
+- [ ] Dermaplaning, hydrodermabrasion, LED aftercare (ec) as separate posts only if each has its own angle
+
+### Forms: records and consultations
+- [ ] Client record card for a beauty salon (ec treatment-record / hs service-record / na service-record) "client record card for beauty salon", "client record card template"
+- [ ] Beauty salon client consultation form (hs consult) "beauty salon consultation form", "client consultation form for salon"
+- [ ] Client consultation form for manicure and pedicure (na consult) "client consultation form for manicure and pedicure"
+- [ ] Massage SOAP notes (mt soap-notes) "soap notes for massage therapy"
+- [ ] Chair massage / basic massage intake (mt intake, new angle on massage-intake-form) "chair massage intake form", "basic massage intake form"
+- [ ] Swedish massage consent (mt swedish-consent)
+- [ ] Photo release form for a beauty business (ec photo-release) 
+- [ ] Minor consent form for facials (ec minor) "can a 16 year old get a chemical peel"
+- [ ] Can I make my own consent form? "can i make my own consent form" (what a consent form needs; links the collections; no legal advice)
+- [ ] Salon incident report form (ec incident)
+
+### App: searches with no post yet
+- [ ] Esthetician website examples and ideas "esthetician website examples", "esthetician website ideas", "esthetician website template" (the 3 website topics above cover builder; this is the examples angle, use site-demo samples)
+- [ ] Esthetician price list and services list "esthetician price list template", "esthetician services list" (how to write a menu clients understand; the website menu)
+- [ ] Booking app for nail techs "booking app for nail techs", "best appointment scheduling app for nail techs"
+- [ ] Booking app for hair stylists "booking app for hairstylist"
+- [ ] Booking app for tattoo artists "booking app for tattoo artists"
+- [ ] Booking app for massage therapists "best scheduling app for massage therapists"
+- [ ] Booking app for a day spa "booking app for spa", "app for day spa"
+- [ ] Client intake form app "client intake form app", "client intake form software" (digital intake; links paper-vs-digital)
+- [ ] Alternative to Square Appointments "alternative to square appointments" (fetch and cite Square's pricing page)
+- [ ] Client record card app "client record card app" (the digital record card)
+
 ## Forms days: priority from Ashley's Etsy stats (2026-12-11)
 
 Her Etsy numbers (Oct 12 to Dec 11, 6 orders, so direction not proof): PMU and massage made 5 of 6 sales;
