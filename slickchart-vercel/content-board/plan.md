@@ -18,7 +18,7 @@ and the Build banner below the content. Their grades are under "Last week graded
 2. **[2026-12-28: makeup-artist-client-records +2 (esthetician-client-charting, pmu-software-one-place), waxing-software-one-person-studio +2 (waxing and brow wax consent guides); 2026-12-29: esthetician-booking-app +2, microneedling-consent-form +2, dermaplaning-consent-form +1, paper-vs-digital-intake-forms +2; 2026-12-31: all-in-one-vs-best-of-breed +2 (real cost, choosing an app). Next: head-spa, SMP, fine-line tattoo.] Posts under 5 inbound links, weakest first.** 36 of 91 /blog posts (built pages, 2026-12-25);
    lowest makeup-artist-client-records 1, waxing-software-one-person-studio 2, then 13 at 3. Add links
    only where they help the reader. **6** (3x2/1). Seat 1, main. Metric: posts under 5 (today 36).
-3. **Comparison posts link the competitor pricing page they cite**, re-fetched that day. **6**. Seat 10,
+3. **[2027-01-02: vagaro-alternatives links Vagaro, Square and GlossGenius pricing pages, every price re-checked that day and matching; next: best-software, glossgenius-alternatives, fresha-alternatives.] Comparison posts link the competitor pricing page they cite**, re-fetched that day. **6**. Seat 10,
    main. Metric: comparison posts with a cited, linked pricing source (count it on the first pass).
 
 ## Next
