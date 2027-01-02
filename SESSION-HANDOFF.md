@@ -6,6 +6,31 @@ break quietly if nobody touches it.
 
 ---
 
+## 2027-01-02 — Every profession's practitioner records are fill-in note formats (build `2027-01-02d`)
+
+Ashley: *"jaimie had mentioned interactive forms on her feedback email. lets do a forms sweep and make as many
+of them as possible interactive like how she described ... make sure to sweep all professions"*. Jaimie
+(2026-12-30 email): structured fields, checkboxes, assessment scales and dated visit records in the chart
+instead of a static form. The four from 12-30 (skin analysis, treatment log, incident, lash & brow record)
+were the first; the sweep found 14 per-client records in the other collections still print-only.
+
+- `_COLL_RECORD_TEMPLATES` (slickchart.html, beside `_PRAC_NOTE_TEMPLATES`), transcribed from
+  `assets/<x>-*/neutral/*.pdf`: EC Patch test record (3 tests, 24/48 h ticks, result); incident reports for
+  lash & brow, hair, tattoo (+ needle-stick, Hep B), massage, head spa (stroke signs hint), nails, PMU; Color
+  formula & service record; Tattoo session record; Massage SOAP notes (pain 0-10 before/after, techniques,
+  pressure 1-5); Scalp progress record (score 1-5); Nail service record; PMU procedure & pigment record
+  (Fitzpatrick I-VI). Names follow each page's footer so no two collections repeat a name.
+- Which records a provider gets now follows `_collectionSections` (so a waxer gets the Esthetician records,
+  a lash artist with EC forms in use gets them too). Old fallback kept in the catch.
+- An option may not contain ";" (the saved text is split on it); the page's semicolons became commas.
+- A pick-one / tick section now shows its `ph` hint under the boxes (the Fitzpatrick meanings were hidden).
+- Left as print on purpose: cheat sheets, contraindication charts (reference) and sanitation logs (studio,
+  not per client). Massage "Mark areas worked" body outline is not built (the tattoo body map is one pin).
+- Tests: `scratchpad/test-coll-records-0102.mjs` (172 checks, Chromium + WebKit); test-prac-records-1230,
+  note-format tests, face chart, all 8 collection tests pass (lash-brow's 1 brand-colour failure is pre-existing).
+- Safety gate: no data access or sync change (visit notes as before), nothing new sent or shown to clients,
+  old builds read the saved text; rollback = revert the commit.
+
 ### 2026-12-28: Buy now on provider websites (build 2026-12-28a, ships as 2026-12-28c)
 
 Ashley: "for providers who only use slickchart does the "buy" option actually work? ... make sure that
