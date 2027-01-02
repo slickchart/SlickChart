@@ -6,6 +6,7 @@ import { recordSignupProblem } from '../lib/signup-rescue.js';
 import { makeToken, tooManyAttempts, recordAttempt } from '../lib/auth.js';
 import { sendEmail, trustedOrigin } from '../lib/email.js';
 import { newPlanFor } from '../lib/new-plan.js';
+import { sendResetNoAccountEmail } from '../lib/trial-followup.js';
 // newPlan (2027-01-02): today's sign-up links, the SAME for every caller, so the "check your email"
 // screen can offer the free trial to someone with no account (no reset email will come). See lib/new-plan.js.
 
@@ -57,6 +58,10 @@ export default async function handler(req, res) {
             const r = await resendSetupEmail(q, email);
             await recordSignupProblem(q, { email, kind: 'reset-no-account',
               extra: r === 'sent' ? 'Instead of a reset, the create-your-account email was sent to her automatically.' : 'Setup email: ' + r + '.' });
+          } else {
+            // No account and no payment (2027-01-02): the "no account yet, here is your free trial"
+            // email, if Ashley has switched it on (lib/trial-followup.js). Same answer either way.
+            await sendResetNoAccountEmail(q, email);
           }
         } catch (e) { /* never change the answer */ }
       }

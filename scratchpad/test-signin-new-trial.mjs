@@ -16,7 +16,7 @@ const res = [];
 const J = (r, status, obj) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(obj) });
 const PLAN = { checkoutUrl: 'https://buy.stripe.com/testm', checkoutUrlYear: 'https://buy.stripe.com/testy', priceMonth: 17, priceYear: 170, trialDays: 14, us: true, playLinks: false };
 
-async function page({ native = false, platform = 'ios', returning = false, plan = PLAN, width = 390 } = {}) {
+async function page({ native = false, platform = 'ios', returning = false, plan = PLAN, width = 390, checkout = null } = {}) {
   const ctx = await b.newContext({ viewport: { width, height: 800 } });
   const p = await ctx.newPage(); p._errs = []; p.on('pageerror', e => p._errs.push(e.message)); p._launch = [];
   if (native) await p.addInitScript(pl => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => pl, Plugins: {} }; }, platform);
@@ -25,12 +25,14 @@ async function page({ native = false, platform = 'ios', returning = false, plan 
     const u = r.request().url();
     if (u.includes('cloud-status')) return J(r, 200, plan ? { enabled: true, newPlan: plan } : { enabled: true });
     if (u.includes('/api/app-launch')) { p._launch.push(r.request().postData() || ''); return J(r, 200, { ok: true }); }
+    if (u.includes('/api/trial-checkout')) { p._tc = p._tc || []; p._tc.push(JSON.parse(r.request().postData() || '{}')); if (checkout === 'slow') await new Promise(x => setTimeout(x, 6000)); return J(r, 200, checkout && checkout !== 'slow' ? checkout : { fallback: true }); }
     if (u.includes('/api/request-reset')) return J(r, 200, plan ? { ok: true, newPlan: plan } : { ok: true });
     if (u.includes('/api/login')) return J(r, 401, plan ? { error: 'Email or password is incorrect.', newPlan: plan } : { error: 'Email or password is incorrect.' });
     return J(r, 200, { ok: true, data: {}, clients: [], events: [] });
   });
   // the links must not really leave for Stripe in the test
   await p.route('https://buy.stripe.com/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>stripe</p>' }));
+  await p.route('https://checkout.stripe.com/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>checkout</p>' }));
   await p.goto('http://localhost:' + PORT + '/slickchart.html');
   await p.waitForTimeout(5000);
   return p;
@@ -130,20 +132,65 @@ const hrefs = p => p.$$eval('#login-err a', as => as.map(a => a.href));
   res.push(['reset with an old server: no offer, screen fine', !(await p.$('#reset-new-trial')) && /Check your email/.test(await txt(p, '#login-screen')) && !p._errs.length]);
   await p.context().close();
 }
+// ---- 2027-01-02 round 2: the trial tap starts SlickChart's own checkout (keeps the lead), with the link as fallback
+{
+  const p = await page({ checkout: { url: 'https://checkout.stripe.com/c/pay/cs_test_1' } });
+  await refuse(p, 'lead.person@gmail.com');
+  await p.click('#login-trial-month'); await p.waitForTimeout(1200);
+  const b0 = (p._tc || [])[0] || {};
+  res.push(['trial tap asks for a checkout with her email, monthly, from sign-in', b0.email === 'lead.person@gmail.com' && b0.plan === 'm' && b0.where === 'signin', JSON.stringify(p._tc)]);
+  res.push(['and goes to that Stripe checkout', /checkout\.stripe\.com\/c\/pay\/cs_test_1/.test(p.url()), p.url()]);
+  await p.context().close();
+}
+{
+  const p = await page({ checkout: { url: 'https://checkout.stripe.com/c/pay/cs_y' } });
+  await refuse(p, 'lead.person@gmail.com');
+  await p.click('#login-trial-year'); await p.waitForTimeout(1200);
+  res.push(['yearly button asks for yearly', ((p._tc || [])[0] || {}).plan === 'y', JSON.stringify(p._tc)]);
+  await p.context().close();
+}
+{
+  const p = await page({ checkout: { url: 'https://evil.example/phish' } });
+  await refuse(p, 'lead.person@gmail.com');
+  await p.click('#login-trial-month'); await p.waitForTimeout(1200);
+  res.push(['an answer that is not a Stripe checkout is never followed (falls back to the link)', /buy\.stripe\.com\/testm/.test(p.url()), p.url()]);
+  await p.context().close();
+}
+{
+  const p = await page({ checkout: 'slow' });
+  await refuse(p, 'lead.person@gmail.com');
+  await p.click('#login-trial-month'); await p.waitForTimeout(5000);
+  res.push(['a slow answer: the payment link opens after 4 seconds anyway', /buy\.stripe\.com\/testm/.test(p.url()), p.url()]);
+  await p.context().close();
+}
+{
+  const p = await page({ checkout: { url: 'https://checkout.stripe.com/c/pay/cs_w' } });
+  await p.evaluate(() => { _setLoginMode('welcome'); }); await p.waitForTimeout(300);
+  res.push(['welcome: the trial is a full button with "No charge for 14 days"', await p.$eval('#welcome-trial a', a => a.getBoundingClientRect().width > 250).catch(() => false) && /No charge for 14 days/.test(await txt(p, '#welcome-trial'))]);
+  await p.screenshot({ path: '/tmp/welcome-trial.png' });
+  await p.click('#welcome-trial a'); await p.waitForTimeout(1200);
+  res.push(['welcome tap: checkout asked for with where=welcome', ((p._tc || [])[0] || {}).where === 'welcome' && /checkout\.stripe\.com/.test(p.url()), JSON.stringify(p._tc) + ' ' + p.url()]);
+  await p.context().close();
+}
+{ // the sign-in screen's trial link carries what she typed in the box, both to our checkout and in the fallback link
+  const p = await page({ native: true, platform: 'ios', checkout: 'slow' });
+  await p.evaluate(() => { _setLoginMode('login'); }); await p.waitForTimeout(300);
+  await p.fill('#login-email', 'typed.here@gmail.com');
+  await p.click('#login-trial-line a'); await p.waitForTimeout(300);
+  const href = await p.$eval('#login-trial-line a', a => a.href).catch(() => '');
+  res.push(['iPhone: tapping it fills in the email typed in the box', ((p._tc || [])[0] || {}).email === 'typed.here@gmail.com' && new URL(href).searchParams.get('prefilled_email') === 'typed.here@gmail.com' && ((p._tc || [])[0] || {}).where === 'login', JSON.stringify(p._tc) + ' ' + href]);
+  await p.context().close();
+}
 // ---- store apps: the link only where the store allows it
 const W = async p => ({ w: await txt(p, '#login-screen'), h: await p.$$eval('#login-screen a', as => as.map(a => a.href)) });
 { // iPhone, US: welcome, sign-in screen, refused sign-in, reset all have a tappable 14-day trial
   const p = await page({ native: true, platform: 'ios' });
   await p.evaluate(() => { _setLoginMode('welcome'); }); await p.waitForTimeout(300);
   let x = await W(p);
-  res.push(['iPhone US welcome: "New provider? Start your 14-day free trial" is a link', /New provider\? Start your 14-day free trial/.test(x.w) && x.h.some(h => /testm/.test(h)), x.w]);
+  res.push(['iPhone US welcome: "New provider? Start your 14-day free trial" is a link', /New provider\?\s+Start your 14-day free trial/.test(x.w) && x.h.some(h => /testm/.test(h)), x.w]);
   await p.evaluate(() => { _setLoginMode('login'); }); await p.waitForTimeout(300);
   x = await W(p);
   res.push(['iPhone US sign-in screen: trial link at the bottom', !!(await p.$('#login-trial-line a')) && /Start your 14-day free trial/.test(x.w), x.w]);
-  await p.fill('#login-email', 'typed.here@gmail.com');
-  await p.evaluate(() => { const a = document.querySelector('#login-trial-line a'); a.addEventListener('click', e => e.preventDefault()); a.click(); });
-  const href = await p.$eval('#login-trial-line a', a => a.href);
-  res.push(['iPhone: tapping it fills in the email typed in the box', new URL(href).searchParams.get('prefilled_email') === 'typed.here@gmail.com', href]);
   await refuse(p, 'new.person@gmail.com');
   const t = await txt(p, '#login-err');
   res.push(['iPhone US refused sign-in: panel, opens in browser, come back and sign in', /New to SlickChart\?/.test(t) && /Start your 14-day free trial/.test(t) && /opens in your browser/.test(t) && !!(await p.$('#login-trial-month')), t]);
@@ -180,7 +227,7 @@ for (const [label, opts] of [['iPhone outside the US', { native: true, platform:
   const p = await page({});
   await p.evaluate(() => { _setLoginMode('welcome'); }); await p.waitForTimeout(300);
   const x = await W(p);
-  res.push(['web welcome: New provider? Start your 14-day free trial', /New provider\? Start your 14-day free trial/.test(x.w) && x.h.some(h => /testm/.test(h)), x.w]);
+  res.push(['web welcome: New provider? Start your 14-day free trial', /New provider\?\s+Start your 14-day free trial/.test(x.w) && x.h.some(h => /testm/.test(h)), x.w]);
   await p.context().close();
 }
 await b.close();

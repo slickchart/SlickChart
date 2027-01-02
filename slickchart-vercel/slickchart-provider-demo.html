@@ -733,7 +733,7 @@ const S=document.getElementById('S');
 // resets when I save it" and there was no way to tell whether her phone had any of them — a whole
 // day was spent debugging code she may not have been running. Shown at the bottom of Settings, so
 // the answer is a screenshot away. Bump it on every ship.
-const APP_BUILD='2027-01-02d';
+const APP_BUILD='2027-01-02e';
 // One of the reads the page's first script started (see <head>), if it is still for THIS signed-in pass
 // and the same address, within a minute. Each is handed out once. Anything else: null, ask again.
 function _takeEarly(name,url){
@@ -7875,11 +7875,38 @@ function _trialLinkHTML(label,style,where,np,email){
   np=np||_newPlan;const u=_safeUrl(_withPrefill(np.checkoutUrl,email||''));
   return '<a class="sc-trial" data-where="'+_fileEsc(where||'')+'" data-base="'+_urlAttr(np.checkoutUrl)+'" href="'+_urlAttr(u)+'" rel="noopener" style="'+style+'">'+label+'</a>';
 }
+// Every trial button on the sign-in screens (2027-01-02, round 2): SlickChart starts the checkout
+// itself (/api/trial-checkout, lib/trial-checkout.js), so the typed email is kept as a lead and Stripe's
+// "come back and finish" link is on. The button's own href (the Payment Link with the email filled in)
+// is the fallback: a slow or failed answer, an old server, or no network all still open the trial.
+function _trialTapWhere(a){
+  const w=a.getAttribute('data-where');if(w)return w;
+  if(a.closest('#reset-new-trial'))return 'reset';
+  if(a.closest('#signup-plan'))return 'signup';
+  return 'signin';
+}
+function _trialTapYear(a){const id=a.id||'';return /-year$/.test(id)||a.getAttribute('data-a')==='trial-year';}
+function _trialRemembered(){try{const ss=JSON.parse(localStorage.getItem('slicksrc')||'null');if(ss&&/^utm__[a-z0-9_-]{0,170}$/.test(ss.s||'')&&Date.now()-ss.t<60*864e5)return ss.s;}catch(e){}return '';}
+let _trialGoing=false;
 document.addEventListener('click',function(ev){
-  const a=ev.target&&ev.target.closest&&ev.target.closest('a.sc-trial');if(!a)return;
+  const a=ev.target&&ev.target.closest&&ev.target.closest('#login-screen a[href]');if(!a)return;
+  let h;try{h=new URL(a.href);}catch(e){return;}
+  if(!/(^|\.)stripe\.com$/.test(h.hostname))return;
+  const where=_trialTapWhere(a);
   try{const em=((document.getElementById('login-email')||{}).value||'').trim();const base=a.getAttribute('data-base');
-    if(base&&em&&/.+@.+\..+/.test(em)){const u=_safeUrl(_withPrefill(base,em));if(u)a.setAttribute('href',u);}}catch(_){}
-  try{_alAdd('signin-trial-tap',String(a.getAttribute('data-where')||''));_alSend(true);}catch(_){}
+    if(base&&em&&/.+@.+\..+/.test(em)){const u=_safeUrl(_withPrefill(base,em));if(u){a.setAttribute('href',u);h=new URL(u);}}}catch(_){}
+  if(a.classList.contains('sc-trial')){try{_alAdd('signin-trial-tap',where);_alSend(true);}catch(_){}}
+  ev.preventDefault();
+  if(_trialGoing)return;_trialGoing=true;
+  const fallback=a.href;let done=false;
+  const go=function(u){if(done)return;done=true;_trialGoing=false;try{window.location.href=u;}catch(e){}};
+  const email=h.searchParams.get('prefilled_email')||'';
+  const t=setTimeout(function(){go(fallback);},4000);
+  try{a.style.opacity='.6';}catch(_){}
+  fetch('/api/trial-checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email,plan:_trialTapYear(a)?'y':'m',where:where,ref:_trialRemembered()})})
+    .then(function(r){return r.ok?r.json():{};}).catch(function(){return {};})
+    .then(function(j){clearTimeout(t);const u=(j&&j.url&&typeof _safeUrl==='function')?_safeUrl(j.url):'';
+      go(u&&/^https:\/\/checkout\.stripe\.com\//.test(u)?u:fallback);try{a.style.opacity='';}catch(_){}});
 },true);
 function _signinRefusedHint(email,e){
   const er=document.getElementById('login-err');if(!er)return;
@@ -8216,7 +8243,7 @@ function renderLogin(err){
       <button onclick="_setLoginMode('login')" style="${btn};margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:7px;"><i class="ti ti-briefcase" style="font-size:16px;"></i> I'm a provider — sign in</button>
       <button onclick="_setLoginMode('client')" style="width:100%;background:var(--surf1);border:1px solid var(--p-line-ctl);color:var(--p-ink);border-radius:12px;padding:13px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:18px;display:flex;align-items:center;justify-content:center;gap:7px;"><i class="ti ti-heart" style="font-size:16px;color:var(--accent-strong);"></i> I'm a client — sign in</button>
       ${_trialOk()
-        ?`<div id="welcome-trial" style="text-align:center;font-size:16px;color:var(--p-mut);line-height:1.5;">New provider? ${_trialLinkHTML(_trialWords(),'color:var(--accent-strong);font-weight:600;text-decoration:underline;','welcome')}</div>`
+        ?`<div id="welcome-trial" style="border-top:1px solid var(--p-line);padding-top:16px;text-align:center;"><div style="font-size:16px;color:var(--p-ink);font-weight:600;margin-bottom:8px;">New provider?</div>${_trialLinkHTML(_trialWords(),'display:block;text-align:center;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:13px;font-size:16px;font-weight:600;text-decoration:none;','welcome')}${_trialDays()?`<div style="font-size:14px;color:var(--p-mut);margin-top:6px;line-height:1.5;">No charge for ${_trialDays()} days. Cancel anytime.</div>`:''}</div>`
         :_isNativeApp()
         ?`<div style="text-align:center;font-size:16px;color:var(--p-mut);line-height:1.5;">New here? Providers create an account at <b style="color:var(--p-amber);">slickchart.app</b></div>`
         :`<div style="text-align:center;font-size:16px;color:var(--p-mut);">New provider? <button onclick="_setLoginMode('signup')" style="background:none;border:none;color:var(--accent-strong);font-weight:600;cursor:pointer;font-family:inherit;font-size:16px;">Create an account</button></div>`}`;
@@ -42151,6 +42178,10 @@ async function _founderOrphans(){
     +field('orphan_alert_hours')
     +'<label style="display:flex;align-items:center;gap:10px;margin-bottom:12px;cursor:pointer;"><input id="orph-signup_problem_alert_on" type="checkbox"'+(st.signup_problem_alert_on!==0?' checked':'')+' style="width:22px;height:22px;accent-color:var(--accent);"><span style="font-size:15px;color:var(--p-ink);">'+esc((lb.signup_problem_alert_on&&lb.signup_problem_alert_on.label)||'Tell me right away when someone who paid is turned away at sign-up')+'</span></label>'
     +'<label style="display:flex;align-items:center;gap:10px;margin-bottom:12px;cursor:pointer;"><input id="orph-signup_help_email_on" type="checkbox"'+(st.signup_help_email_on!==0?' checked':'')+' style="width:22px;height:22px;accent-color:var(--accent);"><span style="font-size:15px;color:var(--p-ink);">'+esc((lb.signup_help_email_on&&lb.signup_help_email_on.label)||'Email people who try to make an account before paying, with how to sign up')+'</span></label>'
+    +'<div style="font-size:16px;font-weight:600;color:var(--p-ink);margin:6px 0 6px;">Free trial follow-up emails</div>'
+    +'<label style="display:flex;align-items:center;gap:10px;margin-bottom:12px;cursor:pointer;"><input id="orph-reset_trial_email_on" type="checkbox"'+(st.reset_trial_email_on?' checked':'')+' style="width:22px;height:22px;accent-color:var(--accent);"><span style="font-size:15px;color:var(--p-ink);">'+esc((lb.reset_trial_email_on&&lb.reset_trial_email_on.label)||'Email a free-trial link to people who ask for a password reset but have no account')+'</span></label>'
+    +'<label style="display:flex;align-items:center;gap:10px;margin-bottom:12px;cursor:pointer;"><input id="orph-trial_reminder_on" type="checkbox"'+(st.trial_reminder_on?' checked':'')+' style="width:22px;height:22px;accent-color:var(--accent);"><span style="font-size:15px;color:var(--p-ink);">'+esc((lb.trial_reminder_on&&lb.trial_reminder_on.label)||'Send one reminder to people who started the free trial checkout but did not finish')+'</span></label>'
+    +field('trial_reminder_hours')
     +'<div id="orph-msg" style="font-size:15px;color:var(--p-mut);min-height:20px;margin-bottom:8px;"></div>'
     +'<div style="display:flex;gap:8px;margin-bottom:14px;"><button class="btng" id="orph-close" style="flex:1;border-radius:12px;padding:11px;">Close</button><button id="orph-save" style="flex:1;border:none;border-radius:12px;padding:11px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;background:var(--accent);color:var(--accent-ink);">Save</button></div>'
     +'<div style="font-size:16px;font-weight:600;color:var(--p-ink);margin-bottom:2px;">'+((j.people||[]).length?((j.people||[]).length+' waiting'):'Nobody waiting')+'</div>'
@@ -42177,7 +42208,8 @@ async function _founderOrphans(){
   };}
   box.querySelector('#orph-save').onclick=async function(){
     const msg=box.querySelector('#orph-msg');const body={};
-    ['orphan_email_hours','orphan_alert_hours'].forEach(function(k){const el=box.querySelector('#orph-'+k);if(el&&el.value!=='')body[k]=Number(el.value);});
+    ['orphan_email_hours','orphan_alert_hours','trial_reminder_hours'].forEach(function(k){const el=box.querySelector('#orph-'+k);if(el&&el.value!=='')body[k]=Number(el.value);});
+    ['reset_trial_email_on','trial_reminder_on'].forEach(function(k){const cb=box.querySelector('#orph-'+k);if(cb)body[k]=cb.checked?1:0;});
     {const cb=box.querySelector('#orph-orphan_alert_on');if(cb)body.orphan_alert_on=cb.checked?1:0;}
     {const cb=box.querySelector('#orph-signup_problem_alert_on');if(cb)body.signup_problem_alert_on=cb.checked?1:0;}
     {const cb=box.querySelector('#orph-signup_help_email_on');if(cb)body.signup_help_email_on=cb.checked?1:0;}

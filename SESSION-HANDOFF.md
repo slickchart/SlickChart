@@ -12556,3 +12556,31 @@ those leads".
   PLAY_EXTERNAL_LINKS=on in Vercel production. Nothing else changes.
 - Test: scratchpad/test-signin-new-trial.mjs (iPhone US / non-US / old server, Android off/on, web), Chromium +
   WebKit; test-signup-rescue-ui, test-signup-plan-ui, test-signin-client-hint, test-provider-login-intent green in both.
+
+## 2027-01-02e: sign-in leads, round 2 (research + board plan; own checkout, first-screen button, two emails OFF)
+Ashley, 2027-01-02: "i want to revisit the flow of making sure we capture leads of people who try to sign in but dont
+have accounts ... do deep research, consult the team/councils of experts we have, and figure out how to convert those
+better." Report (research + Improvement/Safety Board review): /mnt/project-files/signin-leads-research/reports/
+"Converting sign in leads to trials.md". Key number (Stripe, 26 days to 2027-01-02): 93 trial checkouts opened, 20
+finished, 72 expired, email kept for 1 of 72 (Payment Links have no recovery link; expired sessions return the email
+only with promotions consent).
+- `api/trial-checkout.js` + `lib/trial-checkout.js`: every trial button on the sign-in screens (`#login-screen a` to
+  stripe.com) now asks the server for a Checkout Session that MIRRORS the live Payment Link (price, trial days,
+  end behaviour, after-payment redirect are read from the link in Stripe), with customer_email, client_reference_id
+  `utm__slickchart-app__<where>` (or her remembered homepage source), consent_collection promotions (dropped if
+  Stripe refuses), after_expiration.recovery on. Lead kept in `trial_leads`. Rate limited ('trial:' keys). Any
+  problem, a non-checkout.stripe.com answer, or 4 s with no answer: the Payment Link opens as before.
+- Welcome screen: "New provider?" + full-width "Start your 14-day free trial" button + "No charge for 14 days".
+- `lib/trial-followup.js` (Ashley chose "Yes, both emails" on the card; wording to be approved first, so both OFF):
+  founder settings `reset_trial_email_on` (reset for an address with no account and no payment gets "no account
+  yet, here is your 14-day free trial"; shares signup_help_sent 30-day claim + daily cap), `trial_reminder_on` +
+  `trial_reminder_hours` (24): one reminder per person ever (nurture_sends seq trial-reminder), run hourly from
+  cron-orphan-checkout, Stripe recovery link when present, skips account holders, live subs, finished checkouts,
+  unsubscribed, founders; nurture footer. Admin tools > Paid but no account has the two ticks and the hours.
+  Dry run (sends nothing): GET /api/admin/trial-followup (founder or Monitor key).
+- TO VERIFY after it is live: read a new Checkout Session back from Stripe (customer_email, client_reference_id,
+  after_expiration.recovery.enabled) and a trial_leads row; BUSINESS_ADDRESS must be set in Vercel before the
+  reminder is switched on (nurture footer omits the postal address otherwise).
+- Tests: scratchpad/test-trial-followup-pg.mjs (real Postgres, 29), test-signin-new-trial.mjs (Chromium + WebKit).
+  pg harnesses test-paid-account-pg / test-signup-rescue-pg now copy any lib file their api files import (green);
+  test-change-email-pg got the same fix but could not be run here.

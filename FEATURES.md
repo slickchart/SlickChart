@@ -1176,7 +1176,8 @@ saved anywhere", not "does this always call that".
 | `_tpUndoRemove` | `/api/clients` | via `_syncSpecificClientsToServer` |
 | `_transcribeAndPreview` | `/api/ai` | via `_aiComplete` |
 | `_transcribeAndPreview` | `/api/transcribe` | direct |
-| `_trialLinkHTML` | `/api/app-launch` | via `_alSend` |
+| `_trialRemembered` | `/api/app-launch` | via `_alSend` |
+| `_trialRemembered` | `/api/trial-checkout` | direct |
 | `_ttpEnable` | `/api/square/mobile-auth` | via `_ttpWarm` |
 | `_ttpInit` | `/api/square/mobile-auth` | via `_ttpWarm` |
 | `_ttpIntro` | `/api/square/mobile-auth` | via `_ttpWarm` |
@@ -1642,6 +1643,7 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 | `/api/admin/square-merchant` | POST | founder, provider session | FOUNDER-ONLY. Diagnose + repair cross-account Square merchant sharing. |
 | `/api/admin/stale-subs` | — | founder, provider session | GET /api/admin/stale-subs — FOUNDER-ONLY, READ-ONLY. Lists subscription rows that look like they |
 | `/api/admin/test-push` | POST | founder, provider session | POST /api/admin/test-push — FOUNDER-ONLY. Sends a test push to the founder's phone and reports what |
+| `/api/admin/trial-followup` | GET | founder, provider session | GET /api/admin/trial-followup   founder session, or Authorization: Monitor <key> (read-only) |
 | `/api/aftercare-drip` | POST | provider session | Provider-authed: start (or cancel) the automated tattoo aftercare drip for one of the |
 | `/api/ai` | POST | provider session, client link token | POST /api/ai   body: { messages, max_tokens?, model? } |
 | `/api/announcements` | POST | founder, provider session | GET  /api/announcements            → { items, canPost, you, ownerSet } |
@@ -1762,13 +1764,14 @@ Plus every synced `sc_*` key below, which rides `/api/store`.
 | `/api/totp-setup` | POST | provider session | POST /api/totp-setup — provider-authed. Generates a real TOTP secret (not |
 | `/api/totp-verify` | POST | provider session | POST /api/totp-verify — provider-authed. |
 | `/api/transcribe` | GET, POST | provider session | POST /api/transcribe   body: { audio: <base64>, mime?, prompt?, language? } |
+| `/api/trial-checkout` | POST | **public** | POST /api/trial-checkout  { email?, plan?: 'm'\|'y', where?, ref? }  -> { url } \| { fallback: true } |
 | `/api/unsubscribe` | — | **public** | GET /api/unsubscribe?e=<email>&t=<token> |
 | `/api/verify` | — | **public** | GET/POST /api/verify?token=...  — marks a provider's email as verified. |
 | `/api/waitlist` | POST, GET | provider session | POST /api/waitlist  { email, name?, profession? }  → join the post-250 waitlist |
 
 ## Server tables
 
-`announcement_emails`, `announcements`, `app_launch_logs`, `auth_tokens`, `beta_events`, `billing_alerts`, `booking_alert_log`, `booking_blind`, `build_purchases`, `cancel_confirmations`, `cancel_feedback`, `client_events`, `client_link_hits`, `client_login_codes`, `client_prefs`, `client_tombstones`, `clients`, `consult_requests`, `course_versions`, `cron_runs`, `device_reports`, `feedback`, `files`, `founder_accounts`, `founder_settings`, `free_signups`, `gbp_connections`, `google_accounts`, `google_connections`, `instagram_connections`, `kv`, `kv_history`, `kv_prev`, `login_attempts`, `membership_billing_reports`, `membership_charges`, `native_push_log`, `notify_log`, `nurture_optout`, `nurture_sends`, `outbound_blocked`, `provider_blast_emails`, `provider_blast_pending`, `provider_push_subscriptions`, `provider_sites`, `providers`, `push_subscriptions`, `referral_codes`, `referral_promos`, `referral_shares`, `referrals`, `reminder_log`, `review_optouts`, `sessions`, `signup_help_sent`, `signup_problems`, `signup_sources`, `site_photos`, `square_booking_seen`, `square_connections`, `square_create_log`, `square_webhook_seen`, `subscription_pauses`, `subscriptions`, `sync_requests`, `trial_outcomes`, `waitlist`.
+`announcement_emails`, `announcements`, `app_launch_logs`, `auth_tokens`, `beta_events`, `billing_alerts`, `booking_alert_log`, `booking_blind`, `build_purchases`, `cancel_confirmations`, `cancel_feedback`, `client_events`, `client_link_hits`, `client_login_codes`, `client_prefs`, `client_tombstones`, `clients`, `consult_requests`, `course_versions`, `cron_runs`, `device_reports`, `feedback`, `files`, `founder_accounts`, `founder_settings`, `free_signups`, `gbp_connections`, `google_accounts`, `google_connections`, `instagram_connections`, `kv`, `kv_history`, `kv_prev`, `login_attempts`, `membership_billing_reports`, `membership_charges`, `native_push_log`, `notify_log`, `nurture_optout`, `nurture_sends`, `outbound_blocked`, `provider_blast_emails`, `provider_blast_pending`, `provider_push_subscriptions`, `provider_sites`, `providers`, `push_subscriptions`, `referral_codes`, `referral_promos`, `referral_shares`, `referrals`, `reminder_log`, `review_optouts`, `sessions`, `signup_help_sent`, `signup_problems`, `signup_sources`, `site_photos`, `square_booking_seen`, `square_connections`, `square_create_log`, `square_webhook_seen`, `subscription_pauses`, `subscriptions`, `sync_requests`, `trial_leads`, `trial_outcomes`, `waitlist`.
 
 Anything in these survives a lost or wiped device. Anything only in localStorage or IndexedDB
 does not.

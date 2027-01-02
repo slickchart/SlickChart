@@ -41,6 +41,8 @@ fs.writeFileSync(root + '/package.json', '{"type":"module"}');
 fs.writeFileSync(lib + '/db.js', DBSTUB);
 for (const f of ['auth.js', 'totp.js', 'stripe-subs.js', 'pricing.js']) fs.copyFileSync(VERCEL + '/lib/' + f, lib + '/' + f);
 fs.writeFileSync(lib + '/email.js', `export async function sendEmail(m){ globalThis.__MAIL.push(m); return {}; } export function trustedOrigin(){ return 'https://slickchart.app'; }`);
+// Any other lib file the copied api/ files import (2027-01-02: new-plan.js, trial-followup.js and their deps), as is.
+for (const f of fs.readdirSync(VERCEL + '/lib')) if (f.endsWith('.js') && !fs.existsSync(lib + '/' + f)) fs.copyFileSync(VERCEL + '/lib/' + f, lib + '/' + f);
 globalThis.__MAIL = [];
 for (const f of ['change-email.js', 'login.js', 'billing-status.js']) fs.copyFileSync(VERCEL + '/api/' + f, api + '/' + f);
 if (asRoot) sh('chown -R ' + USER + ' ' + root);

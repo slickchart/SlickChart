@@ -26,6 +26,7 @@ import { getFounderSettings } from '../lib/founder-settings.js';
 import { setupEmailLink, setupEmailHtml, setupEmailText } from '../lib/setup-email.js';
 import { looksLikeSamePerson } from '../lib/signup-rescue.js';
 import { liveSubForEmail } from '../lib/stripe-subs.js';
+import { runTrialReminders } from '../lib/trial-followup.js';
 
 // Ashley 2026-11-23: "only send that email if they truly are still stuck. i dont want them getting an
 // email they dont need if they already got in". So before a reminder or the catch-up goes, ask Stripe
@@ -242,6 +243,9 @@ async function handler(req, res) {
       }
     }
 
+    // The one "finish starting your free trial" reminder (lib/trial-followup.js), off until Ashley
+    // switches it on. Its own try: a problem there never stops the paid-but-no-account rescue above.
+    try { const tr = await runTrialReminders(q); out.trialReminders = { on: tr.on, sent: tr.sent, skipped: tr.skipped }; } catch (e) { out.trialReminders = { error: true }; }
     console.log('[orphan-checkout] stranded=' + out.stranded + ' emailed=' + out.emailed + ' escalated=' + out.escalated);
     res.status(200).json({ ok: true, ...out });
   } catch (e) {

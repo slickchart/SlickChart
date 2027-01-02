@@ -22,6 +22,11 @@ export const FOUNDER_SETTINGS = {
   // and no near-match payment: SlickChart emails that address how to start (and that a payment may be
   // under another email). Once per address per 30 days (lib/signup-rescue.js).
   signup_help_email_on: { def: 1, min: 0, max: 1, label: 'Email people who try to make an account before paying, with how to sign up' },
+  // 2027-01-02, Ashley chose "Yes, both emails" (thread "Convert sign-ins without an account"), wording
+  // shown to her before she turns them on, so both start OFF (lib/trial-followup.js).
+  reset_trial_email_on: { def: 0, min: 0, max: 1, label: 'Email a free-trial link to people who ask for a password reset but have no account' },
+  trial_reminder_on: { def: 0, min: 0, max: 1, label: 'Send one reminder to people who started the free trial checkout but did not finish' },
+  trial_reminder_hours: { def: 24, min: 1, max: 168, label: 'Hours after they leave checkout before that reminder goes' },
   // Membership billing on the server (lib/perks-billing.js, 2026-11-20). Ashley chose "report-only
   // first": while this is 0 the hourly job only lists who it WOULD charge and charges nobody. She
   // turns it on from Loyalty & memberships after reading that list.
