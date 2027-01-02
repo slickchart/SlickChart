@@ -343,7 +343,7 @@ export async function runSweep(q) {
   await check('founder-alerts', 'Every alert to Ashley went out', async () => {
     const rows = await q`SELECT kind, subject, skipped, devices, sent, detail, at FROM notify_log
       WHERE at > now() - interval '26 hours' AND (coalesce(sent, 0) = 0 OR coalesce(skipped, '') <> '' OR detail LIKE '%failed%')
-      AND coalesce(skipped, '') NOT LIKE 'already announced%' AND coalesce(detail, '') NOT LIKE '%already covered%'
+      AND coalesce(skipped, '') NOT LIKE 'already announced%' AND coalesce(skipped, '') NOT LIKE 'by her choice:%' AND coalesce(detail, '') NOT LIKE '%already covered%'
       ORDER BY at DESC LIMIT 20`;
     const items = rows.map(r => r.kind + ' alert' + (r.subject ? ' (' + maskEmail(r.subject) + ')' : '') + ': ' + (r.skipped ? 'skipped, ' + String(r.skipped).slice(0, 80) : 'reached ' + (r.sent || 0) + ' of ' + (r.devices || 0) + ' phones') + (r.detail ? '; ' + String(r.detail).slice(0, 80) : ''));
     try {
